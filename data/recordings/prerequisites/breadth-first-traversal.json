@@ -1,0 +1,68 @@
+{
+  "job": "prerequisites",
+  "key": "breadth-first-traversal",
+  "requestSha256": "431dc9a5d0e8592ee0fd02aa43aa31b44d9130805cce938661a2451b22916188",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6tUBbuAZuHVAnBoa9K",
+  "recordedAt": "2026-12-06T20:27:45+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4482,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4482,
+        "model": null,
+        "output_tokens": 300,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 300,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "fifo-queue",
+        "kind": "uses",
+        "passageId": "ods-6.1.2",
+        "quote": "Breadth-first traversal is implemented using a queue, q, that initially contains only the root, r."
+      },
+      {
+        "id": "binary-tree-node-representation",
+        "kind": "uses",
+        "passageId": "ods-6.1.2",
+        "quote": "process u and add u.left and u.right (if they are non-nil) to q"
+      },
+      {
+        "id": "binary-tree",
+        "kind": "assumes",
+        "passageId": "ods-6.1.2",
+        "quote": "During a breadth-first traversal, the nodes of a binary tree are visited level-by-level, and left-to-right within each level."
+      },
+      {
+        "id": "non-recursive-traversal",
+        "kind": "assumes",
+        "passageId": "ods-6.1.2",
+        "quote": "A special kind of traversal that does not fit the pattern of the above functions is the breadth-first traversal."
+      }
+    ]
+  }
+}

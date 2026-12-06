@@ -1,0 +1,62 @@
+{
+  "job": "prerequisites",
+  "key": "binary-search-tree-property",
+  "requestSha256": "cf187df0526b29d90760404dd173b77d23379d6739d37123625c3f33e7a5dc1f",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6tbsiJPxMnmSRHVKz9",
+  "recordedAt": "2026-12-06T20:27:47+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3974,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3974,
+        "model": null,
+        "output_tokens": 400,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 400,
+    "output_tokens_details": {
+      "thinking_tokens": 153
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "binary-tree",
+        "kind": "uses",
+        "passageId": "ods-6.2",
+        "quote": "A BinarySearchTree is a special kind of binary tree in which each node, u, also stores a data value, u.x, from some total order."
+      },
+      {
+        "id": "binary-tree-node-representation",
+        "kind": "uses",
+        "passageId": "ods-6.2",
+        "quote": "For a node, u, every data value stored in the subtree rooted at u.left is less than u.x and every data value stored in the subtree rooted at u.right is greater than u.x."
+      },
+      {
+        "id": "tree-depth-height",
+        "kind": "assumes",
+        "passageId": "ods-6.2",
+        "quote": "every data value stored in the subtree rooted at u.left is less than u.x"
+      }
+    ]
+  }
+}

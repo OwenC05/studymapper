@@ -1,0 +1,68 @@
+{
+  "job": "prerequisites",
+  "key": "adjacency-array",
+  "requestSha256": "f50319c4440ffcf9fb34379dcaebedc1b8805fe6776a37968235e069d7fc9fef",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6wQiagAzpie5jY88Cm",
+  "recordedAt": "2026-12-06T20:28:25+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 8298,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 8298,
+        "model": null,
+        "output_tokens": 320,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 320,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "adjacency-lists",
+        "kind": "uses",
+        "passageId": "erickson-5.4",
+        "quote": "One common implementation of adjacency lists is the adjacency array, which uses a single array to store all edge records"
+      },
+      {
+        "id": "backing-array",
+        "kind": "uses",
+        "passageId": "erickson-5.4",
+        "quote": "with the records of edges incident to each vertex in a contiguous interval, and with a separate array storing the index of the first edge incident to each vertex"
+      },
+      {
+        "id": "vertex-degree",
+        "kind": "assumes",
+        "passageId": "erickson-5.4",
+        "quote": "so that we can check in O(logdeg(u)) time whether two vertices u and v are adjacent."
+      },
+      {
+        "id": "adjacency-list-design-choices",
+        "kind": "assumes",
+        "passageId": "erickson-5.4",
+        "quote": "Of course, linked lists are not the only data structure we could use; any other structure that supports searching, listing, insertion, and deletion will do."
+      }
+    ]
+  }
+}

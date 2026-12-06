@@ -1,0 +1,68 @@
+{
+  "job": "prerequisites",
+  "key": "fast-array-stack",
+  "requestSha256": "cd7cbe2c721aa79a604a3f9580c5737fb388770a9b092e6598f4cf08b8e6acf2",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6rvkxpEroMv4zJDHd2",
+  "recordedAt": "2026-12-06T20:27:24+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2376,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2376,
+        "model": null,
+        "output_tokens": 278,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 278,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "array-stack",
+        "kind": "uses",
+        "passageId": "ods-2.2",
+        "quote": "Much of the work done by an ArrayStack involves shifting (by add(i,x) and remove(i)) and copying (by resize()) of data."
+      },
+      {
+        "id": "array-resize",
+        "kind": "uses",
+        "passageId": "ods-2.2",
+        "quote": "copying (by resize()) of data"
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "assumes",
+        "passageId": "ods-2.2",
+        "quote": "Although using these functions does not asymptotically decrease the running times, it can still be a worthwhile optimization."
+      },
+      {
+        "id": "backing-array",
+        "kind": "assumes",
+        "passageId": "ods-2.2",
+        "quote": "It turns out that many programming environments have specific functions that are very efficient at copying and moving blocks of data."
+      }
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "job": "prerequisites",
+  "key": "external-nodes",
+  "requestSha256": "19ec102669a3535b64ca3d80a11f0aa6c831c4a055e4d169283592d14cc9b06b",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6tJB6WjmMGd4mh8rMz",
+  "recordedAt": "2026-12-06T20:27:41+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4071,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4071,
+        "model": null,
+        "output_tokens": 103,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 103,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "binary-tree",
+        "kind": "uses",
+        "passageId": "ods-6",
+        "quote": "Any node that does not have a left child has an external node as its left child, and, correspondingly, any node that does not have a right child has an external node as its right child (see Figure 6.2.b)."
+      }
+    ]
+  }
+}

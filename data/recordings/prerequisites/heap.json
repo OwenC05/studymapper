@@ -1,0 +1,68 @@
+{
+  "job": "prerequisites",
+  "key": "heap",
+  "requestSha256": "a8b3925c1deeb1f06f4e7d05afec54c96322fe5f366fdff31e6effeaa483429a",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6tvpEqTmp8GecNr3uX",
+  "recordedAt": "2026-12-06T20:27:51+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4615,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4615,
+        "model": null,
+        "output_tokens": 264,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 264,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "priority-queue",
+        "kind": "uses",
+        "passageId": "ods-10",
+        "quote": "In this chapter, we discuss two implementations of the extremely useful priority Queue data structure."
+      },
+      {
+        "id": "binary-tree",
+        "kind": "uses",
+        "passageId": "ods-10",
+        "quote": "Both of these structures are a special kind of binary tree called a heap, which means ``a disorganized pile.''"
+      },
+      {
+        "id": "binary-search-tree-property",
+        "kind": "assumes",
+        "passageId": "ods-10",
+        "quote": "This is in contrast to binary search trees that can be thought of as a highly organized pile."
+      },
+      {
+        "id": "backing-array",
+        "kind": "uses",
+        "passageId": "ods-10",
+        "quote": "The first heap implementation uses an array to simulate a complete binary tree."
+      }
+    ]
+  }
+}

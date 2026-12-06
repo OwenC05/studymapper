@@ -1,0 +1,114 @@
+{
+  "job": "concepts",
+  "key": "ods-03",
+  "requestSha256": "2bb29a737ba7463acbd86d9fbabd5cec7f4ab0ff28866f8f3811aeb514b14c9a",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6cGBM856nPSkLuv2wV",
+  "recordedAt": "2026-12-06T20:24:13+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4768,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4768,
+        "model": null,
+        "output_tokens": 1310,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1310,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "concepts": [
+      {
+        "id": "linked-list-tradeoffs",
+        "name": "Linked lists vs. array-based lists",
+        "summary": "Pointer-based lists made of linked nodes lose constant-time get(i)/set(i,x), since reaching an element means walking the list, but they can insert or delete next to a known node in constant time anywhere in the list.",
+        "passageId": "ods-3",
+        "quote": "Given a reference to any list node u, we can delete u or insert a node adjacent to u in constant time."
+      },
+      {
+        "id": "sllist",
+        "name": "SLList (singly-linked list)",
+        "summary": "A sequence of nodes, each holding a value and a next reference, with head and tail pointers and a count n.",
+        "passageId": "ods-3.1",
+        "quote": "Each node u stores a data value u.x and a reference u.next to the next node in the sequence."
+      },
+      {
+        "id": "sllist-stack-ops",
+        "name": "Stack operations on an SLList",
+        "summary": "An SLList does push and pop at the head in O(1) time, and pop must set tail to nil when it removes the last element.",
+        "passageId": "ods-3.1",
+        "quote": "An SLList can efficiently implement the Stack operations push() and pop() by adding and removing elements at the head of the sequence."
+      },
+      {
+        "id": "sllist-queue-ops",
+        "name": "Queue operations on an SLList",
+        "summary": "An SLList implements a FIFO queue by adding at the tail and removing from the head, both in constant time, with a special case when adding to an empty list.",
+        "passageId": "ods-3.1.1",
+        "quote": "Additions, on the other hand, are done at the tail of the list."
+      },
+      {
+        "id": "sllist-tail-removal",
+        "name": "Why an SLList cannot remove from the tail efficiently",
+        "summary": "An SLList cannot efficiently remove from its tail, because finding the node before tail requires traversing about n steps from head, so it falls short of a full Deque.",
+        "passageId": "ods-3.1.2",
+        "quote": "The only missing operation is removing from the tail of an SLList."
+      },
+      {
+        "id": "dllist",
+        "name": "DLList (doubly-linked list)",
+        "summary": "A linked list in which each node has both next and prev references, implementing the List interface with every operation costing O(1+min{i,n-i}).",
+        "passageId": "ods-3.2",
+        "quote": "A DLList (doubly-linked list) is very similar to an SLList except that each node u in a DLList has references to both the node u.next that follows it and the node u.prev that precedes it."
+      },
+      {
+        "id": "dummy-node",
+        "name": "Dummy node",
+        "summary": "A data-less placeholder node that links a DLList into a cycle so every node has a next and a prev, which removes the special cases at the ends.",
+        "passageId": "ods-3.2",
+        "quote": "Perhaps the cleanest way to take care of all these special cases in a DLList is to introduce a dummy node."
+      },
+      {
+        "id": "get-node",
+        "name": "Finding the ith node in a DLList (get_node)",
+        "summary": "A DLList reaches the ith node by walking forward from the head or backward from the tail, whichever is closer, taking O(1+min{i,n-i}) time.",
+        "passageId": "ods-3.2",
+        "quote": "This allows us to reach the ith node in O(1+ min {i,n-i}) time:"
+      },
+      {
+        "id": "dllist-add-remove",
+        "name": "Adding and removing nodes in a DLList",
+        "summary": "Given a node, inserting before it or removing it needs only constant-time pointer adjustments, so add(i,x) and remove(i) cost only the time to find the ith node.",
+        "passageId": "ods-3.2.1",
+        "quote": "We only need to adjust pointers at w.next and w.prev so that they skip over w."
+      },
+      {
+        "id": "external-node-references",
+        "name": "When linked lists are the better choice",
+        "summary": "Because the only costly part of linked-list operations is finding the node, linked lists suit applications where node references are obtained externally.",
+        "passageId": "ods-3.2.2",
+        "quote": "For this reason, linked list structures are well-suited to applications where references to list nodes can be obtained through external means."
+      }
+    ]
+  }
+}

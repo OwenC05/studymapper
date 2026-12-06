@@ -1,0 +1,68 @@
+{
+  "job": "prerequisites",
+  "key": "random-walk-lemma",
+  "requestSha256": "b95fee1970b246b6329c08d7ae23f2ede2f47a650b8401fd7529b7af7649cc5a",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6utYqesvHhbTEdb3rW",
+  "recordedAt": "2026-12-06T20:28:04+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 6297,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 6297,
+        "model": null,
+        "output_tokens": 258,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 258,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "binary-tree",
+        "kind": "uses",
+        "passageId": "ods-10.2.1",
+        "quote": "A random walk in a binary tree starts at the root of the tree."
+      },
+      {
+        "id": "external-nodes",
+        "kind": "uses",
+        "passageId": "ods-10.2.1",
+        "quote": "recall that a binary tree with n nodes has n+1 external nodes"
+      },
+      {
+        "id": "tree-depth-height",
+        "kind": "assumes",
+        "passageId": "ods-10.2.1",
+        "quote": "Let d_i denote the depth of the ith external node"
+      },
+      {
+        "id": "running-time-guarantees",
+        "kind": "assumes",
+        "passageId": "ods-10.2.1",
+        "quote": "The expected length of a random walk in a binary tree with n nodes is at most log(n+1)."
+      }
+    ]
+  }
+}

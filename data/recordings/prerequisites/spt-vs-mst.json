@@ -1,0 +1,68 @@
+{
+  "job": "prerequisites",
+  "key": "spt-vs-mst",
+  "requestSha256": "c336cd4fc84cf2de0c91e398760f0593239448d07cc72d983271f4614f737746",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6zJdYkYiKaGejFUYJX",
+  "recordedAt": "2026-12-06T20:29:04+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 10390,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 10390,
+        "model": null,
+        "output_tokens": 332,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 332,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "sssp-shortest-path-tree",
+        "kind": "uses",
+        "passageId": "erickson-8.1",
+        "quote": "This problem is usually solved by finding a shortest path tree rooted at s that contains all the desired shortest paths."
+      },
+      {
+        "id": "prims-algorithm",
+        "kind": "assumes",
+        "passageId": "erickson-8.1",
+        "quote": "If edge weights are distinct, there is only one minimum spanning tree, but every source vertex induces a different shortest-path tree"
+      },
+      {
+        "id": "spanning-tree-forest",
+        "kind": "assumes",
+        "passageId": "erickson-8.1",
+        "quote": "Although they are both optimal spanning trees, shortest-path trees and minimum spanning trees are very different creatures."
+      },
+      {
+        "id": "directed-graph",
+        "kind": "assumes",
+        "passageId": "erickson-8.1",
+        "quote": "Shortest-path trees are most naturally defined for directed graphs; minimum spanning trees are more naturally defined for undirected graphs."
+      }
+    ]
+  }
+}

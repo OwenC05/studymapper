@@ -1,0 +1,68 @@
+{
+  "job": "prerequisites",
+  "key": "negative-cycle-detection",
+  "requestSha256": "0c5131d2844742d2a096b86a0e0b36f4b7434c9473dc1dbafaa27796135cc14d",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm71K2tQauQCwJbeJPeU",
+  "recordedAt": "2026-12-06T20:29:18+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 13375,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 13375,
+        "model": null,
+        "output_tokens": 314,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 314,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "bellman-ford",
+        "kind": "uses",
+        "passageId": "erickson-8.7",
+        "quote": "it follows that Bellman-Ford halts with the correct shortest-path distances after at most V −1 iterations"
+      },
+      {
+        "id": "tense-edge-relaxation",
+        "kind": "uses",
+        "passageId": "erickson-8.7",
+        "quote": "if any edge is still tense after V − 1 iterations, then the input graph must contain a negative cycle!"
+      },
+      {
+        "id": "negative-cycles",
+        "kind": "assumes",
+        "passageId": "erickson-8.7",
+        "quote": "If the input graph has no negative cycles, the shortest walk from s to any other vertex is a simple path with at most V − 1 edges"
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "assumes",
+        "passageId": "erickson-8.7",
+        "quote": "the shortest walk from s to any other vertex is a simple path with at most V − 1 edges"
+      }
+    ]
+  }
+}

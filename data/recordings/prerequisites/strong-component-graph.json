@@ -1,0 +1,68 @@
+{
+  "job": "prerequisites",
+  "key": "strong-component-graph",
+  "requestSha256": "4585eaf1a0b07a9f92cc9576818f1c0b6664c1152911f662269591795fadb912",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6yNK2WNDNkDgDVPaAU",
+  "recordedAt": "2026-12-06T20:28:51+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 9754,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 9754,
+        "model": null,
+        "output_tokens": 280,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 280,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "strong-components",
+        "kind": "uses",
+        "passageId": "erickson-6.5",
+        "quote": "The strong component graph scc(G) is another directed graph obtained from G by contracting each strong component to a single vertex and collapsing parallel edges."
+      },
+      {
+        "id": "dag",
+        "kind": "uses",
+        "passageId": "erickson-6.5",
+        "quote": "It’s not hard to prove (hint, hint) that scc(G) is always a dag."
+      },
+      {
+        "id": "topological-ordering",
+        "kind": "assumes",
+        "passageId": "erickson-6.5",
+        "quote": "Thus, at least in principle, it is possible to topologically order the strong components of G"
+      },
+      {
+        "id": "directed-graph",
+        "kind": "assumes",
+        "passageId": "erickson-6.5",
+        "quote": "The strong component graph scc(G) is another directed graph obtained from G"
+      }
+    ]
+  }
+}

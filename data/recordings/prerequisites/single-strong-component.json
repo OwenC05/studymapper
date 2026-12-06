@@ -1,0 +1,74 @@
+{
+  "job": "prerequisites",
+  "key": "single-strong-component",
+  "requestSha256": "719b29faa311231d4f9a2c922b15a3e5eb63246868af76e718a8dd0df2b22d48",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6yYm5TwhZjXLqwSSuk",
+  "recordedAt": "2026-12-06T20:28:58+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 9862,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 9862,
+        "model": null,
+        "output_tokens": 858,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 858,
+    "output_tokens_details": {
+      "thinking_tokens": 460
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "whatever-first-search",
+        "kind": "uses",
+        "passageId": "erickson-6.5",
+        "quote": "First we compute reach(v) via whatever-first search."
+      },
+      {
+        "id": "graph-reversal",
+        "kind": "uses",
+        "passageId": "erickson-6.5",
+        "quote": "Then we compute reach^{−1}(v) = {u ♣ v ∈ reach(u)} by searching the reversal of G."
+      },
+      {
+        "id": "strong-components",
+        "kind": "uses",
+        "passageId": "erickson-6.5",
+        "quote": "Finally, the strong component of v is the intersection reach(v) ∩ reach^{−1}(v)."
+      },
+      {
+        "id": "wfs-all-components",
+        "kind": "uses",
+        "passageId": "erickson-6.5",
+        "quote": "Similarly, we can compute all the strong components in a directed graph by combining the previous algorithm with our standard wrapper function."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "assumes",
+        "passageId": "erickson-6.5",
+        "quote": "Recall that one vertex u can reach another vertex v in a directed graph G if G contains a directed path from u to v, and that reach(u) denotes the set of all vertices that u can reach."
+      }
+    ]
+  }
+}

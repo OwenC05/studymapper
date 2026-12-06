@@ -1,0 +1,68 @@
+{
+  "job": "prerequisites",
+  "key": "adjacency-lists",
+  "requestSha256": "bee000b1f8da20cd8efd83f29807e2150e65f6b7e86e778ac9c892b684ef1305",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6vRUh1GXdvc3K7Dibx",
+  "recordedAt": "2026-12-06T20:28:11+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 6925,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 6925,
+        "model": null,
+        "output_tokens": 261,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 261,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "array-stack",
+        "kind": "uses",
+        "passageId": "ods-12.2",
+        "quote": "In this particular implementation, we represent each list in adj as ArrayStack, because we would like constant time access by position."
+      },
+      {
+        "id": "graph-interface",
+        "kind": "uses",
+        "passageId": "ods-12.2",
+        "quote": "The AdjacencyLists data structure implements the Graph interface."
+      },
+      {
+        "id": "directed-graph",
+        "kind": "assumes",
+        "passageId": "ods-12.2",
+        "quote": "In an adjacency list representation, the graph G=(V,E) is represented as an array, adj, of lists."
+      },
+      {
+        "id": "dllist",
+        "kind": "assumes",
+        "passageId": "ods-12.2",
+        "quote": "Specifically, we could have implemented adj as a DLList."
+      }
+    ]
+  }
+}

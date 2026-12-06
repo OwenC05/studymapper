@@ -1,0 +1,68 @@
+{
+  "job": "prerequisites",
+  "key": "wfs-parent-spanning-tree",
+  "requestSha256": "0d8037184ed1c0852b43ef5e0b6c9be2f106815236dca7150fb29406fbc9b7eb",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6wh84H1tK6QqNWWE2m",
+  "recordedAt": "2026-12-06T20:28:29+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 9064,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 9064,
+        "model": null,
+        "output_tokens": 333,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 333,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "whatever-first-search",
+        "kind": "uses",
+        "passageId": "erickson-5.5",
+        "quote": "Instead of keeping vertices in the bag, the modified algorithm stores pairs of vertices."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "uses",
+        "passageId": "erickson-5.5",
+        "quote": "Given a graph G and a vertex s in G, the reachability question asks which vertices are reachable from s; that is, for which vertices v is there a path from s to v?"
+      },
+      {
+        "id": "connected-components",
+        "kind": "uses",
+        "passageId": "erickson-5.5",
+        "quote": "For undirected graphs, the vertices reachable from s are precisely the vertices in the same component as s."
+      },
+      {
+        "id": "spanning-tree-forest",
+        "kind": "uses",
+        "passageId": "erickson-5.5",
+        "quote": "Moreover, the set of all pairs (v, parent(v)) with parent(v) ≠ ∅ defines a spanning tree of the component containing s."
+      }
+    ]
+  }
+}

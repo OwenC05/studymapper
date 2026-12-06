@@ -1,0 +1,68 @@
+{
+  "job": "prerequisites",
+  "key": "external-node-references",
+  "requestSha256": "bbb0e656bbc587e3f9358f87f8112ee88b55be9b64a186bbc4147c7276f7e799",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6t8A6DKL3VnQzYpsy8",
+  "recordedAt": "2026-12-06T20:27:40+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3404,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3404,
+        "model": null,
+        "output_tokens": 290,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 290,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "dllist",
+        "kind": "uses",
+        "passageId": "ods-3.2.2",
+        "quote": "Thus, the only expensive part of operations on a DLList is finding the relevant node."
+      },
+      {
+        "id": "get-node",
+        "kind": "uses",
+        "passageId": "ods-3.2.2",
+        "quote": "It is worth noting that, if we ignore the cost of the get_node(i) operation, then all operations on a DLList take constant time."
+      },
+      {
+        "id": "dllist-add-remove",
+        "kind": "uses",
+        "passageId": "ods-3.2.2",
+        "quote": "Once we have the relevant node, adding, removing, or accessing the data at that node takes only constant time."
+      },
+      {
+        "id": "backing-array",
+        "kind": "assumes",
+        "passageId": "ods-3.2.2",
+        "quote": "However, addition or removal requires shifting elements in the array and, in general, takes non-constant time."
+      }
+    ]
+  }
+}

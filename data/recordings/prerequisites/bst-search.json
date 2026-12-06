@@ -1,0 +1,62 @@
+{
+  "job": "prerequisites",
+  "key": "bst-search",
+  "requestSha256": "f3a062f06fa3bd4a3243827440ac7af8bf40f4e9dfcee6558b8ba91a2f242863",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6teA8eaCxMT9jbjmMj",
+  "recordedAt": "2026-12-06T20:27:47+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4326,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4326,
+        "model": null,
+        "output_tokens": 234,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 234,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "binary-search-tree-property",
+        "kind": "uses",
+        "passageId": "ods-6.2.1",
+        "quote": "The binary search tree property is extremely useful because it allows us to quickly locate a value, x, in a binary search tree."
+      },
+      {
+        "id": "sset-interface",
+        "kind": "uses",
+        "passageId": "ods-6.2.1",
+        "quote": "a BinarySearchTree can implement the find(x) operation that returns the smallest value stored in the tree that is greater than or equal to x"
+      },
+      {
+        "id": "binary-tree-node-representation",
+        "kind": "uses",
+        "passageId": "ods-6.2.1",
+        "quote": "If x<u.x, then the search proceeds to u.left;"
+      }
+    ]
+  }
+}

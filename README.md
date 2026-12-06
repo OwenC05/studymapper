@@ -1,7 +1,7 @@
 # StudyMapper
 Study alongside an agent who relates: StudyMapper maps a course into a Relate graph of concepts and the prerequisites between them, so a wrong answer can be traced back to the earlier idea that is missing.
 
-> Status: in progress for the Relate by Neo4j hackathon (December 2026). Today the store holds the example course, cut into passages, with the rules for the concept map. The concept map itself, the diagnosis of a wrong answer and the study loop are being built.
+> Status: in progress for the Relate by Neo4j hackathon (December 2026). Today the store holds the example course, cut into 73 passages, and its concept map: 117 concepts and 432 prerequisite links, each with the words in the text that show it. A hand check of the links, the diagnosis of a wrong answer and the study loop are being built.
 
 ## Use case
 A student who gets a question on Dijkstra's algorithm wrong may not have a Dijkstra problem. The gap can sit a step or two back: what a priority queue does, or what a heap keeps true. Course material says what comes before what only through the order of its chapters. StudyMapper reads the material and maps which earlier concepts each concept relies on, keeping for every link the words in the text that show it. It then keeps the student's answers on the same graph, so a wrong answer becomes a walk back along those links to the earliest concept the student has not yet shown they know.
@@ -35,10 +35,12 @@ python -m studymapper demo
 
 - Tests: `uv run --locked python -m unittest`
 - Rebuild the store from `data/` (no key): `uv run --locked python -m studymapper build-example`
+- Ask the model again (needs Python 3.10 or later and `ant auth login`, or a key in `.env`; see `.env.example`): `uv run --locked --group live python -m studymapper extract`. It reuses every recorded answer whose prompt has not changed.
 
 ## Where the data lives
 - `store/example/`: the Relate store, in directory mode. `graph.json` holds the graph and `.relate/schema/schema.cypher` the rules Relate enforces on it; both are readable text.
 - `data/sources/`: the course text, cut into modules and passages by `tools/fetch_sources.py` from the books' published pages (see [ATTRIBUTION.md](ATTRIBUTION.md)).
+- `data/recordings/`: the 125 model answers the concept map was built from, each with a hash of the prompt it answers, the model that answered and the tokens used. `build-example` replays them and checks every quote again.
 
 ## AI use
 StudyMapper's live path asks the Anthropic API, model `claude-opus-5-5`, for the concepts and prerequisite links (see `.env.example`). Its answers for the example are recorded in the repository, so nothing above needs a key. The code was written with the help of Claude Code.

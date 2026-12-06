@@ -1,0 +1,68 @@
+{
+  "job": "prerequisites",
+  "key": "best-first-search",
+  "requestSha256": "53c9e5ad7ca0a613bf222cf3ed0ec4a9720c0fb613549fc94104ba0efc055706",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6x1rCGC65gczefAyCr",
+  "recordedAt": "2026-12-06T20:28:33+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 8923,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 8923,
+        "model": null,
+        "output_tokens": 299,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 299,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "whatever-first-search",
+        "kind": "uses",
+        "passageId": "erickson-5.6",
+        "quote": "Finally, if we implement the “bag” using a priority queue, we get yet another family of algorithms called best-first search."
+      },
+      {
+        "id": "priority-queue",
+        "kind": "uses",
+        "passageId": "erickson-5.6",
+        "quote": "inserting an edge or extracting the minimumpriority edge requires O(log E) time"
+      },
+      {
+        "id": "wfs-running-time",
+        "kind": "uses",
+        "passageId": "erickson-5.6",
+        "quote": "which implies that best-first search runs in O(V + E log E) time."
+      },
+      {
+        "id": "wfs-parent-spanning-tree",
+        "kind": "assumes",
+        "passageId": "erickson-5.6",
+        "quote": "For every other vertex v, when we set parent(v) ← p, we also set dist(v) ← dist(p) + w(p→v)"
+      }
+    ]
+  }
+}

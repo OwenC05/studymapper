@@ -1,0 +1,163 @@
+{
+  "job": "concepts",
+  "key": "erickson-05",
+  "requestSha256": "b2f36496f12877686ac32aeab135ea435b191a49b6c62a8cc29910613e1c9239",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6iUoXqsNEQf6pHhmRg",
+  "recordedAt": "2026-12-06T20:26:01+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 19733,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 19733,
+        "model": null,
+        "output_tokens": 4524,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 4524,
+    "output_tokens_details": {
+      "thinking_tokens": 2006
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "concepts": [
+      {
+        "id": "connected-components",
+        "name": "Connected components",
+        "summary": "An undirected graph splits into maximal connected subgraphs called components, and two vertices share a component exactly when a path joins them.",
+        "passageId": "erickson-5.2",
+        "quote": "Every undirected graph consists of one or more components, which are its maximal connected subgraphs; two vertices are in the same component if and only if there is a path between them."
+      },
+      {
+        "id": "spanning-tree-forest",
+        "name": "Spanning tree and spanning forest",
+        "summary": "A spanning tree is a tree subgraph that contains every vertex and exists only when the graph is connected; a spanning forest has one spanning tree per component.",
+        "passageId": "erickson-5.2",
+        "quote": "A spanning tree of an undirected graph G is a subgraph that is a tree and contains every vertex of G."
+      },
+      {
+        "id": "dag",
+        "name": "Directed acyclic graph (dag)",
+        "summary": "A directed graph with no directed cycle is called a dag.",
+        "passageId": "erickson-5.2",
+        "quote": "A directed graph is acyclic if it does not contain a directed cycle; directed acyclic graphs are often called dags."
+      },
+      {
+        "id": "dependency-graph",
+        "name": "Dependency graph of a recurrence",
+        "summary": "A dag whose vertices are the distinct recursive subproblems, with an edge whenever one subproblem's evaluation needs another; dynamic programming evaluates the subproblems in an order consistent with these edges.",
+        "passageId": "erickson-5.3",
+        "quote": "Another good example is the dependency graph of a recursive algorithm."
+      },
+      {
+        "id": "configuration-graph",
+        "name": "Configuration graph",
+        "summary": "A graph whose vertices are the valid states of a puzzle or mechanism, with edges for single moves; it is effectively a memoized game tree.",
+        "passageId": "erickson-5.3",
+        "quote": "In short, configuration graphs are memoized game trees!"
+      },
+      {
+        "id": "adjacency-array",
+        "name": "Adjacency array",
+        "summary": "An adjacency-list implementation that stores all edge records in one array, with each vertex's edges in a contiguous (ideally sorted) interval and a second array of starting indices.",
+        "passageId": "erickson-5.4",
+        "quote": "One common implementation of adjacency lists is the adjacency array, which uses a single array to store all edge records, with the records of edges incident to each vertex in a contiguous interval, and with a separate array storing the index of the first edge incident to each vertex."
+      },
+      {
+        "id": "implicit-graph-representation",
+        "name": "Implicitly represented graphs",
+        "summary": "Many graphs, such as pointer structures, configuration graphs, and intersection graphs, are never stored explicitly but can be treated as if they were adjacency lists or adjacency matrices; this is why standard adjacency lists are the default model.",
+        "passageId": "erickson-5.4-2",
+        "quote": "But in my opinion, the most compelling reason for both standard data structures is that many graphs are implicitly represented by adjacency matrices and standard adjacency lists."
+      },
+      {
+        "id": "whatever-first-search",
+        "name": "Whatever-first search",
+        "summary": "A generic graph traversal that repeatedly takes a vertex from a 'bag', marks it if it is unmarked, and puts its neighbours into the bag; the kind of bag determines which specific search results.",
+        "passageId": "erickson-5.5",
+        "quote": "The generic traversal algorithm stores a set of candidate edges in some data structure that I’ll call a “bag”."
+      },
+      {
+        "id": "wfs-parent-spanning-tree",
+        "name": "Whatever-first search correctness and parent tree",
+        "summary": "Whatever-first search marks exactly the vertices reachable from s, and the parent edges it records form a spanning tree of the component containing s.",
+        "passageId": "erickson-5.5",
+        "quote": "Moreover, the set of all pairs (v, parent(v)) with parent(v) ≠ ∅ defines a spanning tree of the component containing s."
+      },
+      {
+        "id": "wfs-running-time",
+        "name": "Whatever-first search running time",
+        "summary": "If each bag operation costs T, whatever-first search runs in O(V + ET) time on adjacency lists and in O(V^2 + ET) time on an adjacency matrix.",
+        "passageId": "erickson-5.5",
+        "quote": "Thus, assuming the underlying graph G is stored in a standard adjacency list, WhateverFirstSearch runs in O(V + ET) time."
+      },
+      {
+        "id": "dfs-bfs-spanning-tree-shapes",
+        "name": "Depth-first vs. breadth-first spanning trees",
+        "summary": "Using a stack as the bag gives a long, skinny depth-first spanning tree, while using a queue gives a short, bushy breadth-first spanning tree that contains shortest paths from s; both take O(V+E) time.",
+        "passageId": "erickson-5.6",
+        "quote": "The exact shape of the tree depends on the start vertex and on the order that neighbors are visited inside the for loop (†), but in general, depth-first spanning trees are long and skinny."
+      },
+      {
+        "id": "best-first-search",
+        "name": "Best-first search",
+        "summary": "Whatever-first search that uses a priority queue as the bag; it runs in O(V + E log E) time, and different priority choices give different algorithms.",
+        "passageId": "erickson-5.6",
+        "quote": "Finally, if we implement the “bag” using a priority queue, we get yet another family of algorithms called best-first search."
+      },
+      {
+        "id": "prims-algorithm",
+        "name": "Prim's algorithm (MST via best-first search)",
+        "summary": "Best-first search on an undirected weighted graph that uses edge weights as priorities builds a minimum spanning tree, which is unique when all edge weights are distinct.",
+        "passageId": "erickson-5.6",
+        "quote": "First, if the input graph is undirected and we use the weight of each edge as its priority, best-first search constructs the minimum spanning tree of the component of s."
+      },
+      {
+        "id": "dijkstras-algorithm",
+        "name": "Dijkstra's algorithm (shortest paths via best-first search)",
+        "summary": "Best-first search with priority dist(v)+w(v→w) computes the shortest weighted path length from s to every vertex when all edge weights are positive.",
+        "passageId": "erickson-5.6",
+        "quote": "Assuming all edge weights are positive, dist(v) is the length of the shortest path from s to v."
+      },
+      {
+        "id": "widest-paths",
+        "name": "Widest (bottleneck) paths",
+        "summary": "The width of a path is the minimum weight of its edges, and a modified Dijkstra that uses priority min{width(v), w(v→w)} computes the widest paths from s.",
+        "passageId": "erickson-5.6",
+        "quote": "Finally, define the width of a path to be the minimum weight of any edge in the path."
+      },
+      {
+        "id": "wfs-all-components",
+        "name": "WFSAll and counting/labeling components",
+        "summary": "A wrapper that starts whatever-first search from every unmarked vertex traverses the graph one component at a time in O(V+ET) time, so it can count and label components and build a spanning forest.",
+        "passageId": "erickson-5.6-2",
+        "quote": "This component-bycomponent traversal allows us, for example, to count the components of a disconnected graph using a single counter."
+      },
+      {
+        "id": "flood-fill-reduction",
+        "name": "Flood fill as a reduction to reachability",
+        "summary": "Flood fill treats pixels as vertices, with edges between same-colour neighbours, and runs whatever-first search as a black-box reachability subroutine, giving O(n^2) time or time proportional to the region's size.",
+        "passageId": "erickson-5.7",
+        "quote": "The flood-fill problem can be reduced to the reachability problem by chasing the definitions."
+      }
+    ]
+  }
+}

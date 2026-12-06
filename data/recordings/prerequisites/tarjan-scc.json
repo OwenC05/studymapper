@@ -1,0 +1,80 @@
+{
+  "job": "prerequisites",
+  "key": "tarjan-scc",
+  "requestSha256": "f883c476b92c86e70c3f87f8bcfa71b10e2688e734974fa2797e9c4b45d47d9e",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6z1JWRQYujqhx7GZYf",
+  "recordedAt": "2026-12-06T20:29:01+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 11693,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 11693,
+        "model": null,
+        "output_tokens": 474,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 474,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "low-function",
+        "kind": "uses",
+        "passageId": "erickson-6.6-2",
+        "quote": "For each vertex v, let low(v) denote the smallest starting time among all vertices reachable from v by a path of tree edges followed by at most one non-tree edge."
+      },
+      {
+        "id": "stack",
+        "kind": "uses",
+        "passageId": "erickson-6.6-2",
+        "quote": "To speed up this strategy, Tarjan’s algorithm maintains an auxiliary stack of vertices (separate from the recursion stack)."
+      },
+      {
+        "id": "sink-source-components",
+        "kind": "uses",
+        "passageId": "erickson-6.6-2",
+        "quote": "Vertex v is the root of a sink component C."
+      },
+      {
+        "id": "preorder-postorder",
+        "kind": "uses",
+        "passageId": "erickson-6.6-2",
+        "quote": "Whenever we finish a vertex v, we compare v.low with v.pre."
+      },
+      {
+        "id": "strong-components",
+        "kind": "assumes",
+        "passageId": "erickson-6.6-2",
+        "quote": "An earlier but considerably more subtle linear-time algorithm to compute strong components was published by Bob Tarjan in 1972."
+      },
+      {
+        "id": "strong-components-contiguous",
+        "kind": "assumes",
+        "passageId": "erickson-6.6-2",
+        "quote": "Instead, we label each vertex in C, identifying v as the root of its strong component, and then ignore labeled vertices for the rest of the depth-first search."
+      }
+    ]
+  }
+}

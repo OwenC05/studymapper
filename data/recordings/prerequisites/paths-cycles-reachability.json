@@ -1,0 +1,50 @@
+{
+  "job": "prerequisites",
+  "key": "paths-cycles-reachability",
+  "requestSha256": "44da96fae15ee9b18af0c584840f9efb94a15ba7cf45061be057a9af5fdfb32a",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6v7gNnucbj4Rv6nXu1",
+  "recordedAt": "2026-12-06T20:28:06+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 6337,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 6337,
+        "model": null,
+        "output_tokens": 103,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 103,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "directed-graph",
+        "kind": "uses",
+        "passageId": "ods-12",
+        "quote": "A path in G is a sequence of vertices v_0,...,v_k such that, for every i∈{1,...,k}, the edge (v_{i-1},v_i) is in E."
+      }
+    ]
+  }
+}

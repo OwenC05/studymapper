@@ -1,0 +1,68 @@
+{
+  "job": "prerequisites",
+  "key": "low-function",
+  "requestSha256": "b932a272727a269b42051bb78a5ea8876c8bfce13cfb0525c63c5357d402bab6",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6yxNPjuiDQfhBq4cKt",
+  "recordedAt": "2026-12-06T20:29:00+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 11587,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 11587,
+        "model": null,
+        "output_tokens": 339,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 339,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "preorder-postorder",
+        "kind": "uses",
+        "passageId": "erickson-6.6-2",
+        "quote": "For each vertex v, let low(v) denote the smallest starting time among all vertices reachable from v by a path of tree edges followed by at most one non-tree edge."
+      },
+      {
+        "id": "sink-source-components",
+        "kind": "uses",
+        "passageId": "erickson-6.6-2",
+        "quote": "A vertex v is the root of a sink component of G if and only if low(v) = v.pre and low(w) < w.pre for every proper descendant w of v."
+      },
+      {
+        "id": "strong-components-contiguous",
+        "kind": "assumes",
+        "passageId": "erickson-6.6-2",
+        "quote": "In particular, v cannot reach its parent (if it has one), so v is the root of its strong component."
+      },
+      {
+        "id": "depth-first-search",
+        "kind": "uses",
+        "passageId": "erickson-6.6-2",
+        "quote": "Computing low(v) for every vertex v via depth-first search is straightforward; see Figure 6.18."
+      }
+    ]
+  }
+}

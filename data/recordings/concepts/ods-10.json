@@ -1,0 +1,135 @@
+{
+  "job": "concepts",
+  "key": "ods-10",
+  "requestSha256": "dcc5cecb2443618f6089d4c0305409990e0e03e1515a70e363c3dd7ead63df66",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6eqAn1r1Zawa9fCJpa",
+  "recordedAt": "2026-12-06T20:24:59+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 7663,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 7663,
+        "model": null,
+        "output_tokens": 2838,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2838,
+    "output_tokens_details": {
+      "thinking_tokens": 1136
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "concepts": [
+      {
+        "id": "heap",
+        "name": "Heap (heap-ordered binary tree)",
+        "summary": "A heap is a loosely organized binary tree used to implement a priority Queue, in contrast to the highly organized binary search tree.",
+        "passageId": "ods-10",
+        "quote": "Both of these structures are a special kind of binary tree called a heap"
+      },
+      {
+        "id": "eytzinger-method",
+        "name": "Eytzinger's method",
+        "summary": "A complete binary tree is stored in an array in breadth-first order, so the children of index i are at 2i+1 and 2i+2 and its parent is at (i-1)/2.",
+        "passageId": "ods-10.1",
+        "quote": "Eytzinger's method allows us to represent a complete binary tree as an array by laying out the nodes of the tree in breadth-first order (see Section 6.1.2)."
+      },
+      {
+        "id": "heap-property",
+        "name": "Heap property",
+        "summary": "Every node's value is at least as large as its parent's value, so the smallest value sits at the root.",
+        "passageId": "ods-10.1",
+        "quote": "The value stored at any index i is not smaller than the value stored at index parent(i), with the exception of the root value, i=0."
+      },
+      {
+        "id": "binary-heap",
+        "name": "BinaryHeap",
+        "summary": "A BinaryHeap is a priority Queue that stores a heap-ordered complete binary tree implicitly in an array and supports add(x) and remove() in O(log n) time, ignoring resizes.",
+        "passageId": "ods-10.1",
+        "quote": "A BinaryHeap uses this technique to implicitly represent a complete binary tree in which the elements are heap-ordered"
+      },
+      {
+        "id": "binary-heap-add",
+        "name": "BinaryHeap add (bubble up)",
+        "summary": "To add x, place it at a[n], then keep swapping it with its parent until it is no smaller than its parent.",
+        "passageId": "ods-10.1",
+        "quote": "We do this by repeatedly swapping x with its parent until x is no longer smaller than its parent."
+      },
+      {
+        "id": "binary-heap-remove",
+        "name": "BinaryHeap remove (trickle down)",
+        "summary": "To remove the minimum, move the last element to the root, then keep swapping it with its smaller child until it is the smallest of the three.",
+        "passageId": "ods-10.1",
+        "quote": "The easiest way to do this is to replace the root with the value a[n-1], delete that value, and decrement n."
+      },
+      {
+        "id": "complete-tree-height",
+        "name": "Height of a complete binary tree",
+        "summary": "A complete binary tree of height h has at least 2^h nodes, so its height is at most log n, which bounds the cost of heap operations.",
+        "passageId": "ods-10.1",
+        "quote": "Therefore, if the height of this tree is h, then it has at least 2^h nodes."
+      },
+      {
+        "id": "meldable-heap",
+        "name": "MeldableHeap",
+        "summary": "A MeldableHeap is a randomized priority Queue built on a heap-ordered binary tree of any shape, supporting add and remove in O(log n) expected time.",
+        "passageId": "ods-10.2",
+        "quote": "there are no restrictions on the shape of the binary tree that underlies a MeldableHeap; anything goes."
+      },
+      {
+        "id": "randomized-merge",
+        "name": "Randomized merge(h1,h2)",
+        "summary": "merge works recursively: the smaller root becomes the new root, and the other heap is merged into a child of that root chosen by a coin toss.",
+        "passageId": "ods-10.2",
+        "quote": "This is where randomization comes in, and we toss a coin to decide whether to merge h_2 with h_1.left or h_1.right"
+      },
+      {
+        "id": "meldable-heap-ops-via-merge",
+        "name": "MeldableHeap operations via merge",
+        "summary": "add(x) merges a new single-node heap with the root, and remove() merges the root's two children.",
+        "passageId": "ods-10.2",
+        "quote": "The add(x) and remove() operations in a MeldableHeap are implemented in terms of the merge(h_1,h_2) operation."
+      },
+      {
+        "id": "meld-absorb",
+        "name": "Meld / absorb operation",
+        "summary": "A MeldableHeap can absorb all the elements of another heap in O(log n) expected time using a constant number of merges.",
+        "passageId": "ods-10.2",
+        "quote": "absorb(h): add all the elements of the MeldableHeap h to this heap, emptying h in the process."
+      },
+      {
+        "id": "random-walk-lemma",
+        "name": "Random walk length lemma",
+        "summary": "A random walk from the root of any binary tree with n nodes has expected length at most log(n+1), no matter what shape the tree has.",
+        "passageId": "ods-10.2.1",
+        "quote": "Lemma 10.1 The expected length of a random walk in a binary tree with n nodes is at most log(n+1)."
+      },
+      {
+        "id": "merge-analysis",
+        "name": "Expected O(log n) merge analysis",
+        "summary": "Each step of merge is one step of a random walk in one of the two heaps, so its expected running time is at most log(n1+1)+log(n2+1), which is O(log n).",
+        "passageId": "ods-10.2.1",
+        "quote": "Each step of the merge algorithm takes one step of a random walk, either in the heap rooted at h_1 or the heap rooted at h_2."
+      }
+    ]
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "job": "prerequisites",
+  "key": "implicit-graph-representation",
+  "requestSha256": "391e9cdfae6e15edec1010d24725997a81ce2337d9e59015971101a0cca807c9",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6wXdoSfQeFCZNN4xYm",
+  "recordedAt": "2026-12-06T20:28:28+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 8030,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 8030,
+        "model": null,
+        "output_tokens": 435,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 435,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "adjacency-matrix",
+        "kind": "uses",
+        "passageId": "erickson-5.4-2",
+        "quote": "we can apply any graph algorithm to an intersection graph by pretending that the input graph is stored explicitly as an adjacency matrix."
+      },
+      {
+        "id": "adjacency-lists",
+        "kind": "uses",
+        "passageId": "erickson-5.4-2",
+        "quote": "Graph algorithms can be applied to these data structures by pretending that the graph is stored in a standard adjacency list."
+      },
+      {
+        "id": "configuration-graph",
+        "kind": "uses",
+        "passageId": "erickson-5.4-2",
+        "quote": "Similarly, we can apply any graph algorithm to a configuration graph as though it were represented as a standard adjacency list, provided we can enumerate all possible moves from a given configuration in constant time each."
+      },
+      {
+        "id": "directed-graph",
+        "kind": "assumes",
+        "passageId": "erickson-5.4-2",
+        "quote": "Any data structure composed from records with pointers between them can be seen as a directed graph."
+      },
+      {
+        "id": "vertex-degree",
+        "kind": "assumes",
+        "passageId": "erickson-5.4-2",
+        "quote": "we can enumerate the edges leaving any vertex in time proportional to its degree, but we cannot necessarily determine in constant time if two vertices are adjacent."
+      }
+    ]
+  }
+}

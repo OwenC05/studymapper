@@ -1,0 +1,68 @@
+{
+  "job": "prerequisites",
+  "key": "wfs-running-time",
+  "requestSha256": "7ef35e0a50b9b3082ff555a5f7523528a7cca204ac36b1df00313134bc43800c",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6wicrCMdXHKkyn1KLU",
+  "recordedAt": "2026-12-06T20:28:29+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 9158,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 9158,
+        "model": null,
+        "output_tokens": 321,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 321,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "whatever-first-search",
+        "kind": "uses",
+        "passageId": "erickson-5.5",
+        "quote": "The running time of the traversal algorithm depends on what data structure we use for the “bag”, but we can make a few general observations."
+      },
+      {
+        "id": "adjacency-lists",
+        "kind": "uses",
+        "passageId": "erickson-5.5",
+        "quote": "Thus, assuming the underlying graph G is stored in a standard adjacency list, WhateverFirstSearch runs in O(V + ET) time."
+      },
+      {
+        "id": "adjacency-matrix",
+        "kind": "uses",
+        "passageId": "erickson-5.5",
+        "quote": "(If G is stored in an adjacency matrix, the running time of WhateverFirstSearch increases to O(V^2 + ET).)"
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "assumes",
+        "passageId": "erickson-5.5",
+        "quote": "WhateverFirstSearch runs in O(V + ET) time."
+      }
+    ]
+  }
+}

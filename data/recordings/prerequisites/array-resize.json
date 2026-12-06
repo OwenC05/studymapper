@@ -1,0 +1,68 @@
+{
+  "job": "prerequisites",
+  "key": "array-resize",
+  "requestSha256": "12c826e6709c463f31b55b17ec1027cd1468fcc895923d9050caad7b468f11c4",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6rnmzdXXfWTPrMnY6V",
+  "recordedAt": "2026-12-06T20:27:22+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2766,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2766,
+        "model": null,
+        "output_tokens": 301,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 301,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "array-stack",
+        "kind": "uses",
+        "passageId": "ods-2.1.2",
+        "quote": "If an empty ArrayStack is created and any sequence of m≥1 calls to add(i,x) and remove(i) are performed, then the total time spent during all calls to resize() is O(m)."
+      },
+      {
+        "id": "backing-array",
+        "kind": "uses",
+        "passageId": "ods-2.1.2",
+        "quote": "In the first case, resize() is being called by add(i,x) because the backing array a is full, i.e., length(a)=n=n_i."
+      },
+      {
+        "id": "running-time-guarantees",
+        "kind": "uses",
+        "passageId": "ods-2.1.2",
+        "quote": "In this section we analyze this cost using a technique known as amortized analysis."
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "assumes",
+        "passageId": "ods-2.1.2",
+        "quote": "This takes O(n) time."
+      }
+    ]
+  }
+}

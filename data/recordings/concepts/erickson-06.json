@@ -1,0 +1,163 @@
+{
+  "job": "concepts",
+  "key": "erickson-06",
+  "requestSha256": "57d55b79d11e78155567be561edfce16f2657de38620567d18978b6c5063dfd0",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6m4qiWShboHhhy9KWS",
+  "recordedAt": "2026-12-06T20:26:33+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 17889,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 17889,
+        "model": null,
+        "output_tokens": 4187,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 4187,
+    "output_tokens_details": {
+      "thinking_tokens": 1607
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "concepts": [
+      {
+        "id": "dfs-directed-reach",
+        "name": "DFS reachability tree in directed graphs",
+        "summary": "In a directed graph, DFS(v) marks exactly reach(v). Its parent pointers form a tree rooted at v that need not span the whole graph, so DFSAll may find any number of trees.",
+        "passageId": "erickson-6",
+        "quote": "The parent pointers assigned by DFS(v) define a tree rooted at v whose vertices are precisely reach(v), but this is not necessarily a spanning tree of the graph."
+      },
+      {
+        "id": "preorder-postorder",
+        "name": "Preorder and postorder (starting and finishing times)",
+        "summary": "A clock advanced in PreVisit and PostVisit gives each vertex a starting time v.pre and a finishing time v.post, which define a preordering and a postordering of the graph.",
+        "passageId": "erickson-6.1",
+        "quote": "After DFSAll labels every node in the graph, the labels v.pre define a preordering of the vertices, and the labels v.post define a postordering of the vertices."
+      },
+      {
+        "id": "nested-active-intervals",
+        "name": "Nested active intervals (parenthesis property)",
+        "summary": "Any two vertices' active intervals [pre, post] are either disjoint or nested, and one interval contains another exactly when that vertex is an ancestor of the other in the depth-first forest.",
+        "passageId": "erickson-6.1",
+        "quote": "It follows that for any two vertices u and v, the intervals [u.pre, u.post] and [v.pre, v.post] are either disjoint or nested."
+      },
+      {
+        "id": "dfs-edge-classification",
+        "name": "Edge classification: tree, forward, back, cross",
+        "summary": "Each edge u→v is a tree edge or forward edge if v is new when u starts, a back edge if v is active, and a cross edge if v is finished.",
+        "passageId": "erickson-6.1",
+        "quote": "The edges of the input graph fall into four different classes, depending on how their active intervals intersect."
+      },
+      {
+        "id": "dag-sources-sinks",
+        "name": "Sources and sinks in a dag",
+        "summary": "A source has no incoming edges and a sink has no outgoing edges, and every dag has at least one of each.",
+        "passageId": "erickson-6.2",
+        "quote": "Any vertex in a dag that has no incoming vertices is called a source; any vertex with no outgoing edges is called a sink."
+      },
+      {
+        "id": "topological-ordering",
+        "name": "Topological ordering",
+        "summary": "A topological ordering is a total order of the vertices in which every edge points from an earlier vertex to a later one; it exists exactly when the graph has no directed cycle.",
+        "passageId": "erickson-6.3",
+        "quote": "A topological ordering of a directed graph G is a total order ≺ on the vertices such that u ≺ v for every edge u→v."
+      },
+      {
+        "id": "topological-sort-reverse-postorder",
+        "name": "Topological sort via reversed postorder",
+        "summary": "In a dag, u.post > v.post for every edge u→v, so reversing any DFS postordering gives a topological order, computed in O(V+E) time.",
+        "passageId": "erickson-6.3",
+        "quote": "in particular, the reversal of any postordering of G is a topological ordering of G."
+      },
+      {
+        "id": "implicit-topological-sort",
+        "name": "Implicit topological sort (postorder processing)",
+        "summary": "To process a dag in reverse topological order, you can process each vertex when its DFS call finishes, without ever storing the order.",
+        "passageId": "erickson-6.3",
+        "quote": "If we want to process a directed acyclic graph in reverse topological order, it suffices to process each vertex at the end of its recursive depth-first search."
+      },
+      {
+        "id": "graph-reversal",
+        "name": "Reversal of a graph rev(G)",
+        "summary": "rev(G) flips every edge and can be computed in O(V+E) time. The reversal of a dag is a dag whose topological orders are the reverses of G's, which lets you process a dag in forward topological order.",
+        "passageId": "erickson-6.3",
+        "quote": "Alternatively, we can apply depth-first search to the reversal of G, denoted rev(G), obtained by replacing each each v→w with its reversal w→v."
+      },
+      {
+        "id": "strong-components",
+        "name": "Strong connectivity and strong components",
+        "summary": "Two vertices are strongly connected if each can reach the other. This is an equivalence relation, and its classes are the strong components, the maximal strongly connected subgraphs.",
+        "passageId": "erickson-6.5",
+        "quote": "The equivalence classes of this relation are called the strongly connected components—or more simply, the strong components—of G."
+      },
+      {
+        "id": "strong-component-graph",
+        "name": "Strong component graph scc(G)",
+        "summary": "Contracting each strong component to a single vertex and merging parallel edges gives the condensation scc(G), which is always a dag.",
+        "passageId": "erickson-6.5",
+        "quote": "The strong component graph scc(G) is another directed graph obtained from G by contracting each strong component to a single vertex and collapsing parallel edges."
+      },
+      {
+        "id": "single-strong-component",
+        "name": "Strong component of one vertex via reach ∩ reverse reach",
+        "summary": "A vertex's strong component is reach(v) intersected with the set of vertices that can reach v, found by searching G and rev(G) in O(V+E) time. Repeating this for every component naively costs O(VE).",
+        "passageId": "erickson-6.5",
+        "quote": "Finally, the strong component of v is the intersection reach(v) ∩ reach^{−1}(v)."
+      },
+      {
+        "id": "strong-components-contiguous",
+        "name": "Strong components form subtrees of the DFS forest",
+        "summary": "Each strong component has exactly one vertex with no parent inside it, its root (the vertex that starts earliest), so every component is a connected subtree of any depth-first forest.",
+        "passageId": "erickson-6.6",
+        "quote": "The previous lemma implies that each strong component of a directed graph G defines a connected subtree of any depth-first forest of G."
+      },
+      {
+        "id": "sink-source-components",
+        "name": "Sink and source components",
+        "summary": "A sink component is a strong component that is a sink in scc(G), so any vertex in it reaches only that component. The last vertex in any postordering lies in a source component.",
+        "passageId": "erickson-6.6",
+        "quote": "Lemma 6.3. The last vertex in any postordering of G lies in a source component of G."
+      },
+      {
+        "id": "kosaraju-sharir",
+        "name": "Kosaraju-Sharir algorithm",
+        "summary": "The first phase runs DFS on rev(G) and pushes each vertex onto a stack as it finishes. The second phase searches G, popping vertices in stack order, so each new search labels exactly one strong component, for O(V+E) time overall.",
+        "passageId": "erickson-6.6",
+        "quote": "The Kosaraju-Sharir algorithm has two phases."
+      },
+      {
+        "id": "low-function",
+        "name": "The low(v) function",
+        "summary": "low(v) is the smallest starting time reachable from v by tree edges followed by at most one non-tree edge. v is the root of a sink component exactly when low(v)=v.pre and every proper descendant w of v has low(w)<w.pre.",
+        "passageId": "erickson-6.6-2",
+        "quote": "For each vertex v, let low(v) denote the smallest starting time among all vertices reachable from v by a path of tree edges followed by at most one non-tree edge."
+      },
+      {
+        "id": "tarjan-scc",
+        "name": "Tarjan's strong components algorithm",
+        "summary": "A single DFS computes low values and pushes each started vertex onto an auxiliary stack. When a finishing vertex has v.low = v.pre, vertices are popped down to v and labelled as one component, for O(V+E) time overall.",
+        "passageId": "erickson-6.6-2",
+        "quote": "To speed up this strategy, Tarjan’s algorithm maintains an auxiliary stack of vertices (separate from the recursion stack)."
+      }
+    ]
+  }
+}

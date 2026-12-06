@@ -1,0 +1,50 @@
+{
+  "job": "prerequisites",
+  "key": "connected-components",
+  "requestSha256": "ba8b6126b5c20731954775264d6e4f158c010b96a792eabe9c236dbc995e0429",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6w5p39BgPN3WHqnFwf",
+  "recordedAt": "2026-12-06T20:28:21+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 7923,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 7923,
+        "model": null,
+        "output_tokens": 301,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 301,
+    "output_tokens_details": {
+      "thinking_tokens": 227
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "uses",
+        "passageId": "erickson-5.2",
+        "quote": "two vertices are in the same component if and only if there is a path between them."
+      }
+    ]
+  }
+}

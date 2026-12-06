@@ -1,0 +1,68 @@
+{
+  "job": "prerequisites",
+  "key": "unbalanced-bst-performance",
+  "requestSha256": "fbf71b9e005a0b389585ba1ea09a273922a89ebd1e785148a5cf5250ca8e8b31",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6tt2K7HgfHZYZrSudq",
+  "recordedAt": "2026-12-06T20:27:51+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4621,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4621,
+        "model": null,
+        "output_tokens": 345,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 345,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "sset-interface",
+        "kind": "uses",
+        "passageId": "ods-6.2.4",
+        "quote": "BinarySearchTree implements the SSet interface and supports the operations add(x), remove(x), and find(x) in O(n) time per operation."
+      },
+      {
+        "id": "bst-search",
+        "kind": "uses",
+        "passageId": "ods-6.2.4",
+        "quote": "The find(x), add(x), and remove(x) operations in a BinarySearchTree each involve following a path from the root of the tree to some node in the tree."
+      },
+      {
+        "id": "running-time-guarantees",
+        "kind": "assumes",
+        "passageId": "ods-6.2.4",
+        "quote": "In Chapter 9 we show how O(log n) worst-case time operations can be achieved by simulating a tree that is not binary"
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "assumes",
+        "passageId": "ods-6.2.4",
+        "quote": "There are a number of ways of avoiding unbalanced binary search trees, all of which lead to data structures that have O(log n) time operations."
+      }
+    ]
+  }
+}

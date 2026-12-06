@@ -1,0 +1,149 @@
+{
+  "job": "concepts",
+  "key": "erickson-08",
+  "requestSha256": "e68ef6928fd036526be089e863f5b928295ff04463008fd5356d48d0b39f11a9",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6oTaW421wf5AcDZ3yH",
+  "recordedAt": "2026-12-06T20:27:06+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 24646,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 24646,
+        "model": null,
+        "output_tokens": 4094,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 4094,
+    "output_tokens_details": {
+      "thinking_tokens": 1689
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "concepts": [
+      {
+        "id": "shortest-path-problem",
+        "name": "Shortest path problem",
+        "summary": "Given a weighted directed graph, find the path from a source s to a target t whose total edge weight w(P) is as small as possible.",
+        "passageId": "erickson-8",
+        "quote": "Suppose we are given a weighted directed graph G = (V, E, w) with two special vertices, and we want to find the shortest path from a source vertex s to a target vertex t."
+      },
+      {
+        "id": "sssp-shortest-path-tree",
+        "name": "Single-source shortest paths and shortest-path trees",
+        "summary": "The SSSP problem asks for shortest paths from s to every vertex, and it is usually solved by building a tree rooted at s that holds all of them, which works because subpaths of shortest paths are shortest paths.",
+        "passageId": "erickson-8.1",
+        "quote": "This problem is usually solved by finding a shortest path tree rooted at s that contains all the desired shortest paths."
+      },
+      {
+        "id": "spt-vs-mst",
+        "name": "Shortest-path trees vs. minimum spanning trees",
+        "summary": "Shortest-path trees are rooted, directed, and depend on the source vertex, while minimum spanning trees are unrooted, undirected, and unique when edge weights are distinct.",
+        "passageId": "erickson-8.1",
+        "quote": "Shortest-path trees are rooted and directed; minimum spanning trees are unrooted and undirected."
+      },
+      {
+        "id": "negative-cycles",
+        "name": "Negative edges and negative cycles",
+        "summary": "Negative edge weights are allowed, but if a path from s to t can touch a negative cycle, there is no shortest path, because going around the cycle again always gives a shorter one.",
+        "passageId": "erickson-8.2",
+        "quote": "To be precise, a shortest path from s to t exists if and only if there is at least one path from s to t, but there is no path from s to t that touches a negative cycle."
+      },
+      {
+        "id": "tense-edge-relaxation",
+        "name": "Tense edges and relaxation",
+        "summary": "Each vertex keeps a tentative distance dist and a predecessor pred; an edge u→v is tense when going through u would give v a shorter distance, and relaxing it updates dist(v) and pred(v).",
+        "passageId": "erickson-8.3",
+        "quote": "During the execution of the algorithm, an edge u→v is tense if dist(u)+w(u→v) < dist(v)."
+      },
+      {
+        "id": "ford-generic-sssp",
+        "name": "Ford's generic relaxation algorithm",
+        "summary": "Ford's generic algorithm repeatedly relaxes any tense edge until none remain. It then has correct distances and a correct shortest-path tree, but it never halts if a negative cycle is reachable from s.",
+        "passageId": "erickson-8.3",
+        "quote": "Repeatedly relax tense edges, until there are no more tense edges."
+      },
+      {
+        "id": "bfs-phase-analysis",
+        "name": "BFS phase analysis with a token",
+        "summary": "Placing an end-of-phase token in the queue splits BFS into phases, where phase i handles exactly the vertices at distance i. This shows that each vertex and edge is processed at most once, giving O(V+E) time and correct unweighted distances.",
+        "passageId": "erickson-8.4",
+        "quote": "Breadth-first search is somewhat easier to analyze if we break its execution into phases, by introducing an imaginary token."
+      },
+      {
+        "id": "dag-sssp",
+        "name": "Shortest paths in DAGs (DagSSSP)",
+        "summary": "In a dag, even one with negative edges, shortest paths can be found in O(V+E) time with dynamic programming, by relaxing edges vertex by vertex in topological order.",
+        "passageId": "erickson-8.5",
+        "quote": "Thus, we compute the distance of every in O(V + E) time by performing a depth-first search in the reversal of G and considering vertices in postorder."
+      },
+      {
+        "id": "dijkstra-nonnegative-correctness",
+        "name": "Dijkstra's correctness with non-negative edges",
+        "summary": "When no edge weight is negative, Dijkstra extracts vertices in nondecreasing order of distance and extracts each vertex at most once, so each edge is relaxed at most once.",
+        "passageId": "erickson-8.6",
+        "quote": "Lemma 8.4. If G has no negative-weight edges, each vertex of G is Extracted from the priority queue at most once."
+      },
+      {
+        "id": "dijkstra-running-time",
+        "name": "Dijkstra running time with a binary heap",
+        "summary": "Dijkstra performs at most E DecreaseKey operations and at most V Insert and ExtractMin operations, so with a binary heap it runs in O(E log V) time.",
+        "passageId": "erickson-8.6-2",
+        "quote": "Thus, if we implement the underlying priority queue using a standard binary heap, which supports each operation in O(log V) time, Dijkstra runs in O(E log V) time."
+      },
+      {
+        "id": "dijkstra-negative-edges",
+        "name": "Dijkstra with negative edges",
+        "summary": "With negative edges, the general Dijkstra may extract a vertex many times and is still correct but can take exponential time, while NonnegativeDijkstra gives wrong answers.",
+        "passageId": "erickson-8.6-2",
+        "quote": "For graphs without negative cycles, but no other restrictions on edge weights, the worst-case running time of Dijkstra is actually exponential."
+      },
+      {
+        "id": "bellman-ford",
+        "name": "Bellman-Ford algorithm",
+        "summary": "Bellman-Ford relaxes every tense edge in each pass. After i passes, dist(v) is at most the length of the shortest walk with at most i edges, so V−1 passes suffice and the algorithm runs in O(VE) time.",
+        "passageId": "erickson-8.7",
+        "quote": "Bellman-Ford: Relax ALL the tense edges, then recurse."
+      },
+      {
+        "id": "negative-cycle-detection",
+        "name": "Negative cycle detection in Bellman-Ford",
+        "summary": "If any edge is still tense after V−1 passes of Bellman-Ford, the graph must contain a negative cycle.",
+        "passageId": "erickson-8.7",
+        "quote": "Said differently, if any edge is still tense after V − 1 iterations, then the input graph must contain a negative cycle!"
+      },
+      {
+        "id": "moore-algorithm",
+        "name": "Moore's algorithm",
+        "summary": "Moore's algorithm is BFS with edge weights in place of +1, using a FIFO queue that holds at most one copy of each vertex. It keeps track of which edges may be tense, so it has the same O(VE) worst case as Bellman-Ford but is often faster in practice.",
+        "passageId": "erickson-8.7",
+        "quote": "Thus, Moore can be viewed as a refinement of BellmanFord that uses a queue to maintain tense edges, rather than testing every edge by brute force."
+      },
+      {
+        "id": "bellman-equation",
+        "name": "Bellman's equation (DP formulation)",
+        "summary": "Adding a parameter for the maximum number of edges, dist≤i(v), gives a recurrence that still works on graphs with cycles. Evaluating it with dynamic programming, then simplifying the table to one array, gives the Bellman-Ford algorithm.",
+        "passageId": "erickson-8.7-2",
+        "quote": "Bellman observed that this function obeys the following Bellman’s equation recurrence:"
+      }
+    ]
+  }
+}

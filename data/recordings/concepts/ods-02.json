@@ -1,0 +1,107 @@
+{
+  "job": "concepts",
+  "key": "ods-02",
+  "requestSha256": "069fe0c9014feced405332375b968f970326bec50fb3ab517bf80de43991948a",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6aqzmh9NLPhex8HwcS",
+  "recordedAt": "2026-12-06T20:24:01+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 6988,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 6988,
+        "model": null,
+        "output_tokens": 2322,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2322,
+    "output_tokens_details": {
+      "thinking_tokens": 877
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "concepts": [
+      {
+        "id": "backing-array",
+        "name": "Backing array and array-based list trade-offs",
+        "summary": "Array-based structures store their data in a single backing array, which gives constant-time indexed access but makes middle insertions and deletions slow (elements must shift) and requires reallocation to grow or shrink.",
+        "passageId": "ods-2",
+        "quote": "In this chapter, we will study implementations of the List and Queue interfaces where the underlying data is stored in an array, called the backing array."
+      },
+      {
+        "id": "array-stack",
+        "name": "ArrayStack",
+        "summary": "An ArrayStack implements the List interface by keeping element i in a[i] with a count n. It gives O(1) get/set, while add(i,x) and remove(i) cost O(1+n-i) because the elements after index i must shift.",
+        "passageId": "ods-2.1",
+        "quote": "An ArrayStack implements the list interface using an array a, called the backing array."
+      },
+      {
+        "id": "array-stack-as-stack",
+        "name": "Stack operations on an ArrayStack",
+        "summary": "An ArrayStack implements a Stack efficiently by doing push and pop at the end of the list, which costs O(1) amortized time.",
+        "passageId": "ods-2.1.3",
+        "quote": "In particular, we can implement push(x) as add(n,x) and pop() as remove(n-1), in which case these operations will run in O(1) amortized time."
+      },
+      {
+        "id": "array-resize",
+        "name": "Resizing the backing array",
+        "summary": "resize() allocates a new array of size 2n and copies the elements over in O(n) time. It is called when the array is full on add, or when length(a)≥3n on remove.",
+        "passageId": "ods-2.1.2",
+        "quote": "The resize() method is fairly straightforward; it allocates a new array b whose size is 2n and copies the n elements of a into the first n positions in b, and then sets a to b."
+      },
+      {
+        "id": "amortized-resize-analysis",
+        "name": "Amortized analysis of resizing",
+        "summary": "Starting from an empty structure, any sequence of m add/remove operations spends only O(m) total time in resize(), because at least n/2-1 operations occur between consecutive resizes, so the amortized cost is O(1) per operation.",
+        "passageId": "ods-2.1.2",
+        "quote": "Lemma 2.1 If an empty ArrayStack is created and any sequence of m≥1 calls to add(i,x) and remove(i) are performed, then the total time spent during all calls to resize() is O(m)."
+      },
+      {
+        "id": "fast-array-stack",
+        "name": "FastArrayStack (block copy optimization)",
+        "summary": "FastArrayStack replaces for-loop shifting and copying with optimized library block-copy functions such as memmove or System.arraycopy. This speeds things up in practice but does not change the asymptotic running times.",
+        "passageId": "ods-2.2",
+        "quote": "Although using these functions does not asymptotically decrease the running times, it can still be a worthwhile optimization."
+      },
+      {
+        "id": "circular-array",
+        "name": "Circular array via modular arithmetic",
+        "summary": "A finite array imitates an infinite one by storing elements at positions (j+k) mod length(a), so indices past the end wrap around to the beginning.",
+        "passageId": "ods-2.3",
+        "quote": "This treats the array a like a circular array in which array indices larger than length(a)-1 ``wrap around'' to the beginning of the array."
+      },
+      {
+        "id": "array-queue",
+        "name": "ArrayQueue",
+        "summary": "ArrayQueue implements a FIFO queue on a circular array with a head index j and a count n. add(x) and remove() each take O(1) time, ignoring resizes, whose total cost is O(m) over m operations.",
+        "passageId": "ods-2.3",
+        "quote": "In this section, we present the ArrayQueue data structure, which implements a FIFO (first-in-first-out) queue; elements are removed (using the remove() operation) from the queue in the same order they are added (using the add(x) operation)."
+      },
+      {
+        "id": "array-deque",
+        "name": "ArrayDeque",
+        "summary": "ArrayDeque implements the List interface on a circular array and shifts whichever side of index i is shorter. This makes add(i,x) and remove(i) cost O(1+min{i,n-i}), so operations at both ends are fast.",
+        "passageId": "ods-2.4",
+        "quote": "By doing the shifting in this way, we guarantee that add(i,x) never has to shift more than min {i, n-i} elements."
+      }
+    ]
+  }
+}

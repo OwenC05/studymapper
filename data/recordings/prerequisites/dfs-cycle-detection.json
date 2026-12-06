@@ -1,0 +1,62 @@
+{
+  "job": "prerequisites",
+  "key": "dfs-cycle-detection",
+  "requestSha256": "a53608beea763e67bedd60b992f44e254f6db761f03cd74c73e35aa410cc53d9",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6w2cJUWkgnSbXq7Vw7",
+  "recordedAt": "2026-12-06T20:28:20+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 7713,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 7713,
+        "model": null,
+        "output_tokens": 218,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 218,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "dfs-white-path-property",
+        "kind": "uses",
+        "passageId": "ods-12.3.2",
+        "quote": "Then, by the above property, j will be coloured grey and the edge (j,i) will be considered by the algorithm while i is still grey."
+      },
+      {
+        "id": "depth-first-search",
+        "kind": "uses",
+        "passageId": "ods-12.3.2",
+        "quote": "The depth-first-search algorithm can be used to detect cycles in G."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "assumes",
+        "passageId": "ods-12.3.2",
+        "quote": "Consider some cycle, C, that can be reached from r."
+      }
+    ]
+  }
+}

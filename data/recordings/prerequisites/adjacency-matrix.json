@@ -1,0 +1,74 @@
+{
+  "job": "prerequisites",
+  "key": "adjacency-matrix",
+  "requestSha256": "785fe100e2b425945e168525699943c2b85609c28622746191c605a169b87b91",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6vLdjeXGyxQEGv3Xb2",
+  "recordedAt": "2026-12-06T20:28:11+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 6546,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 6546,
+        "model": null,
+        "output_tokens": 358,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 358,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "graph-interface",
+        "kind": "uses",
+        "passageId": "ods-12.1",
+        "quote": "Theorem 12.1 The AdjacencyMatrix data structure implements the Graph interface."
+      },
+      {
+        "id": "directed-graph",
+        "kind": "uses",
+        "passageId": "ods-12.1",
+        "quote": "An adjacency matrix is a way of representing an n vertex graph G=(V,E) by an n×n matrix, a, whose entries are boolean values."
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "assumes",
+        "passageId": "ods-12.1",
+        "quote": "These operations clearly take O(n) time per operation."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "assumes",
+        "passageId": "ods-12.1",
+        "quote": "That is, it counts the number of paths from i to j (through intermediate vertices, k) whose length is exactly two."
+      },
+      {
+        "id": "interface-vs-implementation",
+        "kind": "assumes",
+        "passageId": "ods-12.1",
+        "quote": "The AdjacencyMatrix data structure implements the Graph interface."
+      }
+    ]
+  }
+}

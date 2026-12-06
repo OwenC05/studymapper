@@ -1,0 +1,80 @@
+{
+  "job": "prerequisites",
+  "key": "dag-sssp",
+  "requestSha256": "fded7dae3b7ed1b00e3efb21f86c0c19102ad2c96f5e64c7f9fab44b22ac5db0",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6zkJt6ZZmZknWoSxXa",
+  "recordedAt": "2026-12-06T20:29:12+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 11713,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 11713,
+        "model": null,
+        "output_tokens": 492,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 492,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "topological-ordering",
+        "kind": "uses",
+        "passageId": "erickson-8.5",
+        "quote": "Equivalently, we can consider the vertices in the original graph G in topological order, as shown in Figure 8.7."
+      },
+      {
+        "id": "ford-generic-sssp",
+        "kind": "uses",
+        "passageId": "erickson-8.5",
+        "quote": "The resulting dynamic-programming algorithm is another example of Ford’s generic relaxation algorithm!"
+      },
+      {
+        "id": "tense-edge-relaxation",
+        "kind": "uses",
+        "passageId": "erickson-8.5",
+        "quote": "if dist(v) > dist(u) + w(u→v) ⟨⟨if u→v is tense⟩⟩"
+      },
+      {
+        "id": "dependency-graph",
+        "kind": "uses",
+        "passageId": "erickson-8.5",
+        "quote": "The dependency graph for this recurrence is the reversal of the input graph G: subproblem dist(v) depends on dist(u) if and only if u→v is an edge in G."
+      },
+      {
+        "id": "negative-cycles",
+        "kind": "assumes",
+        "passageId": "erickson-8.5",
+        "quote": "(We don’t have to worry about negative cycles, because by definition, dags don’t have any cycles!)"
+      },
+      {
+        "id": "graph-reversal",
+        "kind": "uses",
+        "passageId": "erickson-8.5",
+        "quote": "Thus, we compute the distance of every in O(V + E) time by performing a depth-first search in the reversal of G and considering vertices in postorder."
+      }
+    ]
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "job": "prerequisites",
+  "key": "meld-absorb",
+  "requestSha256": "bdc0e8a6e1bdb1eaf9a6af0ca82d8c230f10497fd8f763dd2c68a06b24d6390f",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6ur4XBFdtu73yxfUuw",
+  "recordedAt": "2026-12-06T20:28:03+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 5796,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 5796,
+        "model": null,
+        "output_tokens": 233,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 233,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "meldable-heap",
+        "kind": "uses",
+        "passageId": "ods-10.2",
+        "quote": "absorb(h): add all the elements of the MeldableHeap h to this heap, emptying h in the process."
+      },
+      {
+        "id": "randomized-merge",
+        "kind": "uses",
+        "passageId": "ods-10.2",
+        "quote": "Each of these operations can be implemented using a constant number of merge(h_1,h_2) operations that each take O(log n) expected time."
+      },
+      {
+        "id": "running-time-guarantees",
+        "kind": "assumes",
+        "passageId": "ods-10.2",
+        "quote": "Additionally, a MeldableHeap can implement many other operations in O(log n) expected time, including:"
+      }
+    ]
+  }
+}

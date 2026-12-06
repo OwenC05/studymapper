@@ -1,0 +1,74 @@
+{
+  "job": "prerequisites",
+  "key": "dijkstra-running-time",
+  "requestSha256": "ecf022b750924a5589ad8f9a6eed933cf25295db4138bbedf5a4e641570ab4ec",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6zxsw7LsDj3i1MHBDB",
+  "recordedAt": "2026-12-06T20:29:14+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 12340,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 12340,
+        "model": null,
+        "output_tokens": 428,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 428,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "binary-heap",
+        "kind": "uses",
+        "passageId": "erickson-8.6-2",
+        "quote": "if we implement the underlying priority queue using a standard binary heap, which supports each operation in O(log V) time, Dijkstra runs in O(E log V) time."
+      },
+      {
+        "id": "dijkstra-nonnegative-correctness",
+        "kind": "uses",
+        "passageId": "erickson-8.6-2",
+        "quote": "Lemma 8.4 immediately implies that each vertex is scanned at most once, and thus that each edge is relaxed at most once."
+      },
+      {
+        "id": "priority-queue",
+        "kind": "uses",
+        "passageId": "erickson-8.6-2",
+        "quote": "The first time dist(v) changes from ∞, we Insert v into the priority queue; after that, each change to dist(v) is followed by a call to DecreaseKey."
+      },
+      {
+        "id": "dijkstras-algorithm",
+        "kind": "uses",
+        "passageId": "erickson-8.6-2",
+        "quote": "Altogether Dijkstra performs at most E DecreaseKey operations, and at most V Insert and ExtractMin operations."
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "assumes",
+        "passageId": "erickson-8.6-2",
+        "quote": "Dijkstra runs in O(E log V) time."
+      }
+    ]
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "job": "prerequisites",
+  "key": "kosaraju-sharir",
+  "requestSha256": "1001b7a438a3c3ae0e501a60b0126dc114479ccae6b2bfa5de0d3110d0e0b0f8",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6yvH8sh1PhQaDk1GHz",
+  "recordedAt": "2026-12-06T20:29:00+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 11445,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 11445,
+        "model": null,
+        "output_tokens": 401,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 401,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "sink-source-components",
+        "kind": "uses",
+        "passageId": "erickson-6.6",
+        "quote": "Thus, the last vertex in a postordering of rev(G) lies in a sink component of the original graph G."
+      },
+      {
+        "id": "graph-reversal",
+        "kind": "uses",
+        "passageId": "erickson-6.6",
+        "quote": "The first phase performs a depth-first search of rev(G), pushing each vertex onto a stack when it is finished."
+      },
+      {
+        "id": "stack",
+        "kind": "uses",
+        "passageId": "erickson-6.6",
+        "quote": "In the second phase, we perform a whatever-first traversal of the original graph G, considering vertices in the order they appear on the stack."
+      },
+      {
+        "id": "preorder-postorder",
+        "kind": "uses",
+        "passageId": "erickson-6.6",
+        "quote": "Thus, if we traverse the graph a second time, where the wrapper function follows a reverse postordering of rev(G), then each call to DFS visits exactly one strong component of G."
+      },
+      {
+        "id": "strong-components-contiguous",
+        "kind": "uses",
+        "passageId": "erickson-6.6",
+        "quote": "The algorithm labels each vertex with the root of its strong component (with respect to the second depth-first traversal)."
+      }
+    ]
+  }
+}

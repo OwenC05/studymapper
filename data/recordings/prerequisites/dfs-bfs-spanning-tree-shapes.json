@@ -1,0 +1,74 @@
+{
+  "job": "prerequisites",
+  "key": "dfs-bfs-spanning-tree-shapes",
+  "requestSha256": "da0425a47632a1b9b8340fc3a714c95729c8992c67429d4f843875fcb615203d",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6wuP1DsuuBo9dLA5vt",
+  "recordedAt": "2026-12-06T20:28:32+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 8840,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 8840,
+        "model": null,
+        "output_tokens": 390,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 390,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "whatever-first-search",
+        "kind": "uses",
+        "passageId": "erickson-5.6",
+        "quote": "If we implement the “bag” using a stack, we recover our original depth-first search algorithm."
+      },
+      {
+        "id": "stack",
+        "kind": "uses",
+        "passageId": "erickson-5.6",
+        "quote": "Stacks support insertions (push) and deletions (pop) in O(1) time each, so the algorithm runs in O(V + E) time."
+      },
+      {
+        "id": "fifo-queue",
+        "kind": "uses",
+        "passageId": "erickson-5.6",
+        "quote": "Queues support insertions (push) and deletions (pull) in O(1) time each, so the algorithm runs in O(V + E) time."
+      },
+      {
+        "id": "wfs-parent-spanning-tree",
+        "kind": "uses",
+        "passageId": "erickson-5.6",
+        "quote": "The spanning tree formed by the parent edges is called a depth-first spanning tree."
+      },
+      {
+        "id": "wfs-running-time",
+        "kind": "uses",
+        "passageId": "erickson-5.6",
+        "quote": "Stacks support insertions (push) and deletions (pop) in O(1) time each, so the algorithm runs in O(V + E) time."
+      }
+    ]
+  }
+}

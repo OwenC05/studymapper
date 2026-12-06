@@ -1,0 +1,74 @@
+{
+  "job": "prerequisites",
+  "key": "flood-fill-reduction",
+  "requestSha256": "32445448ed9e58be806772d1a784a4adbc09e828747bca5b007e5042dc4089f7",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6xRFraVo4kKJB4WJsS",
+  "recordedAt": "2026-12-06T20:28:40+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 8907,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 8907,
+        "model": null,
+        "output_tokens": 451,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 451,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "whatever-first-search",
+        "kind": "uses",
+        "passageId": "erickson-5.7",
+        "quote": "We can solve this reachability problem using whatever-first search in G, starting at the given pixel (i, j), with one minor modification; whenever we mark a vertex, we immediately change its color."
+      },
+      {
+        "id": "connected-components",
+        "kind": "uses",
+        "passageId": "erickson-5.7",
+        "quote": "Each connected region in the pixel map is a component of G; thus, the flood-fill problem reduces to a reachability problem in G."
+      },
+      {
+        "id": "wfs-running-time",
+        "kind": "uses",
+        "passageId": "erickson-5.7",
+        "quote": "For an n × n pixel map, the graph G has n^2 vertices and at most 2n^2 edges, so whatever-first search runs in O(V + E) = O(n^2) time."
+      },
+      {
+        "id": "implicit-graph-representation",
+        "kind": "uses",
+        "passageId": "erickson-5.7",
+        "quote": "Instead, we can use the pixel map directly as though it were a standard adjacency list, because we can list the same-color neighbors of any pixel in O(1) time each."
+      },
+      {
+        "id": "wfs-parent-spanning-tree",
+        "kind": "assumes",
+        "passageId": "erickson-5.7",
+        "quote": "Given a graph G and a starting vertex s, mark every vertex in G that is reachable from s."
+      }
+    ]
+  }
+}

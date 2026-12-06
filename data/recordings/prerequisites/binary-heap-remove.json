@@ -1,0 +1,74 @@
+{
+  "job": "prerequisites",
+  "key": "binary-heap-remove",
+  "requestSha256": "116dbd6a2f87585e73162d0c0f72b59be283c0e707eedb323f2ca88bb1403f38",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6uLHsi3rWc4hesHirv",
+  "recordedAt": "2026-12-06T20:28:00+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 5821,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 5821,
+        "model": null,
+        "output_tokens": 801,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 801,
+    "output_tokens_details": {
+      "thinking_tokens": 440
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "binary-heap",
+        "kind": "uses",
+        "passageId": "ods-10.1",
+        "quote": "Implementing the remove() operation, which removes the smallest value from the heap, is a little trickier."
+      },
+      {
+        "id": "heap-property",
+        "kind": "uses",
+        "passageId": "ods-10.1",
+        "quote": "We know where the smallest value is (at the root), but we need to replace it after we remove it and ensure that we maintain the heap property."
+      },
+      {
+        "id": "eytzinger-method",
+        "kind": "uses",
+        "passageId": "ods-10.1",
+        "quote": "The easiest way to do this is to replace the root with the value a[n-1], delete that value, and decrement n."
+      },
+      {
+        "id": "priority-queue",
+        "kind": "assumes",
+        "passageId": "ods-10.1.1",
+        "quote": "Theorem 10.1 A BinaryHeap implements the (priority) Queue interface."
+      },
+      {
+        "id": "tree-depth-height",
+        "kind": "assumes",
+        "passageId": "ods-10.1",
+        "quote": "The running times of both add(x) and remove() then depend on the height of the (implicit) binary tree."
+      }
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "job": "prerequisites",
+  "key": "binary-tree",
+  "requestSha256": "0ad5467d982eefa188062275a1ecc85f3751482d25b731fd3d85d8ac3030fd6d",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6tBktPWqfJriTohojH",
+  "recordedAt": "2026-12-06T20:27:40+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3892,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3892,
+        "model": null,
+        "output_tokens": 85,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 85,
+    "output_tokens_details": {
+      "thinking_tokens": 72
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": []
+  }
+}

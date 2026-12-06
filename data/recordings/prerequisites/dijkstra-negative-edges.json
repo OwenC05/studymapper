@@ -1,0 +1,68 @@
+{
+  "job": "prerequisites",
+  "key": "dijkstra-negative-edges",
+  "requestSha256": "3e6c94f7e4ef3163d7b390b89500fc29aaaf98998efb3dc9d6f41f86c4f4ae10",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm7125R4GDNv8BzDU2v1",
+  "recordedAt": "2026-12-06T20:29:14+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 12435,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 12435,
+        "model": null,
+        "output_tokens": 374,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 374,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "dijkstra-nonnegative-correctness",
+        "kind": "uses",
+        "passageId": "erickson-8.6-2",
+        "quote": "Theorem 8.5. If G has no negative-weight edges, then when Dijkstra ends, dist(v) is the length of the shortest path in G from s to v, for every vertex v."
+      },
+      {
+        "id": "tense-edge-relaxation",
+        "kind": "uses",
+        "passageId": "erickson-8.6-2",
+        "quote": "The same vertex can be Extracted multiple times; the same edge can be relaxed multiple times; and distances might not be discovered in increasing order."
+      },
+      {
+        "id": "priority-queue",
+        "kind": "uses",
+        "passageId": "erickson-8.6-2",
+        "quote": "by Inserting every vertex into the priority queue in the initialization phase, and then only calling DecreaseKey in the main loop"
+      },
+      {
+        "id": "negative-cycles",
+        "kind": "assumes",
+        "passageId": "erickson-8.6-2",
+        "quote": "For graphs without negative cycles, but no other restrictions on edge weights, the worst-case running time of Dijkstra is actually exponential."
+      }
+    ]
+  }
+}

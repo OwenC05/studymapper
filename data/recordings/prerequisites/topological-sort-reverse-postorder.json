@@ -1,0 +1,74 @@
+{
+  "job": "prerequisites",
+  "key": "topological-sort-reverse-postorder",
+  "requestSha256": "acd6bbf58e666c841bcdf0ab0dce0ec029a4598a90a437a4701316699ea547e2",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6y1Sf6hJCXpgcJ7YoC",
+  "recordedAt": "2026-12-06T20:28:47+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 9966,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 9966,
+        "model": null,
+        "output_tokens": 378,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 378,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "topological-ordering",
+        "kind": "uses",
+        "passageId": "erickson-6.3",
+        "quote": "A topological ordering of a directed graph G is a total order ≺ on the vertices such that u ≺ v for every edge u→v."
+      },
+      {
+        "id": "preorder-postorder",
+        "kind": "uses",
+        "passageId": "erickson-6.3",
+        "quote": "the reversal of any postordering of G is a topological ordering of G."
+      },
+      {
+        "id": "dag",
+        "kind": "assumes",
+        "passageId": "erickson-6.3",
+        "quote": "Equivalently, if G is acyclic, then u.post > v.post for every edge u→v."
+      },
+      {
+        "id": "depth-first-search",
+        "kind": "uses",
+        "passageId": "erickson-6.3",
+        "quote": "This is just the standard depth-first search algorithm, with PostVisit renamed to Process!"
+      },
+      {
+        "id": "dag-sources-sinks",
+        "kind": "assumes",
+        "passageId": "erickson-6.3",
+        "quote": "Every source in G is a sink in rev(G) and vice versa; it follows inductively that every topological ordering of rev(G) is the reversal of a topological ordering of G."
+      }
+    ]
+  }
+}

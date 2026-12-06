@@ -1,0 +1,114 @@
+{
+  "job": "concepts",
+  "key": "ods-01",
+  "requestSha256": "3a90663ae7675e7cc264a7074a11ed0c6aeadbc8fdc90a2ed0174c1d925000fc",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6ZKiLohpMo7Dvq3zus",
+  "recordedAt": "2026-12-06T20:23:42+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 9237,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 9237,
+        "model": null,
+        "output_tokens": 2581,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2581,
+    "output_tokens_details": {
+      "thinking_tokens": 1279
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "concepts": [
+      {
+        "id": "interface-vs-implementation",
+        "name": "Interface vs. implementation",
+        "summary": "An interface (abstract data type) specifies which operations a data structure supports and what they mean, while an implementation gives the internal representation and algorithms, so one interface can have many implementations.",
+        "passageId": "ods-1.2",
+        "quote": "An interface describes what a data structure does, while an implementation describes how the data structure does it."
+      },
+      {
+        "id": "fifo-queue",
+        "name": "FIFO Queue",
+        "summary": "A Queue with add(x) and remove() that removes elements in the same order they were added (enqueue/dequeue).",
+        "passageId": "ods-1.2.1",
+        "quote": "A FIFO (first-in-first-out) Queue, which is illustrated in Figure 1.1, removes items in the same order they were added, much in the same way a queue (or line-up) works when checking out at a cash register in a grocery store."
+      },
+      {
+        "id": "priority-queue",
+        "name": "Priority Queue",
+        "summary": "A Queue whose remove operation (delete_min) always takes out the smallest element, breaking ties arbitrarily.",
+        "passageId": "ods-1.2.1",
+        "quote": "A priority Queue, illustrated in Figure 1.2, always removes the smallest element from the Queue, breaking ties arbitrarily."
+      },
+      {
+        "id": "stack",
+        "name": "Stack (LIFO Queue)",
+        "summary": "A Queue with last-in-first-out discipline where the most recently added element is removed next, using push(x) and pop().",
+        "passageId": "ods-1.2.1",
+        "quote": "In a LIFO Queue, the most recently added element is the next one removed."
+      },
+      {
+        "id": "deque",
+        "name": "Deque",
+        "summary": "A sequence with a front and back that supports adding and removing at either end, generalizing both the FIFO Queue and the Stack.",
+        "passageId": "ods-1.2.1",
+        "quote": "A Deque is a generalization of both the FIFO Queue and LIFO Queue (Stack)."
+      },
+      {
+        "id": "list-interface",
+        "name": "List interface",
+        "summary": "An interface for an indexed sequence of values supporting size, get(i), set(i,x), add(i,x), and remove(i), which is enough to implement Stack, Queue, and Deque.",
+        "passageId": "ods-1.2.2",
+        "quote": "A List, illustrated in Figure 1.4, represents a sequence, x_0,...,x_{n-1}, of values."
+      },
+      {
+        "id": "uset-interface",
+        "name": "USet interface (unordered set)",
+        "summary": "An interface for a set of distinct elements in no order supporting size, add, remove, and exact-match find, which can be used to build dictionaries/maps from key-value pairs.",
+        "passageId": "ods-1.2.3",
+        "quote": "The USet interface represents an unordered set of unique elements, which mimics a mathematical set."
+      },
+      {
+        "id": "sset-interface",
+        "name": "SSet interface (sorted set)",
+        "summary": "An interface for a set of totally ordered elements whose find(x) is a successor search returning the smallest element at least x, usually at higher cost than a USet.",
+        "passageId": "ods-1.2.4",
+        "quote": "The SSet interface represents a sorted set of elements."
+      },
+      {
+        "id": "big-oh-notation",
+        "name": "Big-Oh notation",
+        "summary": "O(f(n)) is the set of functions bounded above by a constant times f(n) for all sufficiently large n, used to simplify and compare running times.",
+        "passageId": "ods-1.3.3",
+        "quote": "For a function f(n), O(f(n)) denotes a set of functions,"
+      },
+      {
+        "id": "running-time-guarantees",
+        "name": "Worst-case, amortized, and expected running times",
+        "summary": "Worst-case bounds limit every single operation, amortized bounds limit the average cost over a sequence of operations, and expected bounds limit the average over the data structure's random choices.",
+        "passageId": "ods-1.5",
+        "quote": "When studying running times in the context of data structures we tend to come across three different kinds of running time guarantees:"
+      }
+    ]
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "job": "concepts",
+  "key": "ods-12",
+  "requestSha256": "f786ef5447d8f6db3b35c5e2d43726d834ab344516a4bf34be75848b35f170d8",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6gXwjnjZn9XHwmUCuP",
+  "recordedAt": "2026-12-06T20:25:26+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 10323,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 10323,
+        "model": null,
+        "output_tokens": 3267,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3267,
+    "output_tokens_details": {
+      "thinking_tokens": 1055
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "concepts": [
+      {
+        "id": "directed-graph",
+        "name": "Directed graph",
+        "summary": "A directed graph G=(V,E) is a set of vertices together with a set of ordered vertex pairs called edges, each directed from a source to a target.",
+        "passageId": "ods-12",
+        "quote": "Mathematically, a (directed) graph is a pair G=(V,E) where V is a set of vertices and E is a set of ordered pairs of vertices called edges."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "name": "Paths, cycles, and reachability",
+        "summary": "A path is a sequence of vertices joined by consecutive edges, and a cycle is a path whose last vertex also has an edge back to the first. A path or cycle is simple if no vertex repeats, and v_j is reachable from v_i if some path leads from v_i to v_j.",
+        "passageId": "ods-12",
+        "quote": "If there is a path from some vertex v_i to some vertex v_j then we say that v_j is reachable from v_i."
+      },
+      {
+        "id": "graph-interface",
+        "name": "Graph interface operations",
+        "summary": "The Graph interface consists of add_edge, remove_edge, has_edge, out_edges, and in_edges, and different applications place different performance demands on these operations.",
+        "passageId": "ods-12",
+        "quote": "Some typical operations performed on graphs are:"
+      },
+      {
+        "id": "adjacency-matrix",
+        "name": "AdjacencyMatrix",
+        "summary": "An adjacency matrix stores a graph as an n×n boolean matrix. Adding, removing, and testing an edge take constant time, but out_edges and in_edges take O(n) time and the matrix uses O(n^2) space, which makes it best suited to dense graphs.",
+        "passageId": "ods-12.1",
+        "quote": "An adjacency matrix is a way of representing an n vertex graph G=(V,E) by an n×n matrix, a, whose entries are boolean values."
+      },
+      {
+        "id": "matrix-squaring-paths",
+        "name": "Squaring the adjacency matrix counts length-2 paths",
+        "summary": "If the adjacency matrix is multiplied by itself, entry [i][j] of the result counts the paths of length exactly two from i to j. This fact underlies an all-pairs shortest path algorithm that needs only O(log n) matrix multiplications.",
+        "passageId": "ods-12.1",
+        "quote": "That is, it counts the number of paths from i to j (through intermediate vertices, k) whose length is exactly two."
+      },
+      {
+        "id": "adjacency-lists",
+        "name": "AdjacencyLists",
+        "summary": "An adjacency-list representation keeps, for each vertex, a list of its out-neighbours. This gives constant-time add_edge, O(deg(i)) remove_edge and has_edge, O(n+m) in_edges, and O(n+m) space.",
+        "passageId": "ods-12.2",
+        "quote": "In an adjacency list representation, the graph G=(V,E) is represented as an array, adj, of lists."
+      },
+      {
+        "id": "vertex-degree",
+        "name": "Vertex degree",
+        "summary": "The degree of vertex i is the number of edges that have i as their source, and it bounds the cost of searching i's adjacency list.",
+        "passageId": "ods-12.2",
+        "quote": "This takes O(deg(i)) time, where deg(i) (the degree of i) counts the number of edges in E that have i as their source."
+      },
+      {
+        "id": "adjacency-list-design-choices",
+        "name": "Adjacency list design trade-offs",
+        "summary": "An adjacency-list implementation involves choices such as the collection type used for each list, an extra in-adjacency list to speed up in_edges, cross-references between entries, and edges stored as objects. Each choice trades implementation complexity and space against performance.",
+        "passageId": "ods-12.2",
+        "quote": "Should there be a second adjacency list, inadj, that stores, for each i, the list of vertices, j, such that (j,i)∈E?"
+      },
+      {
+        "id": "breadth-first-search",
+        "name": "Breadth-first search",
+        "summary": "BFS explores a graph from a start vertex using a queue, with a seen array so that no vertex is enqueued twice. On adjacency lists it runs in O(n+m) time and visits vertices in increasing order of distance from the start.",
+        "passageId": "ods-12.3.1",
+        "quote": "The bread-first-search algorithm starts at a vertex i and visits, first the neighbours of i, then the neighbours of the neighbours of i, then the neighbours of the neighbours of the neighbours of i, and so on."
+      },
+      {
+        "id": "bfs-shortest-paths",
+        "name": "Shortest paths via BFS",
+        "summary": "Because BFS discovers vertices in order of distance, recording each vertex's discovering parent in an array p lets you follow p backwards to reconstruct a shortest path from the start vertex.",
+        "passageId": "ods-12.3.1",
+        "quote": "A particularly useful application of the breadth-first-search algorithm is, therefore, in computing shortest paths."
+      },
+      {
+        "id": "depth-first-search",
+        "name": "Depth-first search with colours",
+        "summary": "DFS recursively visits unvisited neighbours, colouring each vertex white (unseen), grey (in progress), or black (finished). On adjacency lists it runs in O(n+m) time.",
+        "passageId": "ods-12.3.2",
+        "quote": "During the execution of the depth-first-search algorithm, each vertex, i, is assigned a colour, c[i]: white if we have never seen the vertex before, grey if we are currently visiting that vertex, and black if we are done visiting that vertex."
+      },
+      {
+        "id": "iterative-dfs",
+        "name": "Iterative DFS with an explicit stack",
+        "summary": "To avoid stack overflow on large graphs, DFS can replace recursion with an explicit stack: each processed vertex is replaced on the stack by its adjacent vertices.",
+        "passageId": "ods-12.3.2",
+        "quote": "An alternative implementation is to replace the recursion stack with an explicit stack, s."
+      },
+      {
+        "id": "dfs-white-path-property",
+        "name": "DFS white-path property",
+        "summary": "If, when vertex i turns grey, some path from i to j uses only white vertices, then j will be coloured grey and then black before i is coloured black.",
+        "passageId": "ods-12.3.2",
+        "quote": "An important property of the depth-first-search algorithm is the following: Suppose that when node i is coloured grey, there exists a path from i to some other node j that uses only white vertices."
+      },
+      {
+        "id": "dfs-cycle-detection",
+        "name": "Cycle detection with DFS",
+        "summary": "DFS detects a cycle when it examines an edge (j,i) leading to a vertex i that is still grey, because the DFS tree already contains a path from i to j.",
+        "passageId": "ods-12.3.2",
+        "quote": "One application of this property is the detection of cycles."
+      }
+    ]
+  }
+}

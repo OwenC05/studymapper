@@ -1,0 +1,68 @@
+{
+  "job": "prerequisites",
+  "key": "dijkstra-nonnegative-correctness",
+  "requestSha256": "7c85e0107dcf1ae14fcbfea8b6c57daea2b7614255032e80a476150705c4b0ec",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6zwmTN2pDxH7u7xw5W",
+  "recordedAt": "2026-12-06T20:29:14+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 12167,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 12167,
+        "model": null,
+        "output_tokens": 429,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 429,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "dijkstras-algorithm",
+        "kind": "uses",
+        "passageId": "erickson-8.6",
+        "quote": "this approach is now universally known as “Dijkstra’s algorithm”, in full accordance with Stigler’s Law"
+      },
+      {
+        "id": "priority-queue",
+        "kind": "uses",
+        "passageId": "erickson-8.6",
+        "quote": "If we replace the FIFO queue in breadth-first search with a priority queue, where the key of a vertex v is its tentative distance dist(v)"
+      },
+      {
+        "id": "tense-edge-relaxation",
+        "kind": "uses",
+        "passageId": "erickson-8.6",
+        "quote": "If G contains the edge u_i→u_{i+1}, and this edge is relaxed during the ith iteration of the main loop, then at the end of the ith iteration, we have dist(u_{i+1}) = dist(u_i) + w(u_i→u_{i+1}) ≥ dist(u_i), because all edge weights are non-negative."
+      },
+      {
+        "id": "ford-generic-sssp",
+        "kind": "uses",
+        "passageId": "erickson-8.6",
+        "quote": "Thus, Dijkstra’s algorithm is an instance of Ford’s general strategy, which implies that it correctly computes shortest paths, provided there are no negative cycles in G."
+      }
+    ]
+  }
+}

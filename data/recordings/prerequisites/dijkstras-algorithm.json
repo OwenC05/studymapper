@@ -1,0 +1,68 @@
+{
+  "job": "prerequisites",
+  "key": "dijkstras-algorithm",
+  "requestSha256": "bda4ca24e6dd7eb1b592c950ff923060fd09b286472f1baf058eabb36f825755",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6xFTjt4kcXxGbaDPJ6",
+  "recordedAt": "2026-12-06T20:28:36+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 9108,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 9108,
+        "model": null,
+        "output_tokens": 297,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 297,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "best-first-search",
+        "kind": "uses",
+        "passageId": "erickson-5.6",
+        "quote": "We can also compute shortest paths in weighted graphs using best-first search, as follows."
+      },
+      {
+        "id": "priority-queue",
+        "kind": "uses",
+        "passageId": "erickson-5.6",
+        "quote": "when we insert the edge v→w into the priority queue, we use the priority dist(v) + w(v→w)."
+      },
+      {
+        "id": "wfs-parent-spanning-tree",
+        "kind": "uses",
+        "passageId": "erickson-5.6",
+        "quote": "For every other vertex v, when we set parent(v) ← p, we also set dist(v) ← dist(p) + w(p→v)"
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "assumes",
+        "passageId": "erickson-5.6",
+        "quote": "Define the length of a path to be the sum of the weights of its edges."
+      }
+    ]
+  }
+}

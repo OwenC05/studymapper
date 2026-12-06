@@ -1,0 +1,74 @@
+{
+  "job": "prerequisites",
+  "key": "dfs-directed-reach",
+  "requestSha256": "3eee0631f79bd2984292179e6e7f826d264bd1e1c926df687f7686945cafc949",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6xXcbS3XgWC8g3oQvu",
+  "recordedAt": "2026-12-06T20:28:42+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 9454,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 9454,
+        "model": null,
+        "output_tokens": 471,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 471,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "whatever-first-search",
+        "kind": "uses",
+        "passageId": "erickson-6",
+        "quote": "Although depth-first search can be accurately described as “whatever-first search with a stack”, the algorithm is normally implemented recursively, rather than using an explicit stack:"
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "uses",
+        "passageId": "erickson-6",
+        "quote": "Recall that a node w is reachable from another node v in a directed graph G— or more simply, v can reach w—if and only if G contains a directed path from v to w."
+      },
+      {
+        "id": "directed-graph",
+        "kind": "assumes",
+        "passageId": "erickson-6",
+        "quote": "In this chapter, we focus on a particular instantiation of this algorithm called depth-first search, and primarily on the behavior of this algorithm in directed graphs."
+      },
+      {
+        "id": "wfs-all-components",
+        "kind": "uses",
+        "passageId": "erickson-6",
+        "quote": "As usual, we can extend our reachability algorithm to traverse the entire input graph, even if it is disconnected, using the standard wrapper function shown on the left in Figure 6.2."
+      },
+      {
+        "id": "spanning-tree-forest",
+        "kind": "assumes",
+        "passageId": "erickson-6",
+        "quote": "The parent pointers assigned by DFS(v) define a tree rooted at v whose vertices are precisely reach(v), but this is not necessarily a spanning tree of the graph."
+      }
+    ]
+  }
+}

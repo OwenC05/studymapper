@@ -1,0 +1,68 @@
+{
+  "job": "prerequisites",
+  "key": "preorder-postorder",
+  "requestSha256": "1dacf3dd085a2acf7e453ffcc4bd9ed47ad54324aca3e9d78af56f40cc27b417",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chm6xeExJytN7mLL4APRV",
+  "recordedAt": "2026-12-06T20:28:42+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 10567,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 10567,
+        "model": null,
+        "output_tokens": 305,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 305,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "prerequisites": [
+      {
+        "id": "depth-first-search",
+        "kind": "uses",
+        "passageId": "erickson-6.1",
+        "quote": "Equivalently, we can use our generic depth-first-search algorithm with the following subroutines Preprocess, PreVisit, and PostVisit."
+      },
+      {
+        "id": "dfs-directed-reach",
+        "kind": "uses",
+        "passageId": "erickson-6.1",
+        "quote": "Similar traversal orders can be defined for arbitrary directed graphs—even if they are disconnected—by passing around a counter, as shown in Figure 6.3."
+      },
+      {
+        "id": "tree-depth-height",
+        "kind": "assumes",
+        "passageId": "erickson-6.1",
+        "quote": "if and only if u is an ancestor of v in the final forest of parent pointers."
+      },
+      {
+        "id": "directed-graph",
+        "kind": "assumes",
+        "passageId": "erickson-6.1",
+        "quote": "Fix your favorite edge u→v."
+      }
+    ]
+  }
+}
