@@ -1,0 +1,981 @@
+{
+  "about": "Verdicts on a random sample of the prerequisite links in the example's concept map. build-example reads each verdict: a wrong link stays in the store, marked rejected, so the trace back no longer follows it.",
+  "checkedBy": "Three reviews by Claude models, run with Claude Code at the author's request, so this is a model's check and not a person's. Each reviewer read the same packet (both concepts with their summaries, the quote, and the full text of the passages that teach the first concept and introduce the second) and the same rule, without seeing the other reviews. The majority decides each verdict. The links were proposed by claude-opus-5-5.",
+  "reviewers": {
+    "a": "claude-opus-5-5",
+    "b": "claude-sonnet-5-5",
+    "c": "claude-fable-5-2"
+  },
+  "independence": "Each reviewer ran in a fresh context with the same packet and rule. Reviewer a reported that, after it had written its answer, a memory tool in the Claude Code setup showed it reviewer c's tally, and that it changed nothing. Asked afterwards, reviewers b and c said nothing showed them another reviewer's verdicts before they wrote.",
+  "date": "2026-12-06",
+  "sample": {
+    "size": 40,
+    "of": 432,
+    "seed": 20261206,
+    "command": "python -m studymapper review-sample"
+  },
+  "rule": "Right: a student who does not yet understand B would have real trouble understanding A as this course presents it, because A is defined in terms of B, is built from B or calls it, is analysed using B, or the passages that teach A rely on B without explaining it again. Wrong, if any of these holds: B appears in the text about A only in passing (a comparison, a contrast, an aside, a note on history, or a pointer to another chapter), and A can be understood without B; the dependency runs the other way (B needs A); what needs B is something else in the passage, not A as named and summarised; A and B are related, but neither needs the other. The link is judged, not its quote; the proposed kind does not change the verdict.",
+  "result": {
+    "right": 30,
+    "wrong": 10,
+    "unanimous": 31,
+    "wilson95": [
+      0.598,
+      0.858
+    ]
+  },
+  "links": [
+    {
+      "n": 1,
+      "from": "non-recursive-traversal",
+      "to": "recursive-tree-algorithms",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": true,
+        "c": false
+      },
+      "reasons": {
+        "a": "ods-6.1.2 starts from 'the two algorithms from the previous section' (B's recursive size and height) and motivates A by their recursion depth equalling the tree height, then redoes B's size computation without recursion, so A is taught as the fix for B's weakness, though the three-case traversal rule itself does not use B.",
+        "b": "Section 6.1.2 presents non-recursive traversal as a replacement for the recursive algorithms of 6.1.1 and says the same facts (e.g. size) can be computed without recursion.",
+        "c": "ods-6.1.2 opens with 'The two algorithms from the previous section both use recursion to visit all the nodes' and motivates A by that recursion's depth reaching the tree's height, so A is taught as the replacement for B's recursion; but the three-case rule itself can be followed without B, and the quoted sentence is only a comparison."
+      }
+    },
+    {
+      "n": 2,
+      "from": "whatever-first-search",
+      "to": "stack",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "right",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "Whatever-first search is defined over an abstract bag whose 'only important properties' are put and take, and the stack appears only in IterativeDFS and as 'a particular type of bag, but certainly not the only one', so the stack is one instance (depth-first search) rather than a prerequisite of the generic algorithm.",
+        "b": "The passage builds the generic bag algorithm from IterativeDFS using Push/Pop and treats the stack as the canonical bag, so a reader needs the stack.",
+        "c": "The stack belongs to IterativeDFS, the lead-in; whatever-first search itself runs on an abstract bag whose 'only important properties' (put stuff in, take it out) the passage explains, and 'A stack is a particular type of bag' is just an example, the stack instantiation being taught separately in erickson-5.6."
+      }
+    },
+    {
+      "n": 3,
+      "from": "array-resize",
+      "to": "running-time-guarantees",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "right",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": true,
+        "c": false
+      },
+      "reasons": {
+        "a": "A as summarised is the resize mechanics (allocate an array of size 2n, copy in O(n), called when full or when length(a)>=3n), which need no notion of amortized bounds; B is needed by the amortized analysis of resizing cost (Lemma 2.1) in the same passage, which is a different concept from the operation.",
+        "b": "The passage analyses resize cost by amortized analysis (Lemma 2.1, total O(m) over m operations), which relies on the amortized-versus-worst-case notion.",
+        "c": "A as summarised is the resize operation (new array of size 2n, O(n) copy, when it is called); the amortized argument of Lemma 2.1 is its analysis, a separate matter, and the passage explains the amortized idea on the spot anyway."
+      }
+    },
+    {
+      "n": 4,
+      "from": "tense-edge-relaxation",
+      "to": "sssp-shortest-path-tree",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "dist(v) and pred(v) are defined as the tentative shortest s-to-v path for every vertex and 'the predecessor pointers automatically define a tentative shortest-path tree rooted at s', so tense edges and relaxation are built on the SSSP problem and its shortest-path tree.",
+        "b": "Tense edges and relaxation maintain dist and pred, which tentatively define a shortest-path tree rooted at s, so the SSSP setting is presupposed.",
+        "c": "dist(v) and pred(v) are defined as describing 'a tentative shortest path from s to v', and 'The predecessor pointers automatically define a tentative shortest-path tree rooted at s', with neither the SSSP problem nor the tree explained again."
+      }
+    },
+    {
+      "n": 5,
+      "from": "deque",
+      "to": "interface-vs-implementation",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "wrong",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "The Deque is introduced in 'The Queue, Stack, and Deque Interfaces' as an interface, a set of operations that, as the passage notes, can be used to implement a Stack or a FIFO Queue, which leans on the interface/implementation idea of ods-1.2, although the four operations can be understood without it.",
+        "b": "A Deque is understood from its operations and its relation to Queue and Stack; the implemented-by remark is an aside and the interface/implementation distinction is not needed.",
+        "c": "The Deque is taught as one of 'The Queue, Stack, and Deque Interfaces', i.e. as a set of supported operations, leaning on the notion of interface from 1.2 without restating it; but its four operations can be understood without the interface/implementation distinction, and the quoted aside is about implementing Stack and Queue."
+      }
+    },
+    {
+      "n": 6,
+      "from": "sink-source-components",
+      "to": "dag-sources-sinks",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "A sink component is defined as a strong component 'that is a sink in scc(G)' and a source component as one 'that corresponds to a source in scc(G)', so A is defined directly in terms of sources and sinks in a dag.",
+        "b": "Sink and source components are strong components that are sinks or sources in scc(G), which is a dag, so source/sink in a dag is the defining notion.",
+        "c": "A sink component is defined as 'any strong component of G that is a sink in scc(G)' and a source component as one 'that corresponds to a source in scc(G)', i.e. directly in terms of sinks and sources of a dag."
+      }
+    },
+    {
+      "n": 7,
+      "from": "dijkstra-negative-edges",
+      "to": "priority-queue",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": false,
+        "c": true
+      },
+      "reasons": {
+        "a": "Everything A says is about priority-queue operations: in general Dijkstra a vertex can be Extracted and re-Inserted many times, while NonnegativeDijkstra Inserts every vertex once and then only calls DecreaseKey, so A cannot be followed without knowing how a priority queue behaves.",
+        "b": "The passage describes the negative-edge behaviour in terms of vertices being Extracted repeatedly from the priority queue, with Insert/DecreaseKey and the heap bound.",
+        "c": "A is about a vertex being 'Extracted multiple times' and about NonnegativeDijkstra (Insert every vertex, then only DecreaseKey), all stated in priority-queue operations that erickson-8.6-2 never explains."
+      }
+    },
+    {
+      "n": 8,
+      "from": "meldable-heap-ops-via-merge",
+      "to": "meldable-heap",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "add(x) and remove() are MeldableHeap operations that merge into 'the root of our heap' or merge the root's two children, so they presuppose B's heap-ordered binary tree of arbitrary shape.",
+        "b": "add and remove are operations of the MeldableHeap and cannot be understood without that structure.",
+        "c": "add and remove act on the MeldableHeap's heap-ordered tree ('merge u with the root of our heap', 'merge its two children and make the result the root'), so the structure has to be understood first."
+      }
+    },
+    {
+      "n": 9,
+      "from": "wfs-parent-spanning-tree",
+      "to": "connected-components",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Lemma 5.1 says the parent pairs define 'a spanning tree of the component containing s', and the passage equates the vertices reachable from s with 'the vertices in the same component as s', so A is stated in terms of components.",
+        "b": "The lemma states the parent edges form a spanning tree of the component containing s, and reachable vertices are equated with the component.",
+        "c": "Lemma 5.1 states the result as 'a spanning tree of the component containing s', and the passage equates the reachable vertices with those 'in the same component as s' without redefining component."
+      }
+    },
+    {
+      "n": 10,
+      "from": "directed-graph",
+      "to": "running-time-guarantees",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "A directed graph is defined as vertices plus ordered pairs of vertices and needs no running-time notions; the quoted remark about constant expected time with hash tables is about implementing the graph operations, not about A.",
+        "b": "The definition of a directed graph does not depend on kinds of running-time guarantees; the hash table remark is only an aside.",
+        "c": "The quote is about the cost of the Graph operations ('constant expected time using the hash tables'), not about the definition G=(V,E) with ordered pairs as edges, which needs no running-time notion at all."
+      }
+    },
+    {
+      "n": 11,
+      "from": "eytzinger-method",
+      "to": "breadth-first-traversal",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Eytzinger's method is defined as 'laying out the nodes of the tree in breadth-first order (see Section 6.1.2)', so B's level-by-level, left-to-right order is what produces the 2i+1, 2i+2 and (i-1)/2 index rules.",
+        "b": "Eytzinger's method is defined as laying nodes out in breadth-first order and refers explicitly to Section 6.1.2.",
+        "c": "Eytzinger's layout is defined as 'laying out the nodes of the tree in breadth-first order (see Section 6.1.2)'; that level-by-level, left-to-right order is what fixes the array positions and the 2i+1, 2i+2 pattern."
+      }
+    },
+    {
+      "n": 12,
+      "from": "strong-components-contiguous",
+      "to": "dfs-white-path-property",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The proof that every vertex of a strong component descends from its earliest vertex rests on 'there is a path of new vertices from v to w. Lemma 6.1 now implies that w is a descendant of v', which is the white-path property in Erickson's terms (new = white).",
+        "b": "The proof of Lemma 6.2 uses a path of new (white) vertices to conclude descendancy via Lemma 6.1, which is the white-path property.",
+        "c": "The proof of Lemma 6.2 turns on 'there is a path of new vertices from v to w. Lemma 6.1 now implies that w is a descendant of v', which is the white-path property in Erickson's vocabulary (new = white)."
+      }
+    },
+    {
+      "n": 13,
+      "from": "dag-sssp",
+      "to": "dependency-graph",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "erickson-8.5 presents DagSSSP as 'a completely standard dynamic programming algorithm' and gets its evaluation order from 'the dependency graph for this recurrence is the reversal of the input graph G', relying on B without re-explaining it, although the algorithm can also be read simply as relaxing edges in topological order.",
+        "b": "The passage justifies the topological/postorder evaluation by the recurrence's dependency graph being the reversal of G.",
+        "c": "The order of evaluation is derived from it: 'The dependency graph for this recurrence is the reversal of the input graph G ... Thus, we compute the distance ... by performing a depth-first search in the reversal of G', with the term used unexplained."
+      }
+    },
+    {
+      "n": 14,
+      "from": "adjacency-lists",
+      "to": "graph-interface",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Theorem 12.2 says AdjacencyLists 'implements the Graph interface' and gives its cost for add_edge, remove_edge, has_edge and in_edges, so A is built and analysed against B's operations.",
+        "b": "AdjacencyLists is an implementation of the Graph interface and is analysed operation by operation (add_edge, remove_edge, in_edges...).",
+        "c": "AdjacencyLists is presented operation by operation as an implementation of exactly these five operations ('implements the Graph interface'), and its summary is a cost per Graph operation."
+      }
+    },
+    {
+      "n": 15,
+      "from": "heap-property",
+      "to": "binary-tree",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The heap property compares each node with its parent and puts the smallest value at the root of 'a complete binary tree in which the elements are heap-ordered', so it is defined on a rooted binary tree.",
+        "b": "The heap property is stated over parent/child relations in a binary tree.",
+        "c": "The heap property is stated over the parent and root of a (complete) binary tree: 'not smaller than the value stored at index parent(i)', so 'the smallest value ... is stored at position 0 (the root)'."
+      }
+    },
+    {
+      "n": 16,
+      "from": "recursive-tree-algorithms",
+      "to": "binary-tree",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Size and height are computed from 'the two subtrees rooted at the children of u', which needs the rooted binary tree with left and right children that B defines.",
+        "b": "Size and height recurse over a node's two child subtrees, which presupposes binary trees.",
+        "c": "Size and height are computed by recursing on 'the two subtrees rooted at the children of u', which presupposes a rooted binary tree with left and right children."
+      }
+    },
+    {
+      "n": 17,
+      "from": "wfs-running-time",
+      "to": "adjacency-matrix",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "A's summary includes the O(V^2 + ET) bound for adjacency matrices, which depends on knowing that listing a vertex's neighbours in a matrix costs O(V); in the text this is only a parenthetical, so the main O(V + ET) result does not need B.",
+        "b": "The concept explicitly includes the O(V^2+ET) bound on an adjacency matrix, though the main analysis assumes adjacency lists and the matrix appears as a parenthetical.",
+        "c": "A's summary includes the O(V^2 + ET) bound for an adjacency matrix, which only makes sense knowing that listing a vertex's neighbours in a matrix costs O(V); but the source gives it only as a parenthetical beside the main adjacency-list bound."
+      }
+    },
+    {
+      "n": 18,
+      "from": "dfs-edge-classification",
+      "to": "tree-depth-height",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The edge classes are tied to ancestry in the depth-first forest ('u is a proper ancestor of v in the depth-first forest' for tree and forward edges, the opposite nesting for back edges), and the passage uses ancestor and descendant without defining them.",
+        "b": "The classes are defined using ancestor/descendant relations in the depth-first forest.",
+        "c": "The classes are described with 'u is a proper ancestor of v in the depth-first forest' and are understood as edges to descendants or ancestors, terms erickson-6.1 never defines; but the state-based definition in the summary (new, active, finished) can be followed without them, and depth, height and leaves play no part."
+      }
+    },
+    {
+      "n": 19,
+      "from": "array-queue",
+      "to": "circular-array",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "An ArrayQueue simulates an infinite array by storing its elements at a[(j+k) mod length(a)], treating a 'like a circular array', so it is built directly on B.",
+        "b": "ArrayQueue is implemented on a circular array using modular arithmetic, as the passage explains.",
+        "c": "ArrayQueue is built on it: elements live at a[(j+k) mod length(a)], add stores at a[(j+n) mod length(a)] and remove sets j=(j+1) mod length(a)."
+      }
+    },
+    {
+      "n": 20,
+      "from": "implicit-graph-representation",
+      "to": "configuration-graph",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": true
+      },
+      "reasons": {
+        "a": "Configuration graphs are one of three examples, with intersection graphs and pointer structures, of graphs that are only implicitly represented; the idea and the conclusion that standard adjacency lists are the right default can be understood from the other examples, so B illustrates A rather than being needed by it.",
+        "b": "Configuration graphs are just one of three examples of implicit graphs; the idea of implicit representation is understood without it.",
+        "c": "The configuration graph is one of the three examples the passage argues from ('we can apply any graph algorithm to a configuration graph ... provided we can enumerate all possible moves') and is used again in the next paragraph, unexplained; but it is an example, and the idea can be grasped from the pointer-structure example alone."
+      }
+    },
+    {
+      "n": 21,
+      "from": "linked-list-tradeoffs",
+      "to": "backing-array",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "A is the comparison itself: linked lists 'lose the ability to access any element using get(i) or set(i,x) in constant time' but gain constant-time insertion and deletion anywhere, which only means something against B's array-based trade-offs.",
+        "b": "The trade-off is stated relative to array-based lists (losing constant-time get/set), so array-based list properties are assumed.",
+        "c": "A is the comparison itself: 'we lose the ability to access any element using get(i) or set(i,x) in constant time' and 'they are more dynamic' only mean something against what array-based lists offer."
+      }
+    },
+    {
+      "n": 22,
+      "from": "shortest-path-problem",
+      "to": "directed-graph",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The problem is posed on 'a weighted directed graph G = (V, E, w)' and asks for a directed path from s to t, so A is defined in terms of directed graphs.",
+        "b": "The problem is posed on a weighted directed graph with directed paths.",
+        "c": "The problem is posed on 'a weighted directed graph G = (V, E, w)' and asks for 'the directed path P starting at s and ending at t'."
+      }
+    },
+    {
+      "n": 23,
+      "from": "dijkstra-nonnegative-correctness",
+      "to": "dijkstras-algorithm",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "Lemmas 8.3 and 8.4 are claims about the order in which Dijkstra's algorithm extracts vertices, so the algorithm itself must be understood first, even though the quoted sentence is only a historical note about its name.",
+        "b": "The correctness lemmas are about Dijkstra's algorithm itself, so the algorithm is what is being analysed (the quote is a poor choice, a history note).",
+        "c": "A is the analysis of Dijkstra's algorithm (Lemmas 8.3 and 8.4 reason about the order of its ExtractMin calls and about re-insertion), so it needs the algorithm; the quoted sentence, though, is only a note on the history of the name."
+      }
+    },
+    {
+      "n": 24,
+      "from": "randomized-merge",
+      "to": "running-time-guarantees",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "A as summarised is the recursive merge in which a coin toss picks the child to merge into, which can be followed without worst-case, amortized or expected bounds; the O(log n) expected time is a pointer to the analysis in the next section.",
+        "b": "The merge procedure (smaller root wins, coin toss picks child) is understood without expected-time theory; the expected bound is only forward-referenced.",
+        "c": "A as summarised is the merge mechanism (smaller root on top, coin toss to pick the child); the expected-time bound is deferred with 'In the next section, we show ...' to the separate analysis in ods-10.2.1."
+      }
+    },
+    {
+      "n": 25,
+      "from": "running-time-guarantees",
+      "to": "interface-vs-implementation",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "The quote belongs to the 'Correctness' item of ods-1.5, not to the running-time guarantees, and worst-case, amortized and expected bounds are explained through operation costs and the house examples without using the interface/implementation distinction.",
+        "b": "Worst-case, amortized and expected times are explained with financial examples; 'implement its interface' under correctness is incidental.",
+        "c": "The quote is from the Correctness item of ods-1.5; the three kinds of running-time guarantee are explained through the mortgage and fire-insurance examples and do not rest on the interface/implementation distinction."
+      }
+    },
+    {
+      "n": 26,
+      "from": "binary-heap-add",
+      "to": "binary-heap",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "add(x) places x at a[n] in the BinaryHeap's array and swaps it with the value at parent(i) to restore heap order, so the operation is built on B's implicit array representation.",
+        "b": "Bubble-up add is an operation on the BinaryHeap's array-stored tree.",
+        "c": "add works on the BinaryHeap's array and invariant ('place x at location a[n] and increment n ... ensure that we maintain the heap property'), so the structure comes first."
+      }
+    },
+    {
+      "n": 27,
+      "from": "strong-components",
+      "to": "dag",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "Strong connectivity and strong components are defined by mutual reachability and equivalence classes; 'G is a dag if and only if every strong component of G consists of a single vertex' is a consequence that uses A, not something A needs.",
+        "b": "Strong components are defined by mutual reachability; the dag remark is a consequence stated afterward, not a prerequisite.",
+        "c": "The dag appears only as an extreme case ('at the other extreme, G is a dag if and only if every strong component of G consists of a single vertex'); strong connectivity and its equivalence classes are defined from reachability alone."
+      }
+    },
+    {
+      "n": 28,
+      "from": "flood-fill-reduction",
+      "to": "implicit-graph-representation",
+      "verdict": "right",
+      "votes": {
+        "a": "wrong",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The reduction builds the pixel graph and calls whatever-first search as a black box; the implicit-representation idea appears only in the later 'easy optimizations', and even there the passage explains it in place ('we can list the same-color neighbors of any pixel in O(1) time each').",
+        "b": "The practical version uses the pixel map directly as a standard adjacency list instead of building the graph, which is the implicit-representation idea, though the core reduction does not need it.",
+        "c": "The implementation runs the search on the pixel map 'directly as though it were a standard adjacency list', which is B's idea and is what allows the region-size bound; but it is offered as an optimization after the reduction is complete and is briefly re-justified in place."
+      }
+    },
+    {
+      "n": 29,
+      "from": "strong-component-graph",
+      "to": "dag",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "wrong",
+        "c": "right"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": false,
+        "c": true
+      },
+      "reasons": {
+        "a": "The text and A's summary state that scc(G) 'is always a dag', which is what allows the strong components to be topologically ordered and later lets the course speak of source and sink components, so the notion of a dag is needed.",
+        "b": "scc(G) is defined by contracting components; that it is a dag is a result about it, so dag is not needed to understand the construction.",
+        "c": "A's key property is that 'scc(G) is always a dag', and the passage draws the topological ordering of the strong components from it."
+      }
+    },
+    {
+      "n": 30,
+      "from": "unbalanced-bst-performance",
+      "to": "running-time-guarantees",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "The O(n)-per-operation bound comes from the tree degenerating into a chain and needs only big-Oh; the expected, amortized and worst-case O(log n) bounds are comparisons with the Skiplist and pointers to Chapters 7 to 9.",
+        "b": "The O(n) per-operation claim and chain degeneration stand alone; worst-case/amortized mentions are only pointers to later chapters.",
+        "c": "The O(n) bound follows from the chain-shaped tree and needs only big-Oh; 'expected', 'amortized' and 'worst-case' appear only in the comparison with Theorem 4.1 and in the pointers to Chapters 7 to 9, although those pointers do use all three terms unexplained."
+      }
+    },
+    {
+      "n": 31,
+      "from": "list-interface",
+      "to": "interface-vs-implementation",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The List is introduced as an interface that subsumes the Stack, Queue and Deque interfaces, and the passage explains names like ArrayDeque by saying it 'is an implementation of the List interface', which relies on the interface/implementation distinction of ods-1.2.",
+        "b": "The List interface passage speaks of classes implementing the List interface and of interfaces subsuming others, relying on the interface versus implementation distinction.",
+        "c": "The List is presented as an interface that subsumes other interfaces and is implemented by data structures ('the ArrayDeque class is an implementation of the List interface'), which presupposes the difference between an interface and an implementation."
+      }
+    },
+    {
+      "n": 32,
+      "from": "sssp-shortest-path-tree",
+      "to": "spanning-tree-forest",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": true
+      },
+      "reasons": {
+        "a": "Spanning trees appear in erickson-8.1 only in the closing contrast with minimum spanning trees; the shortest-path tree is a rooted, directed tree justified by 'any subpath of a shortest path is itself a shortest path' and does not use B's undirected spanning-tree definition.",
+        "b": "The shortest-path tree is built from subpaths of shortest paths; the spanning-tree mention is a contrast with minimum spanning trees.",
+        "c": "A shortest-path tree is a tree subgraph reaching every vertex and the text counts it among the 'optimal spanning trees'; but that phrase sits in a contrast with minimum spanning trees, B is defined for undirected graphs, and A could be followed with only the notion of a rooted tree."
+      }
+    },
+    {
+      "n": 33,
+      "from": "sllist-tail-removal",
+      "to": "linked-list-tradeoffs",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": false
+      },
+      "reasons": {
+        "a": "The reason given is that 'the only way to get to w is by traversing the SLList starting at head', which is B's point that reaching a node in a linked list means walking it, applied to the tail's predecessor.",
+        "b": "The tail-removal problem is the pointer-walking cost of linked lists (reaching a node needs traversal), the trade-off described in the Linked Lists introduction.",
+        "c": "The passage gives the reason in place ('the only way to get to w is by traversing the SLList starting at head') and it rests on the SLList's next-only nodes, not on the comparison with array-based lists; yet it is an instance of B's point that reaching an element means walking the list."
+      }
+    },
+    {
+      "n": 34,
+      "from": "dfs-white-path-property",
+      "to": "depth-first-search",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The property is stated entirely in terms of the white, grey and black colouring of depth-first search ('when node i is coloured grey ... uses only white vertices').",
+        "b": "The property is stated in terms of the white/grey/black colouring of the depth-first search algorithm.",
+        "c": "The property is stated wholly in the algorithm's colours and their order ('when node i is coloured grey ... uses only white vertices ... first grey then black before i is coloured black')."
+      }
+    },
+    {
+      "n": 35,
+      "from": "fast-array-stack",
+      "to": "big-oh-notation",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The point of FastArrayStack is that block copying gives a speed-up of 2 to 3 yet 'does not asymptotically decrease the running times', which only makes sense to someone who knows that big-Oh ignores constant factors.",
+        "b": "The key claim is that block copying gives speedups without changing asymptotic running times, which requires understanding Big-Oh.",
+        "c": "A's point that block copying 'does not asymptotically decrease the running times' (a speed-up by a constant factor of 2 to 3) is a claim in big-Oh terms; but the optimization itself can be understood without it and the remark is a single clause."
+      }
+    },
+    {
+      "n": 36,
+      "from": "bst-removal",
+      "to": "binary-search-tree-property",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The two-children case takes the smallest value in u.right precisely 'to maintain the binary search tree property', so the removal rule is derived from B.",
+        "b": "Choosing the smallest value in the right subtree as replacement is justified by the binary search tree property.",
+        "c": "The two-children case is designed 'To maintain the binary search tree property' (replace u.x by the smallest value in the subtree at u.right), so the property is what makes the rule correct."
+      }
+    },
+    {
+      "n": 37,
+      "from": "binary-heap-remove",
+      "to": "tree-depth-height",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "right",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": true,
+        "c": false
+      },
+      "reasons": {
+        "a": "Trickle-down uses only the root and a node's two children; height enters only in the running-time analysis ('The running times of both add(x) and remove() then depend on the height'), which belongs to the BinaryHeap's O(log n) bound rather than to the operation as summarised.",
+        "b": "The trickle-down moves a value from the root toward the leaves via children and its cost is bounded by the tree height in the same passage.",
+        "c": "A as summarised is the trickle-down procedure, stated with root and children only; height enters through the running-time analysis ('depend on the height of the (implicit) binary tree'), which is a separate matter from the operation, though it is in the same passage and covers remove()."
+      }
+    },
+    {
+      "n": 38,
+      "from": "array-stack",
+      "to": "interface-vs-implementation",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "a"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "An ArrayStack is defined as something that 'implements the list interface using an array a', so it is framed as one implementation of an interface, although its mechanics (keeping element i in a[i] and shifting) can be followed without the general distinction.",
+        "b": "ArrayStack is defined as an implementation of the List interface, so the distinction is directly used.",
+        "c": "ArrayStack is defined as an implementation of an interface, with its representation and algorithms given: 'An ArrayStack implements the list interface using an array a'."
+      }
+    },
+    {
+      "n": 39,
+      "from": "spanning-tree-forest",
+      "to": "paths-cycles-reachability",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Forests are acyclic graphs, a tree is a connected acyclic graph, and 'a graph has a spanning tree if and only if it is connected', so A is defined in terms of cycles, paths and reachability.",
+        "b": "A spanning tree is defined via a connected acyclic subgraph, which requires paths, cycles and reachability.",
+        "c": "A tree is defined as 'a connected acyclic graph', so spanning trees rest on cycles (acyclic) and on paths and reachability (connected, 'if and only if it is connected')."
+      }
+    },
+    {
+      "n": 40,
+      "from": "deque",
+      "to": "fifo-queue",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The Deque is defined as 'a generalization of both the FIFO Queue and LIFO Queue (Stack)' and the passage notes that a FIFO Queue is obtained with add_last(x) and remove_first(), so A is presented in terms of B.",
+        "b": "A Deque is defined as a generalization of both the FIFO Queue and the Stack.",
+        "c": "The Deque is introduced and summarised as 'a generalization of both the FIFO Queue and LIFO Queue' and the passage maps its operations back onto the FIFO Queue; but its own definition (add or remove at either end) can be stated without the queue."
+      }
+    }
+  ]
+}

@@ -2,12 +2,16 @@
 its rules, and is byte-for-byte the same afterwards."""
 
 import hashlib
+import json
+import math
 import unittest
 from pathlib import Path
 
 from studymapper.build import EXAMPLE_STORE
+from studymapper.extract import REVIEW_FILE
 from studymapper.graph import Graph
 from studymapper.ingest import find_quote
+from studymapper.model import REPO_DIR
 
 
 def fingerprint(folder: Path) -> dict:
@@ -71,6 +75,37 @@ class ExampleStoreTest(unittest.TestCase):
         cycle = self.graph.run(
             "MATCH (c:Concept)-[:REQUIRES {status: 'active'}]->+(c) RETURN c.id AS id LIMIT 1")
         self.assertEqual(cycle, [])
+
+    def test_the_link_check_adds_up_in_the_file_the_store_and_the_readme(self):
+        record = json.loads(REVIEW_FILE.read_text(encoding="utf-8"))
+        links = record["links"]
+        for link in links:  # each verdict is the majority of its votes
+            with self.subTest(link=f"{link['from']} -> {link['to']}"):
+                right = sum(vote == "right" for vote in link["votes"].values())
+                self.assertEqual(link["verdict"], "right" if 2 * right > len(link["votes"]) else "wrong")
+        n = len(links)
+        wrong = {(l["from"], l["to"]) for l in links if l["verdict"] == "wrong"}
+        right = n - len(wrong)
+        unanimous = sum(len(set(l["votes"].values())) == 1 for l in links)
+        z = 1.96  # Wilson score interval, 95%
+        p, d = right / n, 1 + z * z / n
+        centre, half = (p + z * z / (2 * n)) / d, z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+        low, high = round(centre - half, 3), round(centre + half, 3)
+        self.assertEqual(record["result"], {"right": right, "wrong": len(wrong), "unanimous": unanimous,
+                                            "wilson95": [low, high]})
+
+        rows = self.graph.run("MATCH (a:Concept)-[r:REQUIRES]->(b:Concept) "
+                              "RETURN a.id AS a, b.id AS b, r.origin AS origin, r.status AS status")
+        self.assertEqual({(r["a"], r["b"]) for r in rows if r["origin"] == "reviewed"},
+                         {(l["from"], l["to"]) for l in links})
+        self.assertEqual({(r["a"], r["b"]) for r in rows if r["status"] == "rejected"}, wrong)
+
+        readme = (REPO_DIR / "README.md").read_text(encoding="utf-8")
+        for claim in (f"A random sample of {n} links", f"Of the {n} links, {right} were judged right",
+                      f"{round(100 * right / n)}%, with a 95% interval of {round(100 * low)}% to {round(100 * high)}%",
+                      f"{unanimous} of the {n} verdicts were unanimous", f"The {len(wrong)} links judged wrong",
+                      f"The other {len(rows) - n} links are unchecked"):
+            self.assertIn(claim, readme)
 
 
 class ReadOnlyOpenTest(unittest.TestCase):
