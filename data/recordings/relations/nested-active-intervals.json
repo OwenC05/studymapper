@@ -1,0 +1,79 @@
+{
+  "job": "relations",
+  "key": "nested-active-intervals",
+  "requestSha256": "4f0e3401174515d8e5626b189b71d8741b48d0125ff42286641a8abba8b5e855",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLJAjocHeM8SXq19MBa",
+  "recordedAt": "2026-12-06T23:23:43+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 11146,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 11146,
+        "model": null,
+        "output_tokens": 1229,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1229,
+    "output_tokens_details": {
+      "thinking_tokens": 724
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "preorder-postorder",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.1",
+        "quote": "It follows that for any two vertices u and v, the intervals [u.pre, u.post] and [v.pre, v.post] are either disjoint or nested."
+      },
+      {
+        "id": "stack",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-6.1",
+        "quote": "In either formulation, this algorithm assigns assigns v.pre (and advances the clock) just after pushing v onto the recursion stack, and it assigns v.post (and advances the clock) just before popping v off the recursion stack."
+      },
+      {
+        "id": "tree-depth-height",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.1",
+        "quote": "Moreover, [u.pre, u.post] contains [v.pre, v.post] if and only if DFS(v) is called during the execution of DFS(u), or equivalently, if and only if u is an ancestor of v in the final forest of parent pointers."
+      },
+      {
+        "id": "dfs-white-path-property",
+        "kind": "leads_to",
+        "phrase": "",
+        "passageId": "erickson-6.1",
+        "quote": "Because active intervals are properly nested, there are only two possibilities:"
+      },
+      {
+        "id": "depth-first-search",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.1",
+        "quote": "Hopefully you are already familiar with preorder and postorder traversals of rooted trees, both of which can be computed using depth-first search."
+      }
+    ]
+  }
+}

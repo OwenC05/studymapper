@@ -1,0 +1,992 @@
+{
+  "about": "A check of recall: for concepts drawn at random, three reviewers each listed the earlier concepts a student must understand first; what at least two listed is the reference. 'linked' counts the reference concepts the map links to directly, and 'reached' those it reaches along links in use, which is what the trace back follows.",
+  "checkedBy": "Three reviews by Claude models, run with Claude Code at the author's request, so this is a model's check and not a person's. Each reviewer read the same packet, made by tools/review.py, and the same rule, without seeing the other reviews. The majority decides.",
+  "reviewers": {
+    "a": "claude-opus-5-5",
+    "b": "claude-sonnet-5-5",
+    "c": "claude-fable-5-2"
+  },
+  "independence": "Each of the three models read the packet in a fresh context, told not to use a memory tool or open anything but its packet, the course text and its own answer folder, and was not shown the map's links. Each was asked to say in its reply whether anything showed it the map's links or another reviewer's answers before it wrote; all three said nothing did. Two saw the names, not the contents, of their own model's answers to the link packets.",
+  "date": "2026-12-06",
+  "draw": {
+    "size": 20,
+    "of": 116,
+    "seed": 20261210,
+    "command": "python -I tools/review.py recall-packet PACKET.md --size 20 --seed 20261210"
+  },
+  "compare": "the first prompt's map (store/example at commit 919dc73), without the 10 links its check rejected",
+  "rule": "A needs B first when a student who does not yet understand B would have real trouble understanding A as this course presents it, because A is defined in terms of B, is built from B or calls it, is analysed using B, or the passages that teach A rely on B without explaining it again. Not when B appears in the text about A only in passing (a comparison, a contrast, an aside, a note on history, or a pointer to another chapter) and A can be understood without B; when the dependency runs the other way (B needs A); when what needs B is something else in the passage, not A as named and summarised; or when A and B are related but neither needs the other. List what A needs directly, not what it needs only because something on the list needs it.",
+  "prompt": "You are one of three independent reviewers checking a concept map for missing prerequisites. Work on your own.\n\n**Background.** StudyMapper maps a course into a graph of concepts. A link \"A needs B\" says concept B is a prerequisite of concept A, so that a wrong answer about A can later be traced back to B. The course is \"Graphs and the data structures under them\", built from *Open Data Structures* (Pat Morin) and *Algorithms* (Jeff Erickson). This check is about what the map may have missed, so you are not shown its links. 20 concepts were drawn at random; read all of this packet:\n\n{PACKET}\n\nPart 1 lists all 117 concepts in the order the course introduces them, Part 2 gives each drawn concept and the passages that teach it, and Part 3 prints those passages in full. It is about 16,000 words, so read it in parts.\n\n**The task for each drawn concept A:** list the earlier concepts (numbered before A in Part 1) that A needs first.\n\nA needs B first when a student who does not yet understand B would have real trouble understanding A as this course presents it, because A is defined in terms of B, is built from B or calls it, is analysed using B, or the passages that teach A rely on B without explaining it again.\n\nNot when any of these holds:\n- B appears in the text about A only in passing (a comparison, a contrast, an aside, a note on history, or a pointer to another chapter), and A can be understood without B.\n- The dependency runs the other way: B needs A.\n- What needs B is something else in the passage, not A as named and summarised. The concepts are fine-grained: an operation and its analysis, for example, can be separate concepts.\n- A and B are related, but neither needs the other.\n\nList what A needs directly, not what it needs only because something on your list needs it. Use what you know of the subject as well as the text, but judge A as this course presents it. Consider every earlier concept, not only those the passages name. A concept may need none.\n\n**Your answer.** Write it with the Write tool, as JSON, to:\n\n{ANSWER}\n\nin this shape, with exactly 20 entries in the packet's order:\n\n{\"concepts\": [{\"n\": 1, \"id\": \"<A's id>\", \"needs\": [\"<B's id>\", ...], \"reason\": \"<one or two sentences: why these, citing the text where you can>\"}, ...]}\n\nUse the ids exactly as Part 1 gives them.\n\n**Limits.** Read the packet, and the course text in <clone>\\data\\sources\\ if you need more context. Do not open data\\recordings\\, data\\review\\, store\\ or work\\ in that repository: they hold the map itself, the answers it was built from and earlier verdicts. In the scratchpad, open only your packet and your own answer folder. Do not use any memory tool and do not search past sessions; if a tool or hook shows you the map's links or another reviewer's answers anyway, do not use them, and say so in your reply. Change no file except your answer file. You don't need to run any commands.\n\nWhen done, reply with one line: how many concepts you listed in total across the 20, and how many of the 20 you listed none for; then say whether anything showed you the map's links or another review before you wrote yours.",
+  "result": {
+    "reference": 60,
+    "linked": 48,
+    "reached": 52,
+    "listedByAny": 70,
+    "linkedBefore": 48,
+    "reachedBefore": 55
+  },
+  "concepts": [
+    {
+      "n": 1,
+      "id": "big-oh-notation",
+      "lists": {
+        "a": [],
+        "b": [],
+        "c": []
+      },
+      "reference": [],
+      "linked": [],
+      "reached": [],
+      "reasons": {
+        "a": "Big-Oh is defined purely mathematically, as the set of functions g(n) <= c*f(n) for all n >= n0; the passage mentions data-structure operations only as motivation, so none of the interface concepts 1-8 is needed.",
+        "b": "Defined directly from functions and constants; no earlier data-structure concept is required.",
+        "c": "ods-1.3.3 defines O(f(n)) from scratch as a set of functions; none of the eight interface concepts before it is used."
+      },
+      "linkedBefore": [],
+      "reachedBefore": []
+    },
+    {
+      "n": 2,
+      "id": "running-time-guarantees",
+      "lists": {
+        "a": [],
+        "b": [
+          "big-oh-notation"
+        ],
+        "c": []
+      },
+      "reference": [],
+      "linked": [],
+      "reached": [],
+      "reasons": {
+        "a": "ods-1.5 defines the three guarantees directly from a bound f(n) ('never takes longer than f(n)', 'a sequence of m operations takes at most mf(n)', expected value at most f(n)) and a house-buying analogy, without O-notation or any particular interface.",
+        "b": "Guarantees are stated as running times of f(n) and 'at most f(n)', which presupposes big-Oh style bounds.",
+        "c": "ods-1.5 defines the three guarantees with a plain f(n) and a house-buying example; big-Oh appears only in the passing phrase '(asymptotic) running times' and the interface only under the separate 'Correctness' heading."
+      },
+      "linkedBefore": [],
+      "reachedBefore": []
+    },
+    {
+      "n": 3,
+      "id": "sllist",
+      "lists": {
+        "a": [],
+        "b": [],
+        "c": []
+      },
+      "reference": [],
+      "linked": [],
+      "reached": [],
+      "reasons": {
+        "a": "The passage defines the structure itself (nodes with u.x and u.next, plus head, tail and n). The Stack and Queue operations on it are separate concepts (22, 23), and the linked-vs-array trade-offs are a comparison, not something the structure is built from.",
+        "b": "Defined as nodes with value and next reference plus head, tail, n; the push/pop operations are separate concepts, so nothing earlier is strictly needed.",
+        "c": "ods-3.1 defines the structure itself (nodes with x and next, head, tail, n) with no reliance on earlier concepts; the Stack and Queue uses in the passage are separate later concepts, and the array-vs-linked trade-off is not needed to understand the structure."
+      },
+      "linkedBefore": [],
+      "reachedBefore": []
+    },
+    {
+      "n": 4,
+      "id": "heap",
+      "lists": {
+        "a": [
+          "priority-queue",
+          "binary-tree"
+        ],
+        "b": [
+          "priority-queue",
+          "binary-tree"
+        ],
+        "c": [
+          "priority-queue",
+          "binary-tree"
+        ]
+      },
+      "reference": [
+        "priority-queue",
+        "binary-tree"
+      ],
+      "linked": [
+        "priority-queue",
+        "binary-tree"
+      ],
+      "reached": [
+        "priority-queue",
+        "binary-tree"
+      ],
+      "reasons": {
+        "a": "ods-10: both priority Queue implementations are 'a special kind of binary tree called a heap', so a heap is defined as a binary tree used to implement a priority queue. The binary search tree is mentioned only as a contrast.",
+        "b": "A heap is a special kind of binary tree used to implement a priority Queue (ods-10).",
+        "c": "ods-10 defines a heap as 'a special kind of binary tree' used for 'implementations of the ... priority Queue'. The binary search tree is mentioned only as a contrast."
+      },
+      "linkedBefore": [
+        "priority-queue",
+        "binary-tree"
+      ],
+      "reachedBefore": [
+        "priority-queue",
+        "binary-tree"
+      ]
+    },
+    {
+      "n": 5,
+      "id": "eytzinger-method",
+      "lists": {
+        "a": [
+          "binary-tree",
+          "breadth-first-traversal"
+        ],
+        "b": [
+          "backing-array",
+          "binary-tree",
+          "breadth-first-traversal"
+        ],
+        "c": [
+          "binary-tree",
+          "breadth-first-traversal"
+        ]
+      },
+      "reference": [
+        "binary-tree",
+        "breadth-first-traversal"
+      ],
+      "linked": [
+        "binary-tree",
+        "breadth-first-traversal"
+      ],
+      "reached": [
+        "binary-tree",
+        "breadth-first-traversal"
+      ],
+      "reasons": {
+        "a": "It lays out the nodes of a binary tree 'in breadth-first order (see Section 6.1.2)', relying on breadth-first traversal without re-explaining it. Its left(i), right(i) and parent(i) formulas encode the root, child and parent structure of a binary tree.",
+        "b": "Lays a binary tree into an array in breadth-first order (text points to the BFS section), so it needs trees, BFS order and array storage.",
+        "c": "ods-10.1: it represents 'a complete binary tree as an array by laying out the nodes of the tree in breadth-first order (see Section 6.1.2)', and its index formulas are for a node's left child, right child and parent."
+      },
+      "linkedBefore": [
+        "binary-tree",
+        "breadth-first-traversal"
+      ],
+      "reachedBefore": [
+        "binary-tree",
+        "breadth-first-traversal"
+      ]
+    },
+    {
+      "n": 6,
+      "id": "binary-heap-add",
+      "lists": {
+        "a": [
+          "eytzinger-method",
+          "heap-property",
+          "binary-heap"
+        ],
+        "b": [
+          "array-resize",
+          "eytzinger-method",
+          "heap-property",
+          "binary-heap"
+        ],
+        "c": [
+          "eytzinger-method",
+          "heap-property",
+          "binary-heap"
+        ]
+      },
+      "reference": [
+        "eytzinger-method",
+        "heap-property",
+        "binary-heap"
+      ],
+      "linked": [
+        "eytzinger-method",
+        "heap-property",
+        "binary-heap"
+      ],
+      "reached": [
+        "eytzinger-method",
+        "heap-property",
+        "binary-heap"
+      ],
+      "reasons": {
+        "a": "This is the BinaryHeap's add: x is placed at a[n] and, 'to maintain the heap property', repeatedly swapped with its parent, whose array position is Eytzinger's parent(i)=(i-1)/2. The resize check is incidental to bubble-up.",
+        "b": "Add places x at a[n] in the implicit array tree, grows a if full, and swaps with the parent until the heap property holds.",
+        "c": "It is an operation of BinaryHeap whose whole purpose is 'to ensure that we maintain the heap property', and 'swapping x with its parent' uses the Eytzinger parent index (i-1)/2. The resize check is a side step of the passage, not the bubble-up itself."
+      },
+      "linkedBefore": [
+        "eytzinger-method",
+        "heap-property",
+        "binary-heap"
+      ],
+      "reachedBefore": [
+        "eytzinger-method",
+        "heap-property",
+        "binary-heap"
+      ]
+    },
+    {
+      "n": 7,
+      "id": "random-walk-lemma",
+      "lists": {
+        "a": [
+          "binary-tree",
+          "tree-depth-height",
+          "external-nodes"
+        ],
+        "b": [
+          "running-time-guarantees",
+          "binary-tree",
+          "external-nodes"
+        ],
+        "c": [
+          "binary-tree"
+        ]
+      },
+      "reference": [
+        "binary-tree",
+        "external-nodes"
+      ],
+      "linked": [
+        "binary-tree"
+      ],
+      "reached": [
+        "binary-tree"
+      ],
+      "reasons": {
+        "a": "The walk starts at the root, steps to a left or right child, and ends when it 'falls off the tree' at nil, i.e. at an external node. The inductive proof splits into the root's left and right subtrees, and the second proof uses the depths of the n+1 external nodes ('recall that a binary tree with n nodes has n+1 external nodes').",
+        "b": "The lemma is about expected walk length in a binary tree, using subtree sizes and, in the second proof, the n+1 external nodes.",
+        "c": "ods-10.2.1 defines the walk on a binary tree (root, left or right child, nil) and proves the bound by induction on the root's two subtrees. External nodes and depth are used only in the proof labelled a 'quick digression'; the lemma does not depend on merge or the MeldableHeap."
+      },
+      "linkedBefore": [
+        "binary-tree",
+        "external-nodes"
+      ],
+      "reachedBefore": [
+        "binary-tree",
+        "external-nodes"
+      ]
+    },
+    {
+      "n": 8,
+      "id": "matrix-squaring-paths",
+      "lists": {
+        "a": [
+          "paths-cycles-reachability",
+          "adjacency-matrix"
+        ],
+        "b": [
+          "paths-cycles-reachability",
+          "adjacency-matrix"
+        ],
+        "c": [
+          "paths-cycles-reachability",
+          "adjacency-matrix"
+        ]
+      },
+      "reference": [
+        "paths-cycles-reachability",
+        "adjacency-matrix"
+      ],
+      "linked": [
+        "paths-cycles-reachability",
+        "adjacency-matrix"
+      ],
+      "reached": [
+        "paths-cycles-reachability",
+        "adjacency-matrix"
+      ],
+      "reasons": {
+        "a": "The fact is about squaring the boolean adjacency matrix a. Reading sum_k a[i][k]*a[k][j] as 'the number of paths from i to j ... whose length is exactly two' needs the definition of a path.",
+        "b": "Interprets a^2 entries of the adjacency matrix as counts of length-two paths.",
+        "c": "ods-12.1 multiplies the adjacency matrix a by itself and reads the sum as 'the number of paths from i to j ... whose length is exactly two', so it needs the matrix representation and the notion of a path."
+      },
+      "linkedBefore": [
+        "paths-cycles-reachability",
+        "adjacency-matrix"
+      ],
+      "reachedBefore": [
+        "paths-cycles-reachability",
+        "adjacency-matrix"
+      ]
+    },
+    {
+      "n": 9,
+      "id": "depth-first-search",
+      "lists": {
+        "a": [
+          "adjacency-lists",
+          "breadth-first-search"
+        ],
+        "b": [
+          "directed-graph",
+          "adjacency-lists",
+          "breadth-first-search"
+        ],
+        "c": [
+          "directed-graph",
+          "adjacency-lists"
+        ]
+      },
+      "reference": [
+        "directed-graph",
+        "adjacency-lists",
+        "breadth-first-search"
+      ],
+      "linked": [
+        "adjacency-lists"
+      ],
+      "reached": [
+        "directed-graph",
+        "adjacency-lists"
+      ],
+      "reasons": {
+        "a": "DFS 'scan[s] i's adjacency list', and Theorem 12.4's O(n+m) bound assumes the AdjacencyLists structure. The passage presents DFS as BFS with a stack and justifies its running time only by saying it is 'the same as that of bfs(g,r)', relying on the BFS analysis.",
+        "b": "Scans adjacency lists of a graph, is introduced as BFS with a stack, and its running time is stated as the same as bfs.",
+        "c": "ods-12.3.2: a graph algorithm on vertices that 'scan[s] i's adjacency list', and Theorem 12.4 states its O(n+m) time for a graph 'implemented using the AdjacencyLists data structure'. BFS and binary-tree traversal appear only as comparisons."
+      },
+      "linkedBefore": [
+        "adjacency-lists",
+        "breadth-first-search"
+      ],
+      "reachedBefore": [
+        "directed-graph",
+        "adjacency-lists",
+        "breadth-first-search"
+      ]
+    },
+    {
+      "n": 10,
+      "id": "dfs-cycle-detection",
+      "lists": {
+        "a": [
+          "paths-cycles-reachability",
+          "depth-first-search",
+          "dfs-white-path-property"
+        ],
+        "b": [
+          "paths-cycles-reachability",
+          "depth-first-search",
+          "dfs-white-path-property"
+        ],
+        "c": [
+          "paths-cycles-reachability",
+          "depth-first-search",
+          "dfs-white-path-property"
+        ]
+      },
+      "reference": [
+        "paths-cycles-reachability",
+        "depth-first-search",
+        "dfs-white-path-property"
+      ],
+      "linked": [
+        "paths-cycles-reachability",
+        "depth-first-search",
+        "dfs-white-path-property"
+      ],
+      "reached": [
+        "paths-cycles-reachability",
+        "depth-first-search",
+        "dfs-white-path-property"
+      ],
+      "reasons": {
+        "a": "It is 'one application of this property' (the white-path property) and reasons about grey vertices and the DFS tree. Concluding that the tree path P from i to j plus the edge (j,i) forms a cycle needs the path and cycle definitions.",
+        "b": "The cycle argument applies the white-path property to the colouring DFS and builds a path/cycle.",
+        "c": "ods-12.3.2: 'One application of this property is the detection of cycles' - the argument applies the white-path property to a cycle C, uses the grey colour and the DFS tree, and needs the definitions of path and cycle."
+      },
+      "linkedBefore": [
+        "paths-cycles-reachability",
+        "depth-first-search",
+        "dfs-white-path-property"
+      ],
+      "reachedBefore": [
+        "paths-cycles-reachability",
+        "depth-first-search",
+        "dfs-white-path-property"
+      ]
+    },
+    {
+      "n": 11,
+      "id": "connected-components",
+      "lists": {
+        "a": [
+          "paths-cycles-reachability"
+        ],
+        "b": [
+          "paths-cycles-reachability"
+        ],
+        "c": [
+          "directed-graph",
+          "paths-cycles-reachability"
+        ]
+      },
+      "reference": [
+        "paths-cycles-reachability"
+      ],
+      "linked": [
+        "paths-cycles-reachability"
+      ],
+      "reached": [
+        "paths-cycles-reachability"
+      ],
+      "reasons": {
+        "a": "erickson-5.2 defines components through reachability and paths: a graph is connected if every vertex is reachable from every other, and 'two vertices are in the same component if and only if there is a path between them'.",
+        "b": "Components are maximal subgraphs in which vertices are joined by paths (reachability).",
+        "c": "erickson-5.2: components are 'maximal connected subgraphs' and 'two vertices are in the same component if and only if there is a path between them', so it needs the map's base graph concept (vertices and edges; concept 55 is the only one) and path/reachability."
+      },
+      "linkedBefore": [
+        "paths-cycles-reachability"
+      ],
+      "reachedBefore": [
+        "paths-cycles-reachability"
+      ]
+    },
+    {
+      "n": 12,
+      "id": "dfs-bfs-spanning-tree-shapes",
+      "lists": {
+        "a": [
+          "fifo-queue",
+          "stack",
+          "breadth-first-search",
+          "bfs-shortest-paths",
+          "depth-first-search",
+          "whatever-first-search",
+          "wfs-parent-spanning-tree",
+          "wfs-running-time"
+        ],
+        "b": [
+          "fifo-queue",
+          "stack",
+          "spanning-tree-forest",
+          "whatever-first-search",
+          "wfs-parent-spanning-tree",
+          "wfs-running-time"
+        ],
+        "c": [
+          "fifo-queue",
+          "stack",
+          "breadth-first-search",
+          "bfs-shortest-paths",
+          "depth-first-search",
+          "whatever-first-search",
+          "wfs-parent-spanning-tree",
+          "wfs-running-time"
+        ]
+      },
+      "reference": [
+        "fifo-queue",
+        "stack",
+        "breadth-first-search",
+        "bfs-shortest-paths",
+        "depth-first-search",
+        "whatever-first-search",
+        "wfs-parent-spanning-tree",
+        "wfs-running-time"
+      ],
+      "linked": [
+        "fifo-queue",
+        "stack",
+        "depth-first-search",
+        "whatever-first-search",
+        "wfs-parent-spanning-tree",
+        "wfs-running-time"
+      ],
+      "reached": [
+        "fifo-queue",
+        "stack",
+        "depth-first-search",
+        "whatever-first-search",
+        "wfs-parent-spanning-tree",
+        "wfs-running-time"
+      ],
+      "reasons": {
+        "a": "It instantiates the WFS 'bag' as a stack (recovering 'our original depth-first search') or a queue (breadth-first search) and describes 'the spanning tree formed by the parent edges'; the O(V+E) bound is the O(V+ET) WFS bound with T=O(1). The claim that the BFS tree 'contains shortest paths from the start vertex' is the BFS shortest-path property, and the long/skinny versus short/bushy shapes follow from how DFS and BFS explore.",
+        "b": "Instantiates the bag of whatever-first search as stack or queue, yielding spanning trees from parent edges with the O(V+E) bound.",
+        "c": "erickson-5.6 implements the 'bag' with a stack or a queue, speaks of 'the spanning tree formed by the parent edges', and gets O(V+E) from O(1) bag operations. It says 'we recover our original depth-first search algorithm' and names the queue version breadth-first search, and it asserts without proof that the breadth-first tree 'contains shortest paths from the start vertex'."
+      },
+      "linkedBefore": [
+        "fifo-queue",
+        "stack",
+        "whatever-first-search",
+        "wfs-parent-spanning-tree",
+        "wfs-running-time"
+      ],
+      "reachedBefore": [
+        "fifo-queue",
+        "stack",
+        "breadth-first-search",
+        "depth-first-search",
+        "whatever-first-search",
+        "wfs-parent-spanning-tree",
+        "wfs-running-time"
+      ]
+    },
+    {
+      "n": 13,
+      "id": "best-first-search",
+      "lists": {
+        "a": [
+          "priority-queue",
+          "binary-heap",
+          "whatever-first-search",
+          "wfs-running-time"
+        ],
+        "b": [
+          "priority-queue",
+          "whatever-first-search",
+          "wfs-running-time"
+        ],
+        "c": [
+          "priority-queue",
+          "binary-heap",
+          "whatever-first-search",
+          "wfs-running-time"
+        ]
+      },
+      "reference": [
+        "priority-queue",
+        "binary-heap",
+        "whatever-first-search",
+        "wfs-running-time"
+      ],
+      "linked": [
+        "priority-queue",
+        "whatever-first-search",
+        "wfs-running-time"
+      ],
+      "reached": [
+        "priority-queue",
+        "whatever-first-search",
+        "wfs-running-time"
+      ],
+      "reasons": {
+        "a": "It is whatever-first search with a priority queue as the bag. Its O(V + E log E) bound applies the O(V+ET) WFS bound with T = O(log E), the heap-based insert/extract-min cost, which the passage states without deriving it.",
+        "b": "It is whatever-first search with a priority-queue bag; the running time is the generic bound with log E per bag operation.",
+        "c": "erickson-5.6: 'if we implement the bag using a priority queue'; the O(V + E log E) bound is O(V+ET) with T = O(log E), and the claim that inserting or extracting the minimum 'requires O(log E) time' relies on a heap's O(log n) operations without explaining them."
+      },
+      "linkedBefore": [
+        "priority-queue",
+        "whatever-first-search",
+        "wfs-running-time"
+      ],
+      "reachedBefore": [
+        "priority-queue",
+        "whatever-first-search",
+        "wfs-running-time"
+      ]
+    },
+    {
+      "n": 14,
+      "id": "dijkstras-algorithm",
+      "lists": {
+        "a": [
+          "paths-cycles-reachability",
+          "wfs-parent-spanning-tree",
+          "best-first-search"
+        ],
+        "b": [
+          "best-first-search"
+        ],
+        "c": [
+          "paths-cycles-reachability",
+          "wfs-parent-spanning-tree",
+          "best-first-search"
+        ]
+      },
+      "reference": [
+        "paths-cycles-reachability",
+        "wfs-parent-spanning-tree",
+        "best-first-search"
+      ],
+      "linked": [
+        "paths-cycles-reachability",
+        "wfs-parent-spanning-tree",
+        "best-first-search"
+      ],
+      "reached": [
+        "paths-cycles-reachability",
+        "wfs-parent-spanning-tree",
+        "best-first-search"
+      ],
+      "reasons": {
+        "a": "It is 'this instantiation of best-first search' with priority dist(v)+w(v->w), and dist(v) is set 'when we set parent(v) <- p', which is WFS's parent recording. What it computes is 'the length of the shortest path from s to v', defined from paths.",
+        "b": "Defined as best-first search with a specific priority to compute shortest weighted path lengths.",
+        "c": "erickson-5.6: 'This instantiation of best-first search'; it defines 'the length of a path' and shortest paths, and sets dist(v) 'when we set parent(v) <- p', which relies on the parent-recording version of whatever-first search."
+      },
+      "linkedBefore": [
+        "paths-cycles-reachability",
+        "wfs-parent-spanning-tree",
+        "best-first-search"
+      ],
+      "reachedBefore": [
+        "paths-cycles-reachability",
+        "wfs-parent-spanning-tree",
+        "best-first-search"
+      ],
+      "leftOut": {
+        "b": [
+          "shortest-path-problem"
+        ]
+      }
+    },
+    {
+      "n": 15,
+      "id": "preorder-postorder",
+      "lists": {
+        "a": [
+          "depth-first-search",
+          "dfs-directed-reach"
+        ],
+        "b": [
+          "directed-graph",
+          "depth-first-search",
+          "wfs-all-components",
+          "dfs-directed-reach"
+        ],
+        "c": [
+          "depth-first-search",
+          "dfs-directed-reach"
+        ]
+      },
+      "reference": [
+        "depth-first-search",
+        "dfs-directed-reach"
+      ],
+      "linked": [
+        "depth-first-search",
+        "dfs-directed-reach"
+      ],
+      "reached": [
+        "depth-first-search",
+        "dfs-directed-reach"
+      ],
+      "reasons": {
+        "a": "v.pre and v.post are assigned when the recursive DFS call on v starts and returns, using 'our generic depth-first-search algorithm' with PreVisit/PostVisit hooks and the DFSAll wrapper on directed graphs, both introduced with DFS reachability in the chapter introduction.",
+        "b": "Clock counters added to the DFS and DFSAll wrapper on directed graphs, with recursion-stack reasoning.",
+        "c": "erickson-6.1 adds a clock to recursive DFS (PreVisit/PostVisit) and runs it under the DFSAll wrapper on 'arbitrary directed graphs - even if they are disconnected', which is the directed DFS and DFSAll of concept 86. Tree traversals and the recursion stack are mentioned only in passing."
+      },
+      "linkedBefore": [
+        "depth-first-search",
+        "dfs-directed-reach"
+      ],
+      "reachedBefore": [
+        "depth-first-search",
+        "dfs-directed-reach"
+      ]
+    },
+    {
+      "n": 16,
+      "id": "topological-sort-reverse-postorder",
+      "lists": {
+        "a": [
+          "dag",
+          "preorder-postorder",
+          "dfs-edge-classification",
+          "topological-ordering"
+        ],
+        "b": [
+          "dag",
+          "preorder-postorder",
+          "dfs-edge-classification",
+          "topological-ordering"
+        ],
+        "c": [
+          "dag",
+          "preorder-postorder",
+          "dfs-edge-classification",
+          "topological-ordering"
+        ]
+      },
+      "reference": [
+        "dag",
+        "preorder-postorder",
+        "dfs-edge-classification",
+        "topological-ordering"
+      ],
+      "linked": [
+        "dag",
+        "preorder-postorder",
+        "topological-ordering"
+      ],
+      "reached": [
+        "dag",
+        "preorder-postorder",
+        "topological-ordering"
+      ],
+      "reasons": {
+        "a": "The key fact, that in a dag u.post > v.post for every edge u->v, comes from 'our earlier analysis': in the edge classification only a back edge, which closes a directed cycle, has u.post < v.post. Reversing the postordering then yields a topological ordering of the dag.",
+        "b": "Reverses a DFS postordering to get a topological order of a dag, using the earlier analysis that u.post>v.post on edges (back-edge/cycle argument).",
+        "c": "erickson-6.3: the result is about a postordering of a dag giving a topological ordering, and 'Our earlier analysis implies that if u.post < v.post for any edge u->v, then G contains a directed path from v to u' is the back-edge case of the edge classification, used without being explained again."
+      },
+      "linkedBefore": [
+        "dag",
+        "preorder-postorder",
+        "topological-ordering"
+      ],
+      "reachedBefore": [
+        "dag",
+        "preorder-postorder",
+        "topological-ordering"
+      ]
+    },
+    {
+      "n": 17,
+      "id": "graph-reversal",
+      "lists": {
+        "a": [
+          "directed-graph",
+          "adjacency-lists",
+          "dag",
+          "dag-sources-sinks",
+          "topological-ordering",
+          "implicit-topological-sort"
+        ],
+        "b": [
+          "directed-graph",
+          "adjacency-lists",
+          "dag",
+          "dag-sources-sinks",
+          "topological-ordering"
+        ],
+        "c": [
+          "directed-graph",
+          "adjacency-lists",
+          "dag",
+          "dag-sources-sinks",
+          "topological-ordering",
+          "implicit-topological-sort"
+        ]
+      },
+      "reference": [
+        "directed-graph",
+        "adjacency-lists",
+        "dag",
+        "dag-sources-sinks",
+        "topological-ordering",
+        "implicit-topological-sort"
+      ],
+      "linked": [
+        "directed-graph",
+        "adjacency-lists",
+        "dag",
+        "dag-sources-sinks",
+        "topological-ordering"
+      ],
+      "reached": [
+        "directed-graph",
+        "adjacency-lists",
+        "dag",
+        "dag-sources-sinks",
+        "topological-ordering"
+      ],
+      "reasons": {
+        "a": "rev(G) flips each directed edge, and the passage shows that a reversed dag is a dag with reversed topological orders because 'every source in G is a sink in rev(G)'. The O(V+E) construction assumes 'a standard adjacency list', and processing a dag in forward topological order means running postorder (implicit topological sort) processing on rev(G).",
+        "b": "Flips edges of a directed graph on adjacency lists; the text argues reversal of a dag is a dag with reversed topological orders, using sources and sinks.",
+        "c": "erickson-6.3: rev(G) replaces each directed edge by its reversal; 'the reversal of a dag is another dag', 'Every source in G is a sink in rev(G) ... every topological ordering of rev(G) is the reversal of a topological ordering of G'. Its use ('apply depth-first search to the reversal of G' to process in forward order) rests on postorder processing, and the O(V+E) bound is for 'a standard adjacency list'."
+      },
+      "linkedBefore": [
+        "adjacency-lists",
+        "dag",
+        "dag-sources-sinks",
+        "topological-ordering",
+        "implicit-topological-sort"
+      ],
+      "reachedBefore": [
+        "directed-graph",
+        "adjacency-lists",
+        "dag",
+        "dag-sources-sinks",
+        "topological-ordering",
+        "implicit-topological-sort"
+      ]
+    },
+    {
+      "n": 18,
+      "id": "single-strong-component",
+      "lists": {
+        "a": [
+          "whatever-first-search",
+          "wfs-running-time",
+          "wfs-all-components",
+          "dfs-directed-reach",
+          "graph-reversal",
+          "strong-components"
+        ],
+        "b": [
+          "whatever-first-search",
+          "dfs-directed-reach",
+          "graph-reversal",
+          "strong-components"
+        ],
+        "c": [
+          "whatever-first-search",
+          "wfs-running-time",
+          "wfs-all-components",
+          "dfs-directed-reach",
+          "graph-reversal",
+          "strong-components"
+        ]
+      },
+      "reference": [
+        "whatever-first-search",
+        "wfs-running-time",
+        "wfs-all-components",
+        "dfs-directed-reach",
+        "graph-reversal",
+        "strong-components"
+      ],
+      "linked": [
+        "whatever-first-search",
+        "wfs-all-components",
+        "graph-reversal",
+        "strong-components"
+      ],
+      "reached": [
+        "whatever-first-search",
+        "wfs-running-time",
+        "wfs-all-components",
+        "dfs-directed-reach",
+        "graph-reversal",
+        "strong-components"
+      ],
+      "reasons": {
+        "a": "The component is reach(v) intersected with reach^-1(v): reach(v), recalled from the DFS chapter introduction, is found 'via whatever-first search' and reach^-1(v) 'by searching the reversal of G', in O(V+E) because that is the search's running time. The naive all-components version combines this 'with our standard wrapper function', costing O(VE).",
+        "b": "Strong component computed as reach(v) intersect reverse reach via whatever-first search on G and rev(G).",
+        "c": "erickson-6.5: 'we compute reach(v) via whatever-first search. Then ... by searching the reversal of G' gives the strong component in O(V+E) time; reach(v) and the fact that a search marks exactly it come from concept 86. The O(VE) version is 'combining the previous algorithm with our standard wrapper function'."
+      },
+      "linkedBefore": [
+        "whatever-first-search",
+        "wfs-all-components",
+        "graph-reversal",
+        "strong-components"
+      ],
+      "reachedBefore": [
+        "whatever-first-search",
+        "wfs-running-time",
+        "wfs-all-components",
+        "dfs-directed-reach",
+        "graph-reversal",
+        "strong-components"
+      ]
+    },
+    {
+      "n": 19,
+      "id": "strong-components-contiguous",
+      "lists": {
+        "a": [
+          "dfs-white-path-property",
+          "preorder-postorder",
+          "nested-active-intervals",
+          "strong-components"
+        ],
+        "b": [
+          "dfs-white-path-property",
+          "preorder-postorder",
+          "nested-active-intervals",
+          "strong-components"
+        ],
+        "c": [
+          "dfs-white-path-property",
+          "dfs-directed-reach",
+          "preorder-postorder",
+          "nested-active-intervals",
+          "strong-components"
+        ]
+      },
+      "reference": [
+        "dfs-white-path-property",
+        "preorder-postorder",
+        "nested-active-intervals",
+        "strong-components"
+      ],
+      "linked": [
+        "dfs-white-path-property",
+        "preorder-postorder",
+        "strong-components"
+      ],
+      "reached": [
+        "dfs-white-path-property",
+        "preorder-postorder",
+        "strong-components"
+      ],
+      "reasons": {
+        "a": "Lemma 6.2 roots each strong component at its vertex 'with the earliest starting time'. Its proof uses Lemma 6.1: a path of new (white) vertices from v to w forces w to be a descendant of v, which is the white-path property, with ancestry read off nested active intervals.",
+        "b": "The lemma uses starting times, parents in the DFS forest and the new-path/ancestor characterization (Lemma 6.1) to show components are subtrees.",
+        "c": "erickson-6.6, Lemma 6.2: about strong components inside the depth-first forest of parent pointers, with the root being 'the vertex in C with the earliest starting time'. The proof is 'there is a path of new vertices from v to w. Lemma 6.1 now implies that w is a descendant of v', i.e. the white-path property plus the ancestor characterisation of the forest."
+      },
+      "linkedBefore": [
+        "dfs-white-path-property",
+        "preorder-postorder",
+        "strong-components"
+      ],
+      "reachedBefore": [
+        "dfs-white-path-property",
+        "preorder-postorder",
+        "strong-components"
+      ]
+    },
+    {
+      "n": 20,
+      "id": "low-function",
+      "lists": {
+        "a": [
+          "preorder-postorder",
+          "nested-active-intervals",
+          "dfs-edge-classification",
+          "strong-components-contiguous",
+          "sink-source-components"
+        ],
+        "b": [
+          "preorder-postorder",
+          "dfs-edge-classification",
+          "strong-components-contiguous",
+          "sink-source-components"
+        ],
+        "c": [
+          "preorder-postorder",
+          "nested-active-intervals",
+          "dfs-edge-classification",
+          "strong-components-contiguous",
+          "sink-source-components"
+        ]
+      },
+      "reference": [
+        "preorder-postorder",
+        "nested-active-intervals",
+        "dfs-edge-classification",
+        "strong-components-contiguous",
+        "sink-source-components"
+      ],
+      "linked": [
+        "preorder-postorder",
+        "dfs-edge-classification",
+        "strong-components-contiguous",
+        "sink-source-components"
+      ],
+      "reached": [
+        "preorder-postorder",
+        "nested-active-intervals",
+        "dfs-edge-classification",
+        "strong-components-contiguous",
+        "sink-source-components"
+      ],
+      "reasons": {
+        "a": "low(v) is the smallest starting time reachable by 'tree edges followed by at most one non-tree edge', which uses the edge classes. Lemma 6.4 characterises 'the root of a sink component' (a component's root is its earliest-starting vertex), and its proof shows v reaches only its descendants using pre/post intervals.",
+        "b": "low(v) is defined via starting times and tree vs non-tree edges, and characterizes roots of sink components, which are roots of strong components in the DFS forest.",
+        "c": "erickson-6.6-2: low(v) is 'the smallest starting time ... reachable from v by a path of tree edges followed by at most one non-tree edge', and Lemma 6.4 is about 'the root of a sink component'. Its proof compares pre and post times to decide which vertices are descendants of v (x.pre < v.pre, y.pre > v.post)."
+      },
+      "linkedBefore": [
+        "preorder-postorder",
+        "strong-components-contiguous",
+        "sink-source-components"
+      ],
+      "reachedBefore": [
+        "preorder-postorder",
+        "nested-active-intervals",
+        "strong-components-contiguous",
+        "sink-source-components"
+      ]
+    }
+  ]
+}

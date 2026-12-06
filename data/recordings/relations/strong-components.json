@@ -1,0 +1,100 @@
+{
+  "job": "relations",
+  "key": "strong-components",
+  "requestSha256": "2b5a72cdce35403d64d04046f554c6d4174a4d939ad8b0170d89798f7771c548",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLKApnZzEs2VhU3vxRC",
+  "recordedAt": "2026-12-06T23:23:57+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 10166,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 10166,
+        "model": null,
+        "output_tokens": 1413,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1413,
+    "output_tokens_details": {
+      "thinking_tokens": 742
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.5",
+        "quote": "Two vertices u and v are strongly connected if u can reach v and v can reach u."
+      },
+      {
+        "id": "directed-graph",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.5",
+        "quote": "A directed graph is strongly connected if and only if every pair of vertices is strongly connected."
+      },
+      {
+        "id": "connected-components",
+        "kind": "related",
+        "phrase": "just like",
+        "passageId": "erickson-6.5",
+        "quote": "Tedious definition-chasing implies that strong connectivity is an equivalence relation over the set of vertices of any directed graph, just like connectivity in undirected graphs."
+      },
+      {
+        "id": "dag",
+        "kind": "related",
+        "phrase": "if and only if",
+        "passageId": "erickson-6.5",
+        "quote": "at the other extreme, G is a dag if and only if every strong component of G consists of a single vertex."
+      },
+      {
+        "id": "topological-ordering",
+        "kind": "related",
+        "phrase": "possible to topologically order",
+        "passageId": "erickson-6.5",
+        "quote": "Thus, at least in principle, it is possible to topologically order the strong components of G; that is, the vertices can be ordered so that every back edge joins two edges in the same strong component."
+      },
+      {
+        "id": "whatever-first-search",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.5",
+        "quote": "First we compute reach(v) via whatever-first search."
+      },
+      {
+        "id": "graph-reversal",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.5",
+        "quote": "Then we compute reach^{−1}(v) = {u ♣ v ∈ reach(u)} by searching the reversal of G."
+      },
+      {
+        "id": "wfs-all-components",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.5",
+        "quote": "Similarly, we can compute all the strong components in a directed graph by combining the previous algorithm with our standard wrapper function."
+      }
+    ]
+  }
+}

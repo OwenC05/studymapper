@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "bst-removal",
-  "requestSha256": "e0de813f549d278e2da2315270b26562345f9972a61eaf19844366849734916d",
+  "requestSha256": "8943c55d8691d0edfe2bc430d94179e4b567fed2ff899bfc4441651bc6373efc",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6tsLtDSy2Zd6n17sPv",
-  "recordedAt": "2026-12-06T20:27:50+00:00",
+  "requestId": "req_011ChmLCc7NLF9G1GAgoBjaN",
+  "recordedAt": "2026-12-06T23:22:19+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 4380,
+    "input_tokens": 4594,
     "iterations": [
       {
         "cache_creation": {
@@ -24,13 +24,13 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 4380,
+        "input_tokens": 4594,
         "model": null,
-        "output_tokens": 280,
+        "output_tokens": 206,
         "type": "message"
       }
     ],
-    "output_tokens": 280,
+    "output_tokens": 206,
     "output_tokens_details": {
       "thinking_tokens": 0
     },
@@ -46,22 +46,16 @@
         "quote": "To maintain the binary search tree property, the value w.x should be close to the value of u.x."
       },
       {
-        "id": "binary-tree-node-representation",
-        "kind": "uses",
-        "passageId": "ods-6.2.3",
-        "quote": "If u has only one child, then we can splice u from the tree by having u.parent adopt u's child"
-      },
-      {
         "id": "tree-depth-height",
         "kind": "assumes",
         "passageId": "ods-6.2.3",
         "quote": "If u is a leaf, then we can just detach u from its parent."
       },
       {
-        "id": "bst-search",
+        "id": "binary-tree-node-representation",
         "kind": "uses",
         "passageId": "ods-6.2.3",
-        "quote": "Finding the node w is easy; it is the smallest value in the subtree rooted at u.right."
+        "quote": "we can splice u from the tree by having u.parent adopt u's child"
       }
     ]
   }

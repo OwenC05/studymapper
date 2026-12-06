@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "wfs-all-components",
-  "requestSha256": "800f1f83c0d876aa72c2d5b6ae82cdb4cf34e4d54ee5995a6c9d5f85610f1a50",
+  "requestSha256": "38304efead856d55addcc21264be9d95f2a880fe6bf1518104e0a036c34eb77b",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6xL83AnB8ojs32Ee3n",
-  "recordedAt": "2026-12-06T20:28:39+00:00",
+  "requestId": "req_011ChmLHVLi8CFGqDPZKxBAT",
+  "recordedAt": "2026-12-06T23:23:30+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 9306,
+    "input_tokens": 9520,
     "iterations": [
       {
         "cache_creation": {
@@ -24,15 +24,15 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 9306,
+        "input_tokens": 9520,
         "model": null,
-        "output_tokens": 430,
+        "output_tokens": 902,
         "type": "message"
       }
     ],
-    "output_tokens": 430,
+    "output_tokens": 902,
     "output_tokens_details": {
-      "thinking_tokens": 0
+      "thinking_tokens": 471
     },
     "service_tier": "standard",
     "speed": "standard"
@@ -47,7 +47,7 @@
       },
       {
         "id": "connected-components",
-        "kind": "uses",
+        "kind": "assumes",
         "passageId": "erickson-5.6-2",
         "quote": "WFSAll visits all the vertices in one component, and then all the vertices in the next component, and so on through each component of the input graph."
       },
@@ -67,7 +67,7 @@
         "id": "spanning-tree-forest",
         "kind": "assumes",
         "passageId": "erickson-5.6-2",
-        "quote": "we can use WFSAll to compute a spanning forest of the entire graph."
+        "quote": "we can use WFSAll to compute a spanning forest of the entire graph"
       }
     ]
   }

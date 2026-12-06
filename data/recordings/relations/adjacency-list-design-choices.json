@@ -1,0 +1,79 @@
+{
+  "job": "relations",
+  "key": "adjacency-list-design-choices",
+  "requestSha256": "ac03d9755f485b59e0f881263733c0d731cc3a8081cbbc93b87df5297f638625",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLEwax6pDxaZsAjjfDF",
+  "recordedAt": "2026-12-06T23:22:58+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 7590,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 7590,
+        "model": null,
+        "output_tokens": 1039,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1039,
+    "output_tokens_details": {
+      "thinking_tokens": 656
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "adjacency-lists",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-12.2",
+        "quote": "As alluded to earlier, there are many different choices to be made when implementing a graph as an adjacency list."
+      },
+      {
+        "id": "array-stack",
+        "kind": "illustrated_by",
+        "phrase": "",
+        "passageId": "ods-12.2",
+        "quote": "In this particular implementation, we represent each list in adj as ArrayStack, because we would like constant time access by position."
+      },
+      {
+        "id": "dllist",
+        "kind": "illustrated_by",
+        "phrase": "",
+        "passageId": "ods-12.2",
+        "quote": "Specifically, we could have implemented adj as a DLList."
+      },
+      {
+        "id": "linked-list-tradeoffs",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "ods-12.2",
+        "quote": "One could use an array-based list, a linked-list, or even a hashtable."
+      },
+      {
+        "id": "graph-interface",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "ods-12.2",
+        "quote": "This can greatly reduce the running-time of the in_edges(i) operation, but requires slightly more work when adding or removing edges."
+      }
+    ]
+  }
+}

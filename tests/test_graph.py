@@ -64,6 +64,19 @@ class GraphTest(unittest.TestCase):
                 self.graph.run(link, {"props": props})
         self.graph.run(link, {"props": whole})
 
+    def test_a_relation_written_with_a_dynamic_type_keeps_the_rules_of_its_type(self):
+        # write_relations takes each relationship's type from its row; the store still applies that type's rules.
+        self.graph.run("CREATE (:Concept {id: 'a'}), (:Concept {id: 'b'})")
+        row = {"from": "a", "to": "b", "type": "PART_OF", "quote": "q", "passageId": "p", "phrase": None}
+        for missing in ("quote", "passageId"):
+            with self.subTest(missing=missing), self.assertRaises(relate.IntegrityError):
+                self.graph.write("write_relations", [{"relations": [dict(row, **{missing: None})]}])
+        with self.assertRaises(relate.IntegrityError):  # RELATED_TO keeps the text's own linking words
+            self.graph.write("write_relations", [{"relations": [dict(row, type="RELATED_TO")]}])
+        self.graph.write("write_relations", [{"relations": [row, dict(row, type="RELATED_TO", phrase="sits on")]}])
+        found = self.graph.run("MATCH (:Concept)-[r]->(:Concept) RETURN type(r) AS type ORDER BY type")
+        self.assertEqual([r["type"] for r in found], ["PART_OF", "RELATED_TO"])
+
     def test_attempt_time_is_an_integer(self):
         with self.assertRaises(relate.IntegrityError):
             self.graph.run("CREATE (:Attempt {id: 'a1', atMs: 1.5})")

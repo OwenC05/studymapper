@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "sink-source-components",
-  "requestSha256": "b0b356510ff8a7dc1e46059c989fb2810f06d20bcbf78f50b82f3c95f17b330e",
+  "requestSha256": "56f6560372baca7754e51cfaff977ab2004d6c8ed461c10af486d9b04f8e9384",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6yetRkRmvCfoa7Mmsy",
-  "recordedAt": "2026-12-06T20:28:56+00:00",
+  "requestId": "req_011ChmLKd389xXRDD3Vax3Fa",
+  "recordedAt": "2026-12-06T23:24:03+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 11330,
+    "input_tokens": 11544,
     "iterations": [
       {
         "cache_creation": {
@@ -24,21 +24,27 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 11330,
+        "input_tokens": 11544,
         "model": null,
-        "output_tokens": 419,
+        "output_tokens": 1399,
         "type": "message"
       }
     ],
-    "output_tokens": 419,
+    "output_tokens": 1399,
     "output_tokens_details": {
-      "thinking_tokens": 0
+      "thinking_tokens": 889
     },
     "service_tier": "standard",
     "speed": "standard"
   },
   "output": {
     "prerequisites": [
+      {
+        "id": "strong-components",
+        "kind": "uses",
+        "passageId": "erickson-6.6",
+        "quote": "Let C be any strong component of G that is a sink in scc(G); we call C a sink component."
+      },
       {
         "id": "strong-component-graph",
         "kind": "uses",
@@ -49,7 +55,13 @@
         "id": "dag-sources-sinks",
         "kind": "uses",
         "passageId": "erickson-6.6",
-        "quote": "a strong component of G that corresponds to a source in scc(G)"
+        "quote": "it’s actually quite easy to find a vertex in a source component—a strong component of G that corresponds to a source in scc(G)—using depth-first search."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "assumes",
+        "passageId": "erickson-6.6",
+        "quote": "Equivalently, C is a sink component if the reach of any vertex in C is precisely C."
       },
       {
         "id": "preorder-postorder",
@@ -68,12 +80,6 @@
         "kind": "uses",
         "passageId": "erickson-6.6",
         "quote": "Moreover, v is the root of one of the trees in the depth-first forest, so any node x with x.post > v.pre is a descendant of v."
-      },
-      {
-        "id": "graph-reversal",
-        "kind": "uses",
-        "passageId": "erickson-6.6",
-        "quote": "Thus, the last vertex in a postordering of rev(G) lies in a sink component of the original graph G."
       }
     ]
   }

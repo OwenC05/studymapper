@@ -1,0 +1,3338 @@
+{
+  "about": "Verdicts on a random sample of the prerequisite links in the example's concept map, the map made by the stricter prerequisite prompt (the second version). build-example reads each verdict: a link judged wrong stays in the store, marked rejected, so the trace back no longer follows it.",
+  "checkedBy": "Three reviews by Claude models, run with Claude Code at the author's request, so this is a model's check and not a person's. Each reviewer read the same packet, made by tools/review.py, and the same rule, without seeing the other reviews. The majority decides. The links were proposed by claude-opus-5-5.",
+  "reviewers": {
+    "a": "claude-opus-5-5",
+    "b": "claude-sonnet-5-5",
+    "c": "claude-fable-5-2"
+  },
+  "independence": "Nine reviews: each of the three models read each of the three packets in a fresh context, told not to use a memory tool or open anything but its packet, the course text and its own answer folder. Each was asked to say in its reply whether anything showed it another review's verdicts before it wrote; all nine said nothing did. Some saw the names, not the contents, of their own model's answers to the other packets.",
+  "date": "2026-12-06",
+  "sample": {
+    "size": 80,
+    "of": 373,
+    "seed": 20261207,
+    "command": "python -m studymapper review-sample --size 80 --seed 20261207"
+  },
+  "rule": "Right: a student who does not yet understand B would have real trouble understanding A as this course presents it, because A is defined in terms of B, is built from B or calls it, is analysed using B, or the passages that teach A rely on B without explaining it again. Wrong, if any of these holds: B appears in the text about A only in passing (a comparison, a contrast, an aside, a note on history, or a pointer to another chapter), and A can be understood without B; the dependency runs the other way (B needs A); what needs B is something else in the passage, not A as named and summarised; A and B are related, but neither needs the other. The link is judged, not its quote; the proposed kind does not change the verdict.",
+  "prompt": "You are one of three independent reviewers checking a sample of prerequisite links in a concept map. Work on your own.\n\n**Background.** StudyMapper maps a course into a graph of concepts. A link \"A needs B\" says concept B is a prerequisite of concept A, so that a wrong answer about A can later be traced back to B. The course is \"Graphs and the data structures under them\", built from *Open Data Structures* (Pat Morin) and *Algorithms* (Jeff Erickson). The links were proposed automatically from the text, each with a quote from a passage that teaches A. This packet holds 40 links, numbered {FIRST} to {LAST}; read all of it:\n\n{PACKET}\n\nFor each link it gives the two concepts with their summaries, the proposed kind, the quote, and the full text of the passages that teach A and that introduce B. It is about 30,000 words, so read it in parts.\n\n**The question for each link:** is it right that A needs B?\n\nRight: a student who does not yet understand B would have real trouble understanding A as this course presents it, because A is defined in terms of B, is built from B or calls it, is analysed using B, or the passages that teach A rely on B without explaining it again.\n\nWrong, if any of these holds:\n- B appears in the text about A only in passing (a comparison, a contrast, an aside, a note on history, or a pointer to another chapter), and A can be understood without B.\n- The dependency runs the other way: B needs A.\n- What needs B is something else in the passage, not A as named and summarised. The concepts are fine-grained: an operation and its analysis, for example, can be separate concepts.\n- A and B are related, but neither needs the other.\n\nJudge the link, not the quote: a link can be right even when its quote is a poor choice, and a quote that mentions B does not make a link right. Use what you know of the subject as well as the text, but judge A as this course presents it. The proposed kind (\"uses\" or \"assumes\") does not change the verdict.\n\n**Your answer.** Write it with the Write tool, as JSON, to:\n\n{ANSWER}\n\nin this shape, with exactly 40 entries in the packet's order, numbered as the packet numbers them ({FIRST} to {LAST}):\n\n{\"links\": [{\"n\": {FIRST}, \"from\": \"<A's id>\", \"to\": \"<B's id>\", \"verdict\": \"right\", \"sure\": true, \"quoteShowsIt\": true, \"reason\": \"<one sentence, citing the text where you can>\"}, ...]}\n\n- verdict: \"right\" or \"wrong\".\n- sure: false if you could reasonably argue it either way.\n- quoteShowsIt: whether the quote, read in its passage, shows that A needs B.\n\n**Limits.** Read the packet, and the course text in <clone>\\data\\sources\\ if you need more context. Do not open data\\recordings\\, data\\review\\, store\\ or work\\ in that repository: they hold the proposer's own answers, the map itself and earlier verdicts. In the scratchpad, open only your packet and your own answer folder. Do not use any memory tool and do not search past sessions; if a tool or hook shows you another reviewer's verdicts or a tally anyway, do not use it, and say so in your reply. Change no file except your answer file. You don't need to run any commands.\n\nWhen done, reply with one line: how many you marked right, how many wrong, and how many not sure; then say whether anything showed you another review's verdicts before you wrote yours.",
+  "result": {
+    "right": 74,
+    "wrong": 6,
+    "unanimous": 76,
+    "wilson95": [
+      0.846,
+      0.965
+    ]
+  },
+  "dropped": {
+    "size": 40,
+    "of": 98,
+    "seed": 20261208,
+    "from": "the first prompt (store/example at commit 919dc73)",
+    "earlierLinks": 432,
+    "orderSeed": 20261209,
+    "about": "Links that the earlier map had and this one does not, mixed blind into the same packets: how many of them were right estimates what the change of prompt lost."
+  },
+  "droppedResult": {
+    "right": 13,
+    "wrong": 27,
+    "unanimous": 31,
+    "wilson95": [
+      0.201,
+      0.48
+    ]
+  },
+  "links": [
+    {
+      "n": 1,
+      "set": "dropped",
+      "from": "topological-sort-reverse-postorder",
+      "to": "dag-sources-sinks",
+      "kind": "assumes",
+      "quote": "Every source in G is a sink in rev(G) and vice versa; it follows inductively that every topological ordering of rev(G) is the reversal of a topological ordering of G.",
+      "passageId": "erickson-6.3",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "The reversed-postorder argument rests only on u.post > v.post for every edge of a dag; sources and sinks appear only in the closing aside about running DFS on rev(G) to get forward order, so A can be understood without B.",
+        "b": "The reversed-postorder argument uses postorder numbers on edges; sources/sinks of rev(G) appear only in an aside about processing in forward order.",
+        "c": "Reversed postorder is a topological order because u.post > v.post on every edge of a dag; sources and sinks appear only in the closing remark about rev(G), which is not A."
+      }
+    },
+    {
+      "n": 2,
+      "set": "dropped",
+      "from": "binary-heap",
+      "to": "tree-depth-height",
+      "kind": "assumes",
+      "quote": "The running times of both add(x) and remove() then depend on the height of the (implicit) binary tree.",
+      "passageId": "ods-10.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "ods-10.1 derives the O(log n) bound from the height of the implicit tree ('depend on the height of the (implicit) binary tree ... if the height of this tree is h, then it has at least 2^h nodes'), so A is analysed using B's notion of height.",
+        "b": "The O(log n) analysis of add/remove is done through the height of the complete binary tree (n>=2^h).",
+        "c": "A's O(log n) bound is derived from the height of the implicit complete tree ('if the height of this tree is h, then it has at least 2^h nodes'), and height is not explained again."
+      }
+    },
+    {
+      "n": 3,
+      "set": "sample",
+      "from": "tense-edge-relaxation",
+      "to": "shortest-path-problem",
+      "kind": "assumes",
+      "quote": "During the execution of the algorithm, an edge u→v is tense if dist(u)+w(u→v) < dist(v).",
+      "passageId": "erickson-8.3",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "erickson-8.3 defines dist(v) as 'the length of the tentative shortest s~>v path' and defines tenseness through the edge weights w(u->v), so A is defined in terms of the weighted shortest-path problem.",
+        "b": "Tense edges and dist/pred are defined as tentative shortest-path values, so the shortest-path problem must be understood.",
+        "c": "dist(v) is 'the length of the tentative shortest s~>v path' and tenseness compares path lengths built from edge weights w(u->v), so the definition presupposes the weighted shortest-path problem."
+      }
+    },
+    {
+      "n": 4,
+      "set": "sample",
+      "from": "dfs-bfs-spanning-tree-shapes",
+      "to": "wfs-running-time",
+      "kind": "uses",
+      "quote": "Queues support insertions (push) and deletions (pull) in O(1) time each, so the algorithm runs in O(V + E) time.",
+      "passageId": "erickson-5.6",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "a"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "A's O(V+E) claim ('Queues support insertions (push) and deletions (pull) in O(1) time each, so the algorithm runs in O(V + E) time') is B's O(V+ET) bound with T = O(1), though the tree shapes that are A's main point do not need B.",
+        "b": "The O(V+E) claims for stack and queue bags come from the O(V+ET) bound with T=O(1).",
+        "c": "A's O(V+E) claim comes from plugging O(1) stack and queue operations into the O(V+ET) bound ('so the algorithm runs in O(V + E) time'), which the passage does not derive again."
+      }
+    },
+    {
+      "n": 5,
+      "set": "sample",
+      "from": "breadth-first-search",
+      "to": "fifo-queue",
+      "kind": "uses",
+      "quote": "it uses a queue, q, that initially contains only i.",
+      "passageId": "ods-12.3.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "BFS is built on a FIFO queue ('it uses a queue, q, that initially contains only i'), and the FIFO discipline is why it visits vertices in increasing order of distance.",
+        "b": "BFS is defined as using a queue and adds/removes vertices in FIFO order.",
+        "c": "BFS is built on a queue q from which vertices are extracted in the order they were added, and that FIFO order is what gives the increasing-distance visiting order."
+      }
+    },
+    {
+      "n": 6,
+      "set": "sample",
+      "from": "wfs-all-components",
+      "to": "whatever-first-search",
+      "kind": "uses",
+      "quote": "WhateverFirstSearch(s) only visits the vertices reachable from a single start vertex s.",
+      "passageId": "erickson-5.6-2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "WFSAll is a wrapper that calls WhateverFirstSearch(v) from each unmarked vertex, and CountComponents and LabelOne are built the same way, so A is built from B.",
+        "b": "WFSAll is a wrapper that calls WhateverFirstSearch from each unmarked vertex.",
+        "c": "WFSAll is a wrapper that calls WhateverFirstSearch(v) on every unmarked vertex, so it is built directly from B."
+      }
+    },
+    {
+      "n": 7,
+      "set": "sample",
+      "from": "bellman-equation",
+      "to": "tense-edge-relaxation",
+      "kind": "assumes",
+      "quote": "the last two lines relax the edge u→v if that edge is tense",
+      "passageId": "erickson-8.7-2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "wrong",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": false,
+        "c": true
+      },
+      "reasons": {
+        "a": "The recurrence itself needs only dynamic programming, but the passage turns it into Bellman-Ford by noting that 'the last two lines relax the edge u->v if that edge is tense', using relaxation without explaining it again.",
+        "b": "The recurrence and its DP evaluation are self-contained; relaxing tense edges is only mentioned when comparing the final table to the original Bellman-Ford.",
+        "c": "The recurrence and DP table stand alone, but the summary's last step (the simplified algorithm is Bellman-Ford) is made by saying its last two lines 'relax the edge u->v if that edge is tense', unexplained; one could argue the need runs only through Bellman-Ford."
+      }
+    },
+    {
+      "n": 8,
+      "set": "sample",
+      "from": "strong-components-contiguous",
+      "to": "dfs-white-path-property",
+      "kind": "uses",
+      "quote": "Lemma 6.1 now implies that w is a descendant of v in the depth-first forest.",
+      "passageId": "erickson-6.6",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The proof of Lemma 6.2 says 'there is a path of new vertices from v to w. Lemma 6.1 now implies that w is a descendant of v', which is the white-path property, and it is what makes each component a subtree under its root.",
+        "b": "The proof of Lemma 6.2 uses a path of new (white) vertices from v to w to conclude w is a descendant, which is the white-path property.",
+        "c": "The proof of Lemma 6.2 hinges on 'there is a path of new vertices from v to w. Lemma 6.1 now implies that w is a descendant of v', which is the white-path property."
+      }
+    },
+    {
+      "n": 9,
+      "set": "dropped",
+      "from": "array-deque",
+      "to": "amortized-resize-analysis",
+      "kind": "uses",
+      "quote": "Furthermore, beginning with an empty ArrayDeque, performing any sequence of m add(i,x) and remove(i) operations results in a total of O(m) time spent during all calls to resize().",
+      "passageId": "ods-2.4.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "add(i,x) calls resize() and Theorem 2.3 states the O(m) total resize cost for ArrayDeque without proof, relying on Lemma 2.1, but A's core idea (a circular array that shifts the shorter side) does not need B.",
+        "b": "The ArrayDeque summary theorem states the O(m) total resize bound that rests on the amortized argument, though the core shifting operations do not need it.",
+        "c": "Theorem 2.3 gives ArrayDeque's bounds 'ignoring the cost of calls to resize()' and then states the O(m) total resize time without proof, leaning on Lemma 2.1; but the summarised core of A (circular array, shift the shorter side) can be followed without it."
+      }
+    },
+    {
+      "n": 10,
+      "set": "dropped",
+      "from": "strong-component-graph",
+      "to": "topological-ordering",
+      "kind": "assumes",
+      "quote": "Thus, at least in principle, it is possible to topologically order the strong components of G",
+      "passageId": "erickson-6.5",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "scc(G) is defined by contracting strong components and is shown to be a dag; 'it is possible to topologically order the strong components' is a consequence remarked afterwards, so A needs the notion of a dag, not B.",
+        "b": "scc(G) is defined by contraction; topological ordering appears only in a passing remark that it could be applied to it.",
+        "c": "scc(G) is defined by contracting strong components and shown to be a dag; that its vertices can 'in principle' be topologically ordered is a consequence noted in passing, not something A needs."
+      }
+    },
+    {
+      "n": 11,
+      "set": "sample",
+      "from": "binary-heap-add",
+      "to": "array-resize",
+      "kind": "uses",
+      "quote": "As with all array-based structures, we first check to see if a is full (by checking if length(a)=n) and, if so, we grow a.",
+      "passageId": "ods-10.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "wrong",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": false,
+        "c": true
+      },
+      "reasons": {
+        "a": "add(x) begins with 'we first check to see if a is full ... and, if so, we grow a', so it calls B, though this is a routine step ('As with all array-based structures') and the bubble-up idea does not need B.",
+        "b": "The bubble-up step (place at a[n], swap with parent) does not depend on resize, which is mentioned only as a growth check and then ignored.",
+        "c": "add(x) as taught first grows a when length(a)=n ('as with all array-based structures'), so it calls resize without explaining it again, though the bubble-up idea itself does not depend on it."
+      }
+    },
+    {
+      "n": 12,
+      "set": "sample",
+      "from": "implicit-graph-representation",
+      "to": "adjacency-matrix",
+      "kind": "uses",
+      "quote": "we can apply any graph algorithm to an intersection graph by pretending that the input graph is stored explicitly as an adjacency matrix.",
+      "passageId": "erickson-5.4-2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "A is about graphs used as if they were stored in the standard structures, for example 'by pretending that the input graph is stored explicitly as an adjacency matrix', which requires knowing what an adjacency matrix is and supports (constant-time adjacency tests).",
+        "b": "The concept is defined as treating implicit graphs as if stored as adjacency lists or matrices, so the matrix representation is needed.",
+        "c": "A is defined as treating unstored graphs as if they were adjacency matrices or lists (intersection graphs with constant-time adjacency tests), which presupposes knowing what an adjacency matrix offers."
+      }
+    },
+    {
+      "n": 13,
+      "set": "sample",
+      "from": "dag-sssp",
+      "to": "negative-cycles",
+      "kind": "assumes",
+      "quote": "We don’t have to worry about negative cycles, because by definition, dags don’t have any cycles!",
+      "passageId": "erickson-8.5",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "Negative cycles appear only in a parenthetical aside ('We don't have to worry about negative cycles, because by definition, dags don't have any cycles!'); the DP over topological order can be understood without B, though B explains why negative edges are harmless here.",
+        "b": "The parenthetical only notes that negative cycles cannot occur in a dag; the algorithm is understood without the negative-cycle concept.",
+        "c": "Negative cycles appear only in a parenthetical saying they cannot occur in a dag, and the recurrence and topological-order relaxation can be understood without them; 'even one with negative edges' in the summary makes this arguable."
+      }
+    },
+    {
+      "n": 14,
+      "set": "sample",
+      "from": "tarjan-scc",
+      "to": "sink-source-components",
+      "kind": "uses",
+      "quote": "Vertex v is the root of a sink component C.",
+      "passageId": "erickson-6.6-2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Lemma 6.4 and the popping step rest on sink components: when v.low = v.pre, 'Vertex v is the root of a sink component C', and the popped vertices are that component.",
+        "b": "Tarjan's algorithm is explained as finding roots of sink components (Lemma 6.4) and popping them off.",
+        "c": "Tarjan's test v.low = v.pre identifies 'the root of a sink component C', which is then popped and in effect deleted: the sink-component strategy set up in 6.6 and not explained again."
+      }
+    },
+    {
+      "n": 15,
+      "set": "sample",
+      "from": "array-stack",
+      "to": "big-oh-notation",
+      "kind": "assumes",
+      "quote": "Therefore the cost of this operation (ignoring the cost of resizing a) is O(n-i).",
+      "passageId": "ods-2.1.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "A's costs are derived and stated in big-Oh ('the cost of this operation (ignoring the cost of resizing a) is O(n-i)'), so A is analysed using B.",
+        "b": "The costs of add/remove are stated and analysed in O notation.",
+        "c": "ArrayStack's costs are derived and stated in big-Oh terms (O(1) get/set, 'the cost of this operation ... is O(n-i)')."
+      }
+    },
+    {
+      "n": 16,
+      "set": "sample",
+      "from": "breadth-first-traversal",
+      "to": "binary-tree-node-representation",
+      "kind": "uses",
+      "quote": "At each step, we extract the next node, u, from q, process u and add u.left and u.right (if they are non-nil) to q:",
+      "passageId": "ods-6.1.2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The traversal as taught adds 'u.left and u.right (if they are non-nil)' to the queue, relying on the parent/left/right/nil node fields, though the abstract level-by-level idea needs only the notion of children.",
+        "b": "The traversal code uses u.left and u.right with nil checks, relying on the node representation.",
+        "c": "The traversal starts from the root reference r and enqueues u.left and u.right 'if they are non-nil', so it is written directly against the parent/left/right node representation."
+      }
+    },
+    {
+      "n": 17,
+      "set": "sample",
+      "from": "adjacency-list-design-choices",
+      "to": "adjacency-lists",
+      "kind": "uses",
+      "quote": "As alluded to earlier, there are many different choices to be made when implementing a graph as an adjacency list.",
+      "passageId": "ods-12.2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "A is the set of alternatives for implementing adjacency lists (collection type, a second inadj list to speed up in_edges, cross-references, edge objects), each judged against the basic AdjacencyLists structure and its costs.",
+        "b": "The design choices are variations on the AdjacencyLists structure presented in the same section.",
+        "c": "The trade-offs are choices made 'when implementing a graph as an adjacency list' and are weighed against the operation costs of the basic AdjacencyLists structure."
+      }
+    },
+    {
+      "n": 18,
+      "set": "dropped",
+      "from": "whatever-first-search",
+      "to": "stack",
+      "kind": "uses",
+      "quote": "A stack is a particular type of bag, but certainly not the only one.",
+      "passageId": "erickson-5.5",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "WFS is defined over an abstract bag ('The only important properties of a bag are that we can put stuff into it and then later take stuff back out'); the stack is one example ('certainly not the only one') used by the iterative DFS that motivates it, so A can be understood without B.",
+        "b": "WFS is defined via an abstract bag; a stack is only one example, though iterative DFS shown earlier uses one.",
+        "c": "The bag is defined only by 'we can put stuff into it and then later take stuff back out', with a stack as one example, so the stack is needed by the depth-first variant rather than the generic search; the passage does, however, reach WFS by generalising stack-based IterativeDFS."
+      }
+    },
+    {
+      "n": 19,
+      "set": "sample",
+      "from": "best-first-search",
+      "to": "wfs-running-time",
+      "kind": "uses",
+      "quote": "which implies that best-first search runs in O(V + E log E) time.",
+      "passageId": "erickson-5.6",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Best-first search's bound comes from plugging T = O(log E) into B: 'inserting an edge or extracting the minimum-priority edge requires O(log E) time, which implies that best-first search runs in O(V + E log E) time'.",
+        "b": "The O(V+E log E) bound is the WFS O(V+ET) bound with T=O(log E).",
+        "c": "The O(V + E log E) bound follows ('which implies') from O(log E) bag operations only through the O(V+ET) running time of whatever-first search."
+      }
+    },
+    {
+      "n": 20,
+      "set": "sample",
+      "from": "heap",
+      "to": "binary-tree",
+      "kind": "uses",
+      "quote": "Both of these structures are a special kind of binary tree called a heap, which means ``a disorganized pile.''",
+      "passageId": "ods-10",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "A heap is defined as 'a special kind of binary tree', so A is defined in terms of B.",
+        "b": "A heap is defined as a special kind of binary tree.",
+        "c": "A heap is defined as 'a special kind of binary tree'."
+      }
+    },
+    {
+      "n": 21,
+      "set": "dropped",
+      "from": "tense-edge-relaxation",
+      "to": "negative-cycles",
+      "kind": "assumes",
+      "quote": "if any negative cycle is reachable from s, then the algorithm never terminates",
+      "passageId": "erickson-8.3",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "In erickson-8.3, negative cycles concern only the termination of Ford's algorithm ('if any negative cycle is reachable from s, then the algorithm never terminates'), which is a different concept; dist, pred, tenseness and Relax are defined without B.",
+        "b": "Tense/relax is defined without negative cycles; non-termination with negative cycles is a consequence stated about the algorithm, not part of the concept.",
+        "c": "Tenseness and Relax are defined purely by dist(u)+w(u->v) < dist(v); the negative-cycle remark concerns the termination of Ford's generic algorithm, which is a separate concept."
+      }
+    },
+    {
+      "n": 22,
+      "set": "sample",
+      "from": "tarjan-scc",
+      "to": "low-function",
+      "kind": "uses",
+      "quote": "Whenever we finish a vertex v, we compare v.low with v.pre.",
+      "passageId": "erickson-6.6-2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Tarjan's algorithm computes v.low in its DFS and, 'Whenever we finish a vertex v, we compare v.low with v.pre', so it is built on the low function.",
+        "b": "The algorithm computes low values and tests v.low = v.pre.",
+        "c": "Tarjan's algorithm computes v.low during the DFS and compares it with v.pre to detect component roots, relying on Lemma 6.4 about low."
+      }
+    },
+    {
+      "n": 23,
+      "set": "dropped",
+      "from": "adjacency-list-design-choices",
+      "to": "array-stack",
+      "kind": "assumes",
+      "quote": "In this particular implementation, we represent each list in adj as ArrayStack, because we would like constant time access by position.",
+      "passageId": "ods-12.2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "wrong",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": false,
+        "c": true
+      },
+      "reasons": {
+        "a": "The first trade-off, which collection to use for each list (array-based list, linked list or hashtable), starts from choosing ArrayStack 'because we would like constant time access by position' and needs ArrayStack's costs, though the other trade-offs do not.",
+        "b": "ArrayStack is just the collection used in the basic implementation; the trade-offs concern choices among collections and do not require understanding it.",
+        "c": "The first design question is which collection type to use for each list, and the passage's own choice is justified by ArrayStack's 'constant time access by position', so weighing it needs ArrayStack's costs; one can argue instead that it is the AdjacencyLists implementation, not the list of trade-offs, that needs it."
+      }
+    },
+    {
+      "n": 24,
+      "set": "sample",
+      "from": "strong-components-contiguous",
+      "to": "dfs-directed-reach",
+      "kind": "uses",
+      "quote": "The previous lemma implies that each strong component of a directed graph G defines a connected subtree of any depth-first forest of G.",
+      "passageId": "erickson-6.6",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "wrong",
+        "c": "right"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": false,
+        "c": true
+      },
+      "reasons": {
+        "a": "A is a statement about the depth-first forest of a directed graph, made of the trees of parent pointers that DFS(v) builds over reach(v), and its proof argues through reachability and parents in that forest, so it relies on B.",
+        "b": "The lemma relies on DFS forest, ancestor relations and Lemma 6.1, not on the reachability-tree property of DFS(v).",
+        "c": "A is a statement about parent pointers and 'any depth-first forest' of a directed graph, the structure B introduces (parent pointers of DFS(v) form a tree, DFSAll finds several trees)."
+      }
+    },
+    {
+      "n": 25,
+      "set": "dropped",
+      "from": "external-node-references",
+      "to": "backing-array",
+      "kind": "assumes",
+      "quote": "However, addition or removal requires shifting elements in the array and, in general, takes non-constant time.",
+      "passageId": "ods-3.2.2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "wrong",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": false,
+        "c": true
+      },
+      "reasons": {
+        "a": "The conclusion 'For this reason, linked list structures are well-suited...' is drawn from the contrast with array-based lists, which find an item in constant time but must shift elements to add or remove, so 'better choice' relies on B.",
+        "b": "The array trade-offs appear as a contrast; the linked-list claim that only finding the node is costly stands without them.",
+        "c": "The conclusion 'for this reason' rests on the contrast with the array-based lists of Chapter 2 (item found in constant time but shifting needed), so judging when linked lists are 'better' needs the array trade-offs; the passage restates them in one sentence and frames them as a contrast, so it is arguable."
+      }
+    },
+    {
+      "n": 26,
+      "set": "dropped",
+      "from": "circular-array",
+      "to": "array-stack",
+      "kind": "assumes",
+      "quote": "Notice that an ArrayStack is a poor choice for an implementation of a FIFO queue.",
+      "passageId": "ods-2.3",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "The circular array stores elements at (j+k) mod length(a) and needs only a backing array and modular arithmetic; ArrayStack appears only as the motivating contrast ('an ArrayStack is a poor choice for an implementation of a FIFO queue').",
+        "b": "ArrayStack is mentioned only to say it is a poor queue; modular arithmetic and wrapped indexing do not need it.",
+        "c": "ArrayStack is mentioned only as a poor way to build a FIFO queue (motivation) and for ArrayQueue's resize; storing at (j+k) mod length(a) is explained from scratch with a plain array and modular arithmetic."
+      }
+    },
+    {
+      "n": 27,
+      "set": "sample",
+      "from": "breadth-first-search",
+      "to": "big-oh-notation",
+      "kind": "assumes",
+      "quote": "Therefore, the entire algorithm runs in O(n+m) time.",
+      "passageId": "ods-12.3.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "BFS's running time in A's summary is derived and stated in big-Oh ('for a total of O(n) time ... for a total of O(m) time. Therefore, the entire algorithm runs in O(n+m) time').",
+        "b": "The running-time analysis and Theorem 12.3 are expressed in O(n+m).",
+        "c": "BFS's running time is analysed and stated in big-Oh ('a total of O(n) time ... O(m) time ... the entire algorithm runs in O(n+m) time')."
+      }
+    },
+    {
+      "n": 28,
+      "set": "sample",
+      "from": "bfs-shortest-paths",
+      "to": "fifo-queue",
+      "kind": "uses",
+      "quote": "When a new vertex j is added to q, we set p[j]←i.",
+      "passageId": "ods-12.3.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "wrong",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": false,
+        "c": true
+      },
+      "reasons": {
+        "a": "p[j] is set as j enters the queue ('When a new vertex j is added to q, we set p[j]<-i'), and p yields shortest paths only because the FIFO queue admits vertices in order of distance; the dependence runs through BFS but is real.",
+        "b": "It builds on BFS and distance ordering; the queue is subsumed by BFS and the parent array is the new content.",
+        "c": "The variant sets p[j] 'when a new vertex j is added to q' and is correct only because FIFO order makes vertices enter q in increasing distance; but the queue is strictly BFS's own prerequisite and reaches A through BFS."
+      }
+    },
+    {
+      "n": 29,
+      "set": "dropped",
+      "from": "adjacency-lists",
+      "to": "dllist",
+      "kind": "assumes",
+      "quote": "Specifically, we could have implemented adj as a DLList.",
+      "passageId": "ods-12.2",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "AdjacencyLists as taught stores each list as an ArrayStack; DLList is mentioned only as an alternative ('Specifically, we could have implemented adj as a DLList'), which belongs to the design trade-offs rather than to A.",
+        "b": "DLList is named only as an alternative implementation; the chosen one is ArrayStack.",
+        "c": "The implementation taught stores each list as an ArrayStack; DLList is only named as an alternative ('we could have implemented adj as a DLList')."
+      }
+    },
+    {
+      "n": 30,
+      "set": "dropped",
+      "from": "ford-generic-sssp",
+      "to": "wfs-parent-spanning-tree",
+      "kind": "assumes",
+      "quote": "these pointers are exactly the same as the parent pointers in our generic graph traversal algorithm.",
+      "passageId": "erickson-8.3",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "Saying the pred pointers 'are exactly the same as the parent pointers in our generic graph traversal algorithm' is an analogy; Ford's algorithm and its correctness claims are argued on their own, without WFS's Lemma 5.1.",
+        "b": "Parent pointers are mentioned by analogy; Ford's algorithm and its correctness claims are self-contained.",
+        "c": "The parent pointers of the generic traversal are cited only as an analogy for pred pointers; Ford's algorithm and its four correctness claims are stated without using Lemma 5.1."
+      }
+    },
+    {
+      "n": 31,
+      "set": "sample",
+      "from": "negative-cycle-detection",
+      "to": "tense-edge-relaxation",
+      "kind": "uses",
+      "quote": "Said differently, if any edge is still tense after V − 1 iterations, then the input graph must contain a negative cycle!",
+      "passageId": "erickson-8.7",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "A is defined by tenseness: 'if any edge is still tense after V - 1 iterations, then the input graph must contain a negative cycle'.",
+        "b": "The criterion is that an edge is still tense after V-1 passes, so tenseness is needed.",
+        "c": "The detection rule is stated in terms of tense edges: 'if any edge is still tense after V - 1 iterations, then the input graph must contain a negative cycle'."
+      }
+    },
+    {
+      "n": 32,
+      "set": "dropped",
+      "from": "sssp-shortest-path-tree",
+      "to": "directed-graph",
+      "kind": "assumes",
+      "quote": "Shortest-path trees are most naturally defined for directed graphs; minimum spanning trees are more naturally defined for undirected graphs.",
+      "passageId": "erickson-8.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": true
+      },
+      "reasons": {
+        "a": "SSSP in this chapter is posed on weighted directed graphs and shortest-path trees are 'rooted and directed', so A needs directed graphs; the quote itself is only a contrast with minimum spanning trees.",
+        "b": "Shortest-path trees are rooted and directed and naturally defined on directed graphs, but the concept's core is subpaths and trees, so this is weak.",
+        "c": "SSSP asks for shortest paths in the chapter's weighted directed graph and the shortest-path tree is 'rooted and directed', so a directed graph is presupposed even though the quote comes from the comparison with minimum spanning trees."
+      }
+    },
+    {
+      "n": 33,
+      "set": "dropped",
+      "from": "ford-generic-sssp",
+      "to": "whatever-first-search",
+      "kind": "assumes",
+      "quote": "Just like whatever-first search, there are several different instantiations of Ford’s generic relaxation algorithm.",
+      "passageId": "erickson-8.3",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "WFS appears only as an analogy ('Just like whatever-first search, there are several different instantiations'); Ford's relax-until-no-tense-edge algorithm is fully defined without B.",
+        "b": "WFS is only an analogy ('just like whatever-first search'); Ford's algorithm is understood without it.",
+        "c": "Whatever-first search appears only as a comparison ('Just like whatever-first search ... Unlike whatever-first search'); Ford's algorithm is defined entirely through InitSSSP, tense edges and Relax."
+      }
+    },
+    {
+      "n": 34,
+      "set": "sample",
+      "from": "nested-active-intervals",
+      "to": "tree-depth-height",
+      "kind": "assumes",
+      "quote": "u is a proper ancestor of v in the depth-first forest, and u.pre < v.pre < v.post < u.post.",
+      "passageId": "erickson-6.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "A's key claim is that [u.pre, u.post] contains [v.pre, v.post] 'if and only if u is an ancestor of v in the final forest of parent pointers', which uses ancestor terminology without defining it.",
+        "b": "The property is stated in terms of ancestors in the depth-first forest, so tree vocabulary is needed.",
+        "c": "The property is stated in tree vocabulary that is not explained again: one interval contains the other 'if and only if u is an ancestor of v in the final forest of parent pointers'."
+      }
+    },
+    {
+      "n": 35,
+      "set": "sample",
+      "from": "bellman-ford",
+      "to": "big-oh-notation",
+      "kind": "assumes",
+      "quote": "Each iteration of the inner loop trivially requires O(E) time, so the overall algorithm runs in O(VE) time.",
+      "passageId": "erickson-8.7",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Bellman-Ford's running time in A's summary is derived in big-Oh: 'Each iteration of the inner loop trivially requires O(E) time, so the overall algorithm runs in O(VE) time'.",
+        "b": "The O(VE) running time is part of the concept.",
+        "c": "Bellman-Ford's efficiency is analysed and stated in big-Oh ('requires O(E) time, so the overall algorithm runs in O(VE) time')."
+      }
+    },
+    {
+      "n": 36,
+      "set": "sample",
+      "from": "wfs-all-components",
+      "to": "wfs-running-time",
+      "kind": "uses",
+      "quote": "WFSAll marks every vertex once, puts every edge into the bag once, and takes every edge out of the bag once, so the overall running time is O(V + ET), where T is the time for a bag operation.",
+      "passageId": "erickson-5.6-2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "a"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "WFSAll's O(V + ET) bound reuses B's accounting, with T 'the time for a bag operation' as in B, though the passage briefly restates the counting argument itself.",
+        "b": "The O(V+ET) bound for WFSAll is derived from the WFS cost analysis.",
+        "c": "A's O(V + ET) bound, 'where T is the time for a bag operation', is the whatever-first search running-time argument applied across all components and only sketched here."
+      }
+    },
+    {
+      "n": 37,
+      "set": "sample",
+      "from": "array-resize",
+      "to": "big-oh-notation",
+      "kind": "assumes",
+      "quote": "This takes O(n) time.",
+      "passageId": "ods-2.1.2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The cost of resize in A's summary is stated in big-Oh ('This takes O(n) time'), and the amortized analysis that follows uses that bound.",
+        "b": "The cost of resize is stated as O(n).",
+        "c": "The cost of resize() is stated in big-Oh: copying the n elements 'takes O(n) time'."
+      }
+    },
+    {
+      "n": 38,
+      "set": "dropped",
+      "from": "dfs-edge-classification",
+      "to": "paths-cycles-reachability",
+      "kind": "assumes",
+      "quote": "Moreover, G must contain a directed path from v to u.",
+      "passageId": "erickson-6.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": false
+      },
+      "reasons": {
+        "a": "The case analysis relies on directed paths without defining them, for example for a back edge 'G must contain a directed path from v to u', which is why back edges signal cycles; but the four classes themselves are defined by vertex states.",
+        "b": "The classification reasons about directed paths (e.g. a path from v to u for back edges) and ancestors.",
+        "c": "The four classes are defined by whether v is new, active or finished when DFS(u) begins; the directed path from v to u is a 'Moreover' consequence for back edges, used later for cycle detection, although the passage does use 'directed path' unexplained."
+      }
+    },
+    {
+      "n": 39,
+      "set": "sample",
+      "from": "breadth-first-search",
+      "to": "adjacency-lists",
+      "kind": "uses",
+      "quote": "When given as input a Graph, g, that is implemented using the AdjacencyLists data structure, the bfs(g,r) algorithm runs in O(n+m) time.",
+      "passageId": "ods-12.3.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "BFS is analysed on AdjacencyLists ('each adjacency list is processed at most once'), and Theorem 12.3 gives the O(n+m) bound for a Graph 'implemented using the AdjacencyLists data structure'.",
+        "b": "The O(n+m) running time is stated for a graph implemented with AdjacencyLists, and the analysis uses processing each adjacency list once.",
+        "c": "The O(n+m) analysis assumes the AdjacencyLists representation ('each adjacency list is processed at most once', and Theorem 12.3 names AdjacencyLists)."
+      }
+    },
+    {
+      "n": 40,
+      "set": "sample",
+      "from": "dependency-graph",
+      "to": "directed-graph",
+      "kind": "uses",
+      "quote": "There is an edge from one subproblem to another if evaluating the second subproblem requires a recursive evaluation of the first.",
+      "passageId": "erickson-5.3",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "A dependency graph is a directed acyclic graph with an edge 'from one subproblem to another', so it is defined in terms of directed graphs.",
+        "b": "A dependency graph is a directed acyclic graph with edges between subproblems.",
+        "c": "A dependency graph is defined as a directed acyclic graph with an edge 'from one subproblem to another', so it is a directed graph by definition."
+      }
+    },
+    {
+      "n": 41,
+      "set": "sample",
+      "from": "external-nodes",
+      "to": "binary-tree",
+      "kind": "uses",
+      "quote": "Any node that does not have a left child has an external node as its left child, and, correspondingly, any node that does not have a right child has an external node as its right child (see Figure 6.2.b).",
+      "passageId": "ods-6",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "External nodes are defined as the missing left and right children of a rooted, ordered binary tree ('Any node that does not have a left child has an external node as its left child'), and the n+1 count is a fact about binary trees.",
+        "b": "External nodes are defined as the missing children of a binary tree's nodes.",
+        "c": "External nodes are defined as the missing left or right children of binary-tree nodes, and the n+1 count is a fact about binary trees, so the rooted, ordered binary tree must be understood first."
+      }
+    },
+    {
+      "n": 42,
+      "set": "sample",
+      "from": "dijkstra-negative-edges",
+      "to": "tense-edge-relaxation",
+      "kind": "uses",
+      "quote": "The same vertex can be Extracted multiple times; the same edge can be relaxed multiple times; and distances might not be discovered in increasing order.",
+      "passageId": "erickson-8.6-2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The general Dijkstra is an instance of Ford's relaxation strategy, which is why it stays correct, and its behaviour with negative edges is described and counted in relaxations of tense edges ('the same edge can be relaxed multiple times', 'Theta(2^(V/2)) relaxations').",
+        "b": "The passage's analysis is in terms of edges being relaxed multiple times and the tense test in NonnegativeDijkstra.",
+        "c": "The negative-edge behaviour is described in terms of relaxations ('the same edge can be relaxed multiple times', 'Θ(2^{V/2}) relaxations') and NonnegativeDijkstra's code tests 'if u→v is tense' and calls Relax, none of which is explained again."
+      }
+    },
+    {
+      "n": 43,
+      "set": "sample",
+      "from": "random-walk-lemma",
+      "to": "external-nodes",
+      "kind": "uses",
+      "quote": "recall that a binary tree with n nodes has n+1 external nodes.",
+      "passageId": "ods-10.2.1",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "The lemma and its main inductive proof use only subtree sizes and a walk that ends at nil; external nodes appear only in the information-theoretic proof that the text calls 'a quick digression', so the lemma can be understood without them.",
+        "b": "The main inductive proof never uses external nodes; only the optional entropy digression recalls n+1 external nodes.",
+        "c": "External nodes appear only in the alternative information-theoretic proof that the text itself calls 'a quick digression'; the lemma and its main inductive proof are stated without them (the walk simply 'falls off the tree')."
+      }
+    },
+    {
+      "n": 44,
+      "set": "dropped",
+      "from": "sllist",
+      "to": "big-oh-notation",
+      "kind": "assumes",
+      "quote": "Clearly, both the push(x) and pop() operations run in O(1) time.",
+      "passageId": "ods-3.1",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "right",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "SLList as summarised is the node/next/head/tail/n structure; Big-Oh is needed only for the cost of its push and pop ('both the push(x) and pop() operations run in O(1) time'), which is analysis of the operations rather than the structure.",
+        "b": "The passage states its efficiency as O(1) but SLList itself is understandable without it; marginal.",
+        "c": "SLList as summarised is the node, head, tail and n structure; the O(1) claim in the passage belongs to the push and pop operations rather than to the structure, which can be understood without big-Oh."
+      }
+    },
+    {
+      "n": 45,
+      "set": "dropped",
+      "from": "best-first-search",
+      "to": "wfs-parent-spanning-tree",
+      "kind": "assumes",
+      "quote": "For every other vertex v, when we set parent(v) ← p, we also set dist(v) ← dist(p) + w(p→v)",
+      "passageId": "erickson-5.6",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "Best-first search as summarised is whatever-first search with a priority-queue bag and its O(V + E log E) cost, which needs the generic search but not the correctness lemma; the parent assignments in the quote belong to the Dijkstra variant (and the spanning tree to the Prim variant), which are separate concepts.",
+        "b": "Best-first search depends on whatever-first search with a priority queue as bag, not on the correctness lemma for the parent tree.",
+        "c": "Best-first search as summarised needs only whatever-first search with a priority queue as the bag and its running time; the quoted parent(v)/dist(v) sentence belongs to the Dijkstra variant, and the reachability and spanning-tree lemma is not used to define or analyse best-first search itself."
+      }
+    },
+    {
+      "n": 46,
+      "set": "sample",
+      "from": "amortized-resize-analysis",
+      "to": "array-stack",
+      "kind": "uses",
+      "quote": "If an empty ArrayStack is created and any sequence of m≥1 calls to add(i,x) and remove(i) are performed, then the total time spent during all calls to resize() is O(m).",
+      "passageId": "ods-2.1.2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Lemma 2.1 is stated and proved for an ArrayStack ('If an empty ArrayStack is created...'), arguing from its backing array, its count n and the conditions under which its add and remove call resize().",
+        "b": "Lemma 2.1 is a statement about an ArrayStack's add/remove calling resize().",
+        "c": "Lemma 2.1 is stated for an ArrayStack and its proof reasons about the array a, the count n and the moments when add(i,x) and remove(i) call resize(), all of which come from the ArrayStack."
+      }
+    },
+    {
+      "n": 47,
+      "set": "sample",
+      "from": "adjacency-lists",
+      "to": "directed-graph",
+      "kind": "assumes",
+      "quote": "In an adjacency list representation, the graph G=(V,E) is represented as an array, adj, of lists.",
+      "passageId": "ods-12.2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "AdjacencyLists represents a graph G=(V,E) by storing in adj[i] every j with (i,j) in E, and its out-edges, in_edges and deg(i) ('edges in E that have i as their source') are all directed-graph notions.",
+        "b": "Adjacency lists represent G=(V,E) with out-neighbour lists, presupposing directed edges.",
+        "c": "The representation is defined on G=(V,E) with adj[i] holding every j such that (i,j)∈E, and its operations (out_edges, in_edges, edges 'that have i as their source') presuppose edges as ordered pairs."
+      }
+    },
+    {
+      "n": 48,
+      "set": "sample",
+      "from": "dijkstras-algorithm",
+      "to": "paths-cycles-reachability",
+      "kind": "assumes",
+      "quote": "Define the length of a path to be the sum of the weights of its edges.",
+      "passageId": "erickson-5.6",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Dijkstra computes shortest path lengths, and the passage builds this on the notion of a path ('Define the length of a path to be the sum of the weights of its edges') without defining a path.",
+        "b": "Dijkstra computes shortest path lengths from s, defined in terms of paths and their weights.",
+        "c": "The algorithm computes 'the length of the shortest path from s to v', and the passage defines the length of a path without defining a path, so the notion of a path is assumed."
+      }
+    },
+    {
+      "n": 49,
+      "set": "sample",
+      "from": "dfs-directed-reach",
+      "to": "paths-cycles-reachability",
+      "kind": "uses",
+      "quote": "Recall that a node w is reachable from another node v in a directed graph G— or more simply, v can reach w—if and only if G contains a directed path from v to w.",
+      "passageId": "erickson-6",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The concept is defined through reach(v), the set of vertices that v can reach by a directed path, which the passage takes from earlier ('Recall that a node w is reachable from another node v...').",
+        "b": "DFS(v) marks exactly reach(v), defined via directed paths.",
+        "c": "The concept is that DFS(v) marks exactly reach(v), the vertices reachable from v by a directed path, which the passage only recalls ('Recall that a node w is reachable from another node v...')."
+      }
+    },
+    {
+      "n": 50,
+      "set": "sample",
+      "from": "binary-heap-add",
+      "to": "eytzinger-method",
+      "kind": "uses",
+      "quote": "The parent of the node at index i is at index parent(i)=(i-1)/2.",
+      "passageId": "ods-10.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": false,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "add puts x at a[n] and repeatedly swaps it with its parent, and in the array that parent is found by Eytzinger's layout (parent(i)=(i-1)/2); the quote only states the formula, not its use in add.",
+        "b": "Adding at a[n] and swapping with the parent uses the Eytzinger index layout (parent(i)=(i-1)/2).",
+        "c": "add places x at a[n] and repeatedly swaps it with its parent, which in the array is located by parent(i)=(i-1)/2, i.e. by Eytzinger's layout of the implicit tree."
+      }
+    },
+    {
+      "n": 51,
+      "set": "sample",
+      "from": "non-recursive-traversal",
+      "to": "binary-tree-node-representation",
+      "kind": "uses",
+      "quote": "If we arrive at a node u from u.parent, then the next thing to do is to visit u.left.",
+      "passageId": "ods-6.1.2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The non-recursive traversal chooses its next step from u.parent, u.left and u.right, and the text notes that without the parent field a List or Stack would be needed instead, so it relies on the parent/left/right representation.",
+        "b": "The algorithm moves via u.parent, u.left, u.right fields and nil handling.",
+        "c": "The non-recursive traversal is stated entirely in terms of u.parent, u.left and u.right and their nil cases, which is the node representation of section 6.1."
+      }
+    },
+    {
+      "n": 52,
+      "set": "sample",
+      "from": "bst-search",
+      "to": "sset-interface",
+      "kind": "uses",
+      "quote": "a BinarySearchTree can implement the find(x) operation that returns the smallest value stored in the tree that is greater than or equal to x",
+      "passageId": "ods-6.2.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "BST find(x) implements the SSet's successor-search find ('returns the smallest value stored in the tree that is greater than or equal to x'), so what it must return comes from the SSet interface, though the passage restates that meaning.",
+        "b": "The concept is defined as implementing the SSet find(x) successor search.",
+        "c": "The second half of the concept is the implementation of the SSet operation find(x) (smallest value at least x); the passage calls it 'the find(x) operation', so the search is defined by the interface operation it implements."
+      }
+    },
+    {
+      "n": 53,
+      "set": "sample",
+      "from": "tarjan-scc",
+      "to": "depth-first-search",
+      "kind": "uses",
+      "quote": "however, the entire computation happens during a single depth-first search.",
+      "passageId": "erickson-6.6-2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Tarjan's algorithm runs inside 'a single depth-first search', and its running time follows because 'the rest of the algorithm is just a standard depth-first search'.",
+        "b": "Tarjan's algorithm is a single DFS with extra bookkeeping.",
+        "c": "Tarjan's algorithm is a modified depth-first search ('the rest of the algorithm is just a standard depth-first search') built on starting times, tree edges and finishing a vertex, so DFS must be understood first."
+      }
+    },
+    {
+      "n": 54,
+      "set": "dropped",
+      "from": "bellman-ford",
+      "to": "dijkstras-algorithm",
+      "kind": "assumes",
+      "quote": "If all edge weights are non-negative, however, Dijkstra’s algorithm is faster, at least in the worst case.",
+      "passageId": "erickson-8.7",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "Dijkstra appears in the Bellman-Ford passage only as a speed comparison ('If all edge weights are non-negative, however, Dijkstra's algorithm is faster'); Bellman-Ford is built from relaxing tense edges alone.",
+        "b": "Dijkstra is mentioned only as a comparison; Bellman-Ford is built from relaxing tense edges and stands alone.",
+        "c": "Dijkstra's algorithm appears only in a closing comparison of running times; Bellman-Ford is defined and analysed from tense edges and relaxation alone."
+      }
+    },
+    {
+      "n": 55,
+      "set": "sample",
+      "from": "tree-depth-height",
+      "to": "binary-tree",
+      "kind": "uses",
+      "quote": "The depth of a node, u, in a binary tree is the length of the path from u to the root of the tree.",
+      "passageId": "ods-6",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Depth, height, ancestors, descendants, subtrees and leaves are all defined on a rooted binary tree through its root and children ('the length of the path from u to the root of the tree').",
+        "b": "Depth, height, ancestors and leaves are defined for nodes of a (rooted) binary tree.",
+        "c": "Depth, height, ancestors, subtrees and leaves are all defined through the root, the path from a node to the root and the children of a rooted binary tree."
+      }
+    },
+    {
+      "n": 56,
+      "set": "dropped",
+      "from": "sllist",
+      "to": "fifo-queue",
+      "kind": "uses",
+      "quote": "A sequence of Queue (add(x) and remove()) and Stack (push(x) and pop()) operations on an SLList.",
+      "passageId": "ods-3.1",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "SLList as summarised is the node structure with head, tail and n; the FIFO Queue appears in its passage only in a figure caption, and the queue operations are taught separately (3.1.1 and Theorem 3.1).",
+        "b": "SLList implements Queue operations, so the dependency runs from queue use to SLList, not the reverse; SLList is defined by nodes and next references.",
+        "c": "The Queue is mentioned in the passage only in a figure reference and caption; the SLList structure can be understood without it, and it is the queue operations on an SLList, not the structure, that need the FIFO Queue."
+      }
+    },
+    {
+      "n": 57,
+      "set": "sample",
+      "from": "wfs-parent-spanning-tree",
+      "to": "paths-cycles-reachability",
+      "kind": "assumes",
+      "quote": "the reachability question asks which vertices are reachable from s; that is, for which vertices v is there a path from s to v?",
+      "passageId": "erickson-5.5",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Lemma 5.1 says whatever-first search marks exactly the vertices reachable from s and proves it by induction along a shortest path from s, so it is stated and proved in terms of paths and reachability.",
+        "b": "The lemma says the algorithm marks exactly the vertices reachable from s, and its proof argues over paths.",
+        "c": "Lemma 5.1 says the search marks exactly the vertices reachable from s, and its proof argues along paths from s to v, so reachability and paths are required."
+      }
+    },
+    {
+      "n": 58,
+      "set": "dropped",
+      "from": "strong-components",
+      "to": "dag",
+      "kind": "assumes",
+      "quote": "G is a dag if and only if every strong component of G consists of a single vertex.",
+      "passageId": "erickson-6.5",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "Strong connectivity is defined from mutual reachability; dags appear only as an extreme case ('G is a dag if and only if every strong component of G consists of a single vertex') and in the separate strong-component graph scc(G).",
+        "b": "Dag appears only as a corollary (a dag iff all strong components are single vertices); strong components are defined via mutual reachability.",
+        "c": "The dag appears only as an 'at the other extreme' remark about graphs whose strong components are single vertices; strong connectivity and strong components are defined from mutual reachability alone."
+      }
+    },
+    {
+      "n": 59,
+      "set": "sample",
+      "from": "topological-sort-reverse-postorder",
+      "to": "depth-first-search",
+      "kind": "uses",
+      "quote": "This is just the standard depth-first search algorithm, with PostVisit renamed to Process!",
+      "passageId": "erickson-6.3",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Topological sort is computed by a depth-first search that processes each vertex when it finishes ('just the standard depth-first search algorithm, with PostVisit renamed to Process'), with New/Active/Finished playing the role of the colours.",
+        "b": "The ordering is the reverse of a DFS postordering.",
+        "c": "The method is to run depth-first search and reverse its postorder (PostProcessDFS is DFS with New/Active/Finished statuses, and 'this is just the standard depth-first search algorithm'), so it is built from DFS."
+      }
+    },
+    {
+      "n": 60,
+      "set": "dropped",
+      "from": "sset-interface",
+      "to": "interface-vs-implementation",
+      "kind": "assumes",
+      "quote": "For example, most of the SSet implementations discussed in this book all have find(x) operations with running times that are logarithmic in the size of the set.",
+      "passageId": "ods-1.2.4",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": false,
+        "c": true
+      },
+      "reasons": {
+        "a": "The SSet is presented as an interface whose implementations differ in cost ('most of the SSet implementations discussed in this book all have find(x) operations with running times that are logarithmic'), which relies on the interface/implementation distinction.",
+        "b": "SSet is an interface whose find semantics are contrasted with implementations; the quote itself is an aside.",
+        "c": "SSet is presented as an interface, and the passage speaks of 'SSet implementations' and of 'the implementation of a USet as a ChainedHashTable' with different costs without explaining the interface/implementation distinction again."
+      }
+    },
+    {
+      "n": 61,
+      "set": "sample",
+      "from": "external-node-references",
+      "to": "dllist",
+      "kind": "assumes",
+      "quote": "Thus, the only expensive part of operations on a DLList is finding the relevant node.",
+      "passageId": "ods-3.2.2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The conclusion is drawn from DLList's costs ('the only expensive part of operations on a DLList is finding the relevant node... For this reason, linked list structures are well-suited...').",
+        "b": "The conclusion is drawn from the DLList cost analysis that only finding the node is expensive.",
+        "c": "The conclusion is drawn directly from the DLList's performance ('the only expensive part of operations on a DLList is finding the relevant node'), so the DLList must be understood."
+      }
+    },
+    {
+      "n": 62,
+      "set": "sample",
+      "from": "topological-ordering",
+      "to": "depth-first-search",
+      "kind": "uses",
+      "quote": "This is just the standard depth-first search algorithm, with PostVisit renamed to Process!",
+      "passageId": "erickson-6.3",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "A topological ordering is a definition (every edge points left to right, impossible with a directed cycle); DFS is used by the separate topological-sort algorithm that the quoted PostProcessDagDFS belongs to, though the course proves that every dag has such an ordering through DFS postorder.",
+        "b": "The ordering is defined purely by edges pointing forward; DFS is only a method of computing it, and the quote is about a later algorithm.",
+        "c": "A topological ordering is defined purely as a vertex order in which every edge points forward; DFS enters the passage through the postorder argument and the PostProcess algorithms, which belong to topological sort by reversed postorder, and the quoted sentence is about PostProcessDag."
+      }
+    },
+    {
+      "n": 63,
+      "set": "sample",
+      "from": "binary-heap-add",
+      "to": "heap-property",
+      "kind": "uses",
+      "quote": "At this point, all that remains is to ensure that we maintain the heap property.",
+      "passageId": "ods-10.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Bubbling up exists to restore the heap property ('all that remains is to ensure that we maintain the heap property'), and its stopping rule (x no smaller than its parent) is that property.",
+        "b": "The bubble-up swaps exist to restore the heap property.",
+        "c": "The bubble-up loop exists to restore the heap property ('all that remains is to ensure that we maintain the heap property'), and its stopping rule is exactly that property."
+      }
+    },
+    {
+      "n": 64,
+      "set": "sample",
+      "from": "sllist-tail-removal",
+      "to": "linked-list-tradeoffs",
+      "kind": "assumes",
+      "quote": "Unfortunately, the only way to get to w is by traversing the SLList starting at head and taking n-2 steps.",
+      "passageId": "ods-3.1.2",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "The argument rests on the SLList having only next references and is spelled out in its own passage ('the only way to get to w is by traversing the SLList starting at head'); the general linked-list versus array trade-off is not needed.",
+        "b": "The argument needs the SLList structure (next references only), not the linked versus array list comparison.",
+        "c": "The explanation needs only the SLList's own structure (tail, next, walking from head to the node before tail); the general linked-versus-array trade-offs are related background that the argument does not rely on."
+      }
+    },
+    {
+      "n": 65,
+      "set": "sample",
+      "from": "array-stack-as-stack",
+      "to": "array-stack",
+      "kind": "uses",
+      "quote": "add(i,x) and remove(i) in O(1+n-i) time per operation.",
+      "passageId": "ods-2.1.3",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": false,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Stack operations on an ArrayStack are add(n,x) and remove(n-1) on the ArrayStack, whose O(1+n-i) cost gives O(1) when i=n; the quote gives the ArrayStack cost but not the push/pop mapping.",
+        "b": "It is push/pop implemented on an ArrayStack as add(n,x) and remove(n-1).",
+        "c": "push(x) and pop() are implemented as add(n,x) and remove(n-1) on an ArrayStack and get their O(1) amortized cost from its O(1+n-i) bound and resize lemma."
+      }
+    },
+    {
+      "n": 66,
+      "set": "sample",
+      "from": "bfs-phase-analysis",
+      "to": "shortest-path-problem",
+      "kind": "assumes",
+      "quote": "In the simplest special case of the shortest path problem, all edges have weight 1, and the length of a path is just the number of edges.",
+      "passageId": "erickson-8.4",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The phase analysis proves that BFS computes correct shortest-path distances in 'the simplest special case of the shortest path problem' (Theorem 8.2), so what it proves is stated in terms of that problem.",
+        "b": "The analysis proves BFS distances are shortest-path lengths, which presupposes the problem.",
+        "c": "The analysis ends in Theorem 8.2, that dist(v) is the length of the shortest path from s to v, and the section opens by calling this 'the simplest special case of the shortest path problem', so what a shortest path is must be known; arguable because only the unweighted single-source form is used."
+      }
+    },
+    {
+      "n": 67,
+      "set": "sample",
+      "from": "dag-sources-sinks",
+      "to": "dag",
+      "kind": "uses",
+      "quote": "Any vertex in a dag that has no incoming vertices is called a source; any vertex with no outgoing edges is called a sink.",
+      "passageId": "erickson-6.2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Sources and sinks are introduced for dags, and the key fact, 'Every dag has at least one source and one sink', depends on acyclicity.",
+        "b": "Sources and sinks are properties of dags, as the passage states.",
+        "c": "Sources and sinks are defined for vertices of a dag, and the claim that every dag has at least one of each depends on the graph being acyclic."
+      }
+    },
+    {
+      "n": 68,
+      "set": "sample",
+      "from": "dllist-add-remove",
+      "to": "big-oh-notation",
+      "kind": "assumes",
+      "quote": "Thus, add(i,x) runs in O(1+ min {i, n-i}) time.",
+      "passageId": "ods-3.2.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": false,
+        "c": true
+      },
+      "reasons": {
+        "a": "The concept is the cost of DLList add and remove, which the passage states in Big-Oh ('add(i,x) runs in O(1+ min {i, n-i}) time'), though the pointer adjustments themselves need no Big-Oh.",
+        "b": "The cost claim O(1+min{i,n-i}) is stated in Big-Oh, though the pointer mechanics are understandable without it.",
+        "c": "The concept includes the cost of add(i,x) and remove(i), which the passage states as O(1+min{i,n-i}) without explaining the notation."
+      }
+    },
+    {
+      "n": 69,
+      "set": "sample",
+      "from": "binary-tree-node-representation",
+      "to": "binary-tree",
+      "kind": "uses",
+      "quote": "The simplest way to represent a node, u, in a binary tree is to explicitly store the (at most three) neighbours of u.",
+      "passageId": "ods-6.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The node representation stores a binary tree node's parent, left and right child and represents the tree by its root ('explicitly store the (at most three) neighbours of u'), so it is built on the rooted, ordered binary tree.",
+        "b": "It represents nodes of a binary tree with parent/left/right neighbours.",
+        "c": "The representation stores the 'at most three' neighbours of a node in a binary tree (parent, left child, right child) and a reference to the root, all of which come from the rooted, ordered binary tree."
+      }
+    },
+    {
+      "n": 70,
+      "set": "sample",
+      "from": "whatever-first-search",
+      "to": "paths-cycles-reachability",
+      "kind": "assumes",
+      "quote": "Given a graph G and a vertex s in G, the reachability question asks which vertices are reachable from s; that is, for which vertices v is there a path from s to v?",
+      "passageId": "erickson-5.5",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The passage introduces whatever-first search as the answer to the reachability question ('for which vertices v is there a path from s to v?'), relying on paths and reachability, though the bag mechanics alone do not need them.",
+        "b": "The traversal is introduced as solving reachability, defined via paths.",
+        "c": "The passage presents whatever-first search as the answer to the reachability question ('for which vertices v is there a path from s to v?') and never defines a path; arguable because the bag loop itself can be followed without it and the reachability claim proper is Lemma 5.1."
+      }
+    },
+    {
+      "n": 71,
+      "set": "sample",
+      "from": "tarjan-scc",
+      "to": "big-oh-notation",
+      "kind": "assumes",
+      "quote": "We conclude that the algorithm runs in O(V + E) time.",
+      "passageId": "erickson-6.6-2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": false,
+        "c": true
+      },
+      "reasons": {
+        "a": "Tarjan's cost is part of the concept and is stated in Big-Oh ('We conclude that the algorithm runs in O(V + E) time', against the naive O(VE)), though the low-value and stack mechanism itself does not need Big-Oh.",
+        "b": "The running time analysis concludes O(V+E), but the algorithm itself is understandable without Big-Oh; marginal.",
+        "c": "The concept includes the O(V+E) running time, which the passage derives and states in big-Oh notation (O(V) for the auxiliary stack plus a standard depth-first search)."
+      }
+    },
+    {
+      "n": 72,
+      "set": "sample",
+      "from": "dag-sssp",
+      "to": "dag",
+      "kind": "assumes",
+      "quote": "We don’t have to worry about negative cycles, because by definition, dags don’t have any cycles!",
+      "passageId": "erickson-8.5",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "DagSSSP is defined for dags, and its recurrence and topological order rely on acyclicity ('by definition, dags don't have any cycles!').",
+        "b": "The algorithm relies on the graph being acyclic and processes vertices in topological order.",
+        "c": "The algorithm applies only to dags: it relies on the absence of cycles for the recurrence to terminate ('because G is a dag, each recursive call visits an earlier vertex in topological order') and to rule out negative cycles."
+      }
+    },
+    {
+      "n": 73,
+      "set": "sample",
+      "from": "sset-interface",
+      "to": "uset-interface",
+      "kind": "uses",
+      "quote": "An SSet supports the size(), add(x), and remove(x) methods with exactly the same semantics as in the USet interface.",
+      "passageId": "ods-1.2.4",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The SSet is defined relative to the USet: it 'supports the size(), add(x), and remove(x) methods with exactly the same semantics as in the USet interface' and differs only in find(x).",
+        "b": "SSet reuses USet's size/add/remove semantics and is defined by how its find differs from USet's.",
+        "c": "The SSet is defined by reference to the USet: size, add and remove have 'exactly the same semantics as in the USet interface' and find(x) is explained as the difference from USet.find(x)."
+      }
+    },
+    {
+      "n": 74,
+      "set": "sample",
+      "from": "dllist-add-remove",
+      "to": "list-interface",
+      "kind": "assumes",
+      "quote": "Now, the list operation add(i,x) is trivial to implement.",
+      "passageId": "ods-3.2.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The concept implements the List operations add(i,x) and remove(i) ('the list operation add(i,x) is trivial to implement'), whose meaning comes from the List interface.",
+        "b": "The section implements the List operations add(i,x) and remove(i) on a DLList.",
+        "c": "add(i,x) and remove(i) are the List interface operations being implemented ('the list operation add(i,x) is trivial to implement'), and their meaning is taken from that interface."
+      }
+    },
+    {
+      "n": 75,
+      "set": "dropped",
+      "from": "whatever-first-search",
+      "to": "spanning-tree-forest",
+      "kind": "uses",
+      "quote": "Moreover, the set of all pairs (v, parent(v)) with parent(v) ≠ ∅ defines a spanning tree of the component containing s.",
+      "passageId": "erickson-5.5",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "The spanning tree appears only in Lemma 5.1 about the recorded parent edges, which is the separate correctness and parent-tree concept; the generic bag traversal itself does not use spanning trees.",
+        "b": "The generic traversal is defined by the bag loop; the spanning tree is a result of the lemma, which is a separate concept.",
+        "c": "The spanning tree appears only in the second half of Lemma 5.1, which is the separate correctness and parent-tree concept; the generic bag algorithm itself does not use it."
+      }
+    },
+    {
+      "n": 76,
+      "set": "sample",
+      "from": "moore-algorithm",
+      "to": "tense-edge-relaxation",
+      "kind": "uses",
+      "quote": "Thus, Moore can be viewed as a refinement of BellmanFord that uses a queue to maintain tense edges, rather than testing every edge by brute force.",
+      "passageId": "erickson-8.7",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Moore's algorithm relaxes tense edges ('if u->v is tense: Relax(u->v)') and is described as 'a refinement of BellmanFord that uses a queue to maintain tense edges'.",
+        "b": "Moore's algorithm is defined as a queue that maintains tense edges to relax.",
+        "c": "Moore's algorithm is written with 'if u→v is tense, Relax(u→v)' and is described as using a queue to maintain tense edges, with neither term explained again."
+      }
+    },
+    {
+      "n": 77,
+      "set": "sample",
+      "from": "get-node",
+      "to": "dllist",
+      "kind": "uses",
+      "quote": "A DLList (doubly-linked list) is very similar to an SLList except that each node u in a DLList has references to both the node u.next that follows it and the node u.prev that precedes it.",
+      "passageId": "ods-3.2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": false,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "get_node walks forward through next or backward through prev from the DLList's dummy node, so it needs the DLList structure; the quote gives the DLList definition rather than showing get_node use it.",
+        "b": "get_node walks a DLList's next/prev references from head or tail.",
+        "c": "get_node walks the DLList's next references from dummy.next or its prev references from dummy.prev, so it is an operation on the DLList structure."
+      }
+    },
+    {
+      "n": 78,
+      "set": "sample",
+      "from": "deque",
+      "to": "fifo-queue",
+      "kind": "assumes",
+      "quote": "A Deque is a generalization of both the FIFO Queue and LIFO Queue (Stack).",
+      "passageId": "ods-1.2.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The Deque is introduced as 'a generalization of both the FIFO Queue and LIFO Queue (Stack)', and the passage shows how a FIFO Queue maps onto its operations, though the Deque operations themselves are self-explanatory.",
+        "b": "A Deque is defined as a generalization of FIFO Queue and Stack.",
+        "c": "The Deque is introduced as 'a generalization of both the FIFO Queue and LIFO Queue (Stack)' and the passage notes how a FIFO Queue is obtained from add_last and remove_first; arguable because the four Deque operations can be understood on their own."
+      }
+    },
+    {
+      "n": 79,
+      "set": "dropped",
+      "from": "dag-sssp",
+      "to": "graph-reversal",
+      "kind": "uses",
+      "quote": "Thus, we compute the distance of every in O(V + E) time by performing a depth-first search in the reversal of G and considering vertices in postorder.",
+      "passageId": "erickson-8.5",
+      "verdict": "right",
+      "votes": {
+        "a": "wrong",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "DagSSSP as summarised relaxes edges in topological order (Figures 8.7 and 8.8); DFS on rev(G) is offered only as one equivalent way to get that order ('Equivalently, we can consider the vertices in the original graph G in topological order').",
+        "b": "The O(V+E) evaluation order comes from DFS in the reversal of G (the dependency graph), though the topological-order view avoids it.",
+        "c": "The passage derives the algorithm by noting that the recurrence's dependency graph is the reversal of G and running DFS on that reversal in postorder, relying on rev(G) without explaining it; arguable because it then restates the algorithm equivalently as topological order on G."
+      }
+    },
+    {
+      "n": 80,
+      "set": "dropped",
+      "from": "amortized-resize-analysis",
+      "to": "backing-array",
+      "kind": "assumes",
+      "quote": "In the first case, resize() is being called by add(i,x) because the backing array a is full, i.e., length(a)=n=n_i.",
+      "passageId": "ods-2.1.2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The amortized analysis is about the cost of reallocating the backing array, and its proof argues from when 'the backing array a is full' or length(a) >= 3n.",
+        "b": "The proof reasons about the backing array being full or sparse and the cost of resizing it.",
+        "c": "The proof reasons about the backing array being full (length(a)=n) or too large (length(a)≥3n) and about the cost of reallocating it, which is what the backing-array concept introduces."
+      }
+    },
+    {
+      "n": 81,
+      "set": "sample",
+      "from": "moore-algorithm",
+      "to": "fifo-queue",
+      "kind": "uses",
+      "quote": "Second, check whether a vertex is already in the FIFO queue before Inserting it, so that the queue always contains at most one copy of each vertex.",
+      "passageId": "erickson-8.7",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Moore's algorithm is BFS modified to 'check whether a vertex is already in the FIFO queue before Inserting it', and its Push/Pull loop and token phases (erickson-8.7) depend on first-in-first-out order.",
+        "b": "Moore's algorithm is defined as BFS with a FIFO queue holding at most one copy of each vertex.",
+        "c": "Moore's algorithm is BFS's FIFO queue with weights, and its code and phase argument (Push/Pull, 'the queue always contains at most one copy of each vertex') run entirely on that queue."
+      }
+    },
+    {
+      "n": 82,
+      "set": "sample",
+      "from": "sink-source-components",
+      "to": "strong-components",
+      "kind": "uses",
+      "quote": "Let C be any strong component of G that is a sink in scc(G); we call C a sink component.",
+      "passageId": "erickson-6.6",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "A sink component is defined as 'any strong component of G that is a sink in scc(G)' and a source component likewise (erickson-6.6), so the concept is built directly on strong components.",
+        "b": "A sink component is by definition a strong component that is a sink in scc(G).",
+        "c": "A sink component is defined as 'any strong component of G that is a sink in scc(G)', so it is defined in terms of strong components."
+      }
+    },
+    {
+      "n": 83,
+      "set": "sample",
+      "from": "merge-analysis",
+      "to": "big-oh-notation",
+      "kind": "assumes",
+      "quote": "With this result on random walks, we can now easily prove that the running time of the merge(h_1,h_2) operation is O(log n).",
+      "passageId": "ods-10.2.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The result of the analysis is an asymptotic bound ('the running time of the merge(h_1,h_2) operation is O(log n)', Lemma 10.2, Theorem 10.2), and ods-10.2.1 uses Big-Oh without re-explaining it.",
+        "b": "Lemma 10.2 states and proves the bound as O(log n), so the result is expressed in big-Oh.",
+        "c": "The result is stated and concluded in big-Oh ('expected running time of merge(h_1,h_2) is at most O(log n)', from log(n_1+1)+log(n_2+1) <= 2 log n) with no re-explanation of the notation."
+      }
+    },
+    {
+      "n": 84,
+      "set": "sample",
+      "from": "amortized-resize-analysis",
+      "to": "running-time-guarantees",
+      "kind": "assumes",
+      "quote": "In this section we analyze this cost using a technique known as amortized analysis.",
+      "passageId": "ods-2.1.2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The section explicitly applies 'a technique known as amortized analysis' to bound the total resize cost over m operations, which presupposes the notion of an amortized (as opposed to worst-case) running time from ods-1.5.",
+        "b": "The section applies amortized analysis, a guarantee kind defined in section 1.5.",
+        "c": "Lemma 2.1 is an amortized bound (O(m) total over m operations, so O(1) amortized each), which is exactly the amortized running-time guarantee that ods-1.5 defines."
+      }
+    },
+    {
+      "n": 85,
+      "set": "sample",
+      "from": "strong-components",
+      "to": "paths-cycles-reachability",
+      "kind": "uses",
+      "quote": "Two vertices u and v are strongly connected if u can reach v and v can reach u.",
+      "passageId": "erickson-6.5",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Strong connectivity is defined directly by mutual reachability along directed paths ('u can reach v and v can reach u', erickson-6.5).",
+        "b": "Strong connectivity is defined by mutual reachability along directed paths.",
+        "c": "Strong connectivity is defined by mutual reachability ('u can reach v and v can reach u', where reach means a directed path exists)."
+      }
+    },
+    {
+      "n": 86,
+      "set": "sample",
+      "from": "dummy-node",
+      "to": "dllist",
+      "kind": "uses",
+      "quote": "Perhaps the cleanest way to take care of all these special cases in a DLList is to introduce a dummy node.",
+      "passageId": "ods-3.2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The dummy node is a DLList device that makes 'every node has both a next and a prev', linking the DLList's nodes into a cycle (ods-3.2), which cannot be understood without the doubly-linked structure.",
+        "b": "The dummy node is a device of the DLList that links its nodes into a cycle.",
+        "c": "The dummy node is defined as a placeholder inside a DLList so that 'every node has both a next and a prev', which presupposes the doubly-linked node structure."
+      }
+    },
+    {
+      "n": 87,
+      "set": "dropped",
+      "from": "prims-algorithm",
+      "to": "priority-queue",
+      "kind": "uses",
+      "quote": "Finally, if we implement the “bag” using a priority queue, we get yet another family of algorithms called best-first search.",
+      "passageId": "erickson-5.6",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Prim's algorithm is presented as the instance of best-first search, the traversal whose bag is a priority queue, with edge weights as the priorities (erickson-5.6).",
+        "b": "Prim's is best-first search, which is the generic search with the bag implemented as a priority queue.",
+        "c": "Prim's is presented as best-first search, i.e. the bag implemented as a priority queue, with 'the weight of each edge as its priority'."
+      }
+    },
+    {
+      "n": 88,
+      "set": "dropped",
+      "from": "sink-source-components",
+      "to": "graph-reversal",
+      "kind": "uses",
+      "quote": "Thus, the last vertex in a postordering of rev(G) lies in a sink component of the original graph G.",
+      "passageId": "erickson-6.6",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "Sink and source components are defined through scc(G) and Lemma 6.3 without rev(G); rev(G) enters only in the next step ('the last vertex in a postordering of rev(G) lies in a sink component'), which belongs to the Kosaraju-Sharir algorithm, not to the concept as summarised.",
+        "b": "The concept as summarised (sink component, last postorder vertex is in a source component) does not need rev(G); the rev(G) sentence is an application used later.",
+        "c": "The definitions of sink and source components and Lemma 6.3 do not use rev(G); the reversal is what the Kosaraju-Sharir algorithm in the same passage needs to turn a source-finder into a sink-finder."
+      }
+    },
+    {
+      "n": 89,
+      "set": "sample",
+      "from": "tarjan-scc",
+      "to": "strong-components",
+      "kind": "uses",
+      "quote": "Instead, we label each vertex in C, identifying v as the root of its strong component, and then ignore labeled vertices for the rest of the depth-first search.",
+      "passageId": "erickson-6.6-2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Tarjan's algorithm computes and labels strong components ('identifying v as the root of its strong component', erickson-6.6-2), so it presupposes what a strong component is.",
+        "b": "Tarjan's algorithm computes and labels strong components, so it cannot be understood without them.",
+        "c": "Tarjan's algorithm exists to compute and label strong components ('identifying v as the root of its strong component'), so it cannot be understood without them."
+      }
+    },
+    {
+      "n": 90,
+      "set": "dropped",
+      "from": "negative-cycles",
+      "to": "directed-graph",
+      "kind": "assumes",
+      "quote": "In part because we need to consider negative edge weights, this chapter explicitly considers only directed graphs.",
+      "passageId": "erickson-8.2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The course treats negative edges and cycles only in directed graphs ('this chapter explicitly considers only directed graphs') and explains the undirected difficulty via pairs of directed edges forming a negative cycle, so the cycles here are directed cycles.",
+        "b": "Negative cycles and shortest paths are treated in directed graphs, as the passage says the chapter considers only directed graphs.",
+        "c": "Negative edges and cycles are presented only for directed graphs ('this chapter explicitly considers only directed graphs'), and the passage argues from directed edges (an undirected negative edge becomes 'a short negative cycle' when replaced by two directed edges)."
+      }
+    },
+    {
+      "n": 91,
+      "set": "dropped",
+      "from": "stack",
+      "to": "interface-vs-implementation",
+      "kind": "assumes",
+      "quote": "It is worth noting that a Stack can be implemented using only add_first(x) and remove_first()",
+      "passageId": "ods-1.2.1",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "The Stack's LIFO push/pop behaviour (ods-1.2.1) can be understood without the general interface/implementation distinction; the quoted remark that a Stack 'can be implemented using only add_first(x) and remove_first()' is an aside in the Deque paragraph.",
+        "b": "A stack is defined by its LIFO discipline; the implementation remark is an aside and the stack can be understood without the interface/implementation distinction.",
+        "c": "Stack is taught as one of 'the Queue, Stack, and Deque Interfaces', a set of operations with their meaning and no representation, which relies on the notion of an interface, though the LIFO idea itself could be grasped without it; the quote is a remark about Deque."
+      }
+    },
+    {
+      "n": 92,
+      "set": "sample",
+      "from": "bfs-phase-analysis",
+      "to": "fifo-queue",
+      "kind": "uses",
+      "quote": "Breadth-first search maintains a first-in-first-out queue of vertices, which initially contains only the source vertex s.",
+      "passageId": "erickson-8.4",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The token analysis works only because the queue is first-in-first-out: everything Pushed before the token is Pulled before it, which gives the 'i ... i token i-1 ... i-1' queue shape in the proof of Lemma 8.1 (erickson-8.4, 8.4-2).",
+        "b": "The phase analysis tracks the contents of the FIFO queue and its ordering.",
+        "c": "The phases are defined by the token being Pushed into and Pulled out of the first-in-first-out queue, and Lemma 8.1's proof depends on the FIFO order of the queue's contents."
+      }
+    },
+    {
+      "n": 93,
+      "set": "sample",
+      "from": "implicit-topological-sort",
+      "to": "topological-ordering",
+      "kind": "assumes",
+      "quote": "we want to perform some fixed computation at each vertex of the graph, either in topological order or in reverse topological order.",
+      "passageId": "erickson-6.3",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Implicit topological sort is defined as processing a dag in topological or reverse topological order without recording that order (erickson-6.3), so it presupposes topological ordering.",
+        "b": "It processes vertices in (reverse) topological order, which it relies on ('topological order is the same as reversed postorder').",
+        "c": "The technique is about processing vertices 'in topological order or in reverse topological order' without recording it, which requires knowing what a topological order is."
+      }
+    },
+    {
+      "n": 94,
+      "set": "sample",
+      "from": "tarjan-scc",
+      "to": "strong-components-contiguous",
+      "kind": "assumes",
+      "quote": "All vertices in C appear consecutively at the top of the auxiliary stack.",
+      "passageId": "erickson-6.6-2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Tarjan's algorithm identifies each component by its root and pops it as one contiguous block ('All vertices in C appear consecutively at the top of the auxiliary stack'), which rests on Lemma 6.2's root and contiguous-subtree property.",
+        "b": "Tarjan's claim that a component's vertices sit consecutively on the stack relies on components being subtrees of the DFS forest.",
+        "c": "The algorithm and Lemma 6.4 rest on each component having a root and being a subtree of the DFS forest ('v is the root of a sink component C', 'every vertex in C is a descendant of v'), which is why C sits consecutively on top of the stack."
+      }
+    },
+    {
+      "n": 95,
+      "set": "sample",
+      "from": "adjacency-lists",
+      "to": "big-oh-notation",
+      "kind": "assumes",
+      "quote": "This takes O(deg(i)) time, where deg(i) (the degree of i) counts the number of edges in E that have i as their source.",
+      "passageId": "ods-12.2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The concept as summarised includes its costs (O(deg(i)) remove_edge/has_edge, O(n+m) in_edges and space, Theorem 12.2), which ods-12.2 states in Big-Oh without explanation, although the list-of-out-neighbours representation itself can be grasped without it.",
+        "b": "The performance theorem is stated entirely in big-Oh bounds such as O(deg(i)) and O(n+m).",
+        "c": "The structure's performance, part of the concept as summarised, is stated in big-Oh ('O(deg(i)) time', 'O(n+m)') without explaining the notation again."
+      }
+    },
+    {
+      "n": 96,
+      "set": "sample",
+      "from": "strong-component-graph",
+      "to": "dag",
+      "kind": "uses",
+      "quote": "It’s not hard to prove (hint, hint) that scc(G) is always a dag.",
+      "passageId": "erickson-6.5",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The defining property of scc(G) in both summary and text is that it 'is always a dag', which is what lets the strong components be topologically ordered (erickson-6.5).",
+        "b": "The passage characterises scc(G) as a dag and uses that to order the components topologically.",
+        "c": "The key property taught about scc(G) is that it 'is always a dag', which needs the definition of a dag."
+      }
+    },
+    {
+      "n": 97,
+      "set": "sample",
+      "from": "graph-reversal",
+      "to": "directed-graph",
+      "kind": "uses",
+      "quote": "obtained by replacing each each v→w with its reversal w→v",
+      "passageId": "erickson-6.3",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "rev(G) is defined by 'replacing each v→w with its reversal w→v' (erickson-6.3), which presupposes directed edges.",
+        "b": "Reversal is defined by flipping the direction of each directed edge.",
+        "c": "rev(G) is defined by reversing each directed edge v→w to w→v, so it is defined in terms of directed graphs."
+      }
+    },
+    {
+      "n": 98,
+      "set": "dropped",
+      "from": "iterative-dfs",
+      "to": "breadth-first-search",
+      "kind": "assumes",
+      "quote": "Another way to think of depth-first-search is by saying that it is similar to breadth-first search except that it uses a stack instead of a queue.",
+      "passageId": "ods-12.3.2",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "BFS appears only as a comparison ('Another way to think of depth-first-search ... similar to breadth-first search except that it uses a stack'); the explicit-stack version is explained on its own terms (replace the recursion stack, replace each processed vertex by its neighbours) in ods-12.3.2.",
+        "b": "BFS is only offered as a comparison; iterative DFS is understood from recursive DFS and the explicit stack.",
+        "c": "BFS appears only as a comparison ('similar to breadth-first search except that it uses a stack instead of a queue'); the explicit-stack DFS is explained as replacing the recursion stack and needs recursive DFS and a stack, not BFS."
+      }
+    },
+    {
+      "n": 99,
+      "set": "dropped",
+      "from": "negative-cycles",
+      "to": "sssp-shortest-path-tree",
+      "kind": "assumes",
+      "quote": "Subpaths of an undirected shortest path that contains a negative edge are not necessarily shortest paths; consequently, the set of all undirected shortest paths from a single source vertex may not define a tree, even if shortest paths are unique.",
+      "passageId": "erickson-8.2",
+      "verdict": "wrong",
+      "votes": {
+        "a": "right",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "Negative cycles are introduced in 8.2 as what makes the shortest-path problem posed in 8.1 ill-defined ('shortest paths may not be well-defined'), and the passage leans on the subpath/tree property, though the core point (no shortest s-t path through a negative cycle) needs only the notion of a shortest path and the quote is from the out-of-scope undirected aside.",
+        "b": "The tree remark is about undirected graphs, an aside; the negative-cycle point needs the notion of shortest path, not the shortest-path tree.",
+        "c": "The claim that a negative cycle on an s-to-t path leaves no shortest path needs only path length and cycles; the single-source problem and shortest-path trees come up only in the aside on undirected graphs that the quote is taken from."
+      }
+    },
+    {
+      "n": 100,
+      "set": "sample",
+      "from": "list-interface",
+      "to": "interface-vs-implementation",
+      "kind": "assumes",
+      "quote": "For example, the ArrayDeque class is an implementation of the List interface that implements all the Deque operations in constant time per operation.",
+      "passageId": "ods-1.2.2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The List is presented as an interface that subsumes Stack/Queue/Deque and is implemented by data structures such as ArrayDeque (ods-1.2.2), which relies on the interface/implementation distinction, although its operations alone could be understood without it.",
+        "b": "The List interface is presented as an interface with several implementations, so the distinction is assumed.",
+        "c": "The List is taught as an interface (a list of operations and their meaning) and the passage speaks of data structures that 'implement the List interface', relying on the interface/implementation distinction."
+      }
+    },
+    {
+      "n": 101,
+      "set": "dropped",
+      "from": "strong-components",
+      "to": "connected-components",
+      "kind": "assumes",
+      "quote": "strong connectivity is an equivalence relation over the set of vertices of any directed graph, just like connectivity in undirected graphs.",
+      "passageId": "erickson-6.5",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "'just like connectivity in undirected graphs' is a comparison; strong connectivity, its equivalence classes and maximal strongly connected subgraphs are defined self-containedly in erickson-6.5.",
+        "b": "Undirected connectivity is only an analogy ('just like'); strong components are defined from directed reachability.",
+        "c": "Undirected connectivity appears only as an analogy ('just like connectivity in undirected graphs'); strong components are defined directly from reachability and equivalence classes."
+      }
+    },
+    {
+      "n": 102,
+      "set": "sample",
+      "from": "sllist-tail-removal",
+      "to": "sllist",
+      "kind": "uses",
+      "quote": "Removing from the tail of an SLList is difficult because it requires updating the value of tail so that it points to the node w that precedes tail in the SLList; this is the node w such that w.next=tail.",
+      "passageId": "ods-3.1.2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The concept explains a limitation of the SLList's structure: with only next references, finding the node w with w.next = tail means walking from head (ods-3.1.2).",
+        "b": "The concept is about SLList's head, tail and next references and the traversal from head.",
+        "c": "The argument is about the SLList's own structure (only next references, so finding the node w with w.next=tail means walking from head)."
+      }
+    },
+    {
+      "n": 103,
+      "set": "dropped",
+      "from": "meldable-heap-ops-via-merge",
+      "to": "running-time-guarantees",
+      "kind": "assumes",
+      "quote": "This takes O(log(n+1))=O(log n) expected time.",
+      "passageId": "ods-10.2",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "The concept as summarised is how add(x) and remove() are built from merge; the 'O(log n) expected time' claims belong to the separate merge analysis, so it is the analysis, not the operations, that needs expected running times.",
+        "b": "The operations are defined via merge; the expected-time remarks are separate analysis, not part of the concept as summarised.",
+        "c": "As summarised, A is only how add and remove reduce to merge; the 'O(log n) expected time' statements in the passage belong to the separate analysis of merge, although the passage does state them for these operations."
+      }
+    },
+    {
+      "n": 104,
+      "set": "sample",
+      "from": "binary-tree-node-representation",
+      "to": "external-nodes",
+      "kind": "assumes",
+      "quote": "In this way, both external nodes of the tree and the parent of the root correspond to the value nil.",
+      "passageId": "ods-6.1",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "The representation needs only 'when one of these three neighbours is not present, we set it to nil' (ods-6.1); the note that external nodes correspond to nil is a connecting remark, and the representation is understandable without the external-node idea.",
+        "b": "External nodes are mentioned only in passing as mapping to nil; the representation is understood without them.",
+        "c": "External nodes are mentioned only as an aside ('both external nodes of the tree and the parent of the root correspond to the value nil'); storing parent, left and right with nil for missing neighbours is understandable without them."
+      }
+    },
+    {
+      "n": 105,
+      "set": "dropped",
+      "from": "graph-reversal",
+      "to": "implicit-topological-sort",
+      "kind": "uses",
+      "quote": "Alternatively, we can apply depth-first search to the reversal of G, denoted rev(G), obtained by replacing each each v→w with its reversal w→v.",
+      "passageId": "erickson-6.3",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "wrong",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": false,
+        "c": true
+      },
+      "reasons": {
+        "a": "The summary includes that rev(G) 'lets you process a dag in forward topological order', which works by applying postorder processing to rev(G) (erickson-6.3), though the definition of rev(G) itself does not need it.",
+        "b": "Reversal does not depend on postorder processing; the passage uses rev(G) as an alternative to recording the order.",
+        "c": "rev(G) is introduced as the way to process a dag in forward topological order by applying the DFS postorder processing just taught to the reversal, without explaining that again, though the definition of rev(G) itself does not need it."
+      }
+    },
+    {
+      "n": 106,
+      "set": "dropped",
+      "from": "dummy-node",
+      "to": "sllist",
+      "kind": "assumes",
+      "quote": "When implementing an SLList, we saw that there were always several special cases to worry about.",
+      "passageId": "ods-3.2",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "The SLList appears as a motivating comparison ('When implementing an SLList, we saw that there were always several special cases'); the dummy node is a DLList device that can be understood from the DLList (link 86) without SLList specifics.",
+        "b": "The dummy node is a DLList device; SLList special cases are only recalled as motivation.",
+        "c": "The SLList is recalled only as motivation ('we saw that there were always several special cases'), with the examples restated in the passage; the dummy node is defined on the DLList's next/prev structure."
+      }
+    },
+    {
+      "n": 107,
+      "set": "sample",
+      "from": "dijkstra-running-time",
+      "to": "dijkstra-nonnegative-correctness",
+      "kind": "uses",
+      "quote": "Lemma 8.4 immediately implies that each vertex is scanned at most once, and thus that each edge is relaxed at most once.",
+      "passageId": "erickson-8.6-2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The operation counts behind O(E log V) (at most V Insert/ExtractMin, at most E DecreaseKey) follow from Lemma 8.4 ('each vertex is scanned at most once, and thus ... each edge is relaxed at most once'), which holds only without negative edges (erickson-8.6-2).",
+        "b": "The at-most-E DecreaseKey and V Insert/ExtractMin counts rest on Lemma 8.4 (each vertex extracted once).",
+        "c": "The counts of at most V Insert/ExtractMin and E DecreaseKey operations follow from Lemma 8.4 ('each vertex is scanned at most once, and thus ... each edge is relaxed at most once')."
+      }
+    },
+    {
+      "n": 108,
+      "set": "dropped",
+      "from": "adjacency-array",
+      "to": "backing-array",
+      "kind": "uses",
+      "quote": "with the records of edges incident to each vertex in a contiguous interval, and with a separate array storing the index of the first edge incident to each vertex",
+      "passageId": "erickson-5.4",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "Erickson's adjacency array uses plain arrays (one edge array with a contiguous interval per vertex plus an index array); it does not rely on, or explain itself through, ODS's backing-array List mechanics such as shifting and resizing.",
+        "b": "The adjacency array is described self-contained as two plain arrays; ODS's array-list trade-offs are not needed.",
+        "c": "The adjacency array needs only plain arrays and indices; Erickson's text does not draw on the ODS notion of a backing array for a List or its shifting and resizing trade-offs."
+      }
+    },
+    {
+      "n": 109,
+      "set": "sample",
+      "from": "bellman-ford",
+      "to": "paths-cycles-reachability",
+      "kind": "assumes",
+      "quote": "If the input graph has no negative cycles, the shortest walk from s to any other vertex is a simple path with at most V − 1 edges",
+      "passageId": "erickson-8.7",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "Bellman-Ford's V-1 pass bound rests on 'the shortest walk from s to any other vertex is a simple path with at most V - 1 edges' when there are no negative cycles (erickson-8.7), i.e. on simple paths and cycles.",
+        "b": "Its correctness argument uses walks, simple paths with at most V-1 edges and negative cycles.",
+        "c": "The V−1 bound is argued from walks, simple paths and cycles ('the shortest walk from s to any other vertex is a simple path with at most V − 1 edges' when there are no negative cycles)."
+      }
+    },
+    {
+      "n": 110,
+      "set": "dropped",
+      "from": "array-stack",
+      "to": "interface-vs-implementation",
+      "kind": "assumes",
+      "quote": "An ArrayStack implements the list interface using an array a, called the backing array.",
+      "passageId": "ods-2.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "a",
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "ArrayStack is defined as an implementation of an interface ('An ArrayStack implements the list interface using an array a', ods-2.1), so B's implements relation is part of its definition, though its array mechanics can be followed without it.",
+        "b": "ArrayStack is defined as an implementation of the List interface.",
+        "c": "ArrayStack is introduced as an implementation of an interface ('An ArrayStack implements the list interface using an array a'), which is the distinction B teaches."
+      }
+    },
+    {
+      "n": 111,
+      "set": "dropped",
+      "from": "binary-tree-node-representation",
+      "to": "tree-depth-height",
+      "kind": "assumes",
+      "quote": "We can compute the depth of a node, u, in a binary tree by counting the number of steps on the path from u to the root:",
+      "passageId": "ods-6.1",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "The representation (parent/left/right references, nil, a root reference) needs only the parent/child notions, not depth, height, ancestors or leaves; the quoted depth computation is a separate operation on the representation.",
+        "b": "Depth is a separate computation that follows the representation; the representation itself does not need it.",
+        "c": "The node representation needs only parent, children and root; depth appears in the passage's last sentence as a separate computation that uses the representation, not as part of it."
+      }
+    },
+    {
+      "n": 112,
+      "set": "sample",
+      "from": "dfs-edge-classification",
+      "to": "nested-active-intervals",
+      "kind": "uses",
+      "quote": "In either case, u is a proper ancestor of v in the depth-first forest, and u.pre < v.pre < v.post < u.post.",
+      "passageId": "erickson-6.1",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The edge classes are defined by 'how their active intervals intersect' (nested with u an ancestor for tree/forward edges, the opposite nesting for back edges, disjoint for cross edges, the fourth order impossible), which relies on the nesting property (erickson-6.1).",
+        "b": "The classification is done by how active intervals nest or are disjoint, and by ancestor relations.",
+        "c": "The four classes are presented 'depending on how their active intervals intersect', using the nesting orders and the ancestor equivalence ('u is a proper ancestor of v ... u.pre < v.pre < v.post < u.post')."
+      }
+    },
+    {
+      "n": 113,
+      "set": "dropped",
+      "from": "preorder-postorder",
+      "to": "tree-depth-height",
+      "kind": "assumes",
+      "quote": "if and only if u is an ancestor of v in the final forest of parent pointers.",
+      "passageId": "erickson-6.1",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "Starting and finishing times are defined by a clock advanced in PreVisit/PostVisit; the ancestor relation in the quote belongs to the nested-interval property, a separate concept, and depth, height and leaves play no role.",
+        "b": "Pre/post times are defined by a clock in DFS; the ancestor remark is a side property.",
+        "c": "Starting and finishing times are defined by a clock in PreVisit and PostVisit; the 'ancestor' sentence quoted belongs to the nested-intervals property, a separate concept."
+      }
+    },
+    {
+      "n": 114,
+      "set": "sample",
+      "from": "topological-sort-reverse-postorder",
+      "to": "paths-cycles-reachability",
+      "kind": "assumes",
+      "quote": "then G contains a directed path from v to u, and therefore contains a directed cycle through u→v.",
+      "passageId": "erickson-6.3",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [
+        "b"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "The proof that u.post > v.post for every edge of a dag argues that otherwise 'G contains a directed path from v to u, and therefore contains a directed cycle' (erickson-6.3), relying on paths and cycles.",
+        "b": "The argument that u.post > v.post in a dag goes through a directed path from v to u and a cycle.",
+        "c": "The proof that u.post > v.post in a dag argues that otherwise 'G contains a directed path from v to u, and therefore contains a directed cycle through u→v'."
+      }
+    },
+    {
+      "n": 115,
+      "set": "sample",
+      "from": "bst-addition",
+      "to": "tree-depth-height",
+      "kind": "assumes",
+      "quote": "which takes an amount of time proportional to the height of the newly added node u",
+      "passageId": "ods-6.2.2",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "BST addition stores x as a new leaf child, and its cost is stated as 'proportional to the height of the newly added node u' (ods-6.2.2), using this tree terminology.",
+        "b": "The addition is described via leaves and its cost is stated in terms of the height of the new node.",
+        "c": "The new value is stored 'at a leaf child' and the cost is 'proportional to the height of the newly added node', both terms from B and not explained again."
+      }
+    },
+    {
+      "n": 116,
+      "set": "sample",
+      "from": "topological-ordering",
+      "to": "directed-graph",
+      "kind": "assumes",
+      "quote": "A topological ordering of a directed graph G is a total order ≺ on the vertices such that u ≺ v for every edge u→v.",
+      "passageId": "erickson-6.3",
+      "verdict": "right",
+      "votes": {
+        "a": "right",
+        "b": "right",
+        "c": "right"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": true,
+        "b": true,
+        "c": true
+      },
+      "reasons": {
+        "a": "A topological ordering is defined for 'a directed graph G' by requiring u ≺ v for every edge u→v (erickson-6.3), so directed edges are essential.",
+        "b": "It is defined over the edges u->v of a directed graph.",
+        "c": "A topological ordering is defined on 'a directed graph G' as an order with u ≺ v 'for every edge u→v'."
+      }
+    },
+    {
+      "n": 117,
+      "set": "dropped",
+      "from": "list-interface",
+      "to": "fifo-queue",
+      "kind": "assumes",
+      "quote": "This book will talk very little about the FIFO Queue, Stack, or Deque interfaces.",
+      "passageId": "ods-1.2.2",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "The FIFO Queue appears in a scoping remark ('This book will talk very little about the FIFO Queue, Stack, or Deque interfaces'); the List's operations are understandable without it, and the subsumption the passage actually shows is via the Deque.",
+        "b": "Dependency runs the other way: the List interface subsumes the FIFO Queue and is understood without it.",
+        "c": "The FIFO Queue is only named in passing as something the List subsumes and the book will rarely discuss; the List's operations are defined without it and the mapping shown is for the Deque."
+      }
+    },
+    {
+      "n": 118,
+      "set": "dropped",
+      "from": "random-walk-lemma",
+      "to": "running-time-guarantees",
+      "kind": "assumes",
+      "quote": "The expected length of a random walk in a binary tree with n nodes is at most log(n+1).",
+      "passageId": "ods-10.2.1",
+      "verdict": "wrong",
+      "votes": {
+        "a": "right",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": true,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "The lemma is an expected-value bound over the walk's coin tosses, and since ODS 1.3.4 is not in the course, ods-1.5's expected-versus-worst-case bounds are the only place the course explains 'expected'; but the lemma is a probability fact rather than a running-time guarantee.",
+        "b": "The lemma concerns the expected length of a random walk, a probability statement, not a running-time guarantee.",
+        "c": "Lemma 10.1 is a probability statement about the expected length of a walk, not a running-time guarantee; it is the merge analysis built on it that needs expected running times."
+      }
+    },
+    {
+      "n": 119,
+      "set": "dropped",
+      "from": "running-time-guarantees",
+      "to": "interface-vs-implementation",
+      "kind": "assumes",
+      "quote": "The data structure should correctly implement its interface.",
+      "passageId": "ods-1.5",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "Worst-case, amortized and expected guarantees concern how cost is counted and are explained through the mortgage and fire-insurance examples without interfaces; the quoted 'correctly implement its interface' belongs to the correctness criterion in ods-1.5, not to running-time guarantees.",
+        "b": "Worst-case, amortized and expected times are explained with financial examples and need no interface/implementation distinction.",
+        "c": "The quote comes from the Correctness bullet, a different item in the passage; the three kinds of running-time guarantee do not depend on the interface/implementation distinction."
+      }
+    },
+    {
+      "n": 120,
+      "set": "sample",
+      "from": "implicit-topological-sort",
+      "to": "dfs-cycle-detection",
+      "kind": "uses",
+      "quote": "else if w.status = Active",
+      "passageId": "erickson-6.3",
+      "verdict": "wrong",
+      "votes": {
+        "a": "wrong",
+        "b": "wrong",
+        "c": "wrong"
+      },
+      "notSure": [
+        "a",
+        "b",
+        "c"
+      ],
+      "quoteShowsIt": {
+        "a": false,
+        "b": false,
+        "c": false
+      },
+      "reasons": {
+        "a": "Postorder processing of a dag does not need cycle detection; the 'else if w.status = Active / fail gracefully' guard only handles non-dag input, and the text drops it ('If we already know that the input graph is acyclic, we can further simplify the algorithm').",
+        "b": "Postorder processing of a dag does not need cycle detection; the Active check is only a graceful failure and the quote is a code line.",
+        "c": "The Active check is an optional safeguard in one pseudocode variant, dropped in PostProcessDag ('If we already know that the input graph is acyclic'); processing a dag at the end of each DFS call is understandable without cycle detection."
+      }
+    }
+  ]
+}

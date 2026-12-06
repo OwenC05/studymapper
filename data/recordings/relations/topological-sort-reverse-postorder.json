@@ -1,0 +1,93 @@
+{
+  "job": "relations",
+  "key": "topological-sort-reverse-postorder",
+  "requestSha256": "849f42ba96a8ee4ce922fa4d5d7e7a37ed817bf72d4d2a2c5e9eaeef00de9348",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLJoPSQNL8ffAfV6T3W",
+  "recordedAt": "2026-12-06T23:23:51+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 10448,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 10448,
+        "model": null,
+        "output_tokens": 1280,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1280,
+    "output_tokens_details": {
+      "thinking_tokens": 683
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "topological-ordering",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "in particular, the reversal of any postordering of G is a topological ordering of G."
+      },
+      {
+        "id": "preorder-postorder",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "After all, topological order is the same as reversed postorder!"
+      },
+      {
+        "id": "dag",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "Equivalently, if G is acyclic, then u.post > v.post for every edge u→v."
+      },
+      {
+        "id": "depth-first-search",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "This is just the standard depth-first search algorithm, with PostVisit renamed to Process!"
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "Our earlier analysis implies that u.post < v.post for any edge u→v, then G contains a directed path from v to u, and therefore contains a directed cycle through u→v."
+      },
+      {
+        "id": "dag-sources-sinks",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "Every source in G is a sink in rev(G) and vice versa; it follows inductively that every topological ordering of rev(G) is the reversal of a topological ordering of G."
+      },
+      {
+        "id": "adjacency-lists",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "The reversal of any directed graph (represented in a standard adjacency list) can be computed in O(V + E) time; the details of this construction are left as an easy exercise."
+      }
+    ]
+  }
+}

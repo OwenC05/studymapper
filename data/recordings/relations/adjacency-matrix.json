@@ -1,0 +1,72 @@
+{
+  "job": "relations",
+  "key": "adjacency-matrix",
+  "requestSha256": "649fe1a0bb6b1eb995788b96cb1603f7c5bd90cae29aef87d772dff943bb3651",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLEdDebWWF21GjqgiCT",
+  "recordedAt": "2026-12-06T23:22:48+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 7028,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 7028,
+        "model": null,
+        "output_tokens": 318,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 318,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "graph-interface",
+        "kind": "kind_of",
+        "phrase": "",
+        "passageId": "ods-12.1",
+        "quote": "The AdjacencyMatrix data structure implements the Graph interface."
+      },
+      {
+        "id": "directed-graph",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-12.1",
+        "quote": "An adjacency matrix is a way of representing an n vertex graph G=(V,E) by an n×n matrix, a, whose entries are boolean values."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "related",
+        "phrase": "counts the number of paths",
+        "passageId": "ods-12.1",
+        "quote": "That is, it counts the number of paths from i to j (through intermediate vertices, k) whose length is exactly two."
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "ods-12.1",
+        "quote": "These operations clearly take O(n) time per operation."
+      }
+    ]
+  }
+}

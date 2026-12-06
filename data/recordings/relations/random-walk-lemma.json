@@ -1,0 +1,72 @@
+{
+  "job": "relations",
+  "key": "random-walk-lemma",
+  "requestSha256": "cab97037322802aecb0edca59b6e78c406bdbd67215d69ab592732c654c4402a",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLE9kQnTtyJjZ8BwN8F",
+  "recordedAt": "2026-12-06T23:22:44+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 6779,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 6779,
+        "model": null,
+        "output_tokens": 734,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 734,
+    "output_tokens_details": {
+      "thinking_tokens": 438
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "binary-tree",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-10.2.1",
+        "quote": "A random walk in a binary tree starts at the root of the tree."
+      },
+      {
+        "id": "external-nodes",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "ods-10.2.1",
+        "quote": "recall that a binary tree with n nodes has n+1 external nodes"
+      },
+      {
+        "id": "tree-depth-height",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "ods-10.2.1",
+        "quote": "Let d_i denote the depth of the ith external node"
+      },
+      {
+        "id": "randomized-merge",
+        "kind": "leads_to",
+        "phrase": "",
+        "passageId": "ods-10.2.1",
+        "quote": "With this result on random walks, we can now easily prove that the running time of the merge(h_1,h_2) operation is O(log n)."
+      }
+    ]
+  }
+}

@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "single-strong-component",
-  "requestSha256": "719b29faa311231d4f9a2c922b15a3e5eb63246868af76e718a8dd0df2b22d48",
+  "requestSha256": "c7bd82b9ee9c25a138551bbacccca62db650b93af03333dfbf47c20a00278854",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6yYm5TwhZjXLqwSSuk",
-  "recordedAt": "2026-12-06T20:28:58+00:00",
+  "requestId": "req_011ChmLKPH8vPt1574zSBySw",
+  "recordedAt": "2026-12-06T23:24:02+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 9862,
+    "input_tokens": 10076,
     "iterations": [
       {
         "cache_creation": {
@@ -24,21 +24,27 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 9862,
+        "input_tokens": 10076,
         "model": null,
-        "output_tokens": 858,
+        "output_tokens": 827,
         "type": "message"
       }
     ],
-    "output_tokens": 858,
+    "output_tokens": 827,
     "output_tokens_details": {
-      "thinking_tokens": 460
+      "thinking_tokens": 429
     },
     "service_tier": "standard",
     "speed": "standard"
   },
   "output": {
     "prerequisites": [
+      {
+        "id": "strong-components",
+        "kind": "uses",
+        "passageId": "erickson-6.5",
+        "quote": "Finally, the strong component of v is the intersection reach(v) ∩ reach^{−1}(v)."
+      },
       {
         "id": "whatever-first-search",
         "kind": "uses",
@@ -50,12 +56,6 @@
         "kind": "uses",
         "passageId": "erickson-6.5",
         "quote": "Then we compute reach^{−1}(v) = {u ♣ v ∈ reach(u)} by searching the reversal of G."
-      },
-      {
-        "id": "strong-components",
-        "kind": "uses",
-        "passageId": "erickson-6.5",
-        "quote": "Finally, the strong component of v is the intersection reach(v) ∩ reach^{−1}(v)."
       },
       {
         "id": "wfs-all-components",

@@ -1,0 +1,65 @@
+{
+  "job": "relations",
+  "key": "meld-absorb",
+  "requestSha256": "8c3f5784430f10df480ce5bdf8ccaf7f7dd2382ac5eb24e396950de1811c860e",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLE1z65xe5oxHSMHUFn",
+  "recordedAt": "2026-12-06T23:22:39+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 6278,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 6278,
+        "model": null,
+        "output_tokens": 252,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 252,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "meldable-heap",
+        "kind": "part_of",
+        "phrase": "",
+        "passageId": "ods-10.2",
+        "quote": "Additionally, a MeldableHeap can implement many other operations in O(log n) expected time, including:"
+      },
+      {
+        "id": "randomized-merge",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-10.2",
+        "quote": "Each of these operations can be implemented using a constant number of merge(h_1,h_2) operations that each take O(log n) expected time."
+      },
+      {
+        "id": "running-time-guarantees",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "ods-10.2",
+        "quote": "Additionally, a MeldableHeap can implement many other operations in O(log n) expected time, including:"
+      }
+    ]
+  }
+}

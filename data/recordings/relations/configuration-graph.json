@@ -1,0 +1,51 @@
+{
+  "job": "relations",
+  "key": "configuration-graph",
+  "requestSha256": "c73c964e214561524df9179e5b70a021b4bb3f7e5f652bb244ef52693b79f818",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLG9KAyZV3zVJ4pTSpQ",
+  "recordedAt": "2026-12-06T23:23:10+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 9316,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 9316,
+        "model": null,
+        "output_tokens": 473,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 473,
+    "output_tokens_details": {
+      "thinking_tokens": 357
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "directed-graph",
+        "kind": "kind_of",
+        "phrase": "",
+        "passageId": "erickson-5.3",
+        "quote": "The vertices of the configuration graph are all the valid configurations of the puzzle; there is an edge from one configuration to another if it is possible to transform one configuration into the other with a single simple “move”."
+      }
+    ]
+  }
+}

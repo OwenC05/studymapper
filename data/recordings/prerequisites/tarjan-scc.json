@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "tarjan-scc",
-  "requestSha256": "f883c476b92c86e70c3f87f8bcfa71b10e2688e734974fa2797e9c4b45d47d9e",
+  "requestSha256": "cbde9893de20febf665d2aef73b9341f0a7116ad98da3cda22e1d6df5d2aabc5",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6z1JWRQYujqhx7GZYf",
-  "recordedAt": "2026-12-06T20:29:01+00:00",
+  "requestId": "req_011ChmLLSNhbFq5HWavbt4Hd",
+  "recordedAt": "2026-12-06T23:24:11+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 11693,
+    "input_tokens": 11907,
     "iterations": [
       {
         "cache_creation": {
@@ -24,15 +24,15 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 11693,
+        "input_tokens": 11907,
         "model": null,
-        "output_tokens": 474,
+        "output_tokens": 1096,
         "type": "message"
       }
     ],
-    "output_tokens": 474,
+    "output_tokens": 1096,
     "output_tokens_details": {
-      "thinking_tokens": 0
+      "thinking_tokens": 551
     },
     "service_tier": "standard",
     "speed": "standard"
@@ -43,7 +43,7 @@
         "id": "low-function",
         "kind": "uses",
         "passageId": "erickson-6.6-2",
-        "quote": "For each vertex v, let low(v) denote the smallest starting time among all vertices reachable from v by a path of tree edges followed by at most one non-tree edge."
+        "quote": "Whenever we finish a vertex v, we compare v.low with v.pre."
       },
       {
         "id": "stack",
@@ -52,28 +52,40 @@
         "quote": "To speed up this strategy, Tarjan’s algorithm maintains an auxiliary stack of vertices (separate from the recursion stack)."
       },
       {
+        "id": "depth-first-search",
+        "kind": "uses",
+        "passageId": "erickson-6.6-2",
+        "quote": "however, the entire computation happens during a single depth-first search."
+      },
+      {
+        "id": "preorder-postorder",
+        "kind": "uses",
+        "passageId": "erickson-6.6-2",
+        "quote": "Whenever we start a new vertex v, we push it onto the stack."
+      },
+      {
+        "id": "strong-components",
+        "kind": "uses",
+        "passageId": "erickson-6.6-2",
+        "quote": "Instead, we label each vertex in C, identifying v as the root of its strong component, and then ignore labeled vertices for the rest of the depth-first search."
+      },
+      {
         "id": "sink-source-components",
         "kind": "uses",
         "passageId": "erickson-6.6-2",
         "quote": "Vertex v is the root of a sink component C."
       },
       {
-        "id": "preorder-postorder",
-        "kind": "uses",
-        "passageId": "erickson-6.6-2",
-        "quote": "Whenever we finish a vertex v, we compare v.low with v.pre."
-      },
-      {
-        "id": "strong-components",
-        "kind": "assumes",
-        "passageId": "erickson-6.6-2",
-        "quote": "An earlier but considerably more subtle linear-time algorithm to compute strong components was published by Bob Tarjan in 1972."
-      },
-      {
         "id": "strong-components-contiguous",
         "kind": "assumes",
         "passageId": "erickson-6.6-2",
-        "quote": "Instead, we label each vertex in C, identifying v as the root of its strong component, and then ignore labeled vertices for the rest of the depth-first search."
+        "quote": "All vertices in C appear consecutively at the top of the auxiliary stack."
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "assumes",
+        "passageId": "erickson-6.6-2",
+        "quote": "We conclude that the algorithm runs in O(V + E) time."
       }
     ]
   }

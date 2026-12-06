@@ -1,0 +1,93 @@
+{
+  "job": "relations",
+  "key": "dfs-edge-classification",
+  "requestSha256": "9a30f333f89ba2bb1374e36426fa9ce1fecfa19c7cf7ec327f27ae16c9110d14",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLJF518vb3v994E2asK",
+  "recordedAt": "2026-12-06T23:23:45+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 11234,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 11234,
+        "model": null,
+        "output_tokens": 1273,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1273,
+    "output_tokens_details": {
+      "thinking_tokens": 716
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "preorder-postorder",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.1",
+        "quote": "If v is finished when DFS(u) begins, we immediately have v.post < u.pre."
+      },
+      {
+        "id": "nested-active-intervals",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.1",
+        "quote": "The edges of the input graph fall into four different classes, depending on how their active intervals intersect."
+      },
+      {
+        "id": "depth-first-search",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.1",
+        "quote": "Figure 6.5. Classification of edges by depth-first search."
+      },
+      {
+        "id": "dfs-directed-reach",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.1",
+        "quote": "During the execution of DFSAll, each vertex v of the input graph has one of three states:"
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "related",
+        "phrase": "must contain a directed path",
+        "passageId": "erickson-6.1",
+        "quote": "Moreover, G must contain a directed path from v to u."
+      },
+      {
+        "id": "stack",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-6.1",
+        "quote": "If v is active when DFS(u) begins, then v is already on the recursion stack, which implies the opposite nesting order v.pre < u.pre < u.post < v.post."
+      },
+      {
+        "id": "tree-depth-height",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-6.1",
+        "quote": "In either case, u is a proper ancestor of v in the depth-first forest, and u.pre < v.pre < v.post < u.post."
+      }
+    ]
+  }
+}

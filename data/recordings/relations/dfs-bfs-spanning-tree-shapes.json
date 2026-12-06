@@ -1,0 +1,114 @@
+{
+  "job": "relations",
+  "key": "dfs-bfs-spanning-tree-shapes",
+  "requestSha256": "ce1fb6f91d4ac0492ec15a5730d954dcc13ffe11f08fd1b0b6cea5ba95ee2145",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLGv6xcLivobReEFtpf",
+  "recordedAt": "2026-12-06T23:23:31+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 9322,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 9322,
+        "model": null,
+        "output_tokens": 2035,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2035,
+    "output_tokens_details": {
+      "thinking_tokens": 1180
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "whatever-first-search",
+        "kind": "kind_of",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "If we implement the “bag” using a stack, we recover our original depth-first search algorithm."
+      },
+      {
+        "id": "stack",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "If we implement the “bag” using a stack, we recover our original depth-first search algorithm."
+      },
+      {
+        "id": "fifo-queue",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "If we implement the “bag” using a queue, we get a different graph-traversal algorithm called breadth-first search."
+      },
+      {
+        "id": "breadth-first-search",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "If we implement the “bag” using a queue, we get a different graph-traversal algorithm called breadth-first search."
+      },
+      {
+        "id": "depth-first-search",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "We will consider several important properties and applications of depth-first search in Chapter 6."
+      },
+      {
+        "id": "wfs-parent-spanning-tree",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "The spanning tree formed by the parent edges is called a depth-first spanning tree."
+      },
+      {
+        "id": "wfs-running-time",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "Stacks support insertions (push) and deletions (pop) in O(1) time each, so the algorithm runs in O(V + E) time."
+      },
+      {
+        "id": "bfs-shortest-paths",
+        "kind": "related",
+        "phrase": "contains shortest paths",
+        "passageId": "erickson-5.6",
+        "quote": "In this case, the breadth-first spanning tree formed by the parent edges contains shortest paths from the start vertex s to every other vertex in its component; we will consider shortest paths in detail in Chapter 8."
+      },
+      {
+        "id": "priority-queue",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "Finally, if we implement the “bag” using a priority queue, we get yet another family of algorithms called best-first search."
+      },
+      {
+        "id": "spanning-tree-forest",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "Figure 5.12. A depth-first spanning tree and a breadth-first spanning tree of the same graph, both starting at the center vertex."
+      }
+    ]
+  }
+}

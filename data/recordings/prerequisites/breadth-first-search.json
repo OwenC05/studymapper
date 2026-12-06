@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "breadth-first-search",
-  "requestSha256": "715ed3b8ac89b0304d5cf3c85cbbd6dd0fd97363e5a424b0b919ece8dc3f7e24",
+  "requestSha256": "90e8dcb7a32cfca0474191935c66343c3e0d4e9cf2547e3ccff9d8cfea70f16f",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6vebEa72GPmcEPE9ay",
-  "recordedAt": "2026-12-06T20:28:16+00:00",
+  "requestId": "req_011ChmLExBAwZAS5fDHfw7Qe",
+  "recordedAt": "2026-12-06T23:22:52+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 7112,
+    "input_tokens": 7326,
     "iterations": [
       {
         "cache_creation": {
@@ -24,13 +24,13 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 7112,
+        "input_tokens": 7326,
         "model": null,
-        "output_tokens": 440,
+        "output_tokens": 483,
         "type": "message"
       }
     ],
-    "output_tokens": 440,
+    "output_tokens": 483,
     "output_tokens_details": {
       "thinking_tokens": 0
     },
@@ -40,16 +40,16 @@
   "output": {
     "prerequisites": [
       {
-        "id": "breadth-first-traversal",
-        "kind": "uses",
-        "passageId": "ods-12.3.1",
-        "quote": "This algorithm is a generalization of the breadth-first traversal algorithm for binary trees (Section 6.1.2), and is very similar; it uses a queue, q, that initially contains only i."
-      },
-      {
         "id": "fifo-queue",
         "kind": "uses",
         "passageId": "ods-12.3.1",
-        "quote": "It then repeatedly extracts an element from q and adds its neighbours to q, provided that these neighbours have never been in q before."
+        "quote": "it uses a queue, q, that initially contains only i."
+      },
+      {
+        "id": "breadth-first-traversal",
+        "kind": "uses",
+        "passageId": "ods-12.3.1",
+        "quote": "This algorithm is a generalization of the breadth-first traversal algorithm for binary trees (Section 6.1.2), and is very similar"
       },
       {
         "id": "adjacency-lists",
@@ -58,16 +58,22 @@
         "quote": "When given as input a Graph, g, that is implemented using the AdjacencyLists data structure, the bfs(g,r) algorithm runs in O(n+m) time."
       },
       {
+        "id": "big-oh-notation",
+        "kind": "assumes",
+        "passageId": "ods-12.3.1",
+        "quote": "Therefore, the entire algorithm runs in O(n+m) time."
+      },
+      {
         "id": "paths-cycles-reachability",
         "kind": "assumes",
         "passageId": "ods-12.3.1",
         "quote": "Calling bfs(g,r) will eventually enqueue (and eventually dequeue) every vertex j such that there is a directed path from r to j."
       },
       {
-        "id": "big-oh-notation",
+        "id": "directed-graph",
         "kind": "assumes",
         "passageId": "ods-12.3.1",
-        "quote": "Therefore, the entire algorithm runs in O(n+m) time."
+        "quote": "Since each vertex is processed by the inner loop at most once, each adjacency list is processed at most once, so each edge of G is processed at most once."
       }
     ]
   }

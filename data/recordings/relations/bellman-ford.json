@@ -1,0 +1,114 @@
+{
+  "job": "relations",
+  "key": "bellman-ford",
+  "requestSha256": "992449c71fc26c2004b26080b62060b433671cd056cd0ef66841bf67abbaca79",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLNQoVs6U2exKtAZ64K",
+  "recordedAt": "2026-12-06T23:24:39+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 13779,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 13779,
+        "model": null,
+        "output_tokens": 973,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 973,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "ford-generic-sssp",
+        "kind": "kind_of",
+        "phrase": "",
+        "passageId": "erickson-8.7",
+        "quote": "The simplest implementation of Ford’s generic shortest-path algorithm was first sketched by Alfonso Shimbel in 1954"
+      },
+      {
+        "id": "tense-edge-relaxation",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.7",
+        "quote": "Bellman-Ford: Relax ALL the tense edges, then recurse."
+      },
+      {
+        "id": "negative-cycles",
+        "kind": "related",
+        "phrase": "must contain a negative cycle",
+        "passageId": "erickson-8.7",
+        "quote": "Said differently, if any edge is still tense after V − 1 iterations, then the input graph must contain a negative cycle!"
+      },
+      {
+        "id": "dijkstras-algorithm",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "erickson-8.7",
+        "quote": "If all edge weights are non-negative, however, Dijkstra’s algorithm is faster, at least in the worst case."
+      },
+      {
+        "id": "breadth-first-search",
+        "kind": "related",
+        "phrase": "the two algorithms are nearly identical",
+        "passageId": "erickson-8.7",
+        "quote": "Moore presented his version of the algorithm (\"Algorithm D\") in the same paper that proposed breadth-first search (\"Algorithm A\") for unweighted graphs; indeed, the two algorithms are nearly identical."
+      },
+      {
+        "id": "bfs-phase-analysis",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-8.7",
+        "quote": "Following our earlier analysis of breadth-first search, I’ll introduce a “token” ✠ to break the execution of the algorithm into phases."
+      },
+      {
+        "id": "fifo-queue",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-8.7",
+        "quote": "Second, check whether a vertex is already in the FIFO queue before Inserting it, so that the queue always contains at most one copy of each vertex."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-8.7",
+        "quote": "If the input graph has no negative cycles, the shortest walk from s to any other vertex is a simple path with at most V − 1 edges; it follows that Bellman-Ford halts with the correct shortest-path distances after at most V −1 iterations."
+      },
+      {
+        "id": "dijkstra-negative-edges",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-8.7",
+        "quote": "Figure 8.15. A complete run of Dijkstra’s algorithm on a graph with negative edges."
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-8.7",
+        "quote": "Each iteration of the inner loop trivially requires O(E) time, so the overall algorithm runs in O(VE) time."
+      }
+    ]
+  }
+}

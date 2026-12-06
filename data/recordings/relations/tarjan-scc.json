@@ -1,0 +1,107 @@
+{
+  "job": "relations",
+  "key": "tarjan-scc",
+  "requestSha256": "4ff08a5aeb9b6a763b2bdde84dfc9595ef7fd32fcd3e1f804a7a991552d63219",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLLVMHerbiRAY7B21kD",
+  "recordedAt": "2026-12-06T23:24:17+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 12175,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 12175,
+        "model": null,
+        "output_tokens": 1654,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1654,
+    "output_tokens_details": {
+      "thinking_tokens": 911
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "low-function",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6-2",
+        "quote": "Tarjan observed that sink components can be characterized in terms of this low function."
+      },
+      {
+        "id": "stack",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6-2",
+        "quote": "To speed up this strategy, Tarjan’s algorithm maintains an auxiliary stack of vertices (separate from the recursion stack)."
+      },
+      {
+        "id": "strong-components",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6-2",
+        "quote": "Intuitively, Tarjan’s algorithm identifies a source component of G, “deletes” it, and then “recursively” finds the remaining strong components; however, the entire computation happens during a single depth-first search."
+      },
+      {
+        "id": "kosaraju-sharir",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "erickson-6.6-2",
+        "quote": "An earlier but considerably more subtle linear-time algorithm to compute strong components was published by Bob Tarjan in 1972."
+      },
+      {
+        "id": "depth-first-search",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6-2",
+        "quote": "If we ignore the auxiliary stack maintenance, the rest of the algorithm is just a standard depth-first search."
+      },
+      {
+        "id": "sink-source-components",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6-2",
+        "quote": "Vertex v is the root of a sink component C."
+      },
+      {
+        "id": "preorder-postorder",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6-2",
+        "quote": "Whenever we finish a vertex v, we compare v.low with v.pre."
+      },
+      {
+        "id": "whatever-first-search",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-6.6-2",
+        "quote": "we can identify the root of every sink component in O(V + E) time (by a global whatever-first search)"
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-6.6-2",
+        "quote": "We conclude that the algorithm runs in O(V + E) time."
+      }
+    ]
+  }
+}

@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "adjacency-list-design-choices",
-  "requestSha256": "2234ef606e28575039b200d2cfd2bb149ae93423f023f007b7913679882b913c",
+  "requestSha256": "d7a94bcc9d8efb58ca109f39e19f294f19a47f05febcbfaa23e1332a4f011d17",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6veDf5gH7doo7ccLCJ",
-  "recordedAt": "2026-12-06T20:28:15+00:00",
+  "requestId": "req_011ChmLEtj4As3S9msLKvXAX",
+  "recordedAt": "2026-12-06T23:22:52+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 7108,
+    "input_tokens": 7322,
     "iterations": [
       {
         "cache_creation": {
@@ -24,15 +24,15 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 7108,
+        "input_tokens": 7322,
         "model": null,
-        "output_tokens": 294,
+        "output_tokens": 606,
         "type": "message"
       }
     ],
-    "output_tokens": 294,
+    "output_tokens": 606,
     "output_tokens_details": {
-      "thinking_tokens": 0
+      "thinking_tokens": 381
     },
     "service_tier": "standard",
     "speed": "standard"
@@ -47,7 +47,7 @@
       },
       {
         "id": "graph-interface",
-        "kind": "uses",
+        "kind": "assumes",
         "passageId": "ods-12.2",
         "quote": "This can greatly reduce the running-time of the in_edges(i) operation, but requires slightly more work when adding or removing edges."
       },
@@ -56,12 +56,6 @@
         "kind": "assumes",
         "passageId": "ods-12.2",
         "quote": "One could use an array-based list, a linked-list, or even a hashtable."
-      },
-      {
-        "id": "array-stack",
-        "kind": "assumes",
-        "passageId": "ods-12.2",
-        "quote": "In this particular implementation, we represent each list in adj as ArrayStack, because we would like constant time access by position."
       }
     ]
   }

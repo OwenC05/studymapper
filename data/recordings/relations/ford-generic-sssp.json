@@ -1,0 +1,86 @@
+{
+  "job": "relations",
+  "key": "ford-generic-sssp",
+  "requestSha256": "b6310d4a4c396bee0c16e50f5d5ded618a3fed6549644d8786b7a49f27796646",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLMDtQ1atqJxaVJW6mo",
+  "recordedAt": "2026-12-06T23:24:24+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 12072,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 12072,
+        "model": null,
+        "output_tokens": 1263,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1263,
+    "output_tokens_details": {
+      "thinking_tokens": 664
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "tense-edge-relaxation",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.3",
+        "quote": "Repeatedly relax tense edges, until there are no more tense edges."
+      },
+      {
+        "id": "sssp-shortest-path-tree",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.3",
+        "quote": "If FordSSSP eventually terminates (because there are no more tense edges), then the predecessor pointers correctly define a shortest-path tree, and each value dist(v) is the actual shortest-path distance from s to v."
+      },
+      {
+        "id": "negative-cycles",
+        "kind": "related",
+        "phrase": "never terminates",
+        "passageId": "erickson-8.3",
+        "quote": "In particular, if s cannot reach v, then dist(v) = ∞, and if any negative cycle is reachable from s, then the algorithm never terminates."
+      },
+      {
+        "id": "whatever-first-search",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "erickson-8.3",
+        "quote": "Unlike whatever-first search, however, the efficiency and correctness of each search strategy depends on the structure of the input graph."
+      },
+      {
+        "id": "wfs-parent-spanning-tree",
+        "kind": "related",
+        "phrase": "exactly the same as",
+        "passageId": "erickson-8.3",
+        "quote": "The predecessor pointers automatically define a tentative shortest-path tree rooted at s; these pointers are exactly the same as the parent pointers in our generic graph traversal algorithm."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-8.3",
+        "quote": "This claim implies that if G has no negative cycles, the relaxation algorithm eventually halts, because there are only a finite number of simple paths in G."
+      }
+    ]
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "job": "relations",
+  "key": "wfs-all-components",
+  "requestSha256": "078a7800c3331912a69881cdc30c1b35ce5f5f636b2612c216253ccc16242872",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLHcKQcKzV8eyMwxPQ5",
+  "recordedAt": "2026-12-06T23:23:39+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 9788,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 9788,
+        "model": null,
+        "output_tokens": 1901,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1901,
+    "output_tokens_details": {
+      "thinking_tokens": 1006
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "whatever-first-search",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.6-2",
+        "quote": "WhateverFirstSearch(s) only visits the vertices reachable from a single start vertex s."
+      },
+      {
+        "id": "connected-components",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.6-2",
+        "quote": "This component-bycomponent traversal allows us, for example, to count the components of a disconnected graph using a single counter."
+      },
+      {
+        "id": "spanning-tree-forest",
+        "kind": "related",
+        "phrase": "compute a spanning forest",
+        "passageId": "erickson-5.6-2",
+        "quote": "Moreover, because WhateverFirstSearch computes a spanning tree of one component, we can use WFSAll to compute a spanning forest of the entire graph."
+      },
+      {
+        "id": "wfs-parent-spanning-tree",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.6-2",
+        "quote": "Moreover, because WhateverFirstSearch computes a spanning tree of one component, we can use WFSAll to compute a spanning forest of the entire graph."
+      },
+      {
+        "id": "wfs-running-time",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-5.6-2",
+        "quote": "WFSAll marks every vertex once, puts every edge into the bag once, and takes every edge out of the bag once, so the overall running time is O(V + ET), where T is the time for a bag operation."
+      },
+      {
+        "id": "depth-first-search",
+        "kind": "illustrated_by",
+        "phrase": "",
+        "passageId": "erickson-5.6-2",
+        "quote": "In particular, if we run depth-first search or breadth-first search at every vertex, the resulting algorithm still requires only O(V + E) time."
+      },
+      {
+        "id": "breadth-first-search",
+        "kind": "illustrated_by",
+        "phrase": "",
+        "passageId": "erickson-5.6-2",
+        "quote": "In fact, the very first implementation of breadth-first search, written around 1945 by Konrad Zuse in his proto-language Plankalkül, was developed for the specific purpose of counting and labeling the components of an undirected graph."
+      },
+      {
+        "id": "prims-algorithm",
+        "kind": "illustrated_by",
+        "phrase": "",
+        "passageId": "erickson-5.6-2",
+        "quote": "In particular, best-first search with edge weights as priorities computes the minimum-weight spanning forest in O(V + E log E)."
+      },
+      {
+        "id": "implicit-graph-representation",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-5.6-2",
+        "quote": "Well, sure, if you have an complete list of vertices, then you can do that, but remember that not all graphs are represented so explicitly."
+      }
+    ]
+  }
+}

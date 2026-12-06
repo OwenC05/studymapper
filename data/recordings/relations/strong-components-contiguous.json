@@ -1,0 +1,100 @@
+{
+  "job": "relations",
+  "key": "strong-components-contiguous",
+  "requestSha256": "7c6cf5e8ca1cf85d28adc5db844a1b060f4b292e6aa7da168ce9e02d2ea8416e",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLKZDgWuHMBNhJMLwAd",
+  "recordedAt": "2026-12-06T23:24:03+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 11732,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 11732,
+        "model": null,
+        "output_tokens": 1521,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1521,
+    "output_tokens_details": {
+      "thinking_tokens": 845
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "strong-components",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "Each strong component C of G contains exactly one node that does not have a parent in C."
+      },
+      {
+        "id": "dfs-directed-reach",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "The previous lemma implies that each strong component of a directed graph G defines a connected subtree of any depth-first forest of G."
+      },
+      {
+        "id": "preorder-postorder",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "Let v be the vertex in C with the earliest starting time."
+      },
+      {
+        "id": "dfs-white-path-property",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "Lemma 6.1 now implies that w is a descendant of v in the depth-first forest."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "Every vertex on this path can reach w, and thus can reach every vertex in C; symmetrically, every node on this path can be reached by v, and thus can be reached by every vertex in C."
+      },
+      {
+        "id": "strong-component-graph",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "Let C be any strong component of G that is a sink in scc(G); we call C a sink component."
+      },
+      {
+        "id": "graph-reversal",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "It is easy to check (hint, hint) that rev(scc(G)) = scc(rev(G)) for any directed graph G."
+      },
+      {
+        "id": "tree-depth-height",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "In particular, for any strong component C, the vertex in C with the earliest starting time is the lowest common ancestor of all vertices in C; we call this vertex the root of C."
+      }
+    ]
+  }
+}

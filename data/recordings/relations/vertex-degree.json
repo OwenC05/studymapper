@@ -1,0 +1,58 @@
+{
+  "job": "relations",
+  "key": "vertex-degree",
+  "requestSha256": "9a93b281a3d975a35f8e3b9421f80e7c0fdbf3971cff5ba00c0e94e23ce4b6ea",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLErzd8PvJuUY3XUoZJ",
+  "recordedAt": "2026-12-06T23:22:54+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 7474,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 7474,
+        "model": null,
+        "output_tokens": 644,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 644,
+    "output_tokens_details": {
+      "thinking_tokens": 469
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "directed-graph",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-12.2",
+        "quote": "This takes O(deg(i)) time, where deg(i) (the degree of i) counts the number of edges in E that have i as their source."
+      },
+      {
+        "id": "adjacency-lists",
+        "kind": "leads_to",
+        "phrase": "",
+        "passageId": "ods-12.2",
+        "quote": "remove_edge(i,j) and has_edge(i,j) in O(deg(i)) time per operation;"
+      }
+    ]
+  }
+}

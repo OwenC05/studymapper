@@ -1,0 +1,121 @@
+{
+  "job": "relations",
+  "key": "best-first-search",
+  "requestSha256": "f06a29cefa436ff020db4db3e51910f2849172ec6c552f1533e6ce54cd931be5",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLGzFzLeDW1ek9ummor",
+  "recordedAt": "2026-12-06T23:23:24+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 9405,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 9405,
+        "model": null,
+        "output_tokens": 1006,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1006,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "whatever-first-search",
+        "kind": "kind_of",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "Finally, if we implement the “bag” using a priority queue, we get yet another family of algorithms called best-first search."
+      },
+      {
+        "id": "priority-queue",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "Because the priority queue stores at most one copy of each edge, inserting an edge or extracting the minimumpriority edge requires O(log E) time"
+      },
+      {
+        "id": "wfs-running-time",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "inserting an edge or extracting the minimumpriority edge requires O(log E) time, which implies that best-first search runs in O(V + E log E) time."
+      },
+      {
+        "id": "dfs-bfs-spanning-tree-shapes",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "Figure 5.12. A depth-first spanning tree and a breadth-first spanning tree of the same graph, both starting at the center vertex."
+      },
+      {
+        "id": "spanning-tree-forest",
+        "kind": "related",
+        "phrase": "constructs the minimum spanning tree",
+        "passageId": "erickson-5.6",
+        "quote": "First, if the input graph is undirected and we use the weight of each edge as its priority, best-first search constructs the minimum spanning tree of the component of s."
+      },
+      {
+        "id": "breadth-first-search",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "If we implement the “bag” using a queue, we get a different graph-traversal algorithm called breadth-first search."
+      },
+      {
+        "id": "depth-first-search",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "If we implement the “bag” using a stack, we recover our original depth-first search algorithm."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "A simple modification of “Dijkstra’s” best-first search algorithm computes widest paths from s to every other reachable vertex"
+      },
+      {
+        "id": "wfs-parent-spanning-tree",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "For every other vertex v, when we set parent(v) ← p, we also set dist(v) ← dist(p) + w(p→v)"
+      },
+      {
+        "id": "stack",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "Stacks support insertions (push) and deletions (pop) in O(1) time each, so the algorithm runs in O(V + E) time."
+      },
+      {
+        "id": "fifo-queue",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "Queues support insertions (push) and deletions (pull) in O(1) time each, so the algorithm runs in O(V + E) time."
+      }
+    ]
+  }
+}

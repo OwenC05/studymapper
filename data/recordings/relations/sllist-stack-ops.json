@@ -1,0 +1,72 @@
+{
+  "job": "relations",
+  "key": "sllist-stack-ops",
+  "requestSha256": "ec2d265ee81fd564b644e604df1215dd2b40713e04a96eaa4e74d27f4588400a",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLB3CvhV6wq5BhHdgjD",
+  "recordedAt": "2026-12-06T23:22:02+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3436,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3436,
+        "model": null,
+        "output_tokens": 769,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 769,
+    "output_tokens_details": {
+      "thinking_tokens": 444
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "sllist",
+        "kind": "part_of",
+        "phrase": "",
+        "passageId": "ods-3.1",
+        "quote": "An SLList can efficiently implement the Stack operations push() and pop() by adding and removing elements at the head of the sequence."
+      },
+      {
+        "id": "stack",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-3.1",
+        "quote": "A sequence of Stack and Queue operations on an SLList is illustrated in Figure 3.1."
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "ods-3.1",
+        "quote": "Clearly, both the push(x) and pop() operations run in O(1) time."
+      },
+      {
+        "id": "fifo-queue",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "ods-3.1",
+        "quote": "Figure 3.1: A sequence of Queue (add(x) and remove()) and Stack (push(x) and pop()) operations on an SLList."
+      }
+    ]
+  }
+}

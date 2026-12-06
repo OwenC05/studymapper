@@ -1,0 +1,65 @@
+{
+  "job": "relations",
+  "key": "backing-array",
+  "requestSha256": "bc2adacd781c16cc22a75855291fe1fa8f346a6a90c95158dcb71304f365f646",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmL9kxLzu7thAcYUGB2R",
+  "recordedAt": "2026-12-06T23:21:45+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2666,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2666,
+        "model": null,
+        "output_tokens": 767,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 767,
+    "output_tokens_details": {
+      "thinking_tokens": 512
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "list-interface",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-2",
+        "quote": "In this chapter, we will study implementations of the List and Queue interfaces where the underlying data is stored in an array, called the backing array."
+      },
+      {
+        "id": "running-time-guarantees",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "ods-2",
+        "quote": "Although some individual operations are more expensive, the amortized cost, when amortized over all m operations, is only O(1) per operation."
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "ods-2",
+        "quote": "the total cost of growing and shrinking the backing array, over the entire sequence of m operations is O(m)"
+      }
+    ]
+  }
+}

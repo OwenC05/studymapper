@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "strong-component-graph",
-  "requestSha256": "4585eaf1a0b07a9f92cc9576818f1c0b6664c1152911f662269591795fadb912",
+  "requestSha256": "8f350f22fb2c599744361c45a7bcb81453f48b5da80fcf2bc10a03340133c769",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6yNK2WNDNkDgDVPaAU",
-  "recordedAt": "2026-12-06T20:28:51+00:00",
+  "requestId": "req_011ChmLKBCMrRZkpa6qrVMRw",
+  "recordedAt": "2026-12-06T23:23:48+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 9754,
+    "input_tokens": 9968,
     "iterations": [
       {
         "cache_creation": {
@@ -24,13 +24,13 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 9754,
+        "input_tokens": 9968,
         "model": null,
-        "output_tokens": 280,
+        "output_tokens": 216,
         "type": "message"
       }
     ],
-    "output_tokens": 280,
+    "output_tokens": 216,
     "output_tokens_details": {
       "thinking_tokens": 0
     },
@@ -50,12 +50,6 @@
         "kind": "uses",
         "passageId": "erickson-6.5",
         "quote": "It’s not hard to prove (hint, hint) that scc(G) is always a dag."
-      },
-      {
-        "id": "topological-ordering",
-        "kind": "assumes",
-        "passageId": "erickson-6.5",
-        "quote": "Thus, at least in principle, it is possible to topologically order the strong components of G"
       },
       {
         "id": "directed-graph",

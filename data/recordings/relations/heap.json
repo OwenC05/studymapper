@@ -1,0 +1,72 @@
+{
+  "job": "relations",
+  "key": "heap",
+  "requestSha256": "e90ac6183951b2817dd2d8e63e0555ca5ab53e7d34ef2fb1ad214d04bd154cd5",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLCq3zEYhkBw2d55Q5p",
+  "recordedAt": "2026-12-06T23:22:22+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 5097,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 5097,
+        "model": null,
+        "output_tokens": 294,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 294,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "binary-tree",
+        "kind": "kind_of",
+        "phrase": "",
+        "passageId": "ods-10",
+        "quote": "Both of these structures are a special kind of binary tree called a heap, which means ``a disorganized pile.''"
+      },
+      {
+        "id": "priority-queue",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-10",
+        "quote": "In this chapter, we discuss two implementations of the extremely useful priority Queue data structure."
+      },
+      {
+        "id": "binary-search-tree-property",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "ods-10",
+        "quote": "This is in contrast to binary search trees that can be thought of as a highly organized pile."
+      },
+      {
+        "id": "backing-array",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-10",
+        "quote": "The first heap implementation uses an array to simulate a complete binary tree."
+      }
+    ]
+  }
+}

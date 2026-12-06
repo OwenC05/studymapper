@@ -1,0 +1,72 @@
+{
+  "job": "relations",
+  "key": "widest-paths",
+  "requestSha256": "9cd3187b560717c18bc1d05c32ba40aefedeeef9a734119c2a157d16d28adfbf",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLHQ7gcjWU6SnnHvJ73",
+  "recordedAt": "2026-12-06T23:23:25+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 9679,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 9679,
+        "model": null,
+        "output_tokens": 338,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 338,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "dijkstras-algorithm",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "A simple modification of “Dijkstra’s” best-first search algorithm computes widest paths from s to every other reachable vertex; widest paths are also called bottleneck shortest paths."
+      },
+      {
+        "id": "best-first-search",
+        "kind": "kind_of",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "I’ll describe three well-known variants below, but there are many others."
+      },
+      {
+        "id": "priority-queue",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "when we insert the edge v→w into the priority queue, we use the priority min{width(v), w(v→w)}."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.6",
+        "quote": "Finally, define the width of a path to be the minimum weight of any edge in the path."
+      }
+    ]
+  }
+}

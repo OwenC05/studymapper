@@ -1,0 +1,51 @@
+{
+  "job": "relations",
+  "key": "fifo-queue",
+  "requestSha256": "d385ebf2ef8ed94522d22d7570061b2fdb36e8e387d041032073706c280b1c63",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmL93oqWwL8PRkRauXCn",
+  "recordedAt": "2026-12-06T23:21:33+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2261,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2261,
+        "model": null,
+        "output_tokens": 422,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 422,
+    "output_tokens_details": {
+      "thinking_tokens": 306
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "interface-vs-implementation",
+        "kind": "example_of",
+        "phrase": "",
+        "passageId": "ods-1.2.1",
+        "quote": "It is worth noting that a Stack can be implemented using only add_first(x) and remove_first() while a FIFO Queue can be implemented using add_last(x) and remove_first()."
+      }
+    ]
+  }
+}

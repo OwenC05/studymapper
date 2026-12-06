@@ -1,0 +1,100 @@
+{
+  "job": "relations",
+  "key": "moore-algorithm",
+  "requestSha256": "e409a4a27aa319bbdc74b78e4e510bf539bf9ef5a8871d4149080a39c006b386",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLNa47hgnzmxtW7byZQ",
+  "recordedAt": "2026-12-06T23:24:38+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 13979,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 13979,
+        "model": null,
+        "output_tokens": 817,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 817,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "breadth-first-search",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.7",
+        "quote": "Moore derived his weighted shortest-path algorithm by making two modifications to breadth-first search."
+      },
+      {
+        "id": "bellman-ford",
+        "kind": "kind_of",
+        "phrase": "",
+        "passageId": "erickson-8.7",
+        "quote": "Thus, Moore can be viewed as a refinement of BellmanFord that uses a queue to maintain tense edges, rather than testing every edge by brute force."
+      },
+      {
+        "id": "fifo-queue",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.7",
+        "quote": "Second, check whether a vertex is already in the FIFO queue before Inserting it, so that the queue always contains at most one copy of each vertex."
+      },
+      {
+        "id": "bfs-phase-analysis",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-8.7",
+        "quote": "Following our earlier analysis of breadth-first search, I’ll introduce a “token” ✠ to break the execution of the algorithm into phases."
+      },
+      {
+        "id": "tense-edge-relaxation",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.7",
+        "quote": "Moreover, every edge that is tense when a phase begins is relaxed during that phase."
+      },
+      {
+        "id": "ford-generic-sssp",
+        "kind": "kind_of",
+        "phrase": "",
+        "passageId": "erickson-8.7",
+        "quote": "The simplest implementation of Ford’s generic shortest-path algorithm was first sketched by Alfonso Shimbel in 1954, described in more detail by Edward Moore in 1957, and independently rediscovered by Max Woodbury and George Dantzig in 1957, by Richard Bellman in 1958, and by George Minty in 1958."
+      },
+      {
+        "id": "dijkstras-algorithm",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-8.7",
+        "quote": "(In practice, Dijkstra’s algorithm is often faster than Bellman-Ford even for graphs with negative edges.)"
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-8.7",
+        "quote": "Although Moore’s algorithm has the same O(V E) worst-case running time as BellmanFord, it is often significantly faster in practice, intuitively because it avoids checking edges that are “obviously” not tense."
+      }
+    ]
+  }
+}

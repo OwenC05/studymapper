@@ -1,0 +1,114 @@
+{
+  "job": "relations",
+  "key": "dag-sssp",
+  "requestSha256": "eb644c08d7c3384d327afa22385003113318435add0caee7dc5912dcd5909034",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLMa4b9T2k28WNMkf4h",
+  "recordedAt": "2026-12-06T23:24:29+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 12195,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 12195,
+        "model": null,
+        "output_tokens": 868,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 868,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "dag",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.5",
+        "quote": "Shortest paths are also easy to compute in directed acyclic graphs, even when the edges are weighted, and in particular, even when some edges have negative weight."
+      },
+      {
+        "id": "negative-cycles",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-8.5",
+        "quote": "We don’t have to worry about negative cycles, because by definition, dags don’t have any cycles!"
+      },
+      {
+        "id": "ford-generic-sssp",
+        "kind": "example_of",
+        "phrase": "",
+        "passageId": "erickson-8.5",
+        "quote": "The resulting dynamic-programming algorithm is another example of Ford’s generic relaxation algorithm!"
+      },
+      {
+        "id": "topological-ordering",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.5",
+        "quote": "Equivalently, we can consider the vertices in the original graph G in topological order, as shown in Figure 8.7."
+      },
+      {
+        "id": "dependency-graph",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.5",
+        "quote": "The dependency graph for this recurrence is the reversal of the input graph G: subproblem dist(v) depends on dist(u) if and only if u→v is an edge in G."
+      },
+      {
+        "id": "graph-reversal",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.5",
+        "quote": "Thus, we compute the distance of every in O(V + E) time by performing a depth-first search in the reversal of G and considering vertices in postorder."
+      },
+      {
+        "id": "preorder-postorder",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.5",
+        "quote": "Thus, we compute the distance of every in O(V + E) time by performing a depth-first search in the reversal of G and considering vertices in postorder."
+      },
+      {
+        "id": "tense-edge-relaxation",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.5",
+        "quote": "Computing shortest paths in a dag, by relaxing incoming edges in topological order."
+      },
+      {
+        "id": "breadth-first-search",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "erickson-8.5",
+        "quote": "DagSSSP differs from breadth-first search and other instances of Ford’s relaxation strategy in one minor respect."
+      },
+      {
+        "id": "shortest-path-problem",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.5",
+        "quote": "For any vertex v, let dist(v) denote the length of the shortest path in G from s to v."
+      }
+    ]
+  }
+}

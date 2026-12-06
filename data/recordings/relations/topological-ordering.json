@@ -1,0 +1,100 @@
+{
+  "job": "relations",
+  "key": "topological-ordering",
+  "requestSha256": "2ef90e4ee6a1f01f1f9f8a5d12d414abefda535db167ab090eedc5bd74cf9581",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLJkamcusau23cQsu7F",
+  "recordedAt": "2026-12-06T23:23:46+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 10360,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 10360,
+        "model": null,
+        "output_tokens": 666,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 666,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "directed-graph",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "A topological ordering of a directed graph G is a total order ≺ on the vertices such that u ≺ v for every edge u→v."
+      },
+      {
+        "id": "preorder-postorder",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "in particular, the reversal of any postordering of G is a topological ordering of G."
+      },
+      {
+        "id": "dag",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "It follows that every directed acyclic graph G has a topological ordering"
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "related",
+        "phrase": "is clearly impossible",
+        "passageId": "erickson-6.3",
+        "quote": "A topological ordering is clearly impossible if the graph G has a directed cycle—the rightmost vertex of the cycle would have an edge pointing to the left!"
+      },
+      {
+        "id": "depth-first-search",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "This is just the standard depth-first search algorithm, with PostVisit renamed to Process!"
+      },
+      {
+        "id": "dfs-cycle-detection",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "else if w.status = Active"
+      },
+      {
+        "id": "dag-sources-sinks",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "Every source in G is a sink in rev(G) and vice versa; it follows inductively that every topological ordering of rev(G) is the reversal of a topological ordering of G."
+      },
+      {
+        "id": "adjacency-lists",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "The reversal of any directed graph (represented in a standard adjacency list) can be computed in O(V + E) time; the details of this construction are left as an easy exercise."
+      }
+    ]
+  }
+}

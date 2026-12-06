@@ -1,0 +1,72 @@
+{
+  "job": "relations",
+  "key": "list-interface",
+  "requestSha256": "30463fa600c4619047c6a2986e5a379c5c7a498e42a2fa9ab67826737d21ffa9",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmL9P2EZM5mpgJEGbuxA",
+  "recordedAt": "2026-12-06T23:21:40+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3611,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3611,
+        "model": null,
+        "output_tokens": 756,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 756,
+    "output_tokens_details": {
+      "thinking_tokens": 465
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "deque",
+        "kind": "generalizes",
+        "phrase": "",
+        "passageId": "ods-1.2.2",
+        "quote": "Notice that these operations are easily sufficient to implement the Deque interface:"
+      },
+      {
+        "id": "fifo-queue",
+        "kind": "generalizes",
+        "phrase": "",
+        "passageId": "ods-1.2.2",
+        "quote": "This is because these interfaces are subsumed by the List interface."
+      },
+      {
+        "id": "stack",
+        "kind": "generalizes",
+        "phrase": "",
+        "passageId": "ods-1.2.2",
+        "quote": "This is because these interfaces are subsumed by the List interface."
+      },
+      {
+        "id": "interface-vs-implementation",
+        "kind": "example_of",
+        "phrase": "",
+        "passageId": "ods-1.2.2",
+        "quote": "For example, the ArrayDeque class is an implementation of the List interface that implements all the Deque operations in constant time per operation."
+      }
+    ]
+  }
+}

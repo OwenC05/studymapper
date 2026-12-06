@@ -1,0 +1,79 @@
+{
+  "job": "relations",
+  "key": "amortized-resize-analysis",
+  "requestSha256": "8f932d03b2137b7251082149481a693c9875d4abe8351c1f665891b3439a29c7",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmL9zJGyMWH4e9e6L1SP",
+  "recordedAt": "2026-12-06T23:21:49+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3355,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3355,
+        "model": null,
+        "output_tokens": 955,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 955,
+    "output_tokens_details": {
+      "thinking_tokens": 533
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "array-resize",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-2.1.2",
+        "quote": "In this section we analyze this cost using a technique known as amortized analysis."
+      },
+      {
+        "id": "array-stack",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-2.1.2",
+        "quote": "Lemma 2.1 If an empty ArrayStack is created and any sequence of m≥1 calls to add(i,x) and remove(i) are performed, then the total time spent during all calls to resize() is O(m)."
+      },
+      {
+        "id": "running-time-guarantees",
+        "kind": "example_of",
+        "phrase": "",
+        "passageId": "ods-2.1.2",
+        "quote": "Instead, it considers the cost of all calls to resize() during a sequence of m calls to add(i,x) or remove(i)."
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "ods-2.1.2",
+        "quote": "This takes O(n) time."
+      },
+      {
+        "id": "backing-array",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "ods-2.1.2",
+        "quote": "In the first case, resize() is being called by add(i,x) because the backing array a is full, i.e., length(a)=n=n_i."
+      }
+    ]
+  }
+}

@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "dfs-cycle-detection",
-  "requestSha256": "a53608beea763e67bedd60b992f44e254f6db761f03cd74c73e35aa410cc53d9",
+  "requestSha256": "2e94a79cdf5a9bf7ce4a9f00c7b0998e9fb90840526539ffc8c7c58a8e53a41d",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6w2cJUWkgnSbXq7Vw7",
-  "recordedAt": "2026-12-06T20:28:20+00:00",
+  "requestId": "req_011ChmLFdZWhFXK8biYqkEgB",
+  "recordedAt": "2026-12-06T23:23:00+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 7713,
+    "input_tokens": 7927,
     "iterations": [
       {
         "cache_creation": {
@@ -24,13 +24,13 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 7713,
+        "input_tokens": 7927,
         "model": null,
-        "output_tokens": 218,
+        "output_tokens": 209,
         "type": "message"
       }
     ],
-    "output_tokens": 218,
+    "output_tokens": 209,
     "output_tokens_details": {
       "thinking_tokens": 0
     },
@@ -40,16 +40,16 @@
   "output": {
     "prerequisites": [
       {
-        "id": "dfs-white-path-property",
+        "id": "depth-first-search",
         "kind": "uses",
         "passageId": "ods-12.3.2",
         "quote": "Then, by the above property, j will be coloured grey and the edge (j,i) will be considered by the algorithm while i is still grey."
       },
       {
-        "id": "depth-first-search",
+        "id": "dfs-white-path-property",
         "kind": "uses",
         "passageId": "ods-12.3.2",
-        "quote": "The depth-first-search algorithm can be used to detect cycles in G."
+        "quote": "One application of this property is the detection of cycles."
       },
       {
         "id": "paths-cycles-reachability",

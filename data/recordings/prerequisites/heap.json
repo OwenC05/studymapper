@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "heap",
-  "requestSha256": "a8b3925c1deeb1f06f4e7d05afec54c96322fe5f366fdff31e6effeaa483429a",
+  "requestSha256": "d9e75fbd5e88e7f1f0f7964807095f7e8846661b2dcf850f406c4dda101ca1cc",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6tvpEqTmp8GecNr3uX",
-  "recordedAt": "2026-12-06T20:27:51+00:00",
+  "requestId": "req_011ChmLCjwQU92ircFWQPXsM",
+  "recordedAt": "2026-12-06T23:22:21+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 4615,
+    "input_tokens": 4829,
     "iterations": [
       {
         "cache_creation": {
@@ -24,15 +24,15 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 4615,
+        "input_tokens": 4829,
         "model": null,
-        "output_tokens": 264,
+        "output_tokens": 270,
         "type": "message"
       }
     ],
-    "output_tokens": 264,
+    "output_tokens": 270,
     "output_tokens_details": {
-      "thinking_tokens": 0
+      "thinking_tokens": 126
     },
     "service_tier": "standard",
     "speed": "standard"
@@ -50,18 +50,6 @@
         "kind": "uses",
         "passageId": "ods-10",
         "quote": "Both of these structures are a special kind of binary tree called a heap, which means ``a disorganized pile.''"
-      },
-      {
-        "id": "binary-search-tree-property",
-        "kind": "assumes",
-        "passageId": "ods-10",
-        "quote": "This is in contrast to binary search trees that can be thought of as a highly organized pile."
-      },
-      {
-        "id": "backing-array",
-        "kind": "uses",
-        "passageId": "ods-10",
-        "quote": "The first heap implementation uses an array to simulate a complete binary tree."
       }
     ]
   }

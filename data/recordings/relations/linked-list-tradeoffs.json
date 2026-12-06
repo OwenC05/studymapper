@@ -1,0 +1,79 @@
+{
+  "job": "relations",
+  "key": "linked-list-tradeoffs",
+  "requestSha256": "d98088755abb67c019b627f7b022903de809a5e612c7e88af171f964b3d89b45",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLAhw43HdJ331Nn9Jdd",
+  "recordedAt": "2026-12-06T23:21:57+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3201,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3201,
+        "model": null,
+        "output_tokens": 753,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 753,
+    "output_tokens_details": {
+      "thinking_tokens": 374
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "backing-array",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "ods-3",
+        "quote": "Linked lists have advantages and disadvantages when compared to array-based implementations of the List interface."
+      },
+      {
+        "id": "list-interface",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-3",
+        "quote": "In this chapter, we continue to study implementations of the List interface, this time using pointer-based data structures rather than arrays."
+      },
+      {
+        "id": "stack",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "ods-3",
+        "quote": "We first study singly-linked lists, which can implement Stack and (FIFO) Queue operations in constant time per operation"
+      },
+      {
+        "id": "fifo-queue",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "ods-3",
+        "quote": "We first study singly-linked lists, which can implement Stack and (FIFO) Queue operations in constant time per operation"
+      },
+      {
+        "id": "deque",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "ods-3",
+        "quote": "then move on to doubly-linked lists, which can implement Deque operations in constant time."
+      }
+    ]
+  }
+}

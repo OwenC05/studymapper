@@ -1,0 +1,107 @@
+{
+  "job": "relations",
+  "key": "sink-source-components",
+  "requestSha256": "031dd22b2e46932dc0f1ee945d4741d692540e746e0c708d99b834db03939751",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLKd4N5eWgqk34h5bzR",
+  "recordedAt": "2026-12-06T23:24:03+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 11812,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 11812,
+        "model": null,
+        "output_tokens": 1357,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1357,
+    "output_tokens_details": {
+      "thinking_tokens": 629
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "strong-components",
+        "kind": "kind_of",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "Let C be any strong component of G that is a sink in scc(G); we call C a sink component."
+      },
+      {
+        "id": "strong-component-graph",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "However, it’s actually quite easy to find a vertex in a source component—a strong component of G that corresponds to a source in scc(G)—using depth-first search."
+      },
+      {
+        "id": "dag-sources-sinks",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "Let C be any strong component of G that is a sink in scc(G); we call C a sink component."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "Equivalently, C is a sink component if the reach of any vertex in C is precisely C."
+      },
+      {
+        "id": "preorder-postorder",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "Lemma 6.3. The last vertex in any postordering of G lies in a source component of G."
+      },
+      {
+        "id": "graph-reversal",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "Thus, the last vertex in a postordering of rev(G) lies in a sink component of the original graph G."
+      },
+      {
+        "id": "strong-components-contiguous",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "Finally, v is the root of its strong component C."
+      },
+      {
+        "id": "nested-active-intervals",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "Moreover, v is the root of one of the trees in the depth-first forest, so any node x with x.post > v.pre is a descendant of v."
+      },
+      {
+        "id": "wfs-all-components",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "Then DFS(v) must be the last direct call to DFS made by the wrapper algorithm DFSAll."
+      }
+    ]
+  }
+}

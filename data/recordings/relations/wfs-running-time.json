@@ -1,0 +1,79 @@
+{
+  "job": "relations",
+  "key": "wfs-running-time",
+  "requestSha256": "493cfd6d585aa14532a0c078ae7bf5a3d474dd5b1c8494f7e5c9b4780f279f3e",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLGarKo2JCPP3B1rGUn",
+  "recordedAt": "2026-12-06T23:23:19+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 9640,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 9640,
+        "model": null,
+        "output_tokens": 849,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 849,
+    "output_tokens_details": {
+      "thinking_tokens": 411
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "whatever-first-search",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.5",
+        "quote": "The running time of the traversal algorithm depends on what data structure we use for the “bag”, but we can make a few general observations."
+      },
+      {
+        "id": "adjacency-lists",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.5",
+        "quote": "Thus, assuming the underlying graph G is stored in a standard adjacency list, WhateverFirstSearch runs in O(V + ET) time."
+      },
+      {
+        "id": "adjacency-matrix",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.5",
+        "quote": "(If G is stored in an adjacency matrix, the running time of WhateverFirstSearch increases to O(V^2 + ET).)"
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-5.5",
+        "quote": "Thus, assuming the underlying graph G is stored in a standard adjacency list, WhateverFirstSearch runs in O(V + ET) time."
+      },
+      {
+        "id": "stack",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-5.5",
+        "quote": "A stack is a particular type of bag, but certainly not the only one."
+      }
+    ]
+  }
+}

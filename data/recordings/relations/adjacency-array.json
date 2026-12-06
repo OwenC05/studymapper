@@ -1,0 +1,86 @@
+{
+  "job": "relations",
+  "key": "adjacency-array",
+  "requestSha256": "54523e3d32f784394588a5cba6a54e069f188a13ed0f6a7e6daa078fc3666d5e",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLGB1ch67U3AENyPjjc",
+  "recordedAt": "2026-12-06T23:23:09+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 8780,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 8780,
+        "model": null,
+        "output_tokens": 547,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 547,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "adjacency-lists",
+        "kind": "kind_of",
+        "phrase": "",
+        "passageId": "erickson-5.4",
+        "quote": "One common implementation of adjacency lists is the adjacency array, which uses a single array to store all edge records"
+      },
+      {
+        "id": "adjacency-matrix",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "erickson-5.4",
+        "quote": "The other standard data structure for graphs is the adjacency matrix, first proposed by Georges Brunel in 1894."
+      },
+      {
+        "id": "vertex-degree",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-5.4",
+        "quote": "so that we can check in O(logdeg(u)) time whether two vertices u and v are adjacent."
+      },
+      {
+        "id": "adjacency-list-design-choices",
+        "kind": "example_of",
+        "phrase": "",
+        "passageId": "erickson-5.4",
+        "quote": "Of course, linked lists are not the only data structure we could use; any other structure that supports searching, listing, insertion, and deletion will do."
+      },
+      {
+        "id": "backing-array",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.4",
+        "quote": "One common implementation of adjacency lists is the adjacency array, which uses a single array to store all edge records, with the records of edges incident to each vertex in a contiguous interval, and with a separate array storing the index of the first edge incident to each vertex."
+      },
+      {
+        "id": "sllist",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "erickson-5.4",
+        "quote": "There are several different ways to represent these neighbor lists, but the standard implementation uses a simple singly-linked list."
+      }
+    ]
+  }
+}

@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "dfs-edge-classification",
-  "requestSha256": "ad509cbfe3eba965588415a5622648129a05b4da3fb79faa1af53525fee0eba0",
+  "requestSha256": "6389e97ba8dc0f3541b50198794e217e97d403d3a725fa15d6706d030b948fe2",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6xoe14NtqZHeBxQdBD",
-  "recordedAt": "2026-12-06T20:28:47+00:00",
+  "requestId": "req_011ChmLJDoboYFwRAyxzoSfr",
+  "recordedAt": "2026-12-06T23:23:40+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 10752,
+    "input_tokens": 10966,
     "iterations": [
       {
         "cache_creation": {
@@ -24,15 +24,15 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 10752,
+        "input_tokens": 10966,
         "model": null,
-        "output_tokens": 388,
+        "output_tokens": 935,
         "type": "message"
       }
     ],
-    "output_tokens": 388,
+    "output_tokens": 935,
     "output_tokens_details": {
-      "thinking_tokens": 0
+      "thinking_tokens": 560
     },
     "service_tier": "standard",
     "speed": "standard"
@@ -43,31 +43,31 @@
         "id": "preorder-postorder",
         "kind": "uses",
         "passageId": "erickson-6.1",
-        "quote": "For the rest of this chapter, we refer to v.pre as the starting time of v (or less formally, “when v starts”), v.post as the finishing time of v"
+        "quote": "The edges of the input graph fall into four different classes, depending on how their active intervals intersect."
       },
       {
         "id": "nested-active-intervals",
         "kind": "uses",
         "passageId": "erickson-6.1",
-        "quote": "The edges of the input graph fall into four different classes, depending on how their active intervals intersect."
+        "quote": "In either case, u is a proper ancestor of v in the depth-first forest, and u.pre < v.pre < v.post < u.post."
       },
       {
-        "id": "dfs-directed-reach",
+        "id": "depth-first-search",
         "kind": "uses",
         "passageId": "erickson-6.1",
         "quote": "If DFS(u) calls DFS(v) directly, then u = v.parent and u→v is called a tree edge."
       },
       {
-        "id": "paths-cycles-reachability",
+        "id": "directed-graph",
         "kind": "assumes",
         "passageId": "erickson-6.1",
-        "quote": "Moreover, G must contain a directed path from v to u."
+        "quote": "Fix your favorite edge u→v."
       },
       {
-        "id": "tree-depth-height",
-        "kind": "assumes",
+        "id": "dfs-directed-reach",
+        "kind": "uses",
         "passageId": "erickson-6.1",
-        "quote": "In either case, u is a proper ancestor of v in the depth-first forest, and u.pre < v.pre < v.post < u.post."
+        "quote": "Again, the actual classification of edges depends on the order in which DFSAll considers vertices and the order in which DFS considers the edges leaving each vertex."
       }
     ]
   }

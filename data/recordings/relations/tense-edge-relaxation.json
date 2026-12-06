@@ -1,0 +1,79 @@
+{
+  "job": "relations",
+  "key": "tense-edge-relaxation",
+  "requestSha256": "f3eee66fbca3dbf17aa39159a2d7b7bc0bc5c348c5fa8f46a769ce6cea3785d4",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLMBrrf1GojgsRcxsUU",
+  "recordedAt": "2026-12-06T23:24:22+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 11964,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 11964,
+        "model": null,
+        "output_tokens": 1100,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1100,
+    "output_tokens_details": {
+      "thinking_tokens": 602
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "sssp-shortest-path-tree",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.3",
+        "quote": "The predecessor pointers automatically define a tentative shortest-path tree rooted at s; these pointers are exactly the same as the parent pointers in our generic graph traversal algorithm."
+      },
+      {
+        "id": "wfs-parent-spanning-tree",
+        "kind": "related",
+        "phrase": "exactly the same as",
+        "passageId": "erickson-8.3",
+        "quote": "The predecessor pointers automatically define a tentative shortest-path tree rooted at s; these pointers are exactly the same as the parent pointers in our generic graph traversal algorithm."
+      },
+      {
+        "id": "whatever-first-search",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "erickson-8.3",
+        "quote": "Unlike whatever-first search, however, the efficiency and correctness of each search strategy depends on the structure of the input graph."
+      },
+      {
+        "id": "negative-cycles",
+        "kind": "related",
+        "phrase": "some edge is always tense",
+        "passageId": "erickson-8.3",
+        "quote": "This claim also implies that if G has a negative cycle, then some edge is always tense, so the generic algorithm never halts."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-8.3",
+        "quote": "If the graph has no negative cycles, then dist(v) is either ∞ or the length of some simple path from s to v."
+      }
+    ]
+  }
+}

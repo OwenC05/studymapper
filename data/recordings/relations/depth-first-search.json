@@ -1,0 +1,86 @@
+{
+  "job": "relations",
+  "key": "depth-first-search",
+  "requestSha256": "1efcb0f69cad8cfd978a6ee9a542814bd2b26fc54e5f3d5e98c0cb7edaa28a53",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLFJnQa57aUt9xX39DM",
+  "recordedAt": "2026-12-06T23:23:05+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 7938,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 7938,
+        "model": null,
+        "output_tokens": 1389,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1389,
+    "output_tokens_details": {
+      "thinking_tokens": 829
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "breadth-first-search",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "ods-12.3.2",
+        "quote": "Another way to think of depth-first-search is by saying that it is similar to breadth-first search except that it uses a stack instead of a queue."
+      },
+      {
+        "id": "stack",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-12.3.2",
+        "quote": "An alternative implementation is to replace the recursion stack with an explicit stack, s."
+      },
+      {
+        "id": "adjacency-lists",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-12.3.2",
+        "quote": "When given as input a Graph, g, that is implemented using the AdjacencyLists data structure, the dfs(g,r) and dfs2(g,r) algorithms each run in O(n+m) time."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "related",
+        "phrase": "can be used to detect cycles",
+        "passageId": "ods-12.3.2",
+        "quote": "The depth-first-search algorithm can be used to detect cycles in G."
+      },
+      {
+        "id": "recursive-tree-algorithms",
+        "kind": "related",
+        "phrase": "is similar to",
+        "passageId": "ods-12.3.2",
+        "quote": "The depth-first-search algorithm is similar to the standard algorithm for traversing binary trees; it first fully explores one subtree before returning to the current node and then exploring the other subtree."
+      },
+      {
+        "id": "fifo-queue",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "ods-12.3.2",
+        "quote": "Another way to think of depth-first-search is by saying that it is similar to breadth-first search except that it uses a stack instead of a queue."
+      }
+    ]
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "job": "relations",
+  "key": "dllist-add-remove",
+  "requestSha256": "d95db3aaaf69ff4e23824cc692af62a170aafe067688fd424654bec2509ca22d",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLBfzkSWFyVZnrknE2M",
+  "recordedAt": "2026-12-06T23:22:08+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3923,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3923,
+        "model": null,
+        "output_tokens": 366,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 366,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "dllist",
+        "kind": "part_of",
+        "phrase": "",
+        "passageId": "ods-3.2.1",
+        "quote": "Removing a node w from a DLList is easy."
+      },
+      {
+        "id": "dummy-node",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-3.2.1",
+        "quote": "Thanks to the dummy node, there is no need to worry about w.prev or w.next not existing."
+      },
+      {
+        "id": "get-node",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-3.2.1",
+        "quote": "The only non-constant part of the running time of add(i,x) is the time it takes to find the ith node (using get_node(i))."
+      },
+      {
+        "id": "list-interface",
+        "kind": "part_of",
+        "phrase": "",
+        "passageId": "ods-3.2.1",
+        "quote": "Now, the list operation add(i,x) is trivial to implement."
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "ods-3.2.1",
+        "quote": "Thus, add(i,x) runs in O(1+ min {i, n-i}) time."
+      }
+    ]
+  }
+}

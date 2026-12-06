@@ -19,10 +19,10 @@ WORK_DIR = REPO_DIR / "work"
 
 
 def load_map(graph: Graph, cmap: extract.ConceptMap) -> None:
-    """Write the concepts and prerequisite links (queries/write_concepts, write_links), in one transaction each."""
-    concepts, links = extract.as_rows(cmap)
-    graph.write("write_concepts", [{"concepts": concepts}])
-    graph.write("write_links", [{"links": links}])
+    """Write the concepts, prerequisite links, other relations and passing mentions, one transaction each."""
+    rows = extract.as_rows(cmap)
+    for name in ("concepts", "links", "relations", "mentions"):
+        graph.write(f"write_{name}", [{name: rows[name]}])
 
 
 def build_example(out: Path) -> Dict[str, Any]:

@@ -1,0 +1,100 @@
+{
+  "job": "relations",
+  "key": "bfs-phase-analysis",
+  "requestSha256": "487026e782b7cb9e55e0d8f5d4b1051f80386b7c6bd63e8ad18bed1b1576080d",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLMUVyLBCeUwkgk4CzA",
+  "recordedAt": "2026-12-06T23:24:36+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 13779,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 13779,
+        "model": null,
+        "output_tokens": 1485,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1485,
+    "output_tokens_details": {
+      "thinking_tokens": 767
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "breadth-first-search",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.4",
+        "quote": "Breadth-first search is somewhat easier to analyze if we break its execution into phases, by introducing an imaginary token."
+      },
+      {
+        "id": "fifo-queue",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.4",
+        "quote": "Breadth-first search maintains a first-in-first-out queue of vertices, which initially contains only the source vertex s."
+      },
+      {
+        "id": "tense-edge-relaxation",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.4",
+        "quote": "Whenever the algorithm discovers an outgoing tense edge u→v, it relaxes that edge and Pushes vertex v onto the queue."
+      },
+      {
+        "id": "shortest-path-problem",
+        "kind": "related",
+        "phrase": "simplest special case",
+        "passageId": "erickson-8.4",
+        "quote": "In the simplest special case of the shortest path problem, all edges have weight 1, and the length of a path is just the number of edges."
+      },
+      {
+        "id": "whatever-first-search",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-8.4",
+        "quote": "This special case can be solved by a species of our generic graph-traversal algorithm called breadth-first search."
+      },
+      {
+        "id": "bfs-shortest-paths",
+        "kind": "leads_to",
+        "phrase": "",
+        "passageId": "erickson-8.4-2",
+        "quote": "A similar induction proof implies that dist(v) is the length of the predecessor path s→...→pred(pred(v))→pred(v)→v, so this must be the shortest path."
+      },
+      {
+        "id": "connected-components",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-8.4",
+        "quote": "However, in 1945, more than a decade before Moore considered mazes, Konrad Zuse described an implementation of breadth-first search, as a method to count and label the components of a disconnected graph."
+      },
+      {
+        "id": "sssp-shortest-path-tree",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-8.4",
+        "quote": "Bold edges describe the evolving shortest path tree."
+      }
+    ]
+  }
+}

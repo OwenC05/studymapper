@@ -1,0 +1,72 @@
+{
+  "job": "relations",
+  "key": "iterative-dfs",
+  "requestSha256": "c3c12a8fee90225819ba7f14f8b5e68a6ab3e7aff26c072bd58059ea0437af9c",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLFQv19mQ5vtDf7oqcj",
+  "recordedAt": "2026-12-06T23:23:03+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 8029,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 8029,
+        "model": null,
+        "output_tokens": 926,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 926,
+    "output_tokens_details": {
+      "thinking_tokens": 549
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "depth-first-search",
+        "kind": "kind_of",
+        "phrase": "",
+        "passageId": "ods-12.3.2",
+        "quote": "An alternative implementation is to replace the recursion stack with an explicit stack, s."
+      },
+      {
+        "id": "stack",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-12.3.2",
+        "quote": "In the preceding code, when the next vertex, i, is processed, i is coloured grey and then replaced, on the stack, with its adjacent vertices."
+      },
+      {
+        "id": "breadth-first-search",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "ods-12.3.2",
+        "quote": "Another way to think of depth-first-search is by saying that it is similar to breadth-first search except that it uses a stack instead of a queue."
+      },
+      {
+        "id": "adjacency-lists",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "ods-12.3.2",
+        "quote": "When given as input a Graph, g, that is implemented using the AdjacencyLists data structure, the dfs(g,r) and dfs2(g,r) algorithms each run in O(n+m) time."
+      }
+    ]
+  }
+}

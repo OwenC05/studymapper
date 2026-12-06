@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "dijkstra-nonnegative-correctness",
-  "requestSha256": "7c85e0107dcf1ae14fcbfea8b6c57daea2b7614255032e80a476150705c4b0ec",
+  "requestSha256": "e10c5aa654384854b929f530694361ec8d9cc06d3ccc9f22b38412b81dc11cfe",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6zwmTN2pDxH7u7xw5W",
-  "recordedAt": "2026-12-06T20:29:14+00:00",
+  "requestId": "req_011ChmLMhT64iG3wxPQyUSVk",
+  "recordedAt": "2026-12-06T23:24:30+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 12167,
+    "input_tokens": 12381,
     "iterations": [
       {
         "cache_creation": {
@@ -24,15 +24,15 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 12167,
+        "input_tokens": 12381,
         "model": null,
-        "output_tokens": 429,
+        "output_tokens": 840,
         "type": "message"
       }
     ],
-    "output_tokens": 429,
+    "output_tokens": 840,
     "output_tokens_details": {
-      "thinking_tokens": 0
+      "thinking_tokens": 480
     },
     "service_tier": "standard",
     "speed": "standard"
@@ -43,25 +43,19 @@
         "id": "dijkstras-algorithm",
         "kind": "uses",
         "passageId": "erickson-8.6",
-        "quote": "this approach is now universally known as “Dijkstra’s algorithm”, in full accordance with Stigler’s Law"
+        "quote": "Dijkstra’s algorithm is particularly well-behaved when the input graph has no negative-weight edges."
       },
       {
         "id": "priority-queue",
         "kind": "uses",
         "passageId": "erickson-8.6",
-        "quote": "If we replace the FIFO queue in breadth-first search with a priority queue, where the key of a vertex v is its tentative distance dist(v)"
+        "quote": "Otherwise, at the start of the ith iteration, u_{i+1} must already be in the priority queue, and it must have priority dist(u_{i+1}) ≥ dist(u_i), because u_i is the vertex returned by ExtractMin."
       },
       {
         "id": "tense-edge-relaxation",
         "kind": "uses",
         "passageId": "erickson-8.6",
         "quote": "If G contains the edge u_i→u_{i+1}, and this edge is relaxed during the ith iteration of the main loop, then at the end of the ith iteration, we have dist(u_{i+1}) = dist(u_i) + w(u_i→u_{i+1}) ≥ dist(u_i), because all edge weights are non-negative."
-      },
-      {
-        "id": "ford-generic-sssp",
-        "kind": "uses",
-        "passageId": "erickson-8.6",
-        "quote": "Thus, Dijkstra’s algorithm is an instance of Ford’s general strategy, which implies that it correctly computes shortest paths, provided there are no negative cycles in G."
       }
     ]
   }

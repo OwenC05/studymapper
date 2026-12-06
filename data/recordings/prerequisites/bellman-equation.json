@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "bellman-equation",
-  "requestSha256": "9b8338a79ff0ec8bd80c1edba591d3f28a8f5aa5286ceade8ea04d59137b8c9c",
+  "requestSha256": "8529b130be1667c978b5a3d6dd5f413f8d1f0aa2f68af3bb01719f2ff348f029",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm71LtksgWjpCM7VBg1z",
-  "recordedAt": "2026-12-06T20:29:22+00:00",
+  "requestId": "req_011ChmLNtJEDoR9QN2DR1rm5",
+  "recordedAt": "2026-12-06T23:24:43+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 13498,
+    "input_tokens": 13712,
     "iterations": [
       {
         "cache_creation": {
@@ -24,15 +24,15 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 13498,
+        "input_tokens": 13712,
         "model": null,
-        "output_tokens": 842,
+        "output_tokens": 787,
         "type": "message"
       }
     ],
-    "output_tokens": 842,
+    "output_tokens": 787,
     "output_tokens_details": {
-      "thinking_tokens": 444
+      "thinking_tokens": 482
     },
     "service_tier": "standard",
     "speed": "standard"
@@ -41,33 +41,27 @@
     "prerequisites": [
       {
         "id": "dag-sssp",
-        "kind": "uses",
+        "kind": "assumes",
         "passageId": "erickson-8.7-2",
         "quote": "It’s tempting to use the same identity that we exploited for directed acyclic graphs:"
       },
       {
         "id": "bellman-ford",
-        "kind": "uses",
+        "kind": "assumes",
         "passageId": "erickson-8.7-2",
-        "quote": "We can transform this dynamic programming algorithm into our original formulation of BellmanFord through a short series of minor optimizations."
+        "quote": "This final dynamic programming algorithm is almost identical to our original formulation of BellmanFord!"
       },
       {
         "id": "tense-edge-relaxation",
-        "kind": "uses",
+        "kind": "assumes",
         "passageId": "erickson-8.7-2",
-        "quote": "The first three lines initialize the shortest path distances, and the last two lines relax the edge u→v if that edge is tense."
+        "quote": "the last two lines relax the edge u→v if that edge is tense"
       },
       {
         "id": "negative-cycles",
         "kind": "assumes",
         "passageId": "erickson-8.7-2",
         "quote": "Let’s assume that the graph has no negative cycles, so our goal is to compute dist_{≤V−1}(v) for every vertex v."
-      },
-      {
-        "id": "paths-cycles-reachability",
-        "kind": "assumes",
-        "passageId": "erickson-8.7-2",
-        "quote": "If the input graph has any directed cycles, we get stuck in an infinite loop!"
       }
     ]
   }

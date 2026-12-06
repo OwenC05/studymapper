@@ -1,0 +1,58 @@
+{
+  "job": "relations",
+  "key": "shortest-path-problem",
+  "requestSha256": "8a58d7279944f0f07bf21895e589b76ea9d8d4fd53f7bbcf6f8c5e1cbc7e67d1",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLLXgw1QVMCjjNPHiUV",
+  "recordedAt": "2026-12-06T23:24:08+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 10404,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 10404,
+        "model": null,
+        "output_tokens": 397,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 397,
+    "output_tokens_details": {
+      "thinking_tokens": 213
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "directed-graph",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8",
+        "quote": "Suppose we are given a weighted directed graph G = (V, E, w) with two special vertices, and we want to find the shortest path from a source vertex s to a target vertex t."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8",
+        "quote": "That is, we want to find the directed path P starting at s and ending at t that minimizes the function"
+      }
+    ]
+  }
+}

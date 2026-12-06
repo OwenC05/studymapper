@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "bst-search",
-  "requestSha256": "f3a062f06fa3bd4a3243827440ac7af8bf40f4e9dfcee6558b8ba91a2f242863",
+  "requestSha256": "a88a8d7f138f8bda8754d5afe028959b0e6fdc6beb4bc6cd8d39096aaa27e5cd",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6teA8eaCxMT9jbjmMj",
-  "recordedAt": "2026-12-06T20:27:47+00:00",
+  "requestId": "req_011ChmLCPwPLs3wucKP6vSYv",
+  "recordedAt": "2026-12-06T23:22:16+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 4326,
+    "input_tokens": 4540,
     "iterations": [
       {
         "cache_creation": {
@@ -24,13 +24,13 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 4326,
+        "input_tokens": 4540,
         "model": null,
-        "output_tokens": 234,
+        "output_tokens": 235,
         "type": "message"
       }
     ],
-    "output_tokens": 234,
+    "output_tokens": 235,
     "output_tokens_details": {
       "thinking_tokens": 0
     },
@@ -53,7 +53,7 @@
       },
       {
         "id": "binary-tree-node-representation",
-        "kind": "uses",
+        "kind": "assumes",
         "passageId": "ods-6.2.1",
         "quote": "If x<u.x, then the search proceeds to u.left;"
       }

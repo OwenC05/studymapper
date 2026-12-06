@@ -1,0 +1,43 @@
+{
+  "job": "relations",
+  "key": "binary-tree",
+  "requestSha256": "496a3e3d9bf66c1d24f6a570354ee112bb4829924700af0346a0b4a619627507",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLBt62LjP4CbrrJ7hyT",
+  "recordedAt": "2026-12-06T23:22:08+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4374,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4374,
+        "model": null,
+        "output_tokens": 90,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 90,
+    "output_tokens_details": {
+      "thinking_tokens": 80
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": []
+  }
+}

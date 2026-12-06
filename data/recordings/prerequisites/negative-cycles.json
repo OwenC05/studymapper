@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "negative-cycles",
-  "requestSha256": "da1665e19af35844d500e440ba89695412a31a30c54f1294972fecb89f0c2570",
+  "requestSha256": "8afcf43c407818b91fa1d8f906c60e2ecba2916e8656afa35274b9ee10a2dad3",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6zPGbkf6NcmpJ3dcGV",
-  "recordedAt": "2026-12-06T20:29:06+00:00",
+  "requestId": "req_011ChmLLsGfFmPzmDEXtDWTo",
+  "recordedAt": "2026-12-06T23:24:13+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 10677,
+    "input_tokens": 10891,
     "iterations": [
       {
         "cache_creation": {
@@ -24,15 +24,15 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 10677,
+        "input_tokens": 10891,
         "model": null,
-        "output_tokens": 374,
+        "output_tokens": 463,
         "type": "message"
       }
     ],
-    "output_tokens": 374,
+    "output_tokens": 463,
     "output_tokens_details": {
-      "thinking_tokens": 0
+      "thinking_tokens": 278
     },
     "service_tier": "standard",
     "speed": "standard"
@@ -47,21 +47,9 @@
       },
       {
         "id": "paths-cycles-reachability",
-        "kind": "assumes",
+        "kind": "uses",
         "passageId": "erickson-8.2",
         "quote": "For any path from s to t that touches a negative cycle, there is a shorter path from s to t that goes around the cycle one more time."
-      },
-      {
-        "id": "sssp-shortest-path-tree",
-        "kind": "assumes",
-        "passageId": "erickson-8.2",
-        "quote": "Subpaths of an undirected shortest path that contains a negative edge are not necessarily shortest paths; consequently, the set of all undirected shortest paths from a single source vertex may not define a tree, even if shortest paths are unique."
-      },
-      {
-        "id": "directed-graph",
-        "kind": "assumes",
-        "passageId": "erickson-8.2",
-        "quote": "In part because we need to consider negative edge weights, this chapter explicitly considers only directed graphs."
       }
     ]
   }

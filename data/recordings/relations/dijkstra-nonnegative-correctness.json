@@ -1,0 +1,72 @@
+{
+  "job": "relations",
+  "key": "dijkstra-nonnegative-correctness",
+  "requestSha256": "09c757188f57a12154441c60966b9e1cecc5413621e01531a6291e2649db5c9d",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLMmB5CXLTnfThX3aL8",
+  "recordedAt": "2026-12-06T23:24:30+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 12649,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 12649,
+        "model": null,
+        "output_tokens": 1022,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1022,
+    "output_tokens_details": {
+      "thinking_tokens": 563
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "dijkstras-algorithm",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.6",
+        "quote": "We can derive a self-contained proof of correctness for Dijkstra’s algorithm in this setting by formalizing this wavefront intuition."
+      },
+      {
+        "id": "priority-queue",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.6",
+        "quote": "Lemma 8.4. If G has no negative-weight edges, each vertex of G is Extracted from the priority queue at most once."
+      },
+      {
+        "id": "breadth-first-search",
+        "kind": "related",
+        "phrase": "similarly to",
+        "passageId": "erickson-8.6",
+        "quote": "In this setting, the algorithm intuitively expands a wavefront outward from the source vertex s, passing over vertices in increasing order of their distance from s, similarly to breadth-first search."
+      },
+      {
+        "id": "tense-edge-relaxation",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.6",
+        "quote": "If G contains the edge u_i→u_{i+1}, and this edge is relaxed during the ith iteration of the main loop, then at the end of the ith iteration, we have dist(u_{i+1}) = dist(u_i) + w(u_i→u_{i+1}) ≥ dist(u_i), because all edge weights are non-negative."
+      }
+    ]
+  }
+}

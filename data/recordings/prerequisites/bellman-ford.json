@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "bellman-ford",
-  "requestSha256": "5b3106a621947c710da3600aaf1d582f8ca8e0be1d324defcc301d5574355a5a",
+  "requestSha256": "b734cccc923e821fe136edd005b0626d465aed95ee5300ab6e7467531ba72245",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm719brYuGAKQvEGPoAR",
-  "recordedAt": "2026-12-06T20:29:17+00:00",
+  "requestId": "req_011ChmLNLcyxPaaiaeVrBFdp",
+  "recordedAt": "2026-12-06T23:24:38+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 13297,
+    "input_tokens": 13511,
     "iterations": [
       {
         "cache_creation": {
@@ -24,15 +24,15 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 13297,
+        "input_tokens": 13511,
         "model": null,
-        "output_tokens": 409,
+        "output_tokens": 1054,
         "type": "message"
       }
     ],
-    "output_tokens": 409,
+    "output_tokens": 1054,
     "output_tokens_details": {
-      "thinking_tokens": 0
+      "thinking_tokens": 648
     },
     "service_tier": "standard",
     "speed": "standard"
@@ -53,21 +53,21 @@
       },
       {
         "id": "negative-cycles",
-        "kind": "uses",
+        "kind": "assumes",
         "passageId": "erickson-8.7",
         "quote": "Said differently, if any edge is still tense after V − 1 iterations, then the input graph must contain a negative cycle!"
       },
       {
-        "id": "bfs-phase-analysis",
-        "kind": "uses",
-        "passageId": "erickson-8.7",
-        "quote": "Following our earlier analysis of breadth-first search, I’ll introduce a “token” ✠ to break the execution of the algorithm into phases."
-      },
-      {
-        "id": "dijkstras-algorithm",
+        "id": "paths-cycles-reachability",
         "kind": "assumes",
         "passageId": "erickson-8.7",
-        "quote": "If all edge weights are non-negative, however, Dijkstra’s algorithm is faster, at least in the worst case."
+        "quote": "If the input graph has no negative cycles, the shortest walk from s to any other vertex is a simple path with at most V − 1 edges"
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "assumes",
+        "passageId": "erickson-8.7",
+        "quote": "Each iteration of the inner loop trivially requires O(E) time, so the overall algorithm runs in O(VE) time."
       }
     ]
   }

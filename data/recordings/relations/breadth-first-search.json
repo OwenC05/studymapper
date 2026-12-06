@@ -1,0 +1,86 @@
+{
+  "job": "relations",
+  "key": "breadth-first-search",
+  "requestSha256": "bb70cbab8016e79127b169debad7c80c6e181a9a755008c1f0ed56fb6c5c183a",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLF1GTPNiyKyRzBZiUB",
+  "recordedAt": "2026-12-06T23:22:54+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 7594,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 7594,
+        "model": null,
+        "output_tokens": 513,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 513,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "breadth-first-traversal",
+        "kind": "generalizes",
+        "phrase": "",
+        "passageId": "ods-12.3.1",
+        "quote": "This algorithm is a generalization of the breadth-first traversal algorithm for binary trees (Section 6.1.2), and is very similar"
+      },
+      {
+        "id": "fifo-queue",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-12.3.1",
+        "quote": "it uses a queue, q, that initially contains only i."
+      },
+      {
+        "id": "adjacency-lists",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-12.3.1",
+        "quote": "When given as input a Graph, g, that is implemented using the AdjacencyLists data structure, the bfs(g,r) algorithm runs in O(n+m) time."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "related",
+        "phrase": "computing shortest paths",
+        "passageId": "ods-12.3.1",
+        "quote": "A particularly useful application of the breadth-first-search algorithm is, therefore, in computing shortest paths."
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "ods-12.3.1",
+        "quote": "Therefore, the entire algorithm runs in O(n+m) time."
+      },
+      {
+        "id": "graph-interface",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-12.3.1",
+        "quote": "It then repeatedly extracts an element from q and adds its neighbours to q, provided that these neighbours have never been in q before."
+      }
+    ]
+  }
+}

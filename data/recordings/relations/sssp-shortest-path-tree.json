@@ -1,0 +1,79 @@
+{
+  "job": "relations",
+  "key": "sssp-shortest-path-tree",
+  "requestSha256": "a275d417d99928a9b572593c59d5aad8183155e41c7e8c0d11df2e00e35b31eb",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLLkbZsEobNXpFTBEoX",
+  "recordedAt": "2026-12-06T23:24:16+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 10767,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 10767,
+        "model": null,
+        "output_tokens": 1018,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1018,
+    "output_tokens_details": {
+      "thinking_tokens": 555
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "shortest-path-problem",
+        "kind": "generalizes",
+        "phrase": "",
+        "passageId": "erickson-8.1",
+        "quote": "Almost every algorithm known for computing shortest paths from one vertex to another actually solves (large portions of) the following more general single source shortest path or SSSP problem"
+      },
+      {
+        "id": "prims-algorithm",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "erickson-8.1",
+        "quote": "Although they are both optimal spanning trees, shortest-path trees and minimum spanning trees are very different creatures."
+      },
+      {
+        "id": "spanning-tree-forest",
+        "kind": "kind_of",
+        "phrase": "",
+        "passageId": "erickson-8.1",
+        "quote": "Although they are both optimal spanning trees, shortest-path trees and minimum spanning trees are very different creatures."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.1",
+        "quote": "It’s not hard to see that if shortest paths are unique, then they form a tree, because any subpath of a shortest path is itself a shortest path."
+      },
+      {
+        "id": "directed-graph",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.1",
+        "quote": "Shortest-path trees are most naturally defined for directed graphs; minimum spanning trees are more naturally defined for undirected graphs."
+      }
+    ]
+  }
+}

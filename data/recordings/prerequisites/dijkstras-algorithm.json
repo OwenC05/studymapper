@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "dijkstras-algorithm",
-  "requestSha256": "bda4ca24e6dd7eb1b592c950ff923060fd09b286472f1baf058eabb36f825755",
+  "requestSha256": "77337af78315f43822169a5f27136c80a2c39294870be3dc5d0dc69c4755b207",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6xFTjt4kcXxGbaDPJ6",
-  "recordedAt": "2026-12-06T20:28:36+00:00",
+  "requestId": "req_011ChmLHEhth7BiPPDLoJAmD",
+  "recordedAt": "2026-12-06T23:23:26+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 9108,
+    "input_tokens": 9322,
     "iterations": [
       {
         "cache_creation": {
@@ -24,15 +24,15 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 9108,
+        "input_tokens": 9322,
         "model": null,
-        "output_tokens": 297,
+        "output_tokens": 716,
         "type": "message"
       }
     ],
-    "output_tokens": 297,
+    "output_tokens": 716,
     "output_tokens_details": {
-      "thinking_tokens": 0
+      "thinking_tokens": 427
     },
     "service_tier": "standard",
     "speed": "standard"
@@ -55,7 +55,7 @@
         "id": "wfs-parent-spanning-tree",
         "kind": "uses",
         "passageId": "erickson-5.6",
-        "quote": "For every other vertex v, when we set parent(v) ← p, we also set dist(v) ← dist(p) + w(p→v)"
+        "quote": "when we set parent(v) ← p, we also set dist(v) ← dist(p) + w(p→v)"
       },
       {
         "id": "paths-cycles-reachability",

@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "graph-reversal",
-  "requestSha256": "4655a95ab4559a96645cca5035e2d70324eb3e30faa3c8ad748ebaf81913a9f8",
+  "requestSha256": "9d68bf57aac5acae65f64331318cc5335aed06e6a39ec9ff139630eeb56d645b",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6yHN7nqGxx2zbJQJZ7",
-  "recordedAt": "2026-12-06T20:28:55+00:00",
+  "requestId": "req_011ChmLK1HJun2SeqhApbyCc",
+  "recordedAt": "2026-12-06T23:23:50+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 10150,
+    "input_tokens": 10364,
     "iterations": [
       {
         "cache_creation": {
@@ -24,15 +24,15 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 10150,
+        "input_tokens": 10364,
         "model": null,
-        "output_tokens": 909,
+        "output_tokens": 801,
         "type": "message"
       }
     ],
-    "output_tokens": 909,
+    "output_tokens": 801,
     "output_tokens_details": {
-      "thinking_tokens": 466
+      "thinking_tokens": 476
     },
     "service_tier": "standard",
     "speed": "standard"
@@ -40,34 +40,34 @@
   "output": {
     "prerequisites": [
       {
+        "id": "directed-graph",
+        "kind": "uses",
+        "passageId": "erickson-6.3",
+        "quote": "obtained by replacing each each v→w with its reversal w→v"
+      },
+      {
         "id": "dag",
         "kind": "uses",
         "passageId": "erickson-6.3",
-        "quote": "Reversing a directed cycle gives us another directed cycle with the opposite orientation, so the reversal of a dag is another dag."
-      },
-      {
-        "id": "dag-sources-sinks",
-        "kind": "uses",
-        "passageId": "erickson-6.3",
-        "quote": "Every source in G is a sink in rev(G) and vice versa; it follows inductively that every topological ordering of rev(G) is the reversal of a topological ordering of G."
+        "quote": "so the reversal of a dag is another dag"
       },
       {
         "id": "topological-ordering",
         "kind": "uses",
         "passageId": "erickson-6.3",
-        "quote": "To process a dag in forward topological order, we can record a topological ordering of the vertices into an array and then run a simple for-loop."
+        "quote": "it follows inductively that every topological ordering of rev(G) is the reversal of a topological ordering of G"
+      },
+      {
+        "id": "dag-sources-sinks",
+        "kind": "assumes",
+        "passageId": "erickson-6.3",
+        "quote": "Every source in G is a sink in rev(G) and vice versa"
       },
       {
         "id": "adjacency-lists",
         "kind": "assumes",
         "passageId": "erickson-6.3",
-        "quote": "The reversal of any directed graph (represented in a standard adjacency list) can be computed in O(V + E) time; the details of this construction are left as an easy exercise."
-      },
-      {
-        "id": "implicit-topological-sort",
-        "kind": "uses",
-        "passageId": "erickson-6.3",
-        "quote": "Alternatively, we can apply depth-first search to the reversal of G, denoted rev(G), obtained by replacing each each v→w with its reversal w→v."
+        "quote": "The reversal of any directed graph (represented in a standard adjacency list) can be computed in O(V + E) time"
       }
     ]
   }

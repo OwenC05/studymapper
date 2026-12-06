@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "iterative-dfs",
-  "requestSha256": "fc3ec177d272cff5ca4ff9b3c082cb2602393204117ecc67f3fb0b529ac49084",
+  "requestSha256": "7faa80e68391c91b8b1b3d81dddc1affa4fc639270ca5397160623293ac3f61a",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6vwXxREMWeYpFuG9qm",
-  "recordedAt": "2026-12-06T20:28:19+00:00",
+  "requestId": "req_011ChmLFPzBvcET6F6fDH3Gh",
+  "recordedAt": "2026-12-06T23:22:57+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 7547,
+    "input_tokens": 7761,
     "iterations": [
       {
         "cache_creation": {
@@ -24,13 +24,13 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 7547,
+        "input_tokens": 7761,
         "model": null,
-        "output_tokens": 335,
+        "output_tokens": 253,
         "type": "message"
       }
     ],
-    "output_tokens": 335,
+    "output_tokens": 253,
     "output_tokens_details": {
       "thinking_tokens": 0
     },
@@ -52,14 +52,8 @@
         "quote": "An alternative implementation is to replace the recursion stack with an explicit stack, s."
       },
       {
-        "id": "breadth-first-search",
-        "kind": "assumes",
-        "passageId": "ods-12.3.2",
-        "quote": "Another way to think of depth-first-search is by saying that it is similar to breadth-first search except that it uses a stack instead of a queue."
-      },
-      {
         "id": "adjacency-lists",
-        "kind": "uses",
+        "kind": "assumes",
         "passageId": "ods-12.3.2",
         "quote": "When given as input a Graph, g, that is implemented using the AdjacencyLists data structure, the dfs(g,r) and dfs2(g,r) algorithms each run in O(n+m) time."
       }

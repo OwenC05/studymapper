@@ -1,0 +1,128 @@
+{
+  "job": "relations",
+  "key": "kosaraju-sharir",
+  "requestSha256": "5e7343a564753c463c24d9e0a8cc64362fc0e01d1a8e452a96cc754f631ada55",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLL4AE5Br19X5fcXrrQ",
+  "recordedAt": "2026-12-06T23:24:06+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 11927,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 11927,
+        "model": null,
+        "output_tokens": 990,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 990,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "strong-components",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "which counts and labels the strong components of any directed graph in O(V +E) time"
+      },
+      {
+        "id": "graph-reversal",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "The first phase performs a depth-first search of rev(G), pushing each vertex onto a stack when it is finished."
+      },
+      {
+        "id": "stack",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "In the second phase, we perform a whatever-first traversal of the original graph G, considering vertices in the order they appear on the stack."
+      },
+      {
+        "id": "depth-first-search",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "The first phase performs a depth-first search of rev(G), pushing each vertex onto a stack when it is finished."
+      },
+      {
+        "id": "sink-source-components",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "Thus, the last vertex in a postordering of rev(G) lies in a sink component of the original graph G."
+      },
+      {
+        "id": "strong-components-contiguous",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "Finally, v is the root of its strong component C."
+      },
+      {
+        "id": "preorder-postorder",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "if we traverse the graph a second time, where the wrapper function follows a reverse postordering of rev(G), then each call to DFS visits exactly one strong component of G."
+      },
+      {
+        "id": "strong-component-graph",
+        "kind": "related",
+        "phrase": "can also compute",
+        "passageId": "erickson-6.6",
+        "quote": "With only minor modifications to the algorithm, we can also compute the strong component graph scc(G) in O(V + E) time."
+      },
+      {
+        "id": "whatever-first-search",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "In the second phase, we perform a whatever-first traversal of the original graph G, considering vertices in the order they appear on the stack."
+      },
+      {
+        "id": "nested-active-intervals",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "Moreover, v is the root of one of the trees in the depth-first forest, so any node x with x.post > v.pre is a descendant of v."
+      },
+      {
+        "id": "dfs-white-path-property",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "Lemma 6.1 now implies that w is a descendant of v in the depth-first forest."
+      },
+      {
+        "id": "wfs-all-components",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-6.6",
+        "quote": "Then DFS(v) must be the last direct call to DFS made by the wrapper algorithm DFSAll."
+      }
+    ]
+  }
+}

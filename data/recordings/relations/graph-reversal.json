@@ -1,0 +1,100 @@
+{
+  "job": "relations",
+  "key": "graph-reversal",
+  "requestSha256": "1d9b01041d64d1adf3705544b2572e542375499fea0c3b3692864593a90ec389",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLK4CBJEry2Wts2CPqz",
+  "recordedAt": "2026-12-06T23:23:57+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 10632,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 10632,
+        "model": null,
+        "output_tokens": 1560,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1560,
+    "output_tokens_details": {
+      "thinking_tokens": 821
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "directed-graph",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "Alternatively, we can apply depth-first search to the reversal of G, denoted rev(G), obtained by replacing each each v→w with its reversal w→v."
+      },
+      {
+        "id": "dag",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "Reversing a directed cycle gives us another directed cycle with the opposite orientation, so the reversal of a dag is another dag."
+      },
+      {
+        "id": "dag-sources-sinks",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "Every source in G is a sink in rev(G) and vice versa"
+      },
+      {
+        "id": "topological-ordering",
+        "kind": "related",
+        "phrase": "is the reversal of a topological ordering of G",
+        "passageId": "erickson-6.3",
+        "quote": "it follows inductively that every topological ordering of rev(G) is the reversal of a topological ordering of G."
+      },
+      {
+        "id": "adjacency-lists",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "The reversal of any directed graph (represented in a standard adjacency list) can be computed in O(V + E) time; the details of this construction are left as an easy exercise."
+      },
+      {
+        "id": "depth-first-search",
+        "kind": "related",
+        "phrase": "apply depth-first search to the reversal of G",
+        "passageId": "erickson-6.3",
+        "quote": "Alternatively, we can apply depth-first search to the reversal of G, denoted rev(G), obtained by replacing each each v→w with its reversal w→v."
+      },
+      {
+        "id": "topological-sort-reverse-postorder",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "To process a dag in forward topological order, we can record a topological ordering of the vertices into an array and then run a simple for-loop."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "Reversing a directed cycle gives us another directed cycle with the opposite orientation, so the reversal of a dag is another dag."
+      }
+    ]
+  }
+}

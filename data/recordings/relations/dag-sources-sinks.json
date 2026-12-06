@@ -1,0 +1,51 @@
+{
+  "job": "relations",
+  "key": "dag-sources-sinks",
+  "requestSha256": "fbf764b93bd726f65b1d3c85f68c38b84aa3612fb877358c8ce85417da47ff78",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLJRsPTf8tE4j4zgmPa",
+  "recordedAt": "2026-12-06T23:23:39+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 9366,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 9366,
+        "model": null,
+        "output_tokens": 344,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 344,
+    "output_tokens_details": {
+      "thinking_tokens": 252
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "dag",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.2",
+        "quote": "Any vertex in a dag that has no incoming vertices is called a source; any vertex with no outgoing edges is called a sink."
+      }
+    ]
+  }
+}

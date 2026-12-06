@@ -44,12 +44,18 @@ def cmd_demo(args: argparse.Namespace) -> int:
             "COUNT { (m)-[:HAS_PASSAGE]->(:Passage)-[:INTRODUCES]->(:Concept) } AS concepts "
             "ORDER BY position"
         )
+        kinds = graph.run("MATCH (:Concept)-[r]->(:Concept) WHERE type(r) <> 'REQUIRES' "
+                          "RETURN type(r) AS type, count(*) AS n ORDER BY n DESC, type")
     print(f"StudyMapper {__version__} with Relate {relate.__version__}")
     print(f"Store: {_shown(store)} (opened read-only; no file is changed)")
     print()
     print(f"  {counts['modules']} modules, {counts['passages']} passages")
     print(f"  {counts['concepts']} concepts")
     print(f"  {counts['activeLinks']} prerequisite links in use, {counts['rejectedLinks']} rejected")
+    if kinds:
+        print(f"  {counts['relations']} other relations: "
+              + ", ".join(f"{k['n']} {k['type'].lower().replace('_', ' ')}" for k in kinds))
+        print(f"  {counts['mentions']} passing mentions")
     print()
     for m in modules:
         print(f"  {m['position']:>2}. {m['title']}: {m['passages']} passages, {m['concepts']} concepts")
@@ -81,7 +87,7 @@ def cmd_extract(args: argparse.Namespace) -> int:
         sys.exit(str(error))
     import anthropic  # importable once make_client has succeeded
 
-    print(f"Concepts and prerequisites for {course.title}, with {model.configured_model()}:")
+    print(f"Concepts, prerequisites and other relations for {course.title}, with {model.configured_model()}:")
     try:
         cmap = extract.build_map(course, client=client, workers=args.workers)
     except anthropic.AuthenticationError:
@@ -91,9 +97,15 @@ def cmd_extract(args: argparse.Namespace) -> int:
         sys.exit(f"Stopped: {error}. The answers recorded so far are kept; run the command again to go on.")
     WORK_DIR.mkdir(exist_ok=True)
     (WORK_DIR / "concept-map.json").write_text(extract.to_json(cmap) + "\n", encoding="utf-8")
-    print(f"{len(cmap.concepts)} concepts and {len(cmap.links)} prerequisite links kept.")
+    print(f"{len(cmap.concepts)} concepts and {len(cmap.links)} prerequisite links kept, with "
+          f"{len(cmap.relations)} other relations and {len(cmap.mentions)} passing mentions.")
     for note in cmap.notes:
         print(f"  {note}")
+    flagged = extract.contested(cmap)
+    if flagged:
+        print(f"{len(flagged)} prerequisite links that step 3 contests (kept in use, to be checked):")
+        for link in flagged:
+            print(f"  {link.source} -> {link.target}: {link.typed_as}")
     print(f"All of it: {_shown(WORK_DIR / 'concept-map.json')}. "
           "To put it in the store: python -m studymapper build-example --replace")
     return 0
@@ -106,8 +118,9 @@ def cmd_review_sample(args: argparse.Namespace) -> int:
 
     cmap = extract.build_map(read_course(SOURCES_DIR), client=None, log=lambda *_: None)
     names = {c.id: c.name for c in cmap.concepts}
-    sample = extract.review_sample(cmap.links, args.size)
-    print(f"{len(sample)} of the {len(cmap.links)} prerequisite links, drawn at random (the same draw each time).")
+    sample = extract.review_sample(cmap.links, args.size, args.seed)
+    print(f"{len(sample)} of the {len(cmap.links)} prerequisite links, drawn at random with seed {args.seed} "
+          "(the same draw each time).")
     print("For each, is it right that the first concept needs the second, as the quote shows?")
     for number, link in enumerate(sample, start=1):
         print()
@@ -140,12 +153,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     build.set_defaults(func=cmd_build_example)
 
     live = commands.add_parser(
-        "extract", help="ask the model for the example's concepts and prerequisites (needs a sign-in or key)")
+        "extract", help="ask the model for the example's concepts, prerequisites and other relations (needs a sign-in or key)")
     live.add_argument("--workers", type=int, default=4, help="requests sent at once (default: 4)")
     live.set_defaults(func=cmd_extract)
 
     review = commands.add_parser("review-sample", help="print a random sample of prerequisite links to check by hand")
     review.add_argument("--size", type=int, default=40, help="how many links (default: 40)")
+    review.add_argument("--seed", type=int, default=20261207,
+                        help="the draw (default: 20261207, the second check; the first used 20261206)")
     review.set_defaults(func=cmd_review_sample)
 
     args = parser.parse_args(argv)

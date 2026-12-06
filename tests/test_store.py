@@ -8,15 +8,25 @@ import unittest
 from pathlib import Path
 
 from studymapper.build import EXAMPLE_STORE
-from studymapper.extract import REVIEW_FILE
+from studymapper.extract import CONTESTING, RELATION_TYPES, REVIEW_FILES, verdicts
 from studymapper.graph import Graph
 from studymapper.ingest import find_quote
 from studymapper.model import REPO_DIR
 
 
+RECALL_FILE = REPO_DIR / "data" / "review" / "recall-1.json"
+
+
 def fingerprint(folder: Path) -> dict:
     return {p.relative_to(folder).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
             for p in sorted(folder.rglob("*")) if p.is_file()}
+
+
+def wilson(k: int, n: int, z: float = 1.96) -> list:
+    """The Wilson score interval, 95%, rounded as the check files give it."""
+    p, d = k / n, 1 + z * z / n
+    centre, half = (p + z * z / (2 * n)) / d, z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return [round(centre - half, 3), round(centre + half, 3)]
 
 
 class ExampleStoreTest(unittest.TestCase):
@@ -51,12 +61,19 @@ class ExampleStoreTest(unittest.TestCase):
     def test_every_quote_is_in_the_passage_it_names(self):
         texts = {r["id"]: r["text"] for r in self.graph.run("MATCH (p:Passage) RETURN p.id AS id, p.text AS text")}
         links = self.graph.run(
-            "MATCH (a)-[r:REQUIRES|HAS_POINT]->(b) RETURN a.id AS a, type(r) AS type, b.id AS b, "
-            "r.quote AS quote, r.passageId AS passageId")
+            "MATCH (a)-[r]->(b) WHERE type(r) IN $types RETURN a.id AS a, type(r) AS type, b.id AS b, "
+            "r.quote AS quote, coalesce(r.passageId, a.id) AS passageId",  # a mention's passage is its start
+            {"types": ["REQUIRES", "HAS_POINT", "MENTIONS", *RELATION_TYPES]})
         for link in links:
             with self.subTest(link=f"{link['a']} {link['type']} {link['b']}"):
                 self.assertIn(link["passageId"], texts)
                 self.assertEqual(find_quote(texts[link["passageId"]], link["quote"]), link["quote"])
+
+    def test_no_relationship_type_outside_the_known_ones(self):
+        # Relate accepts a relationship type that nothing declares, so a misspelt type would be stored silently.
+        found = {r["type"] for r in self.graph.run("MATCH ()-[r]->() RETURN DISTINCT type(r) AS type")}
+        known = {"HAS_MODULE", "HAS_PASSAGE", "INTRODUCES", "REQUIRES", "HAS_POINT", "MENTIONS", *RELATION_TYPES}
+        self.assertLessEqual(found, known)
 
     def test_every_concept_quote_is_in_the_passage_that_introduces_it(self):
         rows = self.graph.run("MATCH (p:Passage)-[r:INTRODUCES]->(c:Concept) WHERE r.quote IS NOT NULL "
@@ -76,36 +93,91 @@ class ExampleStoreTest(unittest.TestCase):
             "MATCH (c:Concept)-[:REQUIRES {status: 'active'}]->+(c) RETURN c.id AS id LIMIT 1")
         self.assertEqual(cycle, [])
 
-    def test_the_link_check_adds_up_in_the_file_the_store_and_the_readme(self):
-        record = json.loads(REVIEW_FILE.read_text(encoding="utf-8"))
-        links = record["links"]
-        for link in links:  # each verdict is the majority of its votes
-            with self.subTest(link=f"{link['from']} -> {link['to']}"):
-                right = sum(vote == "right" for vote in link["votes"].values())
-                self.assertEqual(link["verdict"], "right" if 2 * right > len(link["votes"]) else "wrong")
-        n = len(links)
-        wrong = {(l["from"], l["to"]) for l in links if l["verdict"] == "wrong"}
-        right = n - len(wrong)
-        unanimous = sum(len(set(l["votes"].values())) == 1 for l in links)
-        z = 1.96  # Wilson score interval, 95%
-        p, d = right / n, 1 + z * z / n
-        centre, half = (p + z * z / (2 * n)) / d, z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
-        low, high = round(centre - half, 3), round(centre + half, 3)
-        self.assertEqual(record["result"], {"right": right, "wrong": len(wrong), "unanimous": unanimous,
-                                            "wilson95": [low, high]})
+    def test_the_link_checks_add_up_in_the_files_the_store_and_the_readme(self):
+        readme = (REPO_DIR / "README.md").read_text(encoding="utf-8")
+        checks = [p for p in REVIEW_FILES if p.is_file()]
+        self.assertTrue(checks)
+        for path in checks:
+            record = json.loads(path.read_text(encoding="utf-8"))
+            for link in record["links"]:  # each verdict is the majority of its votes
+                with self.subTest(check=path.name, link=f"{link['from']} -> {link['to']}"):
+                    right = sum(vote == "right" for vote in link["votes"].values())
+                    self.assertEqual(link["verdict"], "right" if 2 * right > len(link["votes"]) else "wrong")
+            # A check's sample of the map's links, and (in a later check) links an earlier map had and this one lacks.
+            for part, result, words in (("sample", "result", "links"), ("dropped", "droppedResult", "dropped links")):
+                links = [l for l in record["links"] if l.get("set", "sample") == part]
+                if not links:
+                    self.assertNotIn(result, record, path.name)
+                    continue
+                n = len(links)
+                right = sum(l["verdict"] == "right" for l in links)
+                unanimous = sum(len(set(l["votes"].values())) == 1 for l in links)
+                low, high = wilson(right, n)
+                self.assertEqual(record[result], {"right": right, "wrong": n - right, "unanimous": unanimous,
+                                                  "wilson95": [low, high]}, f"{path.name} {part}")
+                for claim in (f"Of the {n} {words}, {right} were judged right",
+                              f"{round(100 * right / n)}%, with a 95% interval of {round(100 * low)}% to "
+                              f"{round(100 * high)}%", f"{unanimous} of the {n} verdicts were unanimous"):
+                    self.assertIn(claim, readme, f"{path.name} {part}")
 
+        # In the store, every link a check judged is marked reviewed, and rejected if its latest verdict is wrong.
         rows = self.graph.run("MATCH (a:Concept)-[r:REQUIRES]->(b:Concept) "
                               "RETURN a.id AS a, b.id AS b, r.origin AS origin, r.status AS status")
-        self.assertEqual({(r["a"], r["b"]) for r in rows if r["origin"] == "reviewed"},
-                         {(l["from"], l["to"]) for l in links})
-        self.assertEqual({(r["a"], r["b"]) for r in rows if r["status"] == "rejected"}, wrong)
-
-        readme = (REPO_DIR / "README.md").read_text(encoding="utf-8")
-        for claim in (f"A random sample of {n} links", f"Of the {n} links, {right} were judged right",
-                      f"{round(100 * right / n)}%, with a 95% interval of {round(100 * low)}% to {round(100 * high)}%",
-                      f"{unanimous} of the {n} verdicts were unanimous", f"The {len(wrong)} links judged wrong",
-                      f"The other {len(rows) - n} links are unchecked"):
+        in_map = {(r["a"], r["b"]) for r in rows}
+        if len(checks) > 1:
+            # What the map, made again with the stricter prompt, kept of the first check's sample.
+            first = json.loads(checks[0].read_text(encoding="utf-8"))["links"]
+            right = [(l["from"], l["to"]) for l in first if l["verdict"] == "right"]
+            wrong = [(l["from"], l["to"]) for l in first if l["verdict"] == "wrong"]
+            self.assertIn(f"it kept {sum(p in in_map for p in wrong)} of those {len(wrong)} wrong links and "
+                          f"{sum(p in in_map for p in right)} of the {len(right)} right ones, and made {len(rows)} "
+                          f"links in all", readme)
+            # What the relations step calls each link of the latest sample, against that link's verdict.
+            typed = {(r["a"], r["b"]): r["typedAs"] for r in self.graph.run(
+                "MATCH (a:Concept)-[r:REQUIRES]->(b:Concept) RETURN a.id AS a, b.id AS b, r.typedAs AS typedAs")}
+            sample = [l for l in json.loads(checks[-1].read_text(encoding="utf-8"))["links"] if l["set"] == "sample"]
+            flagged = [l for l in sample if typed[(l["from"], l["to"])] in CONTESTING]
+            others = [l for l in sample if l not in flagged]
+            self.assertIn(f"of the {len(flagged)} sampled links it calls", readme)
+            self.assertIn(f"{sum(l['verdict'] == 'wrong' for l in flagged)} were judged wrong, against "
+                          f"{sum(l['verdict'] == 'wrong' for l in others)} of the other {len(others)}", readme)
+        found = {pair: v for pair, v in verdicts(checks).items() if pair in in_map}
+        self.assertEqual({(r["a"], r["b"]) for r in rows if r["origin"] == "reviewed"}, set(found))
+        self.assertEqual({(r["a"], r["b"]) for r in rows if r["status"] == "rejected"},
+                         {pair for pair, v in found.items() if v == "wrong"})
+        for claim in (f"Of the {len(rows)} links in the store, {len(found)} have been checked",
+                      f"the {sum(v == 'wrong' for v in found.values())} whose latest verdict is wrong",
+                      f"The other {len(rows) - len(found)} links are unchecked"):
             self.assertIn(claim, readme)
+
+    @unittest.skipUnless(RECALL_FILE.is_file(), "no recall check yet")
+    def test_the_recall_check_adds_up_in_the_file_the_store_and_the_readme(self):
+        record = json.loads(RECALL_FILE.read_text(encoding="utf-8"))
+        totals = {"reference": 0, "linked": 0, "reached": 0}
+        for row in record["concepts"]:
+            with self.subTest(concept=row["id"]):
+                listed = [b for lst in row["lists"].values() for b in lst]
+                reference = {b for b in listed if listed.count(b) >= 2}  # what at least two of three listed
+                self.assertEqual(set(row["reference"]), reference)
+                direct = {r["b"] for r in self.graph.run(
+                    "MATCH (:Concept {id: $id})-[:REQUIRES {status: 'active'}]->(b:Concept) RETURN b.id AS b",
+                    {"id": row["id"]})}
+                reached = {r["b"] for r in self.graph.run(
+                    "MATCH (:Concept {id: $id})-[:REQUIRES {status: 'active'}]->+(b:Concept) RETURN DISTINCT b.id AS b",
+                    {"id": row["id"]})}
+                self.assertEqual(set(row["linked"]), reference & direct)
+                self.assertEqual(set(row["reached"]), reference & reached)
+                for key in totals:
+                    totals[key] += len(row[key])
+        result = record["result"]
+        self.assertEqual({key: result[key] for key in totals}, totals)
+        readme = (REPO_DIR / "README.md").read_text(encoding="utf-8")
+        n = len(record["concepts"])
+        for claim in (f"For {n} concepts drawn at random", f"agreed on {totals['reference']} such needs",
+                      f"has a direct link for {totals['linked']} of them and reaches {totals['reached']}"):
+            self.assertIn(claim, readme)
+        if "reachedBefore" in result:
+            self.assertIn(f"the first prompt's map reached {result['reachedBefore']}", readme)
 
 
 class ReadOnlyOpenTest(unittest.TestCase):

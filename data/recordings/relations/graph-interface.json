@@ -1,0 +1,79 @@
+{
+  "job": "relations",
+  "key": "graph-interface",
+  "requestSha256": "500b814503556732f336231e78ebfc14d60401c38f8aaad28f33b22fd8d36d6d",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLEVXnYCd9DFQHGdpMD",
+  "recordedAt": "2026-12-06T23:22:46+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 6900,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 6900,
+        "model": null,
+        "output_tokens": 404,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 404,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "directed-graph",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-12",
+        "quote": "add_edge(i,j): Add the edge (i,j) to E."
+      },
+      {
+        "id": "uset-interface",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-12",
+        "quote": "For example, the first three operations can be implemented directly by using a USet, so they can be implemented in constant expected time using the hash tables discussed in Chapter 5."
+      },
+      {
+        "id": "list-interface",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-12",
+        "quote": "out_edges(i): Return a List of all integers j such that (i,j)∈E"
+      },
+      {
+        "id": "interface-vs-implementation",
+        "kind": "example_of",
+        "phrase": "",
+        "passageId": "ods-12",
+        "quote": "However, different applications of graphs have different performance requirements for these operations and, ideally, we can use the simplest implementation that satisfies all the application's requirements."
+      },
+      {
+        "id": "running-time-guarantees",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "ods-12",
+        "quote": "The last two operations can be implemented in constant time by storing, for each vertex, a list of its adjacent vertices."
+      }
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "job": "relations",
+  "key": "running-time-guarantees",
+  "requestSha256": "73c56b9c30a72bb0654ea648efdfcaf4a863cc84ac5cd7df432d384a9837ca77",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmL9iaU5wPkwJexTSqNY",
+  "recordedAt": "2026-12-06T23:21:40+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3164,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3164,
+        "model": null,
+        "output_tokens": 255,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 255,
+    "output_tokens_details": {
+      "thinking_tokens": 185
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "interface-vs-implementation",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "ods-1.5",
+        "quote": "The data structure should correctly implement its interface."
+      }
+    ]
+  }
+}

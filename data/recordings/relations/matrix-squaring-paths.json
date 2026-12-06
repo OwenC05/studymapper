@@ -1,0 +1,72 @@
+{
+  "job": "relations",
+  "key": "matrix-squaring-paths",
+  "requestSha256": "d4921eccddd9da12d21cc9e73adc11ab961ac9af1f96205a00b86e45af1bbe74",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLEhPvK4hqiqmtC2d4u",
+  "recordedAt": "2026-12-06T23:22:48+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 7155,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 7155,
+        "model": null,
+        "output_tokens": 378,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 378,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "adjacency-matrix",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-12.1",
+        "quote": "If we treat the entries of a as integers (1 for true and 0 for false) and multiply a by itself using matrix multiplication then we get the matrix a^2."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-12.1",
+        "quote": "That is, it counts the number of paths from i to j (through intermediate vertices, k) whose length is exactly two."
+      },
+      {
+        "id": "directed-graph",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-12.1",
+        "quote": "Interpreting this sum in terms of the graph G, this formula counts the number of vertices, k, such that G contains both edges (i,k) and (k,j)."
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "ods-12.1",
+        "quote": "This observation is the foundation of an algorithm that computes the shortest paths between all pairs of vertices in G using only O(log n) matrix multiplications."
+      }
+    ]
+  }
+}

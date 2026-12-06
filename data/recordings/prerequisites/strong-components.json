@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "strong-components",
-  "requestSha256": "06b7c3bf144e2852223fa2ee9e5fc9c35e788dcd8aa536bf438ca8f985f56814",
+  "requestSha256": "b7f0a2558a556ce1238ff208f13ad27938559cbce43cc45ae5df675a7d5b957f",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6yJVLZyMVTAvse45K4",
-  "recordedAt": "2026-12-06T20:28:51+00:00",
+  "requestId": "req_011ChmLK9K1HkQPCAdaGYpbf",
+  "recordedAt": "2026-12-06T23:23:51+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 9684,
+    "input_tokens": 9898,
     "iterations": [
       {
         "cache_creation": {
@@ -24,15 +24,15 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 9684,
+        "input_tokens": 9898,
         "model": null,
-        "output_tokens": 316,
+        "output_tokens": 567,
         "type": "message"
       }
     ],
-    "output_tokens": 316,
+    "output_tokens": 567,
     "output_tokens_details": {
-      "thinking_tokens": 0
+      "thinking_tokens": 412
     },
     "service_tier": "standard",
     "speed": "standard"
@@ -43,25 +43,13 @@
         "id": "paths-cycles-reachability",
         "kind": "uses",
         "passageId": "erickson-6.5",
-        "quote": "Recall that one vertex u can reach another vertex v in a directed graph G if G contains a directed path from u to v, and that reach(u) denotes the set of all vertices that u can reach."
+        "quote": "Two vertices u and v are strongly connected if u can reach v and v can reach u."
       },
       {
         "id": "directed-graph",
         "kind": "assumes",
         "passageId": "erickson-6.5",
-        "quote": "A directed graph is strongly connected if and only if every pair of vertices is strongly connected."
-      },
-      {
-        "id": "connected-components",
-        "kind": "assumes",
-        "passageId": "erickson-6.5",
-        "quote": "strong connectivity is an equivalence relation over the set of vertices of any directed graph, just like connectivity in undirected graphs."
-      },
-      {
-        "id": "dag",
-        "kind": "assumes",
-        "passageId": "erickson-6.5",
-        "quote": "G is a dag if and only if every strong component of G consists of a single vertex."
+        "quote": "Recall that one vertex u can reach another vertex v in a directed graph G if G contains a directed path from u to v"
       }
     ]
   }

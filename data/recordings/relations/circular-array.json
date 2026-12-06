@@ -1,0 +1,79 @@
+{
+  "job": "relations",
+  "key": "circular-array",
+  "requestSha256": "01aeb7d31465cd240a8eabcd52c5d872795ee8b877f3439e285ce052e7e84b47",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLAMdAtUuvUXCmiqMub",
+  "recordedAt": "2026-12-06T23:21:55+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4047,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4047,
+        "model": null,
+        "output_tokens": 1044,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1044,
+    "output_tokens_details": {
+      "thinking_tokens": 606
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "backing-array",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-2.3",
+        "quote": "An ArrayQueue simulates this by using a finite array a and modular arithmetic."
+      },
+      {
+        "id": "fifo-queue",
+        "kind": "related",
+        "phrase": "efficient array-based implementation of a queue",
+        "passageId": "ods-2.3",
+        "quote": "To obtain an efficient array-based implementation of a queue, we first notice that the problem would be easy if we had an infinite array a."
+      },
+      {
+        "id": "array-stack",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "ods-2.3",
+        "quote": "Notice that an ArrayStack is a poor choice for an implementation of a FIFO queue."
+      },
+      {
+        "id": "array-resize",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-2.3",
+        "quote": "To implement add(x), we first check if a is full and, if necessary, call resize() to increase the size of a."
+      },
+      {
+        "id": "amortized-resize-analysis",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "ods-2.3.1",
+        "quote": "Furthermore, beginning with an empty ArrayQueue, any sequence of m add(i,x) and remove(i) operations results in a total of O(m) time spent during all calls to resize()."
+      }
+    ]
+  }
+}

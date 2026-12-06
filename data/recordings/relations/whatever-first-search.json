@@ -1,0 +1,114 @@
+{
+  "job": "relations",
+  "key": "whatever-first-search",
+  "requestSha256": "64fdd5f8c3d98bf745c990b239116d6d4e731201eb9ecbd7ccc8972ee65733d3",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLGMLUTYy56o2izN4fx",
+  "recordedAt": "2026-12-06T23:23:24+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 9459,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 9459,
+        "model": null,
+        "output_tokens": 2057,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2057,
+    "output_tokens_details": {
+      "thinking_tokens": 1191
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "depth-first-search",
+        "kind": "generalizes",
+        "phrase": "",
+        "passageId": "erickson-5.5",
+        "quote": "Depth-first search is just one (perhaps the most common) species of a general family of graph traversal algorithms that I call whatever-first search."
+      },
+      {
+        "id": "iterative-dfs",
+        "kind": "generalizes",
+        "phrase": "",
+        "passageId": "erickson-5.5",
+        "quote": "It’s exactly the same algorithm either way; the only difference is that we can actually see the “recursion” stack in the non-recursive version."
+      },
+      {
+        "id": "stack",
+        "kind": "related",
+        "phrase": "is a particular type of bag",
+        "passageId": "erickson-5.5",
+        "quote": "A stack is a particular type of bag, but certainly not the only one."
+      },
+      {
+        "id": "interface-vs-implementation",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.5",
+        "quote": "The only important properties of a “bag” are that we can put stuff into it and then later take stuff back out."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.5",
+        "quote": "I claim that WhateverFirstSearch marks every node reachable from s and nothing else."
+      },
+      {
+        "id": "connected-components",
+        "kind": "related",
+        "phrase": "precisely the vertices in the same component",
+        "passageId": "erickson-5.5",
+        "quote": "For undirected graphs, the vertices reachable from s are precisely the vertices in the same component as s."
+      },
+      {
+        "id": "spanning-tree-forest",
+        "kind": "related",
+        "phrase": "defines a spanning tree",
+        "passageId": "erickson-5.5",
+        "quote": "Moreover, the set of all pairs (v, parent(v)) with parent(v) ≠ ∅ defines a spanning tree of the component containing s."
+      },
+      {
+        "id": "adjacency-lists",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-5.5",
+        "quote": "Thus, assuming the underlying graph G is stored in a standard adjacency list, WhateverFirstSearch runs in O(V + ET) time."
+      },
+      {
+        "id": "adjacency-matrix",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-5.5",
+        "quote": "(If G is stored in an adjacency matrix, the running time of WhateverFirstSearch increases to O(V^2 + ET).)"
+      },
+      {
+        "id": "directed-graph",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-5.5",
+        "quote": "For now, let’s consider only undirected graphs; I’ll consider directed graphs briefly at the end of this section."
+      }
+    ]
+  }
+}

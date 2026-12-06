@@ -1,0 +1,72 @@
+{
+  "job": "relations",
+  "key": "breadth-first-traversal",
+  "requestSha256": "6f340acd14842ccbe6d289093c2bb24039e888818edb29509d21b8d8a0957883",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLCJt2d2iWy4e9rAG8F",
+  "recordedAt": "2026-12-06T23:22:16+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4964,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4964,
+        "model": null,
+        "output_tokens": 364,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 364,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "fifo-queue",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-6.1.2",
+        "quote": "Breadth-first traversal is implemented using a queue, q, that initially contains only the root, r."
+      },
+      {
+        "id": "binary-tree",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-6.1.2",
+        "quote": "In a breadth-first traversal, the nodes are visited level-by-level starting at the root and moving down, visiting the nodes at each level from left to right (see Figure 6.4)."
+      },
+      {
+        "id": "non-recursive-traversal",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "ods-6.1.2",
+        "quote": "A special kind of traversal that does not fit the pattern of the above functions is the breadth-first traversal."
+      },
+      {
+        "id": "binary-tree-node-representation",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-6.1.2",
+        "quote": "At each step, we extract the next node, u, from q, process u and add u.left and u.right (if they are non-nil) to q:"
+      }
+    ]
+  }
+}

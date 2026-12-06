@@ -1,0 +1,107 @@
+{
+  "job": "relations",
+  "key": "dfs-directed-reach",
+  "requestSha256": "73093319197e69a53a1335e3bc983eca335aa9d9a21b8c55cfeefb98d5f7411c",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLHkzoFsAf7jpyYJZFL",
+  "recordedAt": "2026-12-06T23:23:34+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 9936,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 9936,
+        "model": null,
+        "output_tokens": 908,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 908,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "depth-first-search",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6",
+        "quote": "The parent pointers assigned by DFS(v) define a tree rooted at v whose vertices are precisely reach(v), but this is not necessarily a spanning tree of the graph."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6",
+        "quote": "If we unmark all vertices in G, and then call DFS(v), the set of marked vertices is precisely reach(v)."
+      },
+      {
+        "id": "directed-graph",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6",
+        "quote": "The situation is more subtle with directed graphs, as shown in the figure below."
+      },
+      {
+        "id": "whatever-first-search",
+        "kind": "kind_of",
+        "phrase": "",
+        "passageId": "erickson-6",
+        "quote": "Although depth-first search can be accurately described as “whatever-first search with a stack”, the algorithm is normally implemented recursively, rather than using an explicit stack:"
+      },
+      {
+        "id": "spanning-tree-forest",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "erickson-6",
+        "quote": "In undirected graphs, as we saw in the previous chapter, it is easy to adapt DFSAll to count the components of a graph; in particular, the parent pointers computed by DFSAll define a spanning forest of the input graph, containing a spanning tree for each component."
+      },
+      {
+        "id": "connected-components",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "erickson-6",
+        "quote": "As a result, after unmarking all vertices of an undirected graph G, calling DFS(v) traverses the entire component of v, and the parent pointers define a spanning tree of that component."
+      },
+      {
+        "id": "wfs-all-components",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6",
+        "quote": "As usual, we can extend our reachability algorithm to traverse the entire input graph, even if it is disconnected, using the standard wrapper function shown on the left in Figure 6.2."
+      },
+      {
+        "id": "iterative-dfs",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "erickson-6",
+        "quote": "Although depth-first search can be accurately described as “whatever-first search with a stack”, the algorithm is normally implemented recursively, rather than using an explicit stack:"
+      },
+      {
+        "id": "wfs-parent-spanning-tree",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "erickson-6",
+        "quote": "The parent pointers assigned by DFS(v) define a tree rooted at v whose vertices are precisely reach(v), but this is not necessarily a spanning tree of the graph."
+      }
+    ]
+  }
+}

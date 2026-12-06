@@ -1,0 +1,86 @@
+{
+  "job": "relations",
+  "key": "external-node-references",
+  "requestSha256": "f2a6b91b66e5fa060c1ba5d71f73e7252fc14667c7d64f2f803e31859c25186d",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLBkxtp4LzZAgPuQKFm",
+  "recordedAt": "2026-12-06T23:22:10+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3886,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3886,
+        "model": null,
+        "output_tokens": 484,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 484,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "dllist",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-3.2.2",
+        "quote": "Thus, the only expensive part of operations on a DLList is finding the relevant node."
+      },
+      {
+        "id": "get-node",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-3.2.2",
+        "quote": "It is worth noting that, if we ignore the cost of the get_node(i) operation, then all operations on a DLList take constant time."
+      },
+      {
+        "id": "dllist-add-remove",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-3.2.2",
+        "quote": "Once we have the relevant node, adding, removing, or accessing the data at that node takes only constant time."
+      },
+      {
+        "id": "backing-array",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "ods-3.2.2",
+        "quote": "This is in sharp contrast to the array-based List implementations of Chapter 2; in those implementations, the relevant array item can be found in constant time."
+      },
+      {
+        "id": "list-interface",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "ods-3.2.2",
+        "quote": "Theorem 3.2 A DLList implements the List interface."
+      },
+      {
+        "id": "linked-list-tradeoffs",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-3.2.2",
+        "quote": "For this reason, linked list structures are well-suited to applications where references to list nodes can be obtained through external means."
+      }
+    ]
+  }
+}

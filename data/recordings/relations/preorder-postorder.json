@@ -1,0 +1,93 @@
+{
+  "job": "relations",
+  "key": "preorder-postorder",
+  "requestSha256": "002dafb5f64b93bb5cf4af34bfa4246fecea113f5b46f57612333870afd5682e",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLJ1zSrfQkoCBPFVU9k",
+  "recordedAt": "2026-12-06T23:23:41+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 11049,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 11049,
+        "model": null,
+        "output_tokens": 1401,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1401,
+    "output_tokens_details": {
+      "thinking_tokens": 733
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "depth-first-search",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.1",
+        "quote": "Equivalently, we can use our generic depth-first-search algorithm with the following subroutines Preprocess, PreVisit, and PostVisit."
+      },
+      {
+        "id": "directed-graph",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.1",
+        "quote": "Similar traversal orders can be defined for arbitrary directed graphs—even if they are disconnected—by passing around a counter, as shown in Figure 6.3."
+      },
+      {
+        "id": "dfs-directed-reach",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.1",
+        "quote": "After DFSAll labels every node in the graph, the labels v.pre define a preordering of the vertices, and the labels v.post define a postordering of the vertices."
+      },
+      {
+        "id": "stack",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-6.1",
+        "quote": "Because starting and finishing times correspond to pushes and pops on the recursion stack, a vertex is active if and only if it is on the recursion stack."
+      },
+      {
+        "id": "tree-depth-height",
+        "kind": "related",
+        "phrase": "if and only if",
+        "passageId": "erickson-6.1",
+        "quote": "Moreover, [u.pre, u.post] contains [v.pre, v.post] if and only if DFS(v) is called during the execution of DFS(u), or equivalently, if and only if u is an ancestor of v in the final forest of parent pointers."
+      },
+      {
+        "id": "dfs-white-path-property",
+        "kind": "leads_to",
+        "phrase": "",
+        "passageId": "erickson-6.1",
+        "quote": "(d) Just before DFS(u) is called, there is a path from u to v in which every vertex (including u and v) is new."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-6.1",
+        "quote": "It follows that the active nodes always comprise a directed path in G."
+      }
+    ]
+  }
+}

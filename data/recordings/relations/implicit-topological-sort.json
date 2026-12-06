@@ -1,0 +1,100 @@
+{
+  "job": "relations",
+  "key": "implicit-topological-sort",
+  "requestSha256": "f685764e2c2a1eb20942a867936c528d10ceed8ea964ec142a4cd08f67a35e47",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLJvKQogLUbRgEMyn2R",
+  "recordedAt": "2026-12-06T23:23:48+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 10531,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 10531,
+        "model": null,
+        "output_tokens": 634,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 634,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "topological-sort-reverse-postorder",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "But recording the topological order into a separate data structure is usually overkill."
+      },
+      {
+        "id": "depth-first-search",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "This is just the standard depth-first search algorithm, with PostVisit renamed to Process!"
+      },
+      {
+        "id": "preorder-postorder",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "After all, topological order is the same as reversed postorder!"
+      },
+      {
+        "id": "dag",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "If we want to process a directed acyclic graph in reverse topological order, it suffices to process each vertex at the end of its recursive depth-first search."
+      },
+      {
+        "id": "topological-ordering",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "For these applications, it is not necessary to record the topological order at all!"
+      },
+      {
+        "id": "dfs-cycle-detection",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "else if w.status = Active"
+      },
+      {
+        "id": "dag-sources-sinks",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "Every source in G is a sink in rev(G) and vice versa; it follows inductively that every topological ordering of rev(G) is the reversal of a topological ordering of G."
+      },
+      {
+        "id": "adjacency-lists",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-6.3",
+        "quote": "The reversal of any directed graph (represented in a standard adjacency list) can be computed in O(V + E) time; the details of this construction are left as an easy exercise."
+      }
+    ]
+  }
+}

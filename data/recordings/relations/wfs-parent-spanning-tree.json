@@ -1,0 +1,100 @@
+{
+  "job": "relations",
+  "key": "wfs-parent-spanning-tree",
+  "requestSha256": "566ef608a4138ea7c59352a27e98ed583fe43f7467da021bbac9c5c5f74bb00f",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLGUcHAuNbhxU9n9b2t",
+  "recordedAt": "2026-12-06T23:23:19+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 9546,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 9546,
+        "model": null,
+        "output_tokens": 1300,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1300,
+    "output_tokens_details": {
+      "thinking_tokens": 608
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "whatever-first-search",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.5",
+        "quote": "I claim that WhateverFirstSearch marks every node reachable from s and nothing else."
+      },
+      {
+        "id": "spanning-tree-forest",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.5",
+        "quote": "Moreover, the set of all pairs (v, parent(v)) with parent(v) ≠ ∅ defines a spanning tree of the component containing s."
+      },
+      {
+        "id": "connected-components",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.5",
+        "quote": "For undirected graphs, the vertices reachable from s are precisely the vertices in the same component as s."
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.5",
+        "quote": "Given a graph G and a vertex s in G, the reachability question asks which vertices are reachable from s; that is, for which vertices v is there a path from s to v?"
+      },
+      {
+        "id": "adjacency-lists",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-5.5",
+        "quote": "Thus, assuming the underlying graph G is stored in a standard adjacency list, WhateverFirstSearch runs in O(V + ET) time."
+      },
+      {
+        "id": "adjacency-matrix",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-5.5",
+        "quote": "(If G is stored in an adjacency matrix, the running time of WhateverFirstSearch increases to O(V^2 + ET).)"
+      },
+      {
+        "id": "stack",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-5.5",
+        "quote": "A stack is a particular type of bag, but certainly not the only one."
+      },
+      {
+        "id": "depth-first-search",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "erickson-5.5",
+        "quote": "Depth-first search is just one (perhaps the most common) species of a general family of graph traversal algorithms that I call whatever-first search."
+      }
+    ]
+  }
+}

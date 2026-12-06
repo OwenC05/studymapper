@@ -1,0 +1,51 @@
+{
+  "job": "relations",
+  "key": "tree-depth-height",
+  "requestSha256": "89a1de2685b4ddebd3b975a0d5ccd35e0e31ba05a23b33039442f298654096cd",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLBzWUm1gJ6gG3sMG1X",
+  "recordedAt": "2026-12-06T23:22:10+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4484,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4484,
+        "model": null,
+        "output_tokens": 104,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 104,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "binary-tree",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-6",
+        "quote": "Because binary trees are so important, a certain terminology has developed for them: The depth of a node, u, in a binary tree is the length of the path from u to the root of the tree."
+      }
+    ]
+  }
+}

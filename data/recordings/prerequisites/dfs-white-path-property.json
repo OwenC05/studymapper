@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "dfs-white-path-property",
-  "requestSha256": "f7e484b3eaf06c072c1798290dbb85054017b3e2138a1f0b34a0ccd8b984e408",
+  "requestSha256": "25bcedd39a2a3943c41961e2b96c18791473b1b4897aed73419b51c1823af0df",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6vy3juXPuYNJgQoAxh",
-  "recordedAt": "2026-12-06T20:28:18+00:00",
+  "requestId": "req_011ChmLFRCsJNm1dS7NBfMUx",
+  "recordedAt": "2026-12-06T23:22:57+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 7624,
+    "input_tokens": 7838,
     "iterations": [
       {
         "cache_creation": {
@@ -24,13 +24,13 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 7624,
+        "input_tokens": 7838,
         "model": null,
-        "output_tokens": 166,
+        "output_tokens": 170,
         "type": "message"
       }
     ],
-    "output_tokens": 166,
+    "output_tokens": 170,
     "output_tokens_details": {
       "thinking_tokens": 0
     },
@@ -47,9 +47,9 @@
       },
       {
         "id": "paths-cycles-reachability",
-        "kind": "uses",
+        "kind": "assumes",
         "passageId": "ods-12.3.2",
-        "quote": "Consider some cycle, C, that can be reached from r."
+        "quote": "there exists a path from i to some other node j that uses only white vertices"
       }
     ]
   }

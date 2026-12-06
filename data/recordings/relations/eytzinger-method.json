@@ -1,0 +1,100 @@
+{
+  "job": "relations",
+  "key": "eytzinger-method",
+  "requestSha256": "bda33202b5ca7d26dcc5f940c099029ca173f40ab98d7753d9f3e71df545bb37",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLCrAxeAPqctUmTj7ZQ",
+  "recordedAt": "2026-12-06T23:22:30+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 6017,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 6017,
+        "model": null,
+        "output_tokens": 1256,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1256,
+    "output_tokens_details": {
+      "thinking_tokens": 568
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "breadth-first-traversal",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-10.1",
+        "quote": "Eytzinger's method allows us to represent a complete binary tree as an array by laying out the nodes of the tree in breadth-first order (see Section 6.1.2)."
+      },
+      {
+        "id": "binary-tree",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-10.1",
+        "quote": "Figure 10.1: Eytzinger's method represents a complete binary tree as an array."
+      },
+      {
+        "id": "backing-array",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-10.1",
+        "quote": "In a BinaryHeap, the n elements are stored in an array a:"
+      },
+      {
+        "id": "heap",
+        "kind": "related",
+        "phrase": "uses this technique",
+        "passageId": "ods-10.1",
+        "quote": "A BinaryHeap uses this technique to implicitly represent a complete binary tree in which the elements are heap-ordered: The value stored at any index i is not smaller than the value stored at index parent(i), with the exception of the root value, i=0."
+      },
+      {
+        "id": "priority-queue",
+        "kind": "related",
+        "phrase": "is based on",
+        "passageId": "ods-10.1",
+        "quote": "Our first implementation of a (priority) Queue is based on a technique that is over four hundred years old."
+      },
+      {
+        "id": "tree-depth-height",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "ods-10.1",
+        "quote": "The running times of both add(x) and remove() then depend on the height of the (implicit) binary tree."
+      },
+      {
+        "id": "amortized-resize-analysis",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "ods-10.1",
+        "quote": "As with other array-based structures, we will ignore the time spent in calls to resize(), since these can be accounted for using the amortization argument from Lemma 2.1."
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "ods-10.1",
+        "quote": "Therefore, both the add(x) and remove() operation run in O(log n) time."
+      }
+    ]
+  }
+}

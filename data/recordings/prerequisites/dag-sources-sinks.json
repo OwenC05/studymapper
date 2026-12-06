@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "dag-sources-sinks",
-  "requestSha256": "4ac1e50d9567c345a5e9642011d789118c8b00cdc5027b7dff88ed02e9d38755",
+  "requestSha256": "05473b6772fb6fd73b621d622e3e3823a572f9a39af3309722ca92750c5b2ffd",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6xvorgRya9rCwuCTuj",
-  "recordedAt": "2026-12-06T20:28:45+00:00",
+  "requestId": "req_011ChmLJN1DYqJoYNj38g4xQ",
+  "recordedAt": "2026-12-06T23:23:36+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 8884,
+    "input_tokens": 9098,
     "iterations": [
       {
         "cache_creation": {
@@ -24,13 +24,13 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 8884,
+        "input_tokens": 9098,
         "model": null,
-        "output_tokens": 218,
+        "output_tokens": 150,
         "type": "message"
       }
     ],
-    "output_tokens": 218,
+    "output_tokens": 150,
     "output_tokens_details": {
       "thinking_tokens": 0
     },
@@ -43,16 +43,10 @@
         "id": "dag",
         "kind": "uses",
         "passageId": "erickson-6.2",
-        "quote": "A directed acyclic graph or dag is a directed graph with no directed cycles."
-      },
-      {
-        "id": "directed-graph",
-        "kind": "assumes",
-        "passageId": "erickson-6.2",
         "quote": "Any vertex in a dag that has no incoming vertices is called a source; any vertex with no outgoing edges is called a sink."
       },
       {
-        "id": "paths-cycles-reachability",
+        "id": "directed-graph",
         "kind": "assumes",
         "passageId": "erickson-6.2",
         "quote": "A directed acyclic graph or dag is a directed graph with no directed cycles."

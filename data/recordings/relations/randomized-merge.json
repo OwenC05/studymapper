@@ -1,0 +1,86 @@
+{
+  "job": "relations",
+  "key": "randomized-merge",
+  "requestSha256": "ca3108c46d7054023e8008658ad3730f616ef370822ce3e0e62956e75bf31c50",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLDigmytzxdzxb94xji",
+  "recordedAt": "2026-12-06T23:22:37+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 6135,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 6135,
+        "model": null,
+        "output_tokens": 607,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 607,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "meldable-heap",
+        "kind": "part_of",
+        "phrase": "",
+        "passageId": "ods-10.2",
+        "quote": "The add(x) and remove() operations in a MeldableHeap are implemented in terms of the merge(h_1,h_2) operation."
+      },
+      {
+        "id": "heap",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-10.2",
+        "quote": "This operation takes two heap nodes h_1 and h_2 and merges them, returning a heap node that is the root of a heap that contains all elements in the subtree rooted at h_1 and all elements in the subtree rooted at h_2."
+      },
+      {
+        "id": "running-time-guarantees",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "ods-10.2",
+        "quote": "In the next section, we show that merge(h_1,h_2) runs in O(log n) expected time, where n is the total number of elements in h_1 and h_2."
+      },
+      {
+        "id": "heap-property",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-10.2",
+        "quote": "Then we know that the root of the merged heap will contain h_1.x, and we can recursively merge h_2 with h_1.left or h_1.right, as we wish."
+      },
+      {
+        "id": "binary-heap",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "ods-10.2",
+        "quote": "However, unlike a BinaryHeap in which the underlying binary tree is completely defined by the number of elements, there are no restrictions on the shape of the binary tree that underlies a MeldableHeap; anything goes."
+      },
+      {
+        "id": "binary-tree-node-representation",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-10.2",
+        "quote": "If either h_1 or h_2 is nil, then we are merging with an empty set, so we return h_2 or h_1, respectively."
+      }
+    ]
+  }
+}

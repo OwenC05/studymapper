@@ -1,0 +1,58 @@
+{
+  "job": "relations",
+  "key": "dllist",
+  "requestSha256": "e1fc0455a34329fefbdc34fa364cd30379c55d2aeff5e21d17d157cadbe59979",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLBSrE2hAtzbGNuWYnz",
+  "recordedAt": "2026-12-06T23:22:03+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3778,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3778,
+        "model": null,
+        "output_tokens": 200,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 200,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "sllist",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "ods-3.2",
+        "quote": "A DLList (doubly-linked list) is very similar to an SLList except that each node u in a DLList has references to both the node u.next that follows it and the node u.prev that precedes it."
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "ods-3.2",
+        "quote": "The running time of these operations is dominated by the time it takes to find the ith node, and is therefore O(1+ min {i,n-i})."
+      }
+    ]
+  }
+}

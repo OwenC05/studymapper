@@ -1,0 +1,79 @@
+{
+  "job": "relations",
+  "key": "negative-cycle-detection",
+  "requestSha256": "37039866ff2ecb2ec26464b5dc848653b8324e10f6d44639e019288c55d91853",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLNVAvy82uHXsUu19Xi",
+  "recordedAt": "2026-12-06T23:24:42+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 13857,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 13857,
+        "model": null,
+        "output_tokens": 439,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 439,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "bellman-ford",
+        "kind": "part_of",
+        "phrase": "",
+        "passageId": "erickson-8.7",
+        "quote": "Said differently, if any edge is still tense after V − 1 iterations, then the input graph must contain a negative cycle!"
+      },
+      {
+        "id": "negative-cycles",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.7",
+        "quote": "If the input graph has no negative cycles, the shortest walk from s to any other vertex is a simple path with at most V − 1 edges"
+      },
+      {
+        "id": "tense-edge-relaxation",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-8.7",
+        "quote": "for every edge u→v\n        if u→v is tense\n            return “Negative cycle!”"
+      },
+      {
+        "id": "ford-generic-sssp",
+        "kind": "related",
+        "phrase": "The simplest implementation of",
+        "passageId": "erickson-8.7",
+        "quote": "The simplest implementation of Ford’s generic shortest-path algorithm was first sketched by Alfonso Shimbel in 1954"
+      },
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "erickson-8.7",
+        "quote": "the shortest walk from s to any other vertex is a simple path with at most V − 1 edges"
+      }
+    ]
+  }
+}

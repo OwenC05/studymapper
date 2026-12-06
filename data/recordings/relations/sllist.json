@@ -1,0 +1,72 @@
+{
+  "job": "relations",
+  "key": "sllist",
+  "requestSha256": "407d0dc9d015fa10c4302a858496c3686bf0fe639b6b0b19c67c69a51d436518",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLAxj3bkh5eb5nX5kGW",
+  "recordedAt": "2026-12-06T23:22:00+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3370,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3370,
+        "model": null,
+        "output_tokens": 642,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 642,
+    "output_tokens_details": {
+      "thinking_tokens": 314
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "stack",
+        "kind": "related",
+        "phrase": "can efficiently implement",
+        "passageId": "ods-3.1",
+        "quote": "An SLList can efficiently implement the Stack operations push() and pop() by adding and removing elements at the head of the sequence."
+      },
+      {
+        "id": "fifo-queue",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "ods-3.1",
+        "quote": "Figure 3.1: A sequence of Queue (add(x) and remove()) and Stack (push(x) and pop()) operations on an SLList."
+      },
+      {
+        "id": "big-oh-notation",
+        "kind": "analysed_with",
+        "phrase": "",
+        "passageId": "ods-3.1",
+        "quote": "Clearly, both the push(x) and pop() operations run in O(1) time."
+      },
+      {
+        "id": "linked-list-tradeoffs",
+        "kind": "kind_of",
+        "phrase": "",
+        "passageId": "ods-3.1",
+        "quote": "An SLList (singly-linked list) is a sequence of Nodes."
+      }
+    ]
+  }
+}

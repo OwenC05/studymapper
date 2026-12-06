@@ -1,0 +1,93 @@
+{
+  "job": "relations",
+  "key": "non-recursive-traversal",
+  "requestSha256": "f74d30ba28571bc4f9624164e2db93598fc38b2d831ab1855a7d71f9118df0a5",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLCBp81PJFfM19KUWGs",
+  "recordedAt": "2026-12-06T23:22:19+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4879,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4879,
+        "model": null,
+        "output_tokens": 1071,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 1071,
+    "output_tokens_details": {
+      "thinking_tokens": 465
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "recursive-tree-algorithms",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "ods-6.1.2",
+        "quote": "The same facts that can be computed with recursive algorithms can also be computed in this way, without recursion."
+      },
+      {
+        "id": "binary-tree-node-representation",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-6.1.2",
+        "quote": "If we arrive at a node u from u.parent, then the next thing to do is to visit u.left."
+      },
+      {
+        "id": "binary-tree",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-6.1.2",
+        "quote": "To traverse a binary tree without recursion, you can use an algorithm that relies on where it came from to determine where it will go next."
+      },
+      {
+        "id": "tree-depth-height",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "ods-6.1.2",
+        "quote": "The maximum depth of the recursion is given by the maximum depth of a node in the binary tree, i.e., the tree's height."
+      },
+      {
+        "id": "stack",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "ods-6.1.2",
+        "quote": "When this is the case, a non-recursive implementation is still possible, but the implementation has to use a List (or Stack) to keep track of the path from the current node to the root."
+      },
+      {
+        "id": "list-interface",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "ods-6.1.2",
+        "quote": "When this is the case, a non-recursive implementation is still possible, but the implementation has to use a List (or Stack) to keep track of the path from the current node to the root."
+      },
+      {
+        "id": "fifo-queue",
+        "kind": "mentions",
+        "phrase": "",
+        "passageId": "ods-6.1.2",
+        "quote": "Breadth-first traversal is implemented using a queue, q, that initially contains only the root, r."
+      }
+    ]
+  }
+}

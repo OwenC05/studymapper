@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "matrix-squaring-paths",
-  "requestSha256": "719e64cdaef2a2919ca007dc4ad1f33fe09239e09941de613da0133c619cf09f",
+  "requestSha256": "f7d39fbadf7f2be5cb989bce3fce916b3af8941b093a94a1bf8bb5c0fc0f0955",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6vM7WkdYZdAzTzv7KR",
-  "recordedAt": "2026-12-06T20:28:11+00:00",
+  "requestId": "req_011ChmLEh64rd81AkhXPQoSJ",
+  "recordedAt": "2026-12-06T23:22:48+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 6673,
+    "input_tokens": 6887,
     "iterations": [
       {
         "cache_creation": {
@@ -24,13 +24,13 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 6673,
+        "input_tokens": 6887,
         "model": null,
-        "output_tokens": 321,
+        "output_tokens": 249,
         "type": "message"
       }
     ],
-    "output_tokens": 321,
+    "output_tokens": 249,
     "output_tokens_details": {
       "thinking_tokens": 0
     },
@@ -56,12 +56,6 @@
         "kind": "assumes",
         "passageId": "ods-12.1",
         "quote": "this formula counts the number of vertices, k, such that G contains both edges (i,k) and (k,j)."
-      },
-      {
-        "id": "big-oh-notation",
-        "kind": "assumes",
-        "passageId": "ods-12.1",
-        "quote": "computes the shortest paths between all pairs of vertices in G using only O(log n) matrix multiplications."
       }
     ]
   }

@@ -1,0 +1,65 @@
+{
+  "job": "relations",
+  "key": "binary-tree-node-representation",
+  "requestSha256": "6571c569ba2ba8873005b248e264271172038b7368543c8483024bec2853d339",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLC3ixYfmvHAnYpGeAm",
+  "recordedAt": "2026-12-06T23:22:14+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4091,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4091,
+        "model": null,
+        "output_tokens": 619,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 619,
+    "output_tokens_details": {
+      "thinking_tokens": 364
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "binary-tree",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "ods-6.1",
+        "quote": "The simplest way to represent a node, u, in a binary tree is to explicitly store the (at most three) neighbours of u."
+      },
+      {
+        "id": "external-nodes",
+        "kind": "related",
+        "phrase": "correspond to the value nil",
+        "passageId": "ods-6.1",
+        "quote": "In this way, both external nodes of the tree and the parent of the root correspond to the value nil."
+      },
+      {
+        "id": "tree-depth-height",
+        "kind": "related",
+        "phrase": "We can compute the depth",
+        "passageId": "ods-6.1",
+        "quote": "We can compute the depth of a node, u, in a binary tree by counting the number of steps on the path from u to the root:"
+      }
+    ]
+  }
+}

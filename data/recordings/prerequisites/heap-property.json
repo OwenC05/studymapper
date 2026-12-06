@@ -1,12 +1,12 @@
 {
   "job": "prerequisites",
   "key": "heap-property",
-  "requestSha256": "7065e76423cb71dbde60a00b7bd8d0242b32bccc3b66660ac3b6f248dfbb8c7b",
+  "requestSha256": "4c89d28caddd97fa512725ea8bf9294a2315b1620e35b496e32b9c3e30019013",
   "model": "claude-opus-5-5",
   "answeredBy": "claude-opus-5-5",
   "effort": "high",
-  "requestId": "req_011Chm6uAUmWrXcnhQkFQyaN",
-  "recordedAt": "2026-12-06T20:27:55+00:00",
+  "requestId": "req_011ChmLCs7WnJXdtyB9s6xsM",
+  "recordedAt": "2026-12-06T23:22:27+00:00",
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -15,7 +15,7 @@
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
     "inference_geo": "global",
-    "input_tokens": 5587,
+    "input_tokens": 5801,
     "iterations": [
       {
         "cache_creation": {
@@ -24,15 +24,15 @@
         },
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
-        "input_tokens": 5587,
+        "input_tokens": 5801,
         "model": null,
-        "output_tokens": 286,
+        "output_tokens": 762,
         "type": "message"
       }
     ],
-    "output_tokens": 286,
+    "output_tokens": 762,
     "output_tokens_details": {
-      "thinking_tokens": 0
+      "thinking_tokens": 566
     },
     "service_tier": "standard",
     "speed": "standard"
@@ -43,25 +43,13 @@
         "id": "eytzinger-method",
         "kind": "uses",
         "passageId": "ods-10.1",
-        "quote": "The value stored at any index i is not smaller than the value stored at index parent(i), with the exception of the root value, i=0."
-      },
-      {
-        "id": "priority-queue",
-        "kind": "uses",
-        "passageId": "ods-10.1",
-        "quote": "It follows that the smallest value in the priority Queue is therefore stored at position 0 (the root)."
+        "quote": "A BinaryHeap uses this technique to implicitly represent a complete binary tree in which the elements are heap-ordered: The value stored at any index i is not smaller than the value stored at index parent(i), with the exception of the root value, i=0."
       },
       {
         "id": "binary-tree",
         "kind": "assumes",
         "passageId": "ods-10.1",
-        "quote": "A BinaryHeap uses this technique to implicitly represent a complete binary tree in which the elements are heap-ordered"
-      },
-      {
-        "id": "heap",
-        "kind": "uses",
-        "passageId": "ods-10.1",
-        "quote": "At this point, all that remains is to ensure that we maintain the heap property."
+        "quote": "It follows that the smallest value in the priority Queue is therefore stored at position 0 (the root)."
       }
     ]
   }

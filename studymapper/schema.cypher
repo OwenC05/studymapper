@@ -32,6 +32,26 @@ CREATE CONSTRAINT requires_passage IF NOT EXISTS FOR ()-[r:REQUIRES]-() REQUIRE 
 CREATE CONSTRAINT has_point_quote IF NOT EXISTS FOR ()-[r:HAS_POINT]-() REQUIRE r.quote IS NOT NULL;
 CREATE CONSTRAINT has_point_passage IF NOT EXISTS FOR ()-[r:HAS_POINT]-() REQUIRE r.passageId IS NOT NULL;
 
+// The other relations between concepts rest on the text in the same way. The trace back does not
+// follow them. RELATED_TO also keeps the text's own linking words, and a passing mention runs
+// from the passage that makes it.
+CREATE CONSTRAINT part_of_quote IF NOT EXISTS FOR ()-[r:PART_OF]-() REQUIRE r.quote IS NOT NULL;
+CREATE CONSTRAINT part_of_passage IF NOT EXISTS FOR ()-[r:PART_OF]-() REQUIRE r.passageId IS NOT NULL;
+CREATE CONSTRAINT kind_of_quote IF NOT EXISTS FOR ()-[r:KIND_OF]-() REQUIRE r.quote IS NOT NULL;
+CREATE CONSTRAINT kind_of_passage IF NOT EXISTS FOR ()-[r:KIND_OF]-() REQUIRE r.passageId IS NOT NULL;
+CREATE CONSTRAINT example_of_quote IF NOT EXISTS FOR ()-[r:EXAMPLE_OF]-() REQUIRE r.quote IS NOT NULL;
+CREATE CONSTRAINT example_of_passage IF NOT EXISTS FOR ()-[r:EXAMPLE_OF]-() REQUIRE r.passageId IS NOT NULL;
+CREATE CONSTRAINT contrasts_with_quote IF NOT EXISTS FOR ()-[r:CONTRASTS_WITH]-() REQUIRE r.quote IS NOT NULL;
+CREATE CONSTRAINT contrasts_with_passage IF NOT EXISTS FOR ()-[r:CONTRASTS_WITH]-() REQUIRE r.passageId IS NOT NULL;
+CREATE CONSTRAINT analysed_with_quote IF NOT EXISTS FOR ()-[r:ANALYSED_WITH]-() REQUIRE r.quote IS NOT NULL;
+CREATE CONSTRAINT analysed_with_passage IF NOT EXISTS FOR ()-[r:ANALYSED_WITH]-() REQUIRE r.passageId IS NOT NULL;
+CREATE CONSTRAINT leads_to_quote IF NOT EXISTS FOR ()-[r:LEADS_TO]-() REQUIRE r.quote IS NOT NULL;
+CREATE CONSTRAINT leads_to_passage IF NOT EXISTS FOR ()-[r:LEADS_TO]-() REQUIRE r.passageId IS NOT NULL;
+CREATE CONSTRAINT related_to_quote IF NOT EXISTS FOR ()-[r:RELATED_TO]-() REQUIRE r.quote IS NOT NULL;
+CREATE CONSTRAINT related_to_passage IF NOT EXISTS FOR ()-[r:RELATED_TO]-() REQUIRE r.passageId IS NOT NULL;
+CREATE CONSTRAINT related_to_phrase IF NOT EXISTS FOR ()-[r:RELATED_TO]-() REQUIRE r.phrase IS NOT NULL;
+CREATE CONSTRAINT mentions_quote IF NOT EXISTS FOR ()-[r:MENTIONS]-() REQUIRE r.quote IS NOT NULL;
+
 // Search: words in a passage's heading or text, and a student's answers by time.
 CREATE FULLTEXT INDEX passage_text IF NOT EXISTS FOR (n:Passage) ON EACH [n.heading, n.text];
 CREATE INDEX attempt_at IF NOT EXISTS FOR (n:Attempt) ON (n.atMs);

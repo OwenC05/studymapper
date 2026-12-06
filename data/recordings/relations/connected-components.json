@@ -1,0 +1,58 @@
+{
+  "job": "relations",
+  "key": "connected-components",
+  "requestSha256": "d3de22390eb34f571425ec68dd906d5d620e206a499ca14a8e4fbf9b5e2426c1",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChmLFgkFckQo5FrcnTnAv",
+  "recordedAt": "2026-12-06T23:23:04+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 8405,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 8405,
+        "model": null,
+        "output_tokens": 517,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 517,
+    "output_tokens_details": {
+      "thinking_tokens": 365
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "relations": [
+      {
+        "id": "paths-cycles-reachability",
+        "kind": "builds_on",
+        "phrase": "",
+        "passageId": "erickson-5.2",
+        "quote": "two vertices are in the same component if and only if there is a path between them."
+      },
+      {
+        "id": "directed-graph",
+        "kind": "contrasts_with",
+        "phrase": "",
+        "passageId": "erickson-5.2",
+        "quote": "A directed graph is strongly connected if every vertex is reachable from every other vertex."
+      }
+    ]
+  }
+}

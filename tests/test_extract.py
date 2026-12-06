@@ -59,12 +59,33 @@ PREREQUISITES = {
 }
 
 
+def relation(target, kind, passage, quote, phrase=""):
+    return {"id": target, "kind": kind, "phrase": phrase, "passageId": passage, "quote": quote}
+
+
+RELATIONS = {
+    "stack": [relation("array", "related", "m1-02", "An array stack stores its values in an array",
+                       "stores its values in")],
+    "array-stack": [relation("stack", "kind_of", "m1-02", "An array stack stores its values in an array"),
+                    relation("array", "builds_on", "m1-02", "stores its values in an array")],  # REQUIRES covers it
+    "binary-heap": [relation("array", "mentions", "m2-01", "stored in an array"),  # step 2 made it a prerequisite
+                    relation("array-stack", "illustrated_by", "m2-01", "stored in an array, level by level"),
+                    relation("stack", "related", "m2-01", "A binary heap is a complete binary tree",
+                             "sits on top of")],  # words the quote does not say
+}
+
+
+def concept_of(user):
+    return re.search(r"^Concept: .* \(([a-z0-9-]+)\)\.", user, re.M).group(1)
+
+
 def fake_answer(kwargs):
     user = kwargs["messages"][0]["content"]
     if kwargs["system"] == extract.CONCEPTS_SYSTEM:
         return {"concepts": next(v for k, v in CONCEPTS.items() if k in user)}
-    concept_id = re.search(r"^Concept: .* \(([a-z0-9-]+)\)\.", user, re.M).group(1)
-    return {"prerequisites": PREREQUISITES[concept_id]}
+    if kwargs["system"] == extract.RELATIONS_SYSTEM:
+        return {"relations": RELATIONS[concept_of(user)]}
+    return {"prerequisites": PREREQUISITES[concept_of(user)]}
 
 
 class FakeClient:
@@ -156,9 +177,48 @@ class BuildMapTest(unittest.TestCase):
         self.assertEqual(request["fallbacks"], "default")
         self.assertIn(model.FALLBACK_BETA, request["betas"])
 
+    def test_both_steps_are_shown_the_same_material(self):
+        users = {}
+        for request in self.client.requests:
+            user = request["messages"][0]["content"]
+            if request["system"] == extract.PREREQUISITES_SYSTEM:
+                users.setdefault(concept_of(user), {})["links"] = user.split(extract.PREREQUISITES_TASK)[0]
+            elif request["system"] == extract.RELATIONS_SYSTEM:
+                users.setdefault(concept_of(user), {})["relations"] = user.split(extract.RELATIONS_TASK)[0]
+        self.assertEqual(sorted(users), ["array-stack", "binary-heap", "stack"])
+        for concept_id, parts in users.items():
+            self.assertEqual(parts["links"], parts["relations"], concept_id)
+
+    def test_other_relations_are_stored_one_way(self):
+        self.assertEqual([(r.source, r.type, r.target, r.phrase) for r in self.cmap.relations], [
+            ("stack", "RELATED_TO", "array", "stores its values in"),
+            ("array-stack", "KIND_OF", "stack", None),
+            ("array-stack", "EXAMPLE_OF", "binary-heap", None),  # "illustrated_by" read the other way
+        ])
+        self.assertIn("relation binary-heap -> stack: refused, 'related' without words from its quote",
+                      self.cmap.notes)
+
+    def test_a_passing_mention_runs_from_its_passage(self):
+        self.assertEqual([(m.passage_id, m.concept, m.quote) for m in self.cmap.mentions],
+                         [("m2-01", "array", "stored in an array")])
+
+    def test_a_link_the_two_steps_disagree_on_is_kept_and_flagged(self):
+        self.assertEqual([(l.source, l.target, l.status, l.typed_as) for l in self.cmap.links], [
+            ("array-stack", "array", "active", "builds_on"),  # step 3 agrees
+            ("binary-heap", "array", "active", "mentions"),  # step 3 says in passing: contested
+        ])
+        self.assertEqual([(l.source, l.target) for l in extract.contested(self.cmap)], [("binary-heap", "array")])
+
+    def test_every_relation_type_has_its_rules_in_the_schema(self):
+        schema = SCHEMA_FILE.read_text(encoding="utf-8")
+        for rel_type in extract.RELATION_TYPES + ("MENTIONS",):
+            self.assertRegex(schema, rf"FOR \(\)-\[r:{rel_type}\]-\(\) REQUIRE r\.quote IS NOT NULL", rel_type)
+        for rel_type in extract.RELATION_TYPES:
+            self.assertRegex(schema, rf"FOR \(\)-\[r:{rel_type}\]-\(\) REQUIRE r\.passageId IS NOT NULL", rel_type)
+
     def test_every_answer_is_recorded_with_who_answered(self):
-        self.assertEqual(len(self.client.requests), 5)  # 2 modules, then 3 concepts with earlier ones
-        self.assertIn(f"  model answers: 5, of which 5 new and 0 replayed from {self.root}", self.log)
+        self.assertEqual(len(self.client.requests), 8)  # 2 modules, then 3 concepts with earlier ones, 2 steps each
+        self.assertIn(f"  model answers: 8, of which 8 new and 0 replayed from {self.root}", self.log)
         record = json.loads((self.root / "concepts" / "m1.json").read_text(encoding="utf-8"))
         self.assertEqual(record["answeredBy"], model.configured_model())
         self.assertEqual(record["requestId"], "req_fake")
@@ -184,19 +244,44 @@ class BuildMapTest(unittest.TestCase):
                                   "WHERE a.position <= b.position RETURN count(*) AS n")[0]["n"]
             quoted = graph.run("MATCH (:Passage)-[r:INTRODUCES]->(:Concept) "
                                "RETURN count(r) AS n, count(r.quote) AS quoted")[0]
+            stored = graph.run("MATCH (a)-[r]->(b) WHERE type(r) IN $types "
+                               "RETURN a.id AS a, type(r) AS type, b.id AS b, r.phrase AS phrase ORDER BY a, type",
+                               {"types": list(extract.RELATION_TYPES) + ["MENTIONS"]})
+            typed = graph.run("MATCH (a:Concept)-[r:REQUIRES]->(b:Concept) "
+                              "RETURN a.id AS a, b.id AS b, r.typedAs AS typedAs ORDER BY a")
         self.assertEqual((counts["concepts"], counts["activeLinks"], counts["rejectedLinks"]), (4, 2, 0))
+        self.assertEqual((counts["relations"], counts["mentions"]), (3, 1))
         self.assertEqual(backwards, 0)
         self.assertEqual((quoted["n"], quoted["quoted"]), (4, 3))
+        self.assertEqual([(r["a"], r["type"], r["b"], r["phrase"]) for r in stored], [
+            ("array-stack", "EXAMPLE_OF", "binary-heap", None),
+            ("array-stack", "KIND_OF", "stack", None),
+            ("m2-01", "MENTIONS", "array", None),
+            ("stack", "RELATED_TO", "array", "stores its values in"),
+        ])
+        self.assertEqual([(r["a"], r["b"], r["typedAs"]) for r in typed],
+                         [("array-stack", "array", "builds_on"), ("binary-heap", "array", "mentions")])
 
     def test_a_link_judged_wrong_is_kept_but_rejected(self):
-        review = Path(self.tmp.name) / "links.json"
+        review = Path(self.tmp.name) / "links-1.json"
         review.write_text(json.dumps({"links": [
             {"from": "array-stack", "to": "array", "verdict": "right"},
             {"from": "binary-heap", "to": "array", "verdict": "wrong"},
         ]}), encoding="utf-8")
-        extract.apply_review(self.cmap, review)
+        extract.apply_review(self.cmap, [review])
         self.assertEqual([(l.source, l.origin, l.status) for l in self.cmap.links],
                          [("array-stack", "reviewed", "active"), ("binary-heap", "reviewed", "rejected")])
+
+    def test_a_later_check_replaces_an_earlier_verdict(self):
+        first, second = Path(self.tmp.name) / "links-1.json", Path(self.tmp.name) / "links-2.json"
+        first.write_text(json.dumps({"links": [{"from": "binary-heap", "to": "array", "verdict": "wrong"},
+                                               {"from": "array-stack", "to": "array", "verdict": "right"}]}),
+                         encoding="utf-8")
+        second.write_text(json.dumps({"links": [{"from": "binary-heap", "to": "array", "verdict": "right"}]}),
+                          encoding="utf-8")
+        extract.apply_review(self.cmap, [first, second])
+        self.assertEqual([(l.source, l.origin, l.status) for l in self.cmap.links],
+                         [("array-stack", "reviewed", "active"), ("binary-heap", "reviewed", "active")])
 
     def test_the_review_sample_is_the_same_each_time(self):
         first = extract.review_sample(self.cmap.links, 1)
