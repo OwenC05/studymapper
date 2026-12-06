@@ -1,0 +1,91 @@
+# Each job starts from a fresh checkout and follows the README's commands, so a passing run
+# means a judge's clone works on that platform. macos-latest is Apple silicon.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  readme:
+    name: README path, ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: "macOS, Python found by uv", os: macos-latest, preference: "", python: "" }
+          - { label: "macOS, no Python installed (uv downloads one)", os: macos-latest, preference: only-managed, python: "" }
+          - { label: "macOS, Python 3.9", os: macos-latest, preference: "", python: "3.9" }
+          - { label: "Ubuntu, Python found by uv", os: ubuntu-latest, preference: "", python: "" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Which Python uv may use in this run
+        run: |
+          if [ -n "${{ matrix.preference }}" ]; then echo "UV_PYTHON_PREFERENCE=${{ matrix.preference }}" >> "$GITHUB_ENV"; fi
+          if [ -n "${{ matrix.python }}" ]; then echo "UV_PYTHON=${{ matrix.python }}" >> "$GITHUB_ENV"; fi
+      - name: Install uv (the README's command)
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Run the demo (the README's command)
+        run: uv run --locked python -m studymapper demo
+      - name: Tests
+        run: uv run --locked python -m unittest -v
+      - name: Nothing in the clone changed, the committed store included
+        run: |
+          git status --porcelain
+          test -z "$(git status --porcelain)"
+
+  pip:
+    name: pip fallback, ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install with pip and run (the README's fallback)
+        run: |
+          python3 --version
+          python3 -m venv .venv
+          . .venv/bin/activate
+          pip install -r requirements.txt
+          python -m studymapper demo
+          python -m unittest -v
+
+  browser-build:
+    name: Relate's browser build in WebKit (Safari's engine)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install uv
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: The Python client's answers
+        run: |
+          mkdir -p work
+          uv run --locked python tests/browser/python_answers.py tests/browser/case.json > work/python-answers.json
+      - name: Playwright, WebKit and the browser build
+        run: |
+          mkdir -p work/browser-deps
+          cd work/browser-deps
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright@1.65.2 @relate/relate-wasm@1.5.0
+          npx playwright install webkit
+      - name: Same answers in WebKit
+        run: node tests/browser/run_browsers.cjs work/browser-deps/node_modules work/python-answers.json webkit

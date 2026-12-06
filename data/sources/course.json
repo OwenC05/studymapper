@@ -1,0 +1,96 @@
+{
+  "id": "graphs",
+  "title": "Graphs and the data structures under them",
+  "books": {
+    "ods": {
+      "title": "Open Data Structures (in pseudocode)",
+      "author": "Pat Morin",
+      "edition": "Edition 0.1Gβ",
+      "url": "https://opendatastructures.org/ods-python/",
+      "licence": "CC BY 2.5 CA",
+      "licenceUrl": "https://creativecommons.org/licenses/by/2.5/ca/"
+    },
+    "erickson": {
+      "title": "Algorithms",
+      "author": "Jeff Erickson",
+      "edition": "1st edition, June 2019",
+      "url": "https://jeffe.cs.illinois.edu/teaching/algorithms/",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  },
+  "modules": [
+    {
+      "id": "ods-01",
+      "position": 1,
+      "title": "1. Introduction (selected sections)",
+      "book": "ods",
+      "file": "ods/01-introduction.md",
+      "url": "https://opendatastructures.org/ods-python/1_Introduction.html"
+    },
+    {
+      "id": "ods-02",
+      "position": 2,
+      "title": "2. Array-Based Lists",
+      "book": "ods",
+      "file": "ods/02-array-based-lists.md",
+      "url": "https://opendatastructures.org/ods-python/2_Array_Based_Lists.html"
+    },
+    {
+      "id": "ods-03",
+      "position": 3,
+      "title": "3. Linked Lists",
+      "book": "ods",
+      "file": "ods/03-linked-lists.md",
+      "url": "https://opendatastructures.org/ods-python/3_Linked_Lists.html"
+    },
+    {
+      "id": "ods-06",
+      "position": 4,
+      "title": "6. Binary Trees",
+      "book": "ods",
+      "file": "ods/06-binary-trees.md",
+      "url": "https://opendatastructures.org/ods-python/6_Binary_Trees.html"
+    },
+    {
+      "id": "ods-10",
+      "position": 5,
+      "title": "10. Heaps",
+      "book": "ods",
+      "file": "ods/10-heaps.md",
+      "url": "https://opendatastructures.org/ods-python/10_Heaps.html"
+    },
+    {
+      "id": "ods-12",
+      "position": 6,
+      "title": "12. Graphs",
+      "book": "ods",
+      "file": "ods/12-graphs.md",
+      "url": "https://opendatastructures.org/ods-python/12_Graphs.html"
+    },
+    {
+      "id": "erickson-05",
+      "position": 7,
+      "title": "5. Basic Graph Algorithms",
+      "book": "erickson",
+      "file": "erickson/05-basic-graph-algorithms.md",
+      "url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/05-graphs.pdf"
+    },
+    {
+      "id": "erickson-06",
+      "position": 8,
+      "title": "6. Depth-First Search",
+      "book": "erickson",
+      "file": "erickson/06-depth-first-search.md",
+      "url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/06-dfs.pdf"
+    },
+    {
+      "id": "erickson-08",
+      "position": 9,
+      "title": "8. Shortest Paths",
+      "book": "erickson",
+      "file": "erickson/08-shortest-paths.md",
+      "url": "https://jeffe.cs.illinois.edu/teaching/algorithms/book/08-sssp.pdf"
+    }
+  ]
+}

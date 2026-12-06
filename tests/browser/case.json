@@ -1,0 +1,43 @@
+{
+  "about": "A small invented case for checking that Relate's browser build gives the Python client's exact answers. Ten concepts, one rejected link, one student with seventeen answers.",
+  "seed": [
+    {"q": "CREATE CONSTRAINT concept_id IF NOT EXISTS FOR (n:Concept) REQUIRE n.id IS NODE KEY"},
+    {"q": "CREATE CONSTRAINT requires_quote IF NOT EXISTS FOR ()-[r:REQUIRES]-() REQUIRE r.quote IS NOT NULL"},
+    {"q": "UNWIND $rows AS id MERGE (c:Concept {id: id})",
+     "p": {"rows": ["array", "queue", "stack", "binary-tree", "binary-heap", "priority-queue", "graph-representation", "bfs", "dfs", "dijkstra"]}},
+    {"q": "UNWIND $rows AS r MATCH (a:Concept {id: r[0]}), (b:Concept {id: r[1]}) CREATE (a)-[:REQUIRES {kind: 'uses', status: r[2], quote: 'quote for ' + r[0] + ' needs ' + r[1], passageId: 'p-' + r[0]}]->(b)",
+     "p": {"rows": [["queue", "array", "active"], ["stack", "array", "active"], ["binary-heap", "binary-tree", "active"], ["binary-heap", "array", "active"], ["priority-queue", "binary-heap", "active"], ["bfs", "queue", "active"], ["bfs", "graph-representation", "active"], ["dfs", "stack", "active"], ["dfs", "graph-representation", "active"], ["dijkstra", "priority-queue", "active"], ["dijkstra", "bfs", "active"], ["dijkstra", "graph-representation", "active"], ["dijkstra", "binary-heap", "rejected"]]}},
+    {"q": "UNWIND $rows AS id MATCH (c:Concept {id: id}) CREATE (q:Question {id: 'q-' + id})-[:TESTS]->(c) CREATE (q)-[:HAS_OPTION]->(:Option {id: 'o-' + id + '-a', correct: true}) CREATE (q)-[:HAS_OPTION]->(:Option {id: 'o-' + id + '-b', correct: false})",
+     "p": {"rows": ["array", "queue", "stack", "binary-tree", "binary-heap", "priority-queue", "graph-representation", "bfs", "dfs", "dijkstra"]}},
+    {"q": "MATCH (o:Option {id: 'o-dijkstra-b'}), (c:Concept {id: 'binary-heap'}) CREATE (o)-[:SHOWS]->(m:Misconception {id: 'mis-heap-sorted'})-[:ABOUT]->(c)"},
+    {"q": "CREATE (:Student {id: 'maya'})-[:HAD]->(:Session {id: 'se-1'}), (:Student {id: 'other'})-[:HAD]->(:Session {id: 'se-2'})"},
+    {"q": "UNWIND $rows AS r MATCH (se:Session {id: r.session}), (q:Question {id: 'q-' + r.concept}), (o:Option {id: r.opt}) CREATE (se)-[:INCLUDES]->(a:Attempt {id: r.id, atMs: r.at, correct: r.correct})-[:ANSWERS]->(q) CREATE (a)-[:CHOSE]->(o)",
+     "p": {"rows": [
+       {"id": "a01", "session": "se-1", "concept": "array", "correct": true, "opt": "o-array-a", "at": 1000},
+       {"id": "a02", "session": "se-1", "concept": "array", "correct": true, "opt": "o-array-a", "at": 2000},
+       {"id": "a03", "session": "se-1", "concept": "queue", "correct": true, "opt": "o-queue-a", "at": 3000},
+       {"id": "a04", "session": "se-1", "concept": "queue", "correct": true, "opt": "o-queue-a", "at": 4000},
+       {"id": "a05", "session": "se-1", "concept": "binary-tree", "correct": true, "opt": "o-binary-tree-a", "at": 5000},
+       {"id": "a06", "session": "se-1", "concept": "binary-tree", "correct": true, "opt": "o-binary-tree-a", "at": 6000},
+       {"id": "a07", "session": "se-1", "concept": "graph-representation", "correct": true, "opt": "o-graph-representation-a", "at": 7000},
+       {"id": "a08", "session": "se-1", "concept": "graph-representation", "correct": true, "opt": "o-graph-representation-a", "at": 8000},
+       {"id": "a09", "session": "se-1", "concept": "bfs", "correct": true, "opt": "o-bfs-a", "at": 9000},
+       {"id": "a10", "session": "se-1", "concept": "bfs", "correct": true, "opt": "o-bfs-a", "at": 10000},
+       {"id": "a11", "session": "se-1", "concept": "binary-heap", "correct": false, "opt": "o-binary-heap-b", "at": 11000},
+       {"id": "a12", "session": "se-1", "concept": "binary-heap", "correct": false, "opt": "o-binary-heap-b", "at": 12000},
+       {"id": "a13", "session": "se-1", "concept": "priority-queue", "correct": true, "opt": "o-priority-queue-a", "at": 13000},
+       {"id": "a14", "session": "se-1", "concept": "priority-queue", "correct": false, "opt": "o-priority-queue-b", "at": 14000},
+       {"id": "a15", "session": "se-1", "concept": "dijkstra", "correct": false, "opt": "o-dijkstra-b", "at": 15000},
+       {"id": "a16", "session": "se-1", "concept": "dijkstra", "correct": false, "opt": "o-dijkstra-b", "at": 16000},
+       {"id": "a17", "session": "se-1", "concept": "dijkstra", "correct": false, "opt": "o-dijkstra-b", "at": 17000},
+       {"id": "b01", "session": "se-2", "concept": "binary-heap", "correct": true, "opt": "o-binary-heap-a", "at": 1500}
+     ]}}
+  ],
+  "queries": {
+    "diagnosis": "MATCH (s:Student {id: $student}), (c:Concept {id: $concept}) MATCH path = ANY SHORTEST (c)-[:REQUIRES {status: 'active', kind: 'uses'}]->{0,4}(cand:Concept) WITH s, cand, length(path) AS hops, [n IN nodes(path) | n.id] AS chain WITH cand, hops, chain, COUNT { MATCH (s)-[:HAD]->(:Session)-[:INCLUDES]->(:Attempt {correct: true})-[:ANSWERS]->(:Question)-[:TESTS]->(cand) } AS passes, COUNT { MATCH (s)-[:HAD]->(:Session)-[:INCLUDES]->(:Attempt {correct: false})-[:ANSWERS]->(:Question)-[:TESTS]->(cand) } AS fails, COUNT { MATCH (s)-[:HAD]->(:Session)-[:INCLUDES]->(:Attempt)-[:CHOSE]->(:Option)-[:SHOWS]->(:Misconception)-[:ABOUT]->(cand) } AS hits WITH cand, hops, chain, passes, fails, hits, fails + hits - passes AS score RETURN cand.id AS candidate, hops, chain, passes, fails, hits, score, CASE WHEN passes + fails + hits = 0 THEN 'untested' WHEN fails + hits = 0 AND passes >= $clear THEN 'cleared' WHEN fails + hits >= $need AND score > 0 THEN 'suspect' ELSE 'unclear' END AS verdict ORDER BY score DESC, hops DESC, candidate",
+    "mastery now": "MATCH (s:Student {id: $student}) MATCH (c:Concept) OPTIONAL MATCH (s)-[:HAD]->(:Session)-[:INCLUDES]->(a:Attempt)-[:ANSWERS]->(:Question)-[:TESTS]->(c) WHERE a.atMs <= $asOf WITH c, a ORDER BY a.atMs WITH c, collect(CASE WHEN a IS NULL THEN null WHEN a.correct THEN 1.0 ELSE 0.0 END) AS scores WITH c, scores, reduce(e = 0.0, x IN scores | 0.6 * e + 0.4 * x) AS ema, reduce(run = 0, x IN scores | CASE WHEN x >= 0.8 THEN run + 1 ELSE 0 END) AS streak RETURN c.id AS concept, size(scores) AS n, round(ema, 3) AS ema, streak, CASE WHEN size(scores) < 3 THEN 'tentative' WHEN size(scores) < 6 THEN 'provisional' ELSE 'established' END AS tier, ema >= $masteredAt AS mastered ORDER BY concept",
+    "mastery earlier": "MATCH (s:Student {id: $student}) MATCH (c:Concept) OPTIONAL MATCH (s)-[:HAD]->(:Session)-[:INCLUDES]->(a:Attempt)-[:ANSWERS]->(:Question)-[:TESTS]->(c) WHERE a.atMs <= $earlier WITH c, a ORDER BY a.atMs WITH c, collect(CASE WHEN a IS NULL THEN null WHEN a.correct THEN 1.0 ELSE 0.0 END) AS scores WITH c, scores, reduce(e = 0.0, x IN scores | 0.6 * e + 0.4 * x) AS ema, reduce(run = 0, x IN scores | CASE WHEN x >= 0.8 THEN run + 1 ELSE 0 END) AS streak RETURN c.id AS concept, size(scores) AS n, round(ema, 3) AS ema, streak, CASE WHEN size(scores) < 3 THEN 'tentative' WHEN size(scores) < 6 THEN 'provisional' ELSE 'established' END AS tier, ema >= $masteredAt AS mastered ORDER BY concept",
+    "ready to learn next": "MATCH (s:Student {id: $student}) MATCH (c:Concept) OPTIONAL MATCH (s)-[:HAD]->(:Session)-[:INCLUDES]->(a:Attempt)-[:ANSWERS]->(:Question)-[:TESTS]->(c) WHERE a.atMs <= $asOf WITH c, a ORDER BY a.atMs WITH c, reduce(e = 0.0, x IN collect(CASE WHEN a IS NULL THEN null WHEN a.correct THEN 1.0 ELSE 0.0 END) | 0.6 * e + 0.4 * x) AS ema WITH collect(CASE WHEN ema >= $masteredAt THEN c.id END) AS mastered MATCH (c:Concept) WHERE NOT c.id IN mastered AND all(p IN [(c)-[:REQUIRES {status: 'active'}]->(q:Concept) | q.id] WHERE p IN mastered) RETURN c.id AS readyToLearn, [(c)-[:REQUIRES {status: 'active'}]->(q:Concept) | q.id] AS prerequisites ORDER BY readyToLearn"
+  },
+  "params": {"student": "maya", "concept": "dijkstra", "need": 2, "clear": 2, "asOf": 17000, "earlier": 13500, "masteredAt": 0.6}
+}

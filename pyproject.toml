@@ -1,0 +1,28 @@
+[project]
+name = "studymapper"
+version = "0.1.0"
+description = "Maps a course into a Relate graph of concepts and prerequisites, and traces a student's wrong answer back to the earlier idea that is missing."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+dependencies = [
+    # The embedded graph database, pinned. The committed store under store/example
+    # was written by this version, and a newer version would migrate it on a writable open.
+    "relate-db==1.5.0",
+]
+
+[dependency-groups]
+# The live path: model calls with your own Anthropic sign-in or key (Python 3.10 or later).
+live = [
+    "anthropic>=2.17.0; python_version >= '3.10'",
+]
+# Rebuilds data/sources/ from the two textbooks' published files (Python 3.10 or later).
+sources = [
+    "pdfminer.six>=20260107; python_version >= '3.10'",
+]
+
+[tool.uv]
+# Nothing is built or installed from this repository: the commands run from the clone,
+# as `python -m studymapper ...`, and `uv run` installs relate-db and nothing else
+# unless a group is asked for with --group.
+package = false

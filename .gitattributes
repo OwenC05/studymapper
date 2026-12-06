@@ -1,0 +1,10 @@
+# Text files are stored and checked out with LF line endings on every platform.
+* text=auto eol=lf
+
+# The committed Relate store is kept byte for byte: the engine checks the store's
+# own files exactly when it opens them, so git must never convert their line endings.
+store/** -text
+
+*.png binary
+*.pdf binary
+*.wasm binary

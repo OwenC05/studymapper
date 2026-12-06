@@ -1,0 +1,19 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Your key, if you use one instead of `ant auth login` (see .env.example)
+.env
+
+# Scratch space: rebuilt stores, the study loop's copy of the example store,
+# downloaded textbook files
+work/
+
+# Browser test dependencies
+node_modules/
+
+.DS_Store
+
+# Nothing under store/ is ignored: the example store is committed whole, including
+# its .relate.lock and .relate.writer marker files and the log segment under wal/.

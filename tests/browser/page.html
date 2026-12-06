@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Relate browser build check</title>
+<pre id="out">running</pre>
+<script type="module">
+// Seeds an in-memory store with case.json, runs its queries, and leaves the answers in
+// window.__result for run_browsers.cjs to compare with the Python client's.
+import init, { RelateDb } from "./relate.js";
+const out = document.getElementById("out");
+try {
+  await init({ module_or_path: "./relate_bg.wasm" + location.search });
+  const c = await (await fetch("./case.json")).json();
+  const db = new RelateDb();
+  const ver = JSON.parse(db.execute("CALL dbms.components() YIELD name, versions WHERE name = 'Relate' RETURN versions[0] AS v")).rows[0].v;
+  for (const s of c.seed) {
+    const env = JSON.parse(db.execute(s.q, s.p ? JSON.stringify(s.p) : null));
+    if (env.error) throw new Error("seed failed: " + JSON.stringify(env.error));
+  }
+  const results = {};
+  for (const [name, q] of Object.entries(c.queries)) {
+    const env = JSON.parse(db.execute(q, JSON.stringify(c.params)));
+    results[name] = env.error ? { error: env.error } : env.rows;
+  }
+  window.__result = { engine: "relate wasm " + ver, results };
+  out.textContent = "done";
+} catch (e) {
+  window.__result = { error: String((e && e.stack) || e).slice(0, 500) };
+  out.textContent = "error";
+}
+</script>
