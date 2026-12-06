@@ -161,7 +161,8 @@ def call(request: Request, client: Any, root: Path = RECORDINGS_DIR) -> Dict[str
     }
     path = request.path(root)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:  # the same bytes on every system
+        handle.write(json.dumps(record, indent=2, ensure_ascii=False) + "\n")
     return output
 
 
