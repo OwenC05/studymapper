@@ -4,6 +4,8 @@ Study alongside an agent who relates: StudyMapper maps a course into a Relate gr
 > Status: in progress for the Relate by Neo4j hackathon (December 2026). The store holds the example course, cut into 73 passages; its concept map, with checks of the links (see [Checking the map](#checking-the-map)); 351 questions; and the 257 answers of an invented student. The trace back from a wrong answer works, in the page and in the demo. The study loop is being built.
 
 ## See it
+![The trace view. On the left, Sam's wrong answer to a question on Dijkstra's running time with a binary heap. In the middle, the diagnosis, Heap property, two links back, above the concepts the trace reached. On the right, each link of the chain with the book's words, and the answers of Sam's that count.](docs/trace-view.png)
+
 `uv run --locked python -m studymapper serve` opens the page on your computer, with the store read-only (setup below). It has four views:
 
 - **Trace a wrong answer.** Sam's last wrong answer, to a question on Dijkstra's running time with a binary heap, traced back along the prerequisite links to the concept Sam's own answers point to: the heap property, two links back. Beside it are the book's words for each link on the way and every answer of Sam's that counts. Cut a link, or count only the answers up to an earlier session, and the trace runs again.
