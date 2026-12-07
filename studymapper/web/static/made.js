@@ -2,7 +2,12 @@
 // loads and the checks read from data/review/.
 import { app, run, h, put, $, raw, esc, fetchJSON, msText, BOOK, openInConsole } from "./util.js";
 
-const pct = (x) => `${Math.round(100 * x)}%`;
+// Rounded as Python rounds (a tie goes to the even number), so the page quotes the README's figures:
+// 74 of 80 is 92.5%, shown as 92%.
+const pct = (x) => {
+  const v = 100 * x, f = Math.floor(v);
+  return `${v - f === 0.5 && f % 2 === 0 ? f : Math.round(v)}%`;
+};
 
 // The quotes the map takes from one passage, marked in its text.
 function marked(text, quotes) {
