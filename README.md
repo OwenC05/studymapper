@@ -1,19 +1,33 @@
 # StudyMapper
 Study alongside an agent who relates: StudyMapper maps a course into a Relate graph of concepts and the prerequisites between them, so a wrong answer can be traced back to the earlier idea that is missing.
 
-> Status: in progress for the Relate by Neo4j hackathon (December 2026). Today the store holds the example course, cut into 73 passages, and its concept map: 117 concepts, 373 prerequisite links, 241 other relations between concepts and 88 passing mentions, each with the words in the text that show it, and checks of the links (see [Checking the map](#checking-the-map)). The diagnosis of a wrong answer and the study loop are being built.
+> Status: in progress for the Relate by Neo4j hackathon (December 2026). The store holds the example course, cut into 73 passages; its concept map, with checks of the links (see [Checking the map](#checking-the-map)); 351 questions; and the 257 answers of an invented student. The trace back from a wrong answer works, in the page and in the demo. The study loop is being built.
+
+## See it
+`uv run --locked python -m studymapper serve` opens the page on your computer, with the store read-only (setup below). It has four views:
+
+- **Trace a wrong answer.** Sam's last wrong answer, to a question on Dijkstra's running time with a binary heap, traced back along the prerequisite links to the concept Sam's own answers point to: the heap property, two links back. Beside it are the book's words for each link on the way and every answer of Sam's that counts. Cut a link, or count only the answers up to an earlier session, and the trace runs again.
+- **Explore the map.** All 117 concepts, a column for each module. Pick one to light up everything it rests on, or colour the map by Sam's answers.
+- **How the map was made.** Each step from textbook to store, with figures counted from the store as the page loads, one passage with every quote the map takes from it marked, and the checks.
+- **Query it yourself.** A Cypher console on the same store, with examples: the trace, everything that rests on the heap property, a full-text search of the passages, and a write that the store's rules refuse.
+
+No model runs in any of it. Every panel is a read query on the store, kept in `studymapper/queries/`.
+
+`python -m studymapper demo` prints the same trace in the terminal.
 
 ## Use case
 A student who gets a question on Dijkstra's algorithm wrong may not have a Dijkstra problem. The gap can sit a step or two back: what a priority queue does, or what a heap keeps true. Course material says what comes before what only through the order of its chapters. StudyMapper reads the material and maps which earlier concepts each concept relies on, keeping for every link the words in the text that show it. It then keeps the student's answers on the same graph, so a wrong answer becomes a walk back along those links to the earliest concept the student has not yet shown they know.
 
-The relationships that matter: a passage introduces a concept; a concept requires earlier concepts, each link with the quote that shows it; a question tests concepts; a student's attempt answers a question at a point in time. Concepts also relate in other ways: one is part of, a kind of or an example of another, or is set against it. The study loop can use those for worked examples and side-by-side questions, but the trace back follows only what a concept requires.
+The relationships that matter: a passage introduces a concept; a concept requires earlier concepts, each link with the quote that shows it; a question tests a concept, and each of its wrong options shows a misunderstanding about a concept; a student's attempt answers a question at a point in time. Concepts also relate in other ways: one is part of, a kind of or an example of another, or is set against it. The study loop can use those for worked examples and side-by-side questions, but the trace back follows only what a concept requires.
 
 The example course is graphs and the data structures under them, from two openly licensed textbooks: *Open Data Structures* by Pat Morin and *Algorithms* by Jeff Erickson (see [ATTRIBUTION.md](ATTRIBUTION.md)).
 
 ## How it uses Relate
-- Mode: directory. `store/example/` is a Relate directory store with the JSON snapshot codec, committed whole and opened read-only by the demo.
+- Mode: directory. `store/example/` is a Relate directory store with the JSON snapshot codec, committed whole and opened read-only by the demo and the page.
 - Why this mode: the store is part of the repository, so a clone carries the whole graph, and opening it needs no server and no account. The JSON codec keeps the graph readable, so a changed fact shows up in a diff. The demo opens the store read-only, so running it changes no file; the tests and CI check that byte for byte.
-- What the graph models: Course, Module and Passage; a Passage INTRODUCES a Concept; a Concept REQUIRES an earlier Concept. Each REQUIRES link carries the verbatim quote and the passage that shows it, how the link was made, and whether it is in use. Concepts are also linked by PART_OF, KIND_OF, EXAMPLE_OF, CONTRASTS_WITH, ANALYSED_WITH, LEADS_TO and RELATED_TO (which keeps the text's own linking words), each stored in one direction only, and a Passage MENTIONS a concept it names in passing. Constraints in the store refuse a node without an id, a link or relation without its quote or passage, and an attempt without a whole-number time.
+- In the browser: the page also runs on Relate's WebAssembly build (`@relate/relate-wasm` 1.5.0), with no server behind it. `build-site` exports the store as 74 write statements; the page replays them into a store in memory, in about a second, and then runs every query in the tab. Locally, `serve` runs the same queries with the Python client on the committed store. CI checks in WebKit (Safari's engine) that all 14 of the page's queries give the Python client's exact rows.
+- What the graph models: Course, Module and Passage; a Passage INTRODUCES a Concept; a Concept REQUIRES an earlier Concept. Each REQUIRES link carries the verbatim quote and the passage that shows it, how the link was made, and whether it is in use. Concepts are also linked by PART_OF, KIND_OF, EXAMPLE_OF, CONTRASTS_WITH, ANALYSED_WITH, LEADS_TO and RELATED_TO (which keeps the text's own linking words), each stored in one direction only, and a Passage MENTIONS a concept it names in passing. A Question TESTS a Concept and HAS_OPTION four Options; each wrong Option SHOWS a Misconception that is ABOUT a Concept; a Concept HAS_POINT the key points an explanation of it should contain. A Student HAD Sessions that INCLUDE Attempts; an Attempt ANSWERS a Question and CHOSE an Option. Constraints in the store refuse a node without an id, a link, relation or key point without its quote or passage, and an attempt without a whole-number time. A full-text index covers the passages.
+- The trace back is one read query, `studymapper/queries/trace.cypher`. An `ALL SHORTEST` quantified path pattern walks back from the question's concept along the prerequisite links in use, up to four links, skipping any link the reader has cut. `COUNT {}` subqueries then count the student's answers about each concept reached, up to a given time: right and wrong answers to its own questions, and wrong options on other questions whose misunderstanding is about it. A `CASE` calls each concept suspect, cleared, unclear or untested, and the first suspect is the diagnosis.
 - One query writes all the other relations, taking each relationship's type from a fixed table in the code through Relate's dynamic types (`CREATE (a)-[:$(r.type) {...}]->(b)`). The constraints on each type still apply. Relate accepts a relationship type that nothing declares, so a test checks that the store holds only the known types.
 
 ## Checking the map
@@ -31,6 +45,13 @@ The other relations are unchecked too, and the trace back does not follow them. 
 
 `data/review/` holds every vote and reason, and the instructions the reviewers were given. `tools/review.py` draws the samples, writes the packets the reviewers read and counts their answers.
 
+## The questions and the student
+For each concept, Claude (`claude-opus-5-5`) wrote three multiple-choice questions from the concept's passages: 351 in all, each with its reason and a quote from the passage it rests on. Each wrong option is the answer of a student with one particular misunderstanding, stored with the concept that misunderstanding is about: for 572 of the 1,053 wrong options it is the concept tested, and for 481 an earlier concept that one builds on. That is what lets a wrong answer to one question count against another concept. The model also listed 437 key points that a student's own explanation of a concept should contain, for the study loop. Code kept a question or key point only when its quote is found word for word in the passage it names.
+
+No person or second model has checked the questions. One flaw shows in a count: of the 284 questions that have a single longest option, that option is the right answer in 125 (44%), where length alone would pick it in 25%.
+
+Sam is invented. `studymapper/student.py` answers the questions as a student who never understood one concept, the heap property, would: right 88% of the time on most concepts, 25% on the heap property itself, and 40%, 50% and 60% on the concepts one, two and three links after it. When wrong on those, three times in four it chooses, where there is one, an option whose misunderstanding is about the heap property or a concept between it and the one tested. With the seed in `data/student/sam.json` that gives 257 answers over 10 sessions, the last of them a scripted wrong answer to a question on Dijkstra's running time: the one the page and the demo trace. The trace is never told which concept was planted, and it names the heap property. That shows the query finds a gap when the answers carry its signature. It says nothing yet about real students, whose gaps are rarely a single concept and whose answers are noisier.
+
 ## Setup and run
 You need git and [uv](https://docs.astral.sh/uv/), which fetches a suitable Python if none is installed. No key, account or server is needed.
 
@@ -39,6 +60,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh    # or: brew install uv
 git clone https://github.com/OwenC05/studymapper.git
 cd studymapper
 uv run --locked python -m studymapper demo
+uv run --locked python -m studymapper serve
 ```
 
 Without uv, with Python 3.9 or later:
@@ -47,20 +69,33 @@ Without uv, with Python 3.9 or later:
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 python -m studymapper demo
+python -m studymapper serve
 ```
 
+`serve` opens the page at http://127.0.0.1:8765, with the store read-only; `--no-open` leaves the browser closed.
+
 - Tests: `uv run --locked python -m unittest`
+- Build the page as static files, run by Relate's browser build as on GitHub Pages (needs npm):
+  ```sh
+  npm install --prefix work/browser-deps @relate/relate-wasm@1.5.0
+  uv run --locked python -m studymapper build-site --wasm work/browser-deps/node_modules/@relate/relate-wasm
+  python3 -m http.server -d work/site
+  ```
+  CI checks that page in WebKit (Safari's engine) with `tests/browser/check_site.cjs`; `.github/workflows/ci.yml` has the steps.
 - Rebuild the store from `data/` (no key): `uv run --locked python -m studymapper build-example`
-- Ask the model again (needs Python 3.10 or later and `ant auth login`, or a key in `.env`; see `.env.example`): `uv run --locked --group live python -m studymapper extract`. It reuses every recorded answer whose prompt has not changed.
+- Ask the model again for the concepts, the prerequisite links and the other relations (needs Python 3.10 or later and `ant auth login`, or a key in `.env`; see `.env.example`): `uv run --locked --group live python -m studymapper extract`. It reuses every recorded answer whose prompt has not changed.
 
 ## Where the data lives
 - `store/example/`: the Relate store, in directory mode. `graph.json` holds the graph and `.relate/schema/schema.cypher` the rules Relate enforces on it; both are readable text.
 - `data/sources/`: the course text, cut into modules and passages by `tools/fetch_sources.py` from the books' published pages (see [ATTRIBUTION.md](ATTRIBUTION.md)).
-- `data/recordings/`: the 241 model answers the concept map was built from, each with a hash of the prompt it answers, the model that answered and the tokens used. `build-example` replays them and checks every quote again.
+- `data/recordings/`: the 358 model answers the store was built from, 241 for the concept map and 117 for the questions, each with a hash of the prompt it answers, the model that answered and the tokens used. `build-example` replays them and checks every quote again.
 - `data/review/`: the checks. `links-1.json` and `links-2.json` hold the rule, the reviewers, each verdict with the three votes and reasons, and the result; `recall-1.json` holds each reviewer's lists and what the map reaches. `build-example` marks the checked links reviewed and the wrong ones rejected, the later check's verdict winning.
+- `data/student/sam.json`: the settings Sam is made from: the seed, the planted gap and the chances above. A test makes Sam again from them and compares every answer with the store's.
+- `studymapper/queries/`: every query, one Cypher file each: those the page and the demo run, and the `write_` ones that build the store.
+- `studymapper/web/static/`: the page, in HTML, CSS and plain JavaScript modules with no build step. Cytoscape.js draws the graphs.
 
 ## AI use
-StudyMapper's live path asks the Anthropic API, model `claude-opus-5-5`, for the concepts, the prerequisite links and the other relations (see `.env.example`). Its answers for the example are recorded in the repository, so nothing above needs a key. The checks of the map were done by three Claude models run with Claude Code (see [Checking the map](#checking-the-map)). The code was written with the help of Claude Code.
+StudyMapper's live path asks the Anthropic API, model `claude-opus-5-5`, for the concepts, the prerequisite links and the other relations (`extract`), and for the questions and key points (`studymapper/questions.py`); see `.env.example`. Its answers for the example are recorded in the repository, so nothing above needs a key; the question step cost about $9. No model runs in the page or the demo: the trace back is a Cypher query. Sam's answers come from a seeded script, not a model. The checks of the map were done by three Claude models run with Claude Code (see [Checking the map](#checking-the-map)). The code, the page included, was written with the help of Claude Code.
 
 ## Licence
-MIT, see [LICENSE](LICENSE). The course text keeps its own licences, see [ATTRIBUTION.md](ATTRIBUTION.md).
+MIT, see [LICENSE](LICENSE). The course text keeps its own licences, see [ATTRIBUTION.md](ATTRIBUTION.md). The page's fonts, STIX Two Text and Atkinson Hyperlegible, are under the SIL Open Font Licence, and Cytoscape.js under the MIT licence; their licence texts are next to them in `studymapper/web/static/`.

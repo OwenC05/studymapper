@@ -1,0 +1,77 @@
+# Builds the page with the README's `build-site` command and publishes it on GitHub Pages. No server
+# sits behind it: Relate runs in the visitor's browser, compiled to WebAssembly, on an export of the
+# committed store. ci.yml checks the same page in WebKit (Safari's engine) on every push.
+#
+# Publishing needs Pages switched on with GitHub Actions as the source (Settings, Pages). Until then
+# the page is built, the publish job is skipped, and the run still passes.
+name: Page
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the page
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      publish: ${{ steps.pages.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install uv
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Relate's browser build
+        run: |
+          mkdir -p work/browser-deps
+          cd work/browser-deps
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund @relate/relate-wasm@1.5.0
+      - name: Build the page (the README's command)
+        run: uv run --locked python -m studymapper build-site --wasm work/browser-deps/node_modules/@relate/relate-wasm
+      - name: Is Pages switched on, with GitHub Actions as the source?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source=$(gh api "repos/${{ github.repository }}/pages" --jq .build_type 2>/dev/null || true)
+          if [ "$source" = "workflow" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::The page was built but not published: GitHub Pages is not switched on with GitHub Actions as the source."
+          fi
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: steps.pages.outputs.publish == 'true'
+        with:
+          path: work/site
+
+  deploy:
+    name: Publish it
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

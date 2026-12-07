@@ -65,7 +65,7 @@ jobs:
           python -m unittest -v
 
   browser-build:
-    name: Relate's browser build in WebKit (Safari's engine)
+    name: Relate's browser build and the page, in WebKit (Safari's engine)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -89,3 +89,9 @@ jobs:
           npx playwright install webkit
       - name: Same answers in WebKit
         run: node tests/browser/run_browsers.cjs work/browser-deps/node_modules work/python-answers.json webkit
+      - name: Build the page (the README's command)
+        run: uv run --locked python -m studymapper build-site --wasm work/browser-deps/node_modules/@relate/relate-wasm
+      - name: The Python client's answers to the page's queries
+        run: uv run --locked python tests/browser/page_answers.py > work/page-answers.json
+      - name: The page in WebKit gives the same answers and draws every view
+        run: node tests/browser/check_site.cjs work/browser-deps/node_modules work/site work/page-answers.json webkit
