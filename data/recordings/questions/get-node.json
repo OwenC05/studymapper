@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "get-node",
+  "requestSha256": "beeab98e808493c7fe09daaad4e9c11768b2134103a2e79cfa59ab6aa278193c",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbjzUPZsiYnjgyHZwbA",
+  "recordedAt": "2026-12-07T15:27:08+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2127,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2127,
+        "model": null,
+        "output_tokens": 2970,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2970,
+    "output_tokens_details": {
+      "thinking_tokens": 1395
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A DLList holds n = 10 elements (indices 0 through 9). What does finding the node at index i = 8 involve?",
+        "answer": "Start at dummy.prev and walk backward, taking about 2 steps",
+        "distractors": [
+          {
+            "text": "Start at dummy.next and walk forward, taking about 8 steps",
+            "misconception": "Believes the search for the ith node always walks forward from the head, as in an SLList.",
+            "about": "get-node"
+          },
+          {
+            "text": "Jump straight to node 8 in a single constant-time step",
+            "misconception": "Believes that having prev and next references gives array-like direct access to any index.",
+            "about": "dllist"
+          },
+          {
+            "text": "Start at dummy and go all the way around the cycle, about 10 steps",
+            "misconception": "Believes the cycle formed through the dummy node must be traversed in full to locate a node.",
+            "about": "dummy-node"
+          }
+        ],
+        "reason": "Index 8 is closer to the tail than the head (min{8, 10-8} = 2), so the search starts at the tail (dummy.prev) and walks backward, costing O(1+2).",
+        "passageId": "ods-3.2",
+        "quote": "Finding the node with a particular index in a DLList is easy; we can either start at the head of the list (dummy.next) and work forward, or start at the tail of the list (dummy.prev) and work backward."
+      },
+      {
+        "stem": "In a DLList with n = 1000 elements, which call to get(i) takes the longest to find its node?",
+        "answer": "i = 500, because it is far from both ends, so about 500 steps",
+        "distractors": [
+          {
+            "text": "i = 999, because it is farthest from the head, so about 999 steps",
+            "misconception": "Believes the node search can only walk forward from the head.",
+            "about": "get-node"
+          },
+          {
+            "text": "Every i costs the same, since O(1+min{i,n-i}) simplifies to O(1)",
+            "misconception": "Believes Big-Oh notation discards terms that depend on the input, keeping only the constant.",
+            "about": "big-oh-notation"
+          },
+          {
+            "text": "i = 0 or i = 999, because the end nodes need extra special handling",
+            "misconception": "Believes the first and last nodes remain special cases even with a dummy node in place.",
+            "about": "dummy-node"
+          }
+        ],
+        "reason": "The cost is O(1+min{i,n-i}), which is largest when i and n-i are both large, i.e. i near n/2, where about n/2 steps are needed from either end.",
+        "passageId": "ods-3.2",
+        "quote": "This allows us to reach the ith node in O(1+ min {i,n-i}) time:"
+      },
+      {
+        "stem": "Why can a DLList reach a node near the end of the list quickly, while an SLList cannot use the same approach?",
+        "answer": "DLList nodes have prev references, so the search can walk backward from the tail",
+        "distractors": [
+          {
+            "text": "An SLList keeps no tail reference, so the search can never start at the end",
+            "misconception": "Believes an SLList has no tail reference, not knowing that the missing piece is the backward links.",
+            "about": "dllist"
+          },
+          {
+            "text": "The dummy node records each node's index, so the DLList can look the node up",
+            "misconception": "Believes the dummy node stores data or an index, not that it is a data-less placeholder.",
+            "about": "dummy-node"
+          },
+          {
+            "text": "Both lists can walk backward, but backward steps in an SLList cost O(n) each",
+            "misconception": "Believes the speedup comes from cheaper steps, not from being able to choose the closer end to start from.",
+            "about": "get-node"
+          }
+        ],
+        "reason": "Walking backward from the tail requires each node to know its predecessor. Only DLList nodes have a prev reference.",
+        "passageId": "ods-3.2",
+        "quote": "A DLList (doubly-linked list) is very similar to an SLList except that each node u in a DLList has references to both the node u.next that follows it and the node u.prev that precedes it."
+      }
+    ],
+    "points": [
+      {
+        "text": "To find the ith node, a DLList either starts at the head (dummy.next) and walks forward, or starts at the tail (dummy.prev) and walks backward.",
+        "passageId": "ods-3.2",
+        "quote": "Finding the node with a particular index in a DLList is easy; we can either start at the head of the list (dummy.next) and work forward, or start at the tail of the list (dummy.prev) and work backward."
+      },
+      {
+        "text": "Starting from whichever end is closer means finding the ith node takes O(1+min{i,n-i}) time.",
+        "passageId": "ods-3.2",
+        "quote": "This allows us to reach the ith node in O(1+ min {i,n-i}) time:"
+      },
+      {
+        "text": "Operations like get(i) and set(i,x) cost the same as finding the node, because locating it is the dominant work.",
+        "passageId": "ods-3.2",
+        "quote": "The running time of these operations is dominated by the time it takes to find the ith node, and is therefore O(1+ min {i,n-i})."
+      }
+    ]
+  }
+}

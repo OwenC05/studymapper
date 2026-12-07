@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "bellman-equation",
+  "requestSha256": "7a6ff2d58d40e2184f0f98ced3dd9e14e6a1e775b2b3e04e672396276be08da9",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncKYuSwgJL6FZ3D3EQW",
+  "recordedAt": "2026-12-07T15:34:51+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4249,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4249,
+        "model": null,
+        "output_tokens": 4001,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 4001,
+    "output_tokens_details": {
+      "thinking_tokens": 1909
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "Bellman's equation adds a parameter i, the maximum number of edges, to the recurrence dist(v) = min over u→v of (dist(u) + w(u→v)), which works for dags. Why is this extra parameter needed on a general directed graph?",
+        "answer": "On a directed cycle, each vertex's distance needs another's, so recursion never ends; i shrinks each call and reaches a trivial base case.",
+        "distractors": [
+          {
+            "text": "Negative edge weights make the minimum in the dag recurrence undefined, and the edge count i restores a well-defined minimum.",
+            "misconception": "believes negative edges alone break the dag recurrence, though dags with negative edges are handled fine",
+            "about": "dag-sssp"
+          },
+          {
+            "text": "The dag recurrence cannot report negative cycles, and the edge count i is what lets the recurrence detect them.",
+            "misconception": "believes the parameter exists to detect negative cycles rather than to make the recursion terminate",
+            "about": "bellman-equation"
+          },
+          {
+            "text": "The dag recurrence still gives correct values on cycles but takes exponential time, and the edge count i makes it polynomial.",
+            "misconception": "believes the problem with the dag recurrence on cycles is efficiency rather than non-termination",
+            "about": "bellman-equation"
+          }
+        ],
+        "reason": "With a cycle u→v→w→u, computing dist(w) needs dist(v), which needs dist(u), which needs dist(w), so the recursion loops forever. Bellman's parameter decreases at every recursive call and makes the function trivial to evaluate at 0.",
+        "passageId": "erickson-8.7-2",
+        "quote": "If the input graph has any directed cycles, we get stuck in an infinite loop!"
+      },
+      {
+        "stem": "A graph has edges s→a (weight 4), s→b (weight 1), b→c (weight 1), and c→a (weight 1). Using Bellman's equation, what is dist≤2(a)?",
+        "answer": "4, because the only walk reaching a in at most 2 edges is s→a.",
+        "distractors": [
+          {
+            "text": "3, because the shortest walk s→b→c→a reaches a with total length 3.",
+            "misconception": "believes dist≤i(v) is the true shortest distance and ignores the limit of at most i edges",
+            "about": "bellman-equation"
+          },
+          {
+            "text": "∞, because no walk from s reaches a using exactly 2 edges.",
+            "misconception": "believes dist≤i(v) counts walks with exactly i edges, ignoring the dist≤i−1(v) term in the minimum",
+            "about": "bellman-equation"
+          },
+          {
+            "text": "0, because every vertex starts at 0 and the minimum can only stay there.",
+            "misconception": "believes the base case sets dist≤0(v) to 0 for every vertex instead of ∞ for v ≠ s",
+            "about": "bellman-equation"
+          }
+        ],
+        "reason": "dist≤2(a) is the shortest walk from s to a with at most 2 edges. The only such walk is s→a with length 4, because the length-3 route uses 3 edges.",
+        "passageId": "erickson-8.7-2",
+        "quote": "As in our earlier analysis, let dist_{≤i}(v) denote the length of the shortest walk from s to v consisting of at most i edges."
+      },
+      {
+        "stem": "In going from BellmanFordDP2 to BellmanFordDP3, the relaxation step reads dist[i, u] instead of dist[i − 1, u]. What does this change guarantee?",
+        "answer": "Each dist[i, v] is at most dist≤i(v), possibly smaller, and the final values are still the true shortest-path distances.",
+        "distractors": [
+          {
+            "text": "Each dist[i, v] still equals dist≤i(v) exactly, so the change only affects which memory cells are read.",
+            "misconception": "believes reading the current row has no effect on the intermediate values computed",
+            "about": "bellman-equation"
+          },
+          {
+            "text": "Each dist[i, v] is still correct only if the edges u→v are relaxed in a topological order of the vertices.",
+            "misconception": "believes correctness needs the topological-order processing used for dags",
+            "about": "dag-sssp"
+          },
+          {
+            "text": "Each dist[i, v] may drop below the true shortest-path distance, so later passes can overshoot the correct value.",
+            "misconception": "believes relaxing a tense edge can push dist(v) below the length of any real walk to v",
+            "about": "tense-edge-relaxation"
+          }
+        ],
+        "reason": "Using row i values can only speed convergence, so dist[i, v] ≤ dist≤i(v). The algorithm still computes the true shortest-path distances.",
+        "passageId": "erickson-8.7-2",
+        "quote": "Instead of dist[i, v] = dist_{≤i}(v), we now have dist[i, v] ≤ dist_{≤i}(v) for all i and v, mirroring Lemmas 8.6 and 8.7."
+      }
+    ],
+    "points": [
+      {
+        "text": "The recurrence that works for dags fails on graphs with directed cycles, because the recursive calls go around the cycle forever.",
+        "passageId": "erickson-8.7-2",
+        "quote": "If the input graph has any directed cycles, we get stuck in an infinite loop!"
+      },
+      {
+        "text": "Bellman's equation defines dist≤i(v) as the shortest walk with at most i edges. Its value is the smaller of the (i−1)-edge value for v and the best (i−1)-edge value of a predecessor u plus the weight of edge u→v.",
+        "passageId": "erickson-8.7-2",
+        "quote": "dist_{≤i}(v) = 0 if i = 0 and v = s; ∞ if i = 0 and v ≠ s; min{dist_{≤i−1}(v), min_{u→v} (dist_{≤i−1}(u) + w(u→v))} otherwise"
+      },
+      {
+        "text": "With no negative cycles, filling the table up to i = V−1 gives the shortest-path distances in O(VE) time.",
+        "passageId": "erickson-8.7-2",
+        "quote": "Let’s assume that the graph has no negative cycles, so our goal is to compute dist_{≤V−1}(v) for every vertex v."
+      },
+      {
+        "text": "The row index turns out to be unnecessary, so the table can collapse to a single array of tentative distances, which is Bellman-Ford.",
+        "passageId": "erickson-8.7-2",
+        "quote": "So we really don’t need a two-dimensional array at all; the iteration index i is completely redundant!"
+      }
+    ]
+  }
+}

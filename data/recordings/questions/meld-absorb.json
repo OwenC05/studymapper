@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "meld-absorb",
+  "requestSha256": "8ef76fc2e3afbfa1ab8a0543cb778fa40aaafe9398f13a6513bb6b131bf26705",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbtRCtsxBf1xrs8EngW",
+  "recordedAt": "2026-12-07T15:29:02+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2495,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2495,
+        "model": null,
+        "output_tokens": 3084,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3084,
+    "output_tokens_details": {
+      "thinking_tokens": 1372
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A MeldableHeap holds n1 elements and calls absorb(h) on another MeldableHeap h holding n2 elements. Let n = n1 + n2. What bound does the passage give for the cost of this absorb?",
+        "answer": "O(log n) expected time, because it uses only a constant number of merges",
+        "distractors": [
+          {
+            "text": "O(n2 log n) expected time, because each element of h is added one by one",
+            "misconception": "Believes absorb has to insert h's elements individually instead of merging the two heaps' roots.",
+            "about": "meld-absorb"
+          },
+          {
+            "text": "O(log n) worst-case time, because only a constant number of merges is used",
+            "misconception": "Believes an expected bound limits every single run of the operation, as a worst-case bound does.",
+            "about": "running-time-guarantees"
+          },
+          {
+            "text": "O(n) time, because the combined tree must be reshaped into a complete tree",
+            "misconception": "Believes a MeldableHeap must keep a fixed tree shape, as a BinaryHeap does.",
+            "about": "meldable-heap"
+          }
+        ],
+        "reason": "absorb is built from a constant number of merge calls, and each merge takes O(log n) expected time, where n is the total element count. So absorb also takes O(log n) expected time.",
+        "passageId": "ods-10.2",
+        "quote": "Each of these operations can be implemented using a constant number of merge(h_1,h_2) operations that each take O(log n) expected time."
+      },
+      {
+        "stem": "MeldableHeap A has root key 3, and MeldableHeap B has root key 1. After A.absorb(B), which description of the result is correct?",
+        "answer": "A's root is the result of merging both roots, so it holds 1, and B is left empty",
+        "distractors": [
+          {
+            "text": "A's root still holds 3, and 1 is merged down into a random child of A's root",
+            "misconception": "Believes the absorbing heap's root always stays on top, rather than the smaller root becoming the new root.",
+            "about": "randomized-merge"
+          },
+          {
+            "text": "A's root holds 1, and B still keeps all of its own elements unchanged",
+            "misconception": "Believes absorb copies h's elements into this heap without emptying h.",
+            "about": "meld-absorb"
+          },
+          {
+            "text": "A's root holds 1, and B's old root is always placed as its left child",
+            "misconception": "Believes merge picks the child deterministically instead of by a coin toss.",
+            "about": "randomized-merge"
+          }
+        ],
+        "reason": "absorb moves all of h's elements into this heap and empties h. Merging the two roots puts the smaller key, 1, at the root of the combined heap.",
+        "passageId": "ods-10.2",
+        "quote": "absorb(h): add all the elements of the MeldableHeap h to this heap, emptying h in the process."
+      },
+      {
+        "stem": "Why can a MeldableHeap absorb another heap with just a constant number of merges, when a BinaryHeap cannot combine with another heap so cheaply?",
+        "answer": "Its tree may have any shape, so merging two roots gives a valid heap without reshaping",
+        "distractors": [
+          {
+            "text": "Its merge always sends the second heap into the shorter subtree, keeping the tree balanced",
+            "misconception": "Believes merge chooses a child by subtree height rather than by a random coin toss.",
+            "about": "randomized-merge"
+          },
+          {
+            "text": "Its elements are kept in sorted order, so combining is like merging two sorted lists",
+            "misconception": "Believes a heap-ordered tree stores all of its elements in fully sorted order.",
+            "about": "meldable-heap"
+          },
+          {
+            "text": "Its absorb cost is amortized over the earlier add operations that built the other heap",
+            "misconception": "Believes the absorb bound is amortized rather than an expected bound over random choices.",
+            "about": "running-time-guarantees"
+          }
+        ],
+        "reason": "A BinaryHeap's tree shape is fixed by its element count. A MeldableHeap has no shape restriction, so one merge of the two roots already produces a valid heap-ordered tree.",
+        "passageId": "ods-10.2",
+        "quote": "However, unlike a BinaryHeap in which the underlying binary tree is completely defined by the number of elements, there are no restrictions on the shape of the binary tree that underlies a MeldableHeap; anything goes."
+      }
+    ],
+    "points": [
+      {
+        "text": "absorb(h) moves every element of another MeldableHeap h into this heap and leaves h empty.",
+        "passageId": "ods-10.2",
+        "quote": "absorb(h): add all the elements of the MeldableHeap h to this heap, emptying h in the process."
+      },
+      {
+        "text": "absorb is built from a constant number of merge operations, each taking O(log n) expected time, so absorb also takes O(log n) expected time.",
+        "passageId": "ods-10.2",
+        "quote": "Each of these operations can be implemented using a constant number of merge(h_1,h_2) operations that each take O(log n) expected time."
+      },
+      {
+        "text": "Merging two heap roots produces a single heap that contains all elements from both subtrees, which is what lets absorb join two whole heaps at once.",
+        "passageId": "ods-10.2",
+        "quote": "This operation takes two heap nodes h_1 and h_2 and merges them, returning a heap node that is the root of a heap that contains all elements in the subtree rooted at h_1 and all elements in the subtree rooted at h_2."
+      }
+    ]
+  }
+}

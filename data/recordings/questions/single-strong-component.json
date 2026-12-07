@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "single-strong-component",
+  "requestSha256": "046a2ba928a4839be191cca336fd57ef75ed474cbcc8512f60d9961cf53fe48e",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncC7DfpQcJ4bw1GrQ84",
+  "recordedAt": "2026-12-07T15:33:03+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2736,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2736,
+        "model": null,
+        "output_tokens": 3021,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3021,
+    "output_tokens_details": {
+      "thinking_tokens": 1222
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A directed graph has vertices a, b, c, d, e and edges a→b, b→a, b→c, c→d, d→b, d→e. Using the method of searching G and rev(G) from a, what is the strong component of a?",
+        "answer": "{a, b, c, d}",
+        "distractors": [
+          {
+            "text": "{a, b, c, d, e}",
+            "misconception": "Believes a vertex's strong component is everything it can reach, so the second search is unnecessary.",
+            "about": "single-strong-component"
+          },
+          {
+            "text": "{a, b}",
+            "misconception": "Believes two vertices are strongly connected only if there are direct edges between them in both directions, not longer paths.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "{e}",
+            "misconception": "Believes the component is reach(v) minus the reverse-reach set instead of the intersection of the two.",
+            "about": "single-strong-component"
+          }
+        ],
+        "reason": "reach(a) = {a,b,c,d,e}. The vertices that can reach a are {a,b,c,d}, because e has no outgoing edges. The intersection is {a,b,c,d}.",
+        "passageId": "erickson-6.5",
+        "quote": "Finally, the strong component of v is the intersection reach(v) ∩ reach^{−1}(v)."
+      },
+      {
+        "stem": "When computing the strong component of a single vertex v, why does the algorithm run its second search on the reversal of G instead of on G itself?",
+        "answer": "Searching from v in rev(G) visits exactly the vertices that have a directed path to v in G.",
+        "distractors": [
+          {
+            "text": "Searching from v in rev(G) visits the same vertices as in G, which double-checks reach(v).",
+            "misconception": "Believes reversing every edge leaves the set of vertices reachable from v unchanged.",
+            "about": "graph-reversal"
+          },
+          {
+            "text": "Searching from v in rev(G) is faster, because the reversal of any directed graph is a dag.",
+            "misconception": "Believes reversal produces a dag even when G has cycles, not just when G is already a dag.",
+            "about": "graph-reversal"
+          },
+          {
+            "text": "Searching from v in rev(G) visits the vertices v can reach that lie on a cycle through v.",
+            "misconception": "Believes the reverse search is a filter on v's forward reach instead of a search for vertices that can reach v.",
+            "about": "single-strong-component"
+          }
+        ],
+        "reason": "Reversing every edge turns each path u→…→v in G into a path v→…→u in rev(G). So a search from v in rev(G) finds reach^{-1}(v), the set of vertices that can reach v.",
+        "passageId": "erickson-6.5",
+        "quote": "Then we compute reach^{−1}(v) = {u ♣ v ∈ reach(u)} by searching the reversal of G."
+      },
+      {
+        "stem": "You find all strong components of a dag with V vertices and E edges by wrapping the single-vertex method (search G and rev(G), then intersect) in the standard wrapper function. What running time does the passage give for this approach?",
+        "answer": "O(VE), since there can be V components and each one takes O(E) time to discover.",
+        "distractors": [
+          {
+            "text": "O(V + E), since the wrapper starts a search only from vertices that are still unmarked.",
+            "misconception": "Believes the wrapper's linear bound still holds even though each component's searches explore vertices outside that component.",
+            "about": "wfs-all-components"
+          },
+          {
+            "text": "O(V + E), since in a dag every component is a single vertex and each search is trivial.",
+            "misconception": "Believes a singleton component makes its searches cheap, ignoring that reach(v) in a dag can still be large.",
+            "about": "single-strong-component"
+          },
+          {
+            "text": "O(V²), since there can be V components and each search only costs O(V) time.",
+            "misconception": "Believes a whatever-first search costs time in the number of vertices only and ignores the edges it examines.",
+            "about": "whatever-first-search"
+          }
+        ],
+        "reason": "Each component found this way costs O(E) time for its forward and reverse searches. A dag has V singleton components, so the total is O(VE).",
+        "passageId": "erickson-6.5",
+        "quote": "However, the resulting algorithm runs in O(V E) time; there are at most V strong components, and each requires O(E) time to discover, even when the graph is a dag."
+      }
+    ],
+    "points": [
+      {
+        "text": "The strong component of v is the set of vertices that v can reach and that can also reach v, which is the intersection of reach(v) and reach^{-1}(v).",
+        "passageId": "erickson-6.5",
+        "quote": "Finally, the strong component of v is the intersection reach(v) ∩ reach^{−1}(v)."
+      },
+      {
+        "text": "The set of vertices that can reach v is found by running whatever-first search from v in the reversed graph.",
+        "passageId": "erickson-6.5",
+        "quote": "Then we compute reach^{−1}(v) = {u ♣ v ∈ reach(u)} by searching the reversal of G."
+      },
+      {
+        "text": "One vertex's strong component takes O(V+E) time to compute, so checking whether the whole graph is strongly connected also takes linear time.",
+        "passageId": "erickson-6.5",
+        "quote": "In particular, we can determine whether the entire graph is strongly connected in O(V + E) time."
+      },
+      {
+        "text": "Repeating the single-vertex method for every component costs O(VE) time, which is too slow compared with linear time.",
+        "passageId": "erickson-6.5",
+        "quote": "However, the resulting algorithm runs in O(V E) time; there are at most V strong components, and each requires O(E) time to discover, even when the graph is a dag."
+      }
+    ]
+  }
+}

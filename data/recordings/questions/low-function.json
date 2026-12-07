@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "low-function",
+  "requestSha256": "883db0b62e02eb1b2eaec501e02454c69878361d799c21164b231ca01243f783",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncCpAH5M2aeYSqWH1wJ",
+  "recordedAt": "2026-12-07T15:33:12+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4014,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4014,
+        "model": null,
+        "output_tokens": 2914,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2914,
+    "output_tokens_details": {
+      "thinking_tokens": 1146
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A DFS starts at a and explores edges in this order: a→b, b→c, c→a, c→d (d has no outgoing edges). So a.pre=1, b.pre=2, c.pre=3, d.pre=4. Using Lemma 6.4, which vertex or vertices are roots of sink components?",
+        "answer": "Only d, since it has low(d)=d.pre and no proper descendants",
+        "distractors": [
+          {
+            "text": "Only a, since it is the DFS root and low(a)=a.pre",
+            "misconception": "Believes low(v)=v.pre alone makes v a sink root and ignores the condition on v's descendants.",
+            "about": "low-function"
+          },
+          {
+            "text": "Both a and d, since each has low equal to its pre",
+            "misconception": "Believes every vertex with low(v)=v.pre is the root of a sink component.",
+            "about": "low-function"
+          },
+          {
+            "text": "Both b and c, since each has low smaller than its pre",
+            "misconception": "Reverses the test and treats low(v)<v.pre as marking a root.",
+            "about": "low-function"
+          }
+        ],
+        "reason": "low(d)=4=d.pre and d has no descendants, so d satisfies both conditions. low(a)=a.pre, but a's descendant d has low(d)=d.pre, so a fails the descendant condition.",
+        "passageId": "erickson-6.6-2",
+        "quote": "A vertex v is the root of a sink component of G if and only if low(v) = v.pre and low(w) < w.pre for every proper descendant w of v."
+      },
+      {
+        "stem": "In FindLowDFS, when edge v→w leads to an already-marked w, the update is v.low ← min{v.low, w.pre} rather than min{v.low, w.low}. Why?",
+        "answer": "The path may use only one non-tree edge, so it must stop at w",
+        "distractors": [
+          {
+            "text": "Because w.pre is always smaller than w.low for marked w",
+            "misconception": "Believes low can exceed pre, though low(v) ≤ v.pre always holds.",
+            "about": "low-function"
+          },
+          {
+            "text": "Because a marked w is always an ancestor of v in the tree",
+            "misconception": "Believes edges to marked vertices are always back edges and forgets forward and cross edges.",
+            "about": "dfs-edge-classification"
+          },
+          {
+            "text": "Because using w.low would raise the cost to O(VE) time",
+            "misconception": "Believes the choice is about running time rather than the definition of low.",
+            "about": "low-function"
+          }
+        ],
+        "reason": "low(v) counts paths of tree edges followed by at most one non-tree edge. After crossing the non-tree edge v→w, the path ends at w, so only w's starting time counts.",
+        "passageId": "erickson-6.6-2",
+        "quote": "For each vertex v, let low(v) denote the smallest starting time among all vertices reachable from v by a path of tree edges followed by at most one non-tree edge."
+      },
+      {
+        "stem": "Suppose you know only that low(v) = v.pre for some vertex v, with nothing known about its descendants. What does this guarantee?",
+        "answer": "v is the root of its strong component, which need not be a sink",
+        "distractors": [
+          {
+            "text": "v's strong component is a sink component of the graph G",
+            "misconception": "Believes low(v)=v.pre is enough for a sink component without the descendant condition.",
+            "about": "low-function"
+          },
+          {
+            "text": "v has no proper descendants in the depth-first forest",
+            "misconception": "Believes low(v)=v.pre can only hold at leaves of the DFS tree.",
+            "about": "low-function"
+          },
+          {
+            "text": "v's strong component is a source component of the graph G",
+            "misconception": "Confuses sink and source components and thinks a vertex that cannot reach earlier vertices lies in a source.",
+            "about": "sink-source-components"
+          }
+        ],
+        "reason": "If low(v)=v.pre, v can reach only its own descendants, so it cannot reach its parent and must be the root of its component. Showing the component is a sink also needs low(w)<w.pre for every descendant w.",
+        "passageId": "erickson-6.6-2",
+        "quote": "In particular, v cannot reach its parent (if it has one), so v is the root of its strong component."
+      }
+    ],
+    "points": [
+      {
+        "text": "low(v) is the smallest starting time among vertices v can reach using tree edges followed by at most one non-tree edge.",
+        "passageId": "erickson-6.6-2",
+        "quote": "For each vertex v, let low(v) denote the smallest starting time among all vertices reachable from v by a path of tree edges followed by at most one non-tree edge."
+      },
+      {
+        "text": "low(v) is never larger than v.pre, because v trivially reaches itself.",
+        "passageId": "erickson-6.6-2",
+        "quote": "Trivially, low(v) ≤ v.pre, because v can reach itself through zero tree edges followed by zero non-tree edges."
+      },
+      {
+        "text": "v roots a sink component exactly when low(v) equals v.pre and every proper descendant w has low(w) smaller than w.pre.",
+        "passageId": "erickson-6.6-2",
+        "quote": "A vertex v is the root of a sink component of G if and only if low(v) = v.pre and low(w) < w.pre for every proper descendant w of v."
+      },
+      {
+        "text": "low can be computed for every vertex during a single depth-first search, taking the minimum of children's low values and the starting times of already-visited neighbours.",
+        "passageId": "erickson-6.6-2",
+        "quote": "Computing low(v) for every vertex v via depth-first search is straightforward; see Figure 6.18."
+      }
+    ]
+  }
+}

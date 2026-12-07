@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "ford-generic-sssp",
+  "requestSha256": "84a295a6a23c069e4e761fa5111991f28a446e8093121dbbe18c195778682b4c",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncFz5fQfAuPvZwqM6iW",
+  "recordedAt": "2026-12-07T15:34:00+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3189,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3189,
+        "model": null,
+        "output_tokens": 3802,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3802,
+    "output_tokens_details": {
+      "thinking_tokens": 1922
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "FordSSSP(s) is run on a directed graph in which a cycle of total weight −3 is reachable from s. What happens?",
+        "answer": "It never halts, because no matter how many relaxations are done, some edge is still tense.",
+        "distractors": [
+          {
+            "text": "It halts after one pass over the edges and reports dist(v) = −∞ for vertices on the cycle.",
+            "misconception": "Believes the generic algorithm detects negative cycles and reports them, instead of simply looping.",
+            "about": "ford-generic-sssp"
+          },
+          {
+            "text": "It halts once every edge has been relaxed once, leaving overestimates on the vertices near the cycle.",
+            "misconception": "Believes an edge that has been relaxed can never become tense again.",
+            "about": "tense-edge-relaxation"
+          },
+          {
+            "text": "It halts with correct distances, because a shortest walk that goes around the cycle still exists.",
+            "misconception": "Believes shortest paths are still well defined when a negative cycle can be reached.",
+            "about": "negative-cycles"
+          }
+        ],
+        "reason": "With a reachable negative cycle, going around the cycle again always lowers some distance, so some edge stays tense forever. The loop condition is never false, and the algorithm never terminates.",
+        "passageId": "erickson-8.3",
+        "quote": "This claim also implies that if G has a negative cycle, then some edge is always tense, so the generic algorithm never halts."
+      },
+      {
+        "stem": "Why is FordSSSP guaranteed to halt eventually on a graph with no negative cycles, even though it may relax tense edges in any order?",
+        "answer": "Every dist value is the length of some simple path from s, and there are only finitely many simple paths.",
+        "distractors": [
+          {
+            "text": "Each edge can be tense at most once, so the algorithm does at most E relaxations in total.",
+            "misconception": "Believes each edge is relaxed at most once in the generic algorithm.",
+            "about": "ford-generic-sssp"
+          },
+          {
+            "text": "All edge weights must be nonnegative, so distances can only decrease until they reach zero.",
+            "misconception": "Believes negative edge weights are not allowed even when there are no negative cycles.",
+            "about": "negative-cycles"
+          },
+          {
+            "text": "Relaxing an edge sets dist(v) to its true shortest distance, so each vertex changes only once.",
+            "misconception": "Believes a single relaxation makes a tentative distance final.",
+            "about": "tense-edge-relaxation"
+          }
+        ],
+        "reason": "With no negative cycles, each dist(v) is ∞ or the length of a simple path. Each relaxation strictly lowers some dist value, and there are only finitely many simple-path lengths, so the relaxations must stop.",
+        "passageId": "erickson-8.3",
+        "quote": "This claim implies that if G has no negative cycles, the relaxation algorithm eventually halts, because there are only a finite number of simple paths in G."
+      },
+      {
+        "stem": "Two students run FordSSSP from the same source on the same graph, which has no negative cycles. They relax tense edges in different orders, and both runs terminate. What can be said about their final dist values?",
+        "answer": "They are identical: both equal the true shortest-path distances, and only the running time may differ.",
+        "distractors": [
+          {
+            "text": "They may differ, because the final distances depend on the order in which tense edges are relaxed.",
+            "misconception": "Believes the generic algorithm's final result depends on the relaxation order rather than only on termination.",
+            "about": "ford-generic-sssp"
+          },
+          {
+            "text": "They are identical, but the pred pointers may fail to form a tree rooted at the source.",
+            "misconception": "Believes the predecessor pointers need not form a shortest-path tree rooted at s.",
+            "about": "sssp-shortest-path-tree"
+          },
+          {
+            "text": "They are only upper bounds, so some vertices may still hold distances above their true values.",
+            "misconception": "Believes having no tense edges does not imply that the distances are optimal.",
+            "about": "tense-edge-relaxation"
+          }
+        ],
+        "reason": "Whenever FordSSSP terminates, no edge is tense. That alone forces every dist(v) to be the actual shortest-path distance and the pred pointers to form a shortest-path tree, whatever order the relaxations were done in.",
+        "passageId": "erickson-8.3",
+        "quote": "If FordSSSP eventually terminates (because there are no more tense edges), then the predecessor pointers correctly define a shortest-path tree, and each value dist(v) is the actual shortest-path distance from s to v."
+      }
+    ],
+    "points": [
+      {
+        "text": "Ford's generic algorithm starts with dist(s)=0 and every other dist at ∞, then repeatedly relaxes any tense edge until no tense edge remains.",
+        "passageId": "erickson-8.3",
+        "quote": "Repeatedly relax tense edges, until there are no more tense edges."
+      },
+      {
+        "text": "If the algorithm terminates, the dist values are the true shortest-path distances and the pred pointers form a shortest-path tree.",
+        "passageId": "erickson-8.3",
+        "quote": "If FordSSSP eventually terminates (because there are no more tense edges), then the predecessor pointers correctly define a shortest-path tree, and each value dist(v) is the actual shortest-path distance from s to v."
+      },
+      {
+        "text": "If a negative cycle can be reached from s, some edge is always tense, so the algorithm never stops.",
+        "passageId": "erickson-8.3",
+        "quote": "This claim also implies that if G has a negative cycle, then some edge is always tense, so the generic algorithm never halts."
+      },
+      {
+        "text": "The generic algorithm leaves open how to find tense edges and which one to relax next; different choices give different specific algorithms.",
+        "passageId": "erickson-8.3",
+        "quote": "So far I haven’t said anything about how to find tense edges, or which tense edge(s) to relax if there is more than one."
+      }
+    ]
+  }
+}

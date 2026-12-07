@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "binary-tree-node-representation",
+  "requestSha256": "a275a276037445ed839707aef47db7b5e4c78196f7fbb2ed9333ffcd5878e200",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnbn2Ae7xT3KcXg966r3",
+  "recordedAt": "2026-12-07T15:27:38+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 1737,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 1737,
+        "model": null,
+        "output_tokens": 2873,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2873,
+    "output_tokens_details": {
+      "thinking_tokens": 1598
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A binary tree has root r. r has only a left child a, and a has only a right child b. Each node stores parent, left and right references. How many of the nine stored references are nil?",
+        "answer": "5",
+        "distractors": [
+          {
+            "text": "4",
+            "misconception": "Believes the root's parent field holds no nil, so only missing children count as nil.",
+            "about": "binary-tree-node-representation"
+          },
+          {
+            "text": "1",
+            "misconception": "Believes missing children are simply left out of the node, so only the root's parent is nil.",
+            "about": "binary-tree-node-representation"
+          },
+          {
+            "text": "3",
+            "misconception": "Believes each node with any missing neighbour stores a single nil marker instead of one per missing field.",
+            "about": "binary-tree-node-representation"
+          }
+        ],
+        "reason": "The tree has 3 real nodes and so 4 missing children (r.right, a.left, b.left, b.right), each stored as nil. The root's parent is also nil, which makes 5.",
+        "passageId": "ods-6.1",
+        "quote": "In this way, both external nodes of the tree and the parent of the root correspond to the value nil."
+      },
+      {
+        "stem": "With this node representation, what does the BinaryTree object itself need to store so that every node can be reached?",
+        "answer": "A single reference to the root node",
+        "distractors": [
+          {
+            "text": "An array holding a reference to every node",
+            "misconception": "Believes the tree must list all its nodes because nodes cannot be reached through their child references.",
+            "about": "binary-tree-node-representation"
+          },
+          {
+            "text": "References to every leaf of the tree",
+            "misconception": "Believes the tree is entered from its leaves, with parent links climbing to the rest of the nodes.",
+            "about": "binary-tree-node-representation"
+          },
+          {
+            "text": "A reference to each of its external nodes",
+            "misconception": "Believes external nodes are real stored objects that act as entry points, when they are only nil references.",
+            "about": "external-nodes"
+          }
+        ],
+        "reason": "Every node can be reached from the root by following left and right references. So a reference to the root is enough to represent the whole tree.",
+        "passageId": "ods-6.1",
+        "quote": "The binary tree itself can then be represented by a reference to its root node, r:"
+      },
+      {
+        "stem": "To compute the depth of node u, we follow parent references upward and count the steps. How does this walk know it has reached the root?",
+        "answer": "The current node's parent reference is nil",
+        "distractors": [
+          {
+            "text": "The current node's left and right are nil",
+            "misconception": "Confuses the root with a leaf, thinking the top node is the one with no children.",
+            "about": "binary-tree"
+          },
+          {
+            "text": "The current node's parent refers to itself",
+            "misconception": "Believes the root marks its missing parent with a self-reference instead of nil.",
+            "about": "binary-tree-node-representation"
+          },
+          {
+            "text": "The walk reaches an external node above r",
+            "misconception": "Believes external nodes sit above the root, when they stand for missing left or right children.",
+            "about": "external-nodes"
+          }
+        ],
+        "reason": "Only the root has no parent, and a missing neighbour is stored as nil. So the node whose parent is nil is the root, and the walk stops there.",
+        "passageId": "ods-6.1",
+        "quote": "When one of these three neighbours is not present, we set it to nil."
+      }
+    ],
+    "points": [
+      {
+        "text": "Each node explicitly stores up to three neighbours: its parent, its left child and its right child.",
+        "passageId": "ods-6.1",
+        "quote": "The simplest way to represent a node, u, in a binary tree is to explicitly store the (at most three) neighbours of u."
+      },
+      {
+        "text": "Any neighbour that does not exist is stored as nil, so missing children (external nodes) and the root's parent are all nil.",
+        "passageId": "ods-6.1",
+        "quote": "In this way, both external nodes of the tree and the parent of the root correspond to the value nil."
+      },
+      {
+        "text": "The whole tree is represented just by a reference to its root node.",
+        "passageId": "ods-6.1",
+        "quote": "The binary tree itself can then be represented by a reference to its root node, r:"
+      }
+    ]
+  }
+}

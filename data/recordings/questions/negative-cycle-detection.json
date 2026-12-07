@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "negative-cycle-detection",
+  "requestSha256": "03f1cec6a7cfdbc9fdaa938e3ee9a7fad23897aae618e2a7e648118275363d50",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncJSjLny3i2qm8KnKy2",
+  "recordedAt": "2026-12-07T15:34:46+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4363,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4363,
+        "model": null,
+        "output_tokens": 4857,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 4857,
+    "output_tokens_details": {
+      "thinking_tokens": 2643
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "After running V−1 passes, Bellman-Ford checks every edge once more and reports a negative cycle if any edge is still tense. Why is a tense edge at that point enough to prove that a negative cycle exists?",
+        "answer": "Without a negative cycle, every shortest walk from s is a simple path of at most V−1 edges, so V−1 passes already give final distances and no edge could still be tense.",
+        "distractors": [
+          {
+            "text": "Each pass makes exactly one more vertex's distance final, so after V−1 passes every vertex is final and any edge left tense must lie on a cycle.",
+            "misconception": "Believes Bellman-Ford finalizes one vertex per pass, as Dijkstra does, rather than bounding distances by walks of at most i edges.",
+            "about": "bellman-ford"
+          },
+          {
+            "text": "An edge can only stay tense if its own weight is negative, and a negative edge that is still tense after V−1 passes must be part of a cycle.",
+            "misconception": "Believes an edge is tense because its weight is negative, not because going through u would shorten dist(v).",
+            "about": "tense-edge-relaxation"
+          },
+          {
+            "text": "Every cycle in a graph with V vertices has at most V−1 edges, so V−1 passes go around any cycle once and expose it as a still-tense edge.",
+            "misconception": "Believes a cycle can have at most V−1 edges, when a simple cycle can use all V vertices; the bound V−1 actually comes from simple paths.",
+            "about": "paths-cycles-reachability"
+          }
+        ],
+        "reason": "Lemma 8.6 gives dist(v) ≤ dist_{≤V−1}(v) after V−1 passes. With no negative cycles, that equals the true shortest distance because shortest walks are simple paths of at most V−1 edges. Then no edge can still be tense, so a tense edge can only come from a negative cycle.",
+        "passageId": "erickson-8.7",
+        "quote": "If the input graph has no negative cycles, the shortest walk from s to any other vertex is a simple path with at most V − 1 edges; it follows that Bellman-Ford halts with the correct shortest-path distances after at most V −1 iterations."
+      },
+      {
+        "stem": "You run the V−1-pass version of Bellman-Ford on a graph that has several negative-weight edges but no negative cycles. What happens in the final check over every edge?",
+        "answer": "No edge is tense, so the algorithm reports no negative cycle and the dist values are the correct shortest-path distances.",
+        "distractors": [
+          {
+            "text": "Some negative edge is still tense, so the algorithm reports a negative cycle even though the graph contains no negative cycle.",
+            "misconception": "Believes negative edges alone make shortest paths undefined or set off detection, confusing negative edges with negative cycles.",
+            "about": "negative-cycles"
+          },
+          {
+            "text": "Some edges may still be tense, because negative edges can need more than V−1 passes to settle, so the check gives no firm answer.",
+            "misconception": "Believes negative edge weights can push shortest paths beyond V−1 edges, when only negative cycles can do that.",
+            "about": "bellman-ford"
+          },
+          {
+            "text": "No edge is tense, but some dist values may be too large, because relaxation in a fixed edge order can skip vertices behind negative edges.",
+            "misconception": "Believes Bellman-Ford can fail on negative edges the way Dijkstra can, missing that it relaxes every tense edge in every pass.",
+            "about": "bellman-ford"
+          }
+        ],
+        "reason": "With no negative cycles, V−1 passes reach the exact shortest distances, so every edge is relaxed and none is tense. Negative edges alone never cause a negative-cycle report.",
+        "passageId": "erickson-8.7",
+        "quote": "Said differently, if any edge is still tense after V − 1 iterations, then the input graph must contain a negative cycle!"
+      },
+      {
+        "stem": "How does adding the negative-cycle check change the running time of Bellman-Ford, compared with the version that repeats while some edge is tense, when the input graph does contain a negative cycle?",
+        "answer": "The check is one extra O(E) scan after exactly V−1 passes, so the algorithm halts in O(VE) time even when a negative cycle is present.",
+        "distractors": [
+          {
+            "text": "The check must list every cycle and add up its weight, so detection costs time exponential in V on top of the O(VE) passes.",
+            "misconception": "Believes detecting a negative cycle requires enumerating cycles explicitly, rather than testing each edge for tenseness once.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "The check is rerun after every one of the V−1 passes, so detection multiplies the work and the total becomes O(V²E) time.",
+            "misconception": "Believes the tense-edge check happens inside every pass, rather than once after the fixed V−1 passes.",
+            "about": "negative-cycle-detection"
+          },
+          {
+            "text": "The check costs nothing extra, but with a negative cycle some edge always stays tense, so the passes never stop and the algorithm loops forever.",
+            "misconception": "Believes the algorithm still loops while any edge is tense, missing that the rewritten version runs exactly V−1 passes before checking.",
+            "about": "bellman-ford"
+          }
+        ],
+        "reason": "The rewritten algorithm runs a fixed V−1 passes of O(E) work each, then one more O(E) scan for tense edges. The total is O(VE) regardless of negative cycles.",
+        "passageId": "erickson-8.7",
+        "quote": "Thus, Bellman-Ford is always efficient, even if the graph has negative edges, and in fact even if the graph has negative cycles."
+      }
+    ],
+    "points": [
+      {
+        "text": "If there is no negative cycle, every shortest walk from s is a simple path with at most V−1 edges, so V−1 passes of Bellman-Ford already give the correct distances.",
+        "passageId": "erickson-8.7",
+        "quote": "If the input graph has no negative cycles, the shortest walk from s to any other vertex is a simple path with at most V − 1 edges; it follows that Bellman-Ford halts with the correct shortest-path distances after at most V −1 iterations."
+      },
+      {
+        "text": "So if any edge is still tense after V−1 passes, the graph must contain a negative cycle.",
+        "passageId": "erickson-8.7",
+        "quote": "Said differently, if any edge is still tense after V − 1 iterations, then the input graph must contain a negative cycle!"
+      },
+      {
+        "text": "The algorithm runs exactly V−1 passes and then makes one more scan for tense edges, so it always finishes in O(VE) time, even when a negative cycle exists.",
+        "passageId": "erickson-8.7",
+        "quote": "Thus, Bellman-Ford is always efficient, even if the graph has negative edges, and in fact even if the graph has negative cycles."
+      }
+    ]
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "kosaraju-sharir",
+  "requestSha256": "fb7eceaaba8aacc1167668000ea6c578cd1a49f7e31e346510eea2b1537c8202",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncChWfyoU2mY77iLFoJ",
+  "recordedAt": "2026-12-07T15:33:21+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4239,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4239,
+        "model": null,
+        "output_tokens": 4013,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 4013,
+    "output_tokens_details": {
+      "thinking_tokens": 2059
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "Graph G has vertices a, b, c, d and edges a→b, b→a, b→c, c→d, d→c. Run Kosaraju-Sharir. Both phases consider vertices in the order a, b, c, d. Edges are scanned in the order listed above. Which vertex is popped first in phase 2, and which vertices does the search started from it label?",
+        "answer": "c; the search labels c and d, both with root c",
+        "distractors": [
+          {
+            "text": "a; the search labels a and b, both with root a",
+            "misconception": "Believes phase 2 begins with a vertex in a source component of G rather than a sink component.",
+            "about": "sink-source-components"
+          },
+          {
+            "text": "b; the search labels a, b, c, and d, all with root b",
+            "misconception": "Believes the stack returns the first vertex pushed (FIFO) instead of the last one pushed.",
+            "about": "stack"
+          },
+          {
+            "text": "c; the search labels c, d, b, and a, all with root c",
+            "misconception": "Believes phase 2 also follows the reversed edges of rev(G) instead of the edges of G.",
+            "about": "kosaraju-sharir"
+          }
+        ],
+        "reason": "In phase 1, the search of rev(G) pushes b, a, d, c, so c is on top of the stack. c lies in the sink component {c,d}. A search in G from c reaches only c and d.",
+        "passageId": "erickson-6.6",
+        "quote": "In the second phase, we perform a whatever-first traversal of the original graph G, considering vertices in the order they appear on the stack."
+      },
+      {
+        "stem": "In phase 2 of Kosaraju-Sharir, a search starts at a popped vertex that has no label yet. Why does that search label only vertices of that vertex's own strong component?",
+        "answer": "Its vertex is in a sink of what remains unlabeled, and every component it can reach outside its own is already labeled and skipped",
+        "distractors": [
+          {
+            "text": "Its vertex is in a source component, and no other strong component has an edge leading into a source component",
+            "misconception": "Confuses source and sink components, and believes that blocking incoming edges stops a search from going outward.",
+            "about": "sink-source-components"
+          },
+          {
+            "text": "The search follows reversed edges, and a reversed edge can never lead from one strong component into a different one",
+            "misconception": "Believes that reversing edges keeps a search inside one component, rather than only changing the direction it crosses between components.",
+            "about": "graph-reversal"
+          },
+          {
+            "text": "Every tree of a depth-first forest is exactly one strong component, so any single DFS call stays inside one component",
+            "misconception": "Believes each strong component is a whole DFS tree, rather than a subtree that may share a tree with other components.",
+            "about": "strong-components-contiguous"
+          }
+        ],
+        "reason": "Following the reverse postordering of rev(G) means each new search starts in a sink component of the graph that is still unlabeled. Vertices that are already labeled are skipped, so the search cannot leave its own component.",
+        "passageId": "erickson-6.6",
+        "quote": "Thus, if we traverse the graph a second time, where the wrapper function follows a reverse postordering of rev(G), then each call to DFS visits exactly one strong component of G."
+      },
+      {
+        "stem": "A graph G is stored in adjacency lists. What is the total running time of Kosaraju-Sharir on G, and why?",
+        "answer": "O(V+E), because each phase is a single traversal that handles each vertex and edge a constant number of times",
+        "distractors": [
+          {
+            "text": "O(V(V+E)), because phase 2 may start a new full search from every vertex it pops off the stack",
+            "misconception": "Believes each phase-2 search can cost O(V+E), ignoring that vertices already labeled are never searched again.",
+            "about": "kosaraju-sharir"
+          },
+          {
+            "text": "O(V log V + E), because the vertices must be sorted by their finishing times before phase 2 begins",
+            "misconception": "Does not see that pushing each vertex as it finishes already leaves the vertices in finishing order on the stack.",
+            "about": "stack"
+          },
+          {
+            "text": "O(V² + E), because building rev(G) means checking every pair of vertices for an edge",
+            "misconception": "Believes reversing a graph costs quadratic time, rather than O(V+E) on adjacency lists.",
+            "about": "graph-reversal"
+          }
+        ],
+        "reason": "Phase 1 is one depth-first search of rev(G). Phase 2 marks every vertex once as it labels it and skips vertices already labeled. Together the two phases take linear time.",
+        "passageId": "erickson-6.6",
+        "quote": "Putting everything together, we obtain the algorithm shown in Figure 6.16, which counts and labels the strong components of any directed graph in O(V +E) time."
+      }
+    ],
+    "points": [
+      {
+        "text": "Phase 1 runs a depth-first search on the reversed graph rev(G) and pushes each vertex onto a stack at the moment it finishes.",
+        "passageId": "erickson-6.6",
+        "quote": "The first phase performs a depth-first search of rev(G), pushing each vertex onto a stack when it is finished."
+      },
+      {
+        "text": "The vertex that finishes last in rev(G) lies in a sink component of G, so a search of G that starts there reaches only that component.",
+        "passageId": "erickson-6.6",
+        "quote": "Thus, the last vertex in a postordering of rev(G) lies in a sink component of the original graph G."
+      },
+      {
+        "text": "Phase 2 searches the original graph G, starting new searches from vertices in the order they come off the stack, and skips vertices already labeled.",
+        "passageId": "erickson-6.6",
+        "quote": "In the second phase, we perform a whatever-first traversal of the original graph G, considering vertices in the order they appear on the stack."
+      },
+      {
+        "text": "Each new search in phase 2 labels exactly one strong component, and the whole algorithm takes O(V+E) time.",
+        "passageId": "erickson-6.6",
+        "quote": "Thus, if we traverse the graph a second time, where the wrapper function follows a reverse postordering of rev(G), then each call to DFS visits exactly one strong component of G."
+      }
+    ]
+  }
+}

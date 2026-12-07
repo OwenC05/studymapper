@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+import textwrap
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional
 
@@ -29,36 +31,132 @@ def _store(path: str) -> Path:
     return store
 
 
+BOOKS = {"ods": "Open Data Structures", "erickson": "Algorithms"}
+KINDS = {"uses": "uses it", "assumes": "assumes it is known"}
+WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
+
+
+def _module(title: str, book: str) -> str:
+    """'6. Binary Trees' of Open Data Structures as 'Open Data Structures, ch. 6: Binary Trees'."""
+    number, _, name = title.partition(". ")
+    if not number.isdigit():
+        number, name = "", title
+    where = BOOKS.get(book, book) + (f", ch. {number}" if number else "")
+    return f"{where}: {name.replace(' (selected sections)', '')}"
+
+
+def _count(n: int, thing: str) -> str:
+    return f"{WORDS[n] if n < len(WORDS) else n} {thing}{'' if n == 1 else 's'}"
+
+
+def _day(ms: int) -> str:
+    when = datetime.fromtimestamp(ms / 1000, tz=timezone.utc)
+    return f"{when:%a} {when.day} {when:%b}"
+
+
+def _wrap(text: str, indent: str) -> str:
+    return textwrap.fill(text, width=100, initial_indent=indent, subsequent_indent=indent)
+
+
 def cmd_demo(args: argparse.Namespace) -> int:
+    import time
+
     import relate
 
+    from studymapper import student
     from studymapper.graph import Graph
 
     store = _store(args.store)
+    sam = student.settings()
     with Graph(store, read_only=True) as graph:
         counts = graph.run_named("counts")[0]
         modules = graph.run(
             "MATCH (m:Module) "
-            "RETURN m.position AS position, m.title AS title, "
+            "RETURN m.position AS position, m.title AS title, m.book AS book, "
             "COUNT { (m)-[:HAS_PASSAGE]->(:Passage) } AS passages, "
             "COUNT { (m)-[:HAS_PASSAGE]->(:Passage)-[:INTRODUCES]->(:Concept) } AS concepts "
             "ORDER BY position"
         )
         kinds = graph.run("MATCH (:Concept)-[r]->(:Concept) WHERE type(r) <> 'REQUIRES' "
                           "RETURN type(r) AS type, count(*) AS n ORDER BY n DESC, type")
+        tally = graph.run("MATCH (:Student {id: $s})-[:HAD]->(se:Session)-[:INCLUDES]->(a:Attempt) "
+                          "RETURN count(DISTINCT se) AS sessions, count(a) AS answers", {"s": sam["id"]})
+        wrong = graph.run("MATCH (:Student {id: $s})-[:HAD]->()-[:INCLUDES]->(a:Attempt)-[:ANSWERS]->(q:Question) "
+                          "WHERE NOT a.correct RETURN a.id AS id, a.atMs AS atMs, q.stem AS stem "
+                          "ORDER BY a.atMs DESC LIMIT 1", {"s": sam["id"]})
+        rows, ms, cited, gap = [], 0.0, {}, sam["gap"]
+        if wrong:
+            started = time.perf_counter()
+            rows = graph.run_named("trace", {"student": sam["id"], "attempt": wrong[0]["id"],
+                                             "asOf": wrong[0]["atMs"], "excluded": [], "need": 2, "clear": 2})
+            ms = (time.perf_counter() - started) * 1000
+            passages = sorted({link["passageId"] for r in rows for link in r["links"]})
+            cited = {p["id"]: p for p in graph.run(
+                "MATCH (m:Module)-[:HAS_PASSAGE]->(p:Passage) WHERE p.id IN $ids "
+                "RETURN p.id AS id, m.book AS book, p.heading AS heading", {"ids": passages})}
+            named = graph.run("MATCH (c:Concept {id: $id}) RETURN c.name AS name", {"id": sam["gap"]})
+            gap = named[0]["name"] if named else sam["gap"]
+
     print(f"StudyMapper {__version__} with Relate {relate.__version__}")
     print(f"Store: {_shown(store)} (opened read-only; no file is changed)")
     print()
-    print(f"  {counts['modules']} modules, {counts['passages']} passages")
+    books = len({m["book"] for m in modules})
+    print(f"The course: {counts['modules']} modules of {_count(books, 'open textbook')}, "
+          f"cut into {counts['passages']} passages")
+    names = [_module(m["title"], m["book"]) for m in modules]
+    width = max((len(n) for n in names), default=0)
+    for name, m in zip(names, modules):
+        print(f"  {name.ljust(width)}  {m['passages']:>2} passages, {m['concepts']:>2} concepts")
+    print()
+    print("The map:")
     print(f"  {counts['concepts']} concepts")
     print(f"  {counts['activeLinks']} prerequisite links in use, {counts['rejectedLinks']} rejected")
     if kinds:
         print(f"  {counts['relations']} other relations: "
               + ", ".join(f"{k['n']} {k['type'].lower().replace('_', ' ')}" for k in kinds))
         print(f"  {counts['mentions']} passing mentions")
+    print(f"  {counts['questions']} questions, each with the passage it was written from")
+    if not wrong:
+        return 0
+
+    who = sam["name"]
+    names = {r["id"]: r["name"] for r in rows}
+    start = next((r for r in rows if r["hops"] == 0), None)
+    asked = start["name"] if start else "the question's concept"
+    top = rows[0] if rows and rows[0]["verdict"] == "suspect" else None
     print()
-    for m in modules:
-        print(f"  {m['position']:>2}. {m['title']}: {m['passages']} passages, {m['concepts']} concepts")
+    print(f"{who}, an invented student: a script wrote all {tally[0]['answers']} of {who}'s answers, "
+          f"over {tally[0]['sessions']} sessions.")
+    print(f"The last answer {who} got wrong, on {_day(wrong[0]['atMs'])}, was to a question on {asked}:")
+    print(_wrap(wrong[0]["stem"], "  "))
+    print()
+    if not top:
+        print(_wrap(f"Following the prerequisite links back from {asked}, no concept has enough of {who}'s "
+                    f"answers against it to tell. The script planted one gap in {who}'s answers: {gap}.", ""))
+    else:
+        where = ("It is the question's own concept." if top["hops"] == 0
+                 else f"{_count(top['hops'], 'link').capitalize()} back.")
+        print(_wrap(f"Following the prerequisite links back from {asked}, {who}'s own answers point to: "
+                    f"{top['name']}", ""))
+        print(_wrap(f"{where} Against it: {_count(top['fails'], 'wrong answer')} to its own questions, and "
+                    f"{_count(top['hits'], 'wrong answer')} to other questions that "
+                    f"{'shows' if top['hits'] == 1 else 'show'} a misunderstanding of it. "
+                    f"For it: {_count(top['passes'], 'right answer')}.", "  "))
+        print(_wrap(f"It is the gap the script planted in {who}'s answers. The trace is not told which concept "
+                    "that is." if top["id"] == sam["gap"] else
+                    f"The script planted a different gap in {who}'s answers: {gap}.", "  "))
+        if top["links"]:
+            print()
+            print("The chain, with the book's words for each link:")
+            for link in top["links"]:
+                print(f"  {names.get(link['from'], link['from'])} needs {names.get(link['to'], link['to'])} "
+                      f"({KINDS.get(link['kind'], link['kind'])})")
+                print(_wrap(f"\"{link['quote']}\"", "    "))
+                p = cited.get(link["passageId"])
+                print(f"    {BOOKS.get(p['book'], p['book'])}, {p['heading']}" if p else f"    {link['passageId']}")
+    print()
+    print(f"One read query, queries/trace.cypher, worked this out in {ms:.0f} ms, with no model.")
+    print("See it drawn, with the evidence and the query: python -m studymapper serve")
     return 0
 
 
@@ -72,6 +170,32 @@ def cmd_build_example(args: argparse.Namespace) -> int:
     if args.replace:
         replace_example(out)
         print(f"Replaced {_shown(EXAMPLE_STORE)} with it.")
+    return 0
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    from studymapper.web.server import serve
+
+    store = _store(args.store)
+    try:
+        serve(store, port=args.port, open_browser=not args.no_open,
+              store_label=_shown(store).replace(os.sep, "/"))
+    except OSError as error:
+        sys.exit(f"Could not listen on port {args.port} ({error}). Pass --port with another number.")
+    return 0
+
+
+def cmd_build_site(args: argparse.Namespace) -> int:
+    from studymapper.export import build_site
+
+    store = _store(args.store)
+    wasm = Path(args.wasm)
+    if not (wasm / "relate_bg.wasm").is_file():
+        sys.exit(f"No Relate browser build in {wasm}. Get it with `npm install @relate/relate-wasm@1.5.0` "
+                 "and pass node_modules/@relate/relate-wasm.")
+    out = build_site(store, wasm, Path(args.out))
+    print(f"Built the page in {_shown(out)}. It is static: serve that folder, for example with "
+          f"`python -m http.server -d {_shown(out)}`, and open it in a browser.")
     return 0
 
 
@@ -151,6 +275,18 @@ def main(argv: Optional[List[str]] = None) -> int:
     build.add_argument("--out", default=str(REPO_DIR / "work" / "example"), help="where to build (default: work/example)")
     build.add_argument("--replace", action="store_true", help="then put the new store in place as store/example")
     build.set_defaults(func=cmd_build_example)
+
+    page = commands.add_parser("serve", help="open the page on this computer, with the store read-only (no key)")
+    page.add_argument("--store", default=str(EXAMPLE_STORE), help="a Relate store folder (default: store/example)")
+    page.add_argument("--port", type=int, default=8765, help="the port on 127.0.0.1 (default: 8765)")
+    page.add_argument("--no-open", action="store_true", help="do not open a browser")
+    page.set_defaults(func=cmd_serve)
+
+    site = commands.add_parser("build-site", help="put the page together as static files, with Relate's browser build")
+    site.add_argument("--wasm", required=True, help="the folder of the @relate/relate-wasm package")
+    site.add_argument("--store", default=str(EXAMPLE_STORE), help="the store to export (default: store/example)")
+    site.add_argument("--out", default=str(REPO_DIR / "work" / "site"), help="where to put it (default: work/site)")
+    site.set_defaults(func=cmd_build_site)
 
     live = commands.add_parser(
         "extract", help="ask the model for the example's concepts, prerequisites and other relations (needs a sign-in or key)")

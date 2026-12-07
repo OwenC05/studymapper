@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "external-node-references",
+  "requestSha256": "80e67591265c9fc6de83722f5f7ac77389a47606f3777b1eb849a61cc042e2f1",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnbm3TVw6rs2qg1famK2",
+  "recordedAt": "2026-12-07T15:27:19+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 1949,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 1949,
+        "model": null,
+        "output_tokens": 2457,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2457,
+    "output_tokens_details": {
+      "thinking_tokens": 1067
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A text editor stores a document as a DLList of n characters. It keeps a direct reference to the node under the cursor, which sits at position i. What does it cost to insert a new character just before the cursor node?",
+        "answer": "O(1), since only a few pointers around the known node change",
+        "distractors": [
+          {
+            "text": "O(1+min{i,n-i}), since add always walks to position i first",
+            "misconception": "believes every DLList insertion must pay for get_node even when the node reference is already in hand",
+            "about": "external-node-references"
+          },
+          {
+            "text": "O(n-i), since the characters after the cursor must shift over",
+            "misconception": "believes inserting into a linked list shifts later elements the way an array does",
+            "about": "dllist-add-remove"
+          },
+          {
+            "text": "O(i), since the list is always walked forward from the head",
+            "misconception": "believes a DLList reaches a node only by walking forward from the head",
+            "about": "get-node"
+          }
+        ],
+        "reason": "When the node is already known, no search is needed, and adding at a node takes constant time. The only costly step, finding the node, is skipped.",
+        "passageId": "ods-3.2.2",
+        "quote": "Once we have the relevant node, adding, removing, or accessing the data at that node takes only constant time."
+      },
+      {
+        "stem": "Why are linked lists especially well suited to applications where references to list nodes are obtained through external means?",
+        "answer": "Finding the node is the only costly step, and an external reference removes it",
+        "distractors": [
+          {
+            "text": "Holding node references makes get(i) by index run in constant time",
+            "misconception": "believes keeping some node references turns index-based lookup into a constant-time operation",
+            "about": "external-node-references"
+          },
+          {
+            "text": "An external reference lets the list skip its costly pointer updates",
+            "misconception": "believes the pointer adjustments in add and remove are the expensive part of DLList operations",
+            "about": "dllist-add-remove"
+          },
+          {
+            "text": "Linked lists can find any node in constant time, just like arrays",
+            "misconception": "believes a DLList locates the ith node in constant time, as an array does",
+            "about": "dllist"
+          }
+        ],
+        "reason": "Apart from get_node, every DLList operation takes constant time. So if the application already holds the node, the whole operation is constant time.",
+        "passageId": "ods-3.2.2",
+        "quote": "Thus, the only expensive part of operations on a DLList is finding the relevant node."
+      },
+      {
+        "stem": "Which of these applications is the best fit for a DLList rather than an array-based list?",
+        "answer": "It keeps node references and often inserts or removes at those nodes mid-list",
+        "distractors": [
+          {
+            "text": "It mostly reads items at random indices and rarely changes the list",
+            "misconception": "believes a DLList finds an item by index as cheaply as an array does",
+            "about": "get-node"
+          },
+          {
+            "text": "It removes items at random indices and keeps no node references",
+            "misconception": "believes DLList removal is constant time no matter how the node is located",
+            "about": "external-node-references"
+          },
+          {
+            "text": "It only ever appends new items to the end of the list",
+            "misconception": "believes linked lists beat arrays for every kind of insertion, including appends at the end",
+            "about": "dllist-add-remove"
+          }
+        ],
+        "reason": "Array-based lists find items in constant time but have to shift elements when adding or removing in the middle. A DLList with known nodes avoids both the search and the shifting.",
+        "passageId": "ods-3.2.2",
+        "quote": "For this reason, linked list structures are well-suited to applications where references to list nodes can be obtained through external means."
+      }
+    ],
+    "points": [
+      {
+        "text": "If you leave out the cost of finding the node, every DLList operation runs in constant time.",
+        "passageId": "ods-3.2.2",
+        "quote": "It is worth noting that, if we ignore the cost of the get_node(i) operation, then all operations on a DLList take constant time."
+      },
+      {
+        "text": "Array-based lists are the opposite case: they find an item in constant time, but adding or removing generally takes non-constant time because elements have to shift.",
+        "passageId": "ods-3.2.2",
+        "quote": "However, addition or removal requires shifting elements in the array and, in general, takes non-constant time."
+      },
+      {
+        "text": "So linked lists work best when the application can get node references some other way and does not have to search for them.",
+        "passageId": "ods-3.2.2",
+        "quote": "For this reason, linked list structures are well-suited to applications where references to list nodes can be obtained through external means."
+      }
+    ]
+  }
+}

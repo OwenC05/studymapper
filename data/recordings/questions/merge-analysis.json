@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "merge-analysis",
+  "requestSha256": "f1bed0cc9ed0dbd3e31ddee6e57cd475549bfc659ac6c4a57108f30eb00c24cb",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbtZpp7mk7vKNFBpg8f",
+  "recordedAt": "2026-12-07T15:29:14+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3030,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3030,
+        "model": null,
+        "output_tokens": 3997,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3997,
+    "output_tokens_details": {
+      "thinking_tokens": 2161
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "merge(h1,h2) is called on a heap h1 with 7 nodes and a heap h2 with 15 nodes. Following the analysis of merge, what bound does it give on the expected number of steps merge performs?",
+        "answer": "At most log 8 + log 16 = 7 steps, one bound per heap's walk, added",
+        "distractors": [
+          {
+            "text": "At most log 16 = 4 steps, the bound for the larger heap's walk",
+            "misconception": "Believes all of merge's steps happen in a single heap, so only one walk's bound counts.",
+            "about": "merge-analysis"
+          },
+          {
+            "text": "At most log 8 × log 16 = 12 steps, one walk nested in the other",
+            "misconception": "Believes the two random walks are nested, so their expected lengths multiply instead of add.",
+            "about": "merge-analysis"
+          },
+          {
+            "text": "At most 22 steps, since merge may have to visit every node",
+            "misconception": "Believes an expected-time bound must cover the worst possible run of the algorithm.",
+            "about": "running-time-guarantees"
+          }
+        ],
+        "reason": "Each merge step advances one of two random walks, and each walk has expected length at most log(size+1), so the expected total is at most log(7+1)+log(15+1)=3+4=7.",
+        "passageId": "ods-10.2.1",
+        "quote": "Each step of the merge algorithm takes one step of a random walk, either in the heap rooted at h_1 or the heap rooted at h_2."
+      },
+      {
+        "stem": "A meldable heap with n nodes is very unbalanced: it is a long path in which every node has only a left child. What does the merge analysis say about the expected number of merge steps taken inside this heap?",
+        "answer": "Still at most log(n+1) expected, because the walk bound holds for any tree shape",
+        "distractors": [
+          {
+            "text": "About n expected steps, because the walk must run down the whole path",
+            "misconception": "Believes the random-walk bound only holds for balanced trees, so a deep tree forces a long walk.",
+            "about": "random-walk-lemma"
+          },
+          {
+            "text": "Log(n+1) only after merge first rebalances the heap into a complete tree",
+            "misconception": "Believes merge restructures the heap into a balanced shape, and the bound depends on that.",
+            "about": "randomized-merge"
+          },
+          {
+            "text": "O(log n) only when averaged over a long sequence of merge calls",
+            "misconception": "Believes the expected bound is an amortized bound over many operations, not an average over coin tosses.",
+            "about": "running-time-guarantees"
+          }
+        ],
+        "reason": "The random-walk lemma bounds the expected walk length by log(n+1) no matter what the tree looks like, so the merge analysis needs no balance assumption.",
+        "passageId": "ods-10.2.1",
+        "quote": "The following lemma is somewhat remarkable because it does not depend at all on the shape of the binary tree:"
+      },
+      {
+        "stem": "The proof of Lemma 10.2 ends with log(n1+1) + log(n2+1) ≤ 2 log n, where n = n1 + n2. Which statement correctly describes what this guarantees about merge?",
+        "answer": "Averaged over merge's coin tosses, the step count is O(log n) for any two heaps",
+        "distractors": [
+          {
+            "text": "Every single merge call finishes in at most 2 log n steps, whatever the coin tosses",
+            "misconception": "Believes an expected-time bound limits every individual run, as a worst-case bound would.",
+            "about": "running-time-guarantees"
+          },
+          {
+            "text": "Averaged over coin tosses, the step count is O(log² n), since two logs are combined",
+            "misconception": "Believes adding two logarithmic terms gives a squared logarithm in Big-Oh.",
+            "about": "big-oh-notation"
+          },
+          {
+            "text": "Averaged over coin tosses, the step count is O(2 log n), a class bigger than O(log n)",
+            "misconception": "Believes constant factors matter in Big-Oh, so 2 log n is not O(log n).",
+            "about": "big-oh-notation"
+          }
+        ],
+        "reason": "The bound is on the expected number of steps, an average over the random coin tosses, and 2 log n is O(log n) because Big-Oh ignores the constant factor 2.",
+        "passageId": "ods-10.2.1",
+        "quote": "Lemma 10.2 If h_1 and h_2 are the roots of two heaps containing n_1 and n_2 nodes, respectively, then the expected running time of merge(h_1,h_2) is at most O(log n), where n=n_1+n_2."
+      }
+    ],
+    "points": [
+      {
+        "text": "Each step of merge is one step of a random walk down one of the two heaps, with the coin toss choosing the child.",
+        "passageId": "ods-10.2.1",
+        "quote": "Each step of the merge algorithm takes one step of a random walk, either in the heap rooted at h_1 or the heap rooted at h_2."
+      },
+      {
+        "text": "Merge stops as soon as either of the two walks falls off its tree.",
+        "passageId": "ods-10.2.1",
+        "quote": "The algorithm terminates when either of these two random walks fall out of its corresponding tree (when h_1=nil or h_2=nil)."
+      },
+      {
+        "text": "Adding the two walk bounds gives at most log(n1+1) + log(n2+1) ≤ 2 log n expected steps, which is O(log n).",
+        "passageId": "ods-10.2.1",
+        "quote": "log(n_1+1) + log(n_2+1)≤2 log n."
+      },
+      {
+        "text": "Because add and remove are built on merge, they also run in O(log n) expected time.",
+        "passageId": "ods-10.2.2",
+        "quote": "A MeldableHeap supports the operations add(x) and remove() in O(log n) expected time per operation."
+      }
+    ]
+  }
+}

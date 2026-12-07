@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "graph-interface",
+  "requestSha256": "c22e71999f2bfbd85434f1f72b9c70ca8e90f6de8400db3d5b9cf3b5222990d1",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnbv2p4F7YVTrVsQtKsN",
+  "recordedAt": "2026-12-07T15:29:20+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2679,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2679,
+        "model": null,
+        "output_tokens": 2481,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2481,
+    "output_tokens_details": {
+      "thinking_tokens": 927
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A directed graph has V = {0, 1, 2, 3} and E = {(0,2), (2,1), (3,2), (2,3)}. What does in_edges(2) return?",
+        "answer": "A List containing 0 and 3",
+        "distractors": [
+          {
+            "text": "A List containing 1 and 3",
+            "misconception": "Believes in_edges(i) returns the targets of edges leaving i, which is what out_edges does.",
+            "about": "graph-interface"
+          },
+          {
+            "text": "A List containing 0, 1 and 3",
+            "misconception": "Believes edge direction does not matter, so every vertex joined to 2 by an edge counts.",
+            "about": "directed-graph"
+          },
+          {
+            "text": "A List of pairs (0,2) and (3,2)",
+            "misconception": "Believes in_edges returns the edge pairs themselves rather than the integer vertices j.",
+            "about": "graph-interface"
+          }
+        ],
+        "reason": "in_edges(2) returns every j such that (j,2) is in E. The edges (0,2) and (3,2) qualify, so the result is 0 and 3.",
+        "passageId": "ods-12",
+        "quote": "in_edges(i): Return a List of all integers j such that (j,i)∈E"
+      },
+      {
+        "stem": "The chapter presents two broad categories of graph representations instead of one. What reason does it give?",
+        "answer": "Applications differ in which operations they need to be fast",
+        "distractors": [
+          {
+            "text": "Each representation supports a different set of operations",
+            "misconception": "Believes changing the representation changes the operations offered, instead of only how they are carried out.",
+            "about": "interface-vs-implementation"
+          },
+          {
+            "text": "No single structure can make any operation efficient",
+            "misconception": "Believes the graph operations are inherently hard to implement efficiently.",
+            "about": "graph-interface"
+          },
+          {
+            "text": "One category is for directed graphs, one for cycles",
+            "misconception": "Believes representations are chosen by the shape of the graph rather than by the performance needs of the operations.",
+            "about": "directed-graph"
+          }
+        ],
+        "reason": "All the operations can be implemented efficiently, but different applications place different performance demands on them. The goal is to use the simplest representation that meets a given application's requirements.",
+        "passageId": "ods-12",
+        "quote": "However, different applications of graphs have different performance requirements for these operations and, ideally, we can use the simplest implementation that satisfies all the application's requirements."
+      },
+      {
+        "stem": "An application only ever calls add_edge, remove_edge and has_edge, and it needs each call to be fast. Which approach does the chapter say achieves constant expected time for these?",
+        "answer": "Store the edge set E in a hash-table USet",
+        "distractors": [
+          {
+            "text": "Keep a list of adjacent vertices per vertex",
+            "misconception": "Believes per-vertex adjacency lists make has_edge constant time, when they are what make out_edges and in_edges fast.",
+            "about": "graph-interface"
+          },
+          {
+            "text": "Store the edges in a List and use get(i)",
+            "misconception": "Believes a List's get(i) can test whether a given edge is present, when it only retrieves the value at a position.",
+            "about": "list-interface"
+          },
+          {
+            "text": "Store an array of length n for the vertices",
+            "misconception": "Believes the per-vertex data array records which edges exist.",
+            "about": "graph-interface"
+          }
+        ],
+        "reason": "The first three operations are plain set operations on E: add an edge, remove an edge, and test whether an edge is present. A USet built on hash tables does each of these in constant expected time.",
+        "passageId": "ods-12",
+        "quote": "For example, the first three operations can be implemented directly by using a USet, so they can be implemented in constant expected time using the hash tables discussed in Chapter 5."
+      }
+    ],
+    "points": [
+      {
+        "text": "The graph interface's operations are adding an edge, removing an edge, checking whether an edge exists, and listing a vertex's outgoing and incoming neighbours.",
+        "passageId": "ods-12",
+        "quote": "Some typical operations performed on graphs are:"
+      },
+      {
+        "text": "out_edges(i) returns the targets of edges leaving i, and in_edges(i) returns the sources of edges entering i.",
+        "passageId": "ods-12",
+        "quote": "out_edges(i): Return a List of all integers j such that (i,j)∈E"
+      },
+      {
+        "text": "add_edge, remove_edge and has_edge can run in constant expected time with a hash-table set. out_edges and in_edges can run in constant time by keeping a list of adjacent vertices for each vertex.",
+        "passageId": "ods-12",
+        "quote": "The last two operations can be implemented in constant time by storing, for each vertex, a list of its adjacent vertices."
+      },
+      {
+        "text": "Applications differ in which operations they need to be fast, so we choose the simplest representation that meets those needs.",
+        "passageId": "ods-12",
+        "quote": "For this reason, we discuss two broad categories of graph representations."
+      }
+    ]
+  }
+}

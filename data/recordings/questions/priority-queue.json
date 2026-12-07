@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "priority-queue",
+  "requestSha256": "0087dde4e40d8a20d978a1880145ad6f52eff440cf2218c04e33b36cfb09ad66",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbcE9ggAYkJctJSzLsq",
+  "recordedAt": "2026-12-07T15:25:22+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2279,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2279,
+        "model": null,
+        "output_tokens": 2307,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2307,
+    "output_tokens_details": {
+      "thinking_tokens": 864
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A priority Queue starts empty. It runs: add(5), add(2), add(8), remove(), add(1), remove(), remove(). What values do the three remove() calls return, in order?",
+        "answer": "2, then 1, then 5",
+        "distractors": [
+          {
+            "text": "5, then 2, then 8",
+            "misconception": "Believes a priority Queue removes elements in the order they were added, like a FIFO Queue.",
+            "about": "priority-queue"
+          },
+          {
+            "text": "8, then 1, then 2",
+            "misconception": "Believes a priority Queue removes the most recently added element, like a Stack.",
+            "about": "priority-queue"
+          },
+          {
+            "text": "8, then 5, then 2",
+            "misconception": "Believes a priority Queue removes the largest element rather than the smallest.",
+            "about": "priority-queue"
+          }
+        ],
+        "reason": "Each remove() takes the smallest element present at that moment. That is 2 from {5,2,8}, then 1 from {5,8,1}, then 5 from {5,8}.",
+        "passageId": "ods-1.2.1",
+        "quote": "A priority Queue, illustrated in Figure 1.2, always removes the smallest element from the Queue, breaking ties arbitrarily."
+      },
+      {
+        "stem": "A priority Queue holds the values 3, 7, and 3, where one 3 was added before the other. What does the definition guarantee about the next remove()?",
+        "answer": "It returns a 3, but which of the two 3s is unspecified",
+        "distractors": [
+          {
+            "text": "It returns the 3 that was added first to the Queue",
+            "misconception": "Believes ties among equal smallest elements are broken by arrival order (FIFO).",
+            "about": "priority-queue"
+          },
+          {
+            "text": "It removes both 3s together and returns them",
+            "misconception": "Believes remove() takes out every copy of the smallest value at once.",
+            "about": "priority-queue"
+          },
+          {
+            "text": "It fails because the smallest value is not unique",
+            "misconception": "Believes a priority Queue cannot handle several elements with the same smallest value.",
+            "about": "priority-queue"
+          }
+        ],
+        "reason": "A priority Queue always removes one smallest element. When several are equally small, the tie is broken arbitrarily, so either 3 may come out.",
+        "passageId": "ods-1.2.1",
+        "quote": "A priority Queue, illustrated in Figure 1.2, always removes the smallest element from the Queue, breaking ties arbitrarily."
+      },
+      {
+        "stem": "When calling remove() (delete_min) on a priority Queue, how does the caller indicate which element should be taken out?",
+        "answer": "It doesn't; the queue's discipline picks the smallest element",
+        "distractors": [
+          {
+            "text": "It passes the value of the element it wants removed",
+            "misconception": "Believes remove() takes an argument naming the element to delete.",
+            "about": "priority-queue"
+          },
+          {
+            "text": "It passes the position of the element to be removed",
+            "misconception": "Believes a priority Queue removes elements by index chosen by the caller.",
+            "about": "priority-queue"
+          },
+          {
+            "text": "It doesn't; the queue always removes the oldest element",
+            "misconception": "Believes the priority discipline is the same as first-in-first-out.",
+            "about": "priority-queue"
+          }
+        ],
+        "reason": "remove() takes no argument. The queueing discipline decides what is removed, and for a priority Queue that is always the smallest element.",
+        "passageId": "ods-1.2.1",
+        "quote": "The Queue's queueing discipline decides which element should be removed."
+      }
+    ],
+    "points": [
+      {
+        "text": "A priority Queue's remove operation always takes out the smallest element currently stored, no matter when it was added.",
+        "passageId": "ods-1.2.1",
+        "quote": "A priority Queue, illustrated in Figure 1.2, always removes the smallest element from the Queue, breaking ties arbitrarily."
+      },
+      {
+        "text": "The caller does not choose what is removed, because remove() takes no argument and the queueing discipline makes the choice.",
+        "passageId": "ods-1.2.1",
+        "quote": "Notice that the remove() operation takes no argument."
+      },
+      {
+        "text": "In many texts, the remove operation on a priority Queue is called delete_min().",
+        "passageId": "ods-1.2.1",
+        "quote": "The remove(x) operation on a priority Queue is usually called delete_min() in other texts."
+      },
+      {
+        "text": "It works like hospital triage: the most urgent case is served first, not the one that arrived first.",
+        "passageId": "ods-1.2.1",
+        "quote": "This is similar to the way in which patients are triaged in a hospital emergency room."
+      }
+    ]
+  }
+}

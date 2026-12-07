@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "dag",
+  "requestSha256": "bb379a712f8feff9baf598caeb02ac15f66d56b5d52db61fd9742f6a8bf54d12",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnc1JkA1bAQukx5WD3ib",
+  "recordedAt": "2026-12-07T15:30:30+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2948,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2948,
+        "model": null,
+        "output_tokens": 2515,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2515,
+    "output_tokens_details": {
+      "thinking_tokens": 996
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A directed graph has vertices a, b, c, d and edges a→b, b→c, a→c, c→d. Is it a dag?",
+        "answer": "Yes, because no sequence of edges followed in their direction returns to its start.",
+        "distractors": [
+          {
+            "text": "No, because the edges among a, b and c form a cycle.",
+            "misconception": "Believes any cycle in the graph with edge directions ignored makes a directed graph cyclic.",
+            "about": "dag"
+          },
+          {
+            "text": "No, because c can be reached from a by two different paths.",
+            "misconception": "Believes two distinct paths between the same pair of vertices together form a cycle.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "Yes, but only because no vertex has an edge back to itself.",
+            "misconception": "Believes acyclic only means the graph has no self-loops.",
+            "about": "dag"
+          }
+        ],
+        "reason": "A dag forbids only directed cycles. Every edge here points from earlier to later in the order a, b, c, d, so no directed walk can return to its starting vertex.",
+        "passageId": "erickson-5.2",
+        "quote": "A directed walk is a sequence of vertices v_0→v_1→v_2→...→v_ℓ such that v_{i−1}→v_i is a directed edge for every index i; directed paths and directed cycles are defined similarly."
+      },
+      {
+        "stem": "A directed graph contains both the edge u→v and the edge v→u, along with some other edges. What can you conclude about whether it is a dag?",
+        "answer": "It is not a dag, because u→v→u is a directed cycle.",
+        "distractors": [
+          {
+            "text": "It may be a dag, because u→v and v→u count as one edge.",
+            "misconception": "Believes directed edges are unordered, so an edge and its reversal are the same edge.",
+            "about": "directed-graph"
+          },
+          {
+            "text": "It may be a dag, because a cycle needs at least three vertices.",
+            "misconception": "Believes a cycle must pass through at least three distinct vertices.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "No conclusion is possible, since no graph may contain both edges.",
+            "misconception": "Believes a simple directed graph cannot contain an edge together with its reversal.",
+            "about": "directed-graph"
+          }
+        ],
+        "reason": "A directed graph is allowed to contain both an edge and its reversal. Following u→v and then v→u gives a closed directed walk, which is a directed cycle, so the graph cannot be acyclic.",
+        "passageId": "erickson-5.2",
+        "quote": "(The same directed graph can contain both a directed edge u→v and its reversal v→u.)"
+      },
+      {
+        "stem": "In a dag, vertex v is reachable from a different vertex u. What does acyclicity guarantee about the reverse direction?",
+        "answer": "u is not reachable from v, or a directed cycle would exist.",
+        "distractors": [
+          {
+            "text": "u is reachable from v, since reachability works in both directions.",
+            "misconception": "Believes reachability is symmetric in directed graphs, as it is in undirected graphs.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "u is reachable from v, since a dag is strongly connected.",
+            "misconception": "Believes every vertex of a dag can reach every other vertex.",
+            "about": "dag"
+          },
+          {
+            "text": "Nothing about u, but exactly one directed path goes from u to v.",
+            "misconception": "Believes a dag is like a tree, with a unique path between any two vertices.",
+            "about": "dag"
+          }
+        ],
+        "reason": "A directed walk from u to v followed by one from v back to u would form a closed directed walk, which contains a directed cycle. A dag has no directed cycle, so u cannot be reachable from v.",
+        "passageId": "erickson-5.2",
+        "quote": "A directed graph is acyclic if it does not contain a directed cycle; directed acyclic graphs are often called dags."
+      }
+    ],
+    "points": [
+      {
+        "text": "A dag is a directed graph that contains no directed cycle.",
+        "passageId": "erickson-5.2",
+        "quote": "A directed graph is acyclic if it does not contain a directed cycle; directed acyclic graphs are often called dags."
+      },
+      {
+        "text": "A directed cycle must follow each edge in its direction, from tail to head, so cycles that appear only when directions are ignored do not count.",
+        "passageId": "erickson-5.2",
+        "quote": "Directed graphs require slightly different definitions."
+      },
+      {
+        "text": "Reachability in a directed graph also follows edge directions, so in a dag two different vertices can never each reach the other.",
+        "passageId": "erickson-5.2",
+        "quote": "Vertex v is reachable from vertex u in a directed graph G if and only if G contains a directed walk (and therefore a directed path) from u to v."
+      }
+    ]
+  }
+}

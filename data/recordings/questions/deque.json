@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "deque",
+  "requestSha256": "43ad58b49561f0d3d9f8a172526a78904627693ce64bf90c5ccb3842b50b98c7",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbcEntLKL7RvA8buCWH",
+  "recordedAt": "2026-12-07T15:25:24+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2400,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2400,
+        "model": null,
+        "output_tokens": 3186,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3186,
+    "output_tokens_details": {
+      "thinking_tokens": 1668
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "Starting from an empty Deque, a program runs: add_last(1), add_last(2), add_first(3), remove_last(), add_first(4), remove_first(). What does the Deque contain afterwards, listed from front to back?",
+        "answer": "3, 1",
+        "distractors": [
+          {
+            "text": "2, 4",
+            "misconception": "Believes add_first(x) places x at the back of the sequence instead of the front.",
+            "about": "deque"
+          },
+          {
+            "text": "4, 3",
+            "misconception": "Believes every Deque removal takes the oldest element, no matter which end the operation names.",
+            "about": "deque"
+          },
+          {
+            "text": "1, 2",
+            "misconception": "Believes every Deque removal takes the most recently added element, no matter which end the operation names.",
+            "about": "deque"
+          }
+        ],
+        "reason": "After the three adds the sequence is 3, 1, 2. remove_last() takes 2 from the back, add_first(4) gives 4, 3, 1, and remove_first() takes 4, leaving 3, 1.",
+        "passageId": "ods-1.2.1",
+        "quote": "Elements can be added at the front of the sequence or the back of the sequence."
+      },
+      {
+        "stem": "A program uses a Deque and only ever adds elements with add_first(x). Which removal choice makes the Deque behave as a Stack?",
+        "answer": "Always remove with remove_first()",
+        "distractors": [
+          {
+            "text": "Always remove with remove_last()",
+            "misconception": "Believes a Stack removes the element that was added earliest, mixing up LIFO with FIFO.",
+            "about": "stack"
+          },
+          {
+            "text": "Use either removal, since both give LIFO",
+            "misconception": "Believes the end an element is removed from does not affect the removal order.",
+            "about": "deque"
+          },
+          {
+            "text": "Switch to add_last(x) with remove_last()",
+            "misconception": "Believes a Stack cannot be built from add_first(x), so the add operation has to change.",
+            "about": "deque"
+          }
+        ],
+        "reason": "Adding and removing at the same end means the most recently added element is the next one removed, which is the LIFO discipline. The passage names add_first(x) with remove_first() for this purpose.",
+        "passageId": "ods-1.2.1",
+        "quote": "It is worth noting that a Stack can be implemented using only add_first(x) and remove_first() while a FIFO Queue can be implemented using add_last(x) and remove_first()."
+      },
+      {
+        "stem": "An editor keeps a limited undo history. Each new action is added at one end, undo removes the newest action, and when the history is full the oldest action is discarded. Which structure fits best?",
+        "answer": "A Deque, adding and removing at both ends",
+        "distractors": [
+          {
+            "text": "A Stack, since undo takes the newest action",
+            "misconception": "Believes a Stack can also remove its oldest element from the bottom.",
+            "about": "stack"
+          },
+          {
+            "text": "A FIFO Queue, since the oldest is dropped first",
+            "misconception": "Believes a FIFO Queue can also remove the most recently added element.",
+            "about": "fifo-queue"
+          },
+          {
+            "text": "A Deque using only add_last and remove_first",
+            "misconception": "Believes a Deque limited to add_last(x) and remove_first() can still remove the newest element.",
+            "about": "deque"
+          }
+        ],
+        "reason": "The history needs removal of the newest action at one end and of the oldest action at the other end. Only a Deque, which supports adding and removing at both front and back, provides both.",
+        "passageId": "ods-1.2.1",
+        "quote": "A Deque is a generalization of both the FIFO Queue and LIFO Queue (Stack)."
+      }
+    ],
+    "points": [
+      {
+        "text": "A Deque is a sequence of elements with a front and a back.",
+        "passageId": "ods-1.2.1",
+        "quote": "A Deque represents a sequence of elements, with a front and a back."
+      },
+      {
+        "text": "A Deque can add and remove elements at either end, using add_first, remove_first, add_last, and remove_last.",
+        "passageId": "ods-1.2.1",
+        "quote": "The names of the Deque operations are self-explanatory: add_first(x), remove_first(), add_last(x), and remove_last()."
+      },
+      {
+        "text": "A Deque generalizes both the FIFO Queue and the Stack.",
+        "passageId": "ods-1.2.1",
+        "quote": "A Deque is a generalization of both the FIFO Queue and LIFO Queue (Stack)."
+      },
+      {
+        "text": "Restricting a Deque to add_first and remove_first gives a Stack, while add_last with remove_first gives a FIFO Queue.",
+        "passageId": "ods-1.2.1",
+        "quote": "It is worth noting that a Stack can be implemented using only add_first(x) and remove_first() while a FIFO Queue can be implemented using add_last(x) and remove_first()."
+      }
+    ]
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "list-interface",
+  "requestSha256": "119f7b90894bf933869ac9b50bb1be64e237f1340ec2e4586a2bd18e94a695f2",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbcF2XSGzVfDbyP2n57",
+  "recordedAt": "2026-12-07T15:25:15+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3542,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3542,
+        "model": null,
+        "output_tokens": 2207,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2207,
+    "output_tokens_details": {
+      "thinking_tokens": 687
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A List holds the sequence a, b, c, d, e (indices 0 through 4). What sequence does it hold after the call add(2, x)?",
+        "answer": "a, b, x, c, d, e",
+        "distractors": [
+          {
+            "text": "a, b, x, d, e",
+            "misconception": "Believes add(i,x) overwrites the value at position i the way set(i,x) does, instead of shifting later values right.",
+            "about": "list-interface"
+          },
+          {
+            "text": "a, b, c, x, d, e",
+            "misconception": "Believes add(i,x) inserts the new value after the element currently at position i.",
+            "about": "list-interface"
+          },
+          {
+            "text": "a, b, x, c, d",
+            "misconception": "Believes the list length stays fixed, so the shift pushes the last element off the end.",
+            "about": "list-interface"
+          }
+        ],
+        "reason": "add(i,x) places x at position i and shifts x_i through x_{n-1} one place to the right, so c, d, e move up and n grows by one.",
+        "passageId": "ods-1.2.2",
+        "quote": "add(i,x): add x at position i, displacing x_i,...,x_{n-1};"
+      },
+      {
+        "stem": "You need to implement the Deque operation remove_last() using only List operations. Which call is correct?",
+        "answer": "remove(size()-1)",
+        "distractors": [
+          {
+            "text": "remove(size())",
+            "misconception": "Believes the last element sits at index n rather than n-1, forgetting that indices run from 0 to n-1.",
+            "about": "list-interface"
+          },
+          {
+            "text": "remove(0)",
+            "misconception": "Believes the back of a deque is the end where index 0 sits, mixing up the deque's front and back.",
+            "about": "deque"
+          },
+          {
+            "text": "set(size()-1, null)",
+            "misconception": "Believes removing an element means blanking its slot, not shrinking the list by one.",
+            "about": "list-interface"
+          }
+        ],
+        "reason": "The last element of a list of length n is at index n-1, and remove(i) deletes it and decrements n, which is exactly remove_last().",
+        "passageId": "ods-1.2.2",
+        "quote": "remove_last()⇒remove(size()-1);"
+      },
+      {
+        "stem": "The ArrayDeque class has the word \"Deque\" in its name. According to the passage, what does that name tell you?",
+        "answer": "It implements List, and it can serve as a Deque with each end operation in constant time.",
+        "distractors": [
+          {
+            "text": "It implements only the Deque interface, so it has no get(i) or set(i,x).",
+            "misconception": "Believes a data structure's name fixes the interface it implements, so a Deque-named class cannot be a List.",
+            "about": "interface-vs-implementation"
+          },
+          {
+            "text": "Nothing extra, since every List implementation runs Deque operations in constant time.",
+            "misconception": "Believes an interface fixes the running time, so every implementation of it has the same cost.",
+            "about": "interface-vs-implementation"
+          },
+          {
+            "text": "It allows adding and removing only at its two ends, never at a middle index.",
+            "misconception": "Believes a structure suited to deque use cannot also support indexed access in the middle.",
+            "about": "deque"
+          }
+        ],
+        "reason": "The passage says Stack or Deque in a name marks a List implementation that can implement those interfaces very efficiently. ArrayDeque is a List implementation that does every Deque operation in constant time.",
+        "passageId": "ods-1.2.2",
+        "quote": "For example, the ArrayDeque class is an implementation of the List interface that implements all the Deque operations in constant time per operation."
+      }
+    ],
+    "points": [
+      {
+        "text": "A List is an indexed sequence of values x_0 to x_{n-1}, with operations size, get(i), set(i,x), add(i,x), and remove(i).",
+        "passageId": "ods-1.2.2",
+        "quote": "A List, illustrated in Figure 1.4, represents a sequence, x_0,...,x_{n-1}, of values."
+      },
+      {
+        "text": "add(i,x) and remove(i) change the length of the list and shift the later elements over to open or close the gap at position i.",
+        "passageId": "ods-1.2.2",
+        "quote": "remove(i) remove the value x_i, displacing x_{i+1},...,x_{n-1};"
+      },
+      {
+        "text": "The List interface covers the Stack, Queue, and Deque interfaces, because each of their operations can be written as add or remove at index 0 or at the end.",
+        "passageId": "ods-1.2.2",
+        "quote": "This is because these interfaces are subsumed by the List interface."
+      },
+      {
+        "text": "When a List implementation has Stack or Deque in its name, the name signals that it does those end operations efficiently.",
+        "passageId": "ods-1.2.2",
+        "quote": "When this happens, it highlights the fact that these data structures can be used to implement the Stack or Deque interface very efficiently."
+      }
+    ]
+  }
+}

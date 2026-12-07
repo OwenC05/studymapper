@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "best-first-search",
+  "requestSha256": "e3e9296dbcc666c89f91be0eece31cb51100b65a2d9a43e1bec4d723acf42c91",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnc4fa86uMb4jQYN2WDM",
+  "recordedAt": "2026-12-07T15:31:27+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3049,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3049,
+        "model": null,
+        "output_tokens": 3624,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3624,
+    "output_tokens_details": {
+      "thinking_tokens": 1806
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A graph is stored as adjacency lists, and whatever-first search is run with a priority queue of edges as its bag. Each insertion or minimum-extraction costs O(log E). What is the total running time?",
+        "answer": "O(V + E log E)",
+        "distractors": [
+          {
+            "text": "O(V + E)",
+            "misconception": "Believes the kind of bag never changes the running time, so every whatever-first search runs in linear time.",
+            "about": "wfs-running-time"
+          },
+          {
+            "text": "O(V^2 + E log E)",
+            "misconception": "Believes the adjacency-matrix bound for whatever-first search applies even when the graph is stored as adjacency lists.",
+            "about": "wfs-running-time"
+          },
+          {
+            "text": "O(V · E log E)",
+            "misconception": "Believes each vertex taken from the bag forces all E edges to pass through the priority queue again.",
+            "about": "wfs-running-time"
+          }
+        ],
+        "reason": "Each bag operation costs T = O(log E), and whatever-first search on adjacency lists takes O(V + ET) time, which gives O(V + E log E).",
+        "passageId": "erickson-5.6",
+        "quote": "Because the priority queue stores at most one copy of each edge, inserting an edge or extracting the minimumpriority edge requires O(log E) time, which implies that best-first search runs in O(V + E log E) time."
+      },
+      {
+        "stem": "In a best-first search on a graph with positive edge weights, each marked vertex v stores dist(v). Which priority should the edge v→w get when it is inserted, so that the search computes shortest-path distances from s?",
+        "answer": "dist(v) + w(v→w)",
+        "distractors": [
+          {
+            "text": "w(v→w) alone",
+            "misconception": "Believes using only the edge weight as priority gives shortest paths, when in fact it gives a minimum spanning tree.",
+            "about": "best-first-search"
+          },
+          {
+            "text": "min{dist(v), w(v→w)}",
+            "misconception": "Believes the shortest-path variant combines distances with min, mixing it up with the widest-path rule.",
+            "about": "best-first-search"
+          },
+          {
+            "text": "dist(v) alone",
+            "misconception": "Believes ordering edges only by the distance of their source vertex is enough, ignoring the weight of the new edge.",
+            "about": "best-first-search"
+          }
+        ],
+        "reason": "The shortest-path (Dijkstra) variant gives v→w the priority dist(v) + w(v→w), which is the length of the path through v to w. Extracting the minimum then grows the shortest paths.",
+        "passageId": "erickson-5.6",
+        "quote": "For every other vertex v, when we set parent(v) ← p, we also set dist(v) ← dist(p) + w(p→v), and when we insert the edge v→w into the priority queue, we use the priority dist(v) + w(v→w)."
+      },
+      {
+        "stem": "A directed graph has edges s→a (weight 5), a→b (weight 3) and s→b (weight 2). The widest-path variant of best-first search runs from s, with width(s) = ∞, and it sets parent(a) = s and parent(b) = a. What value does width(b) get?",
+        "answer": "3",
+        "distractors": [
+          {
+            "text": "8",
+            "misconception": "Believes the width of a path is the sum of its edge weights, confusing it with path length.",
+            "about": "best-first-search"
+          },
+          {
+            "text": "5",
+            "misconception": "Believes the width update keeps the larger of width(p) and the edge weight.",
+            "about": "best-first-search"
+          },
+          {
+            "text": "2",
+            "misconception": "Believes width(b) is the minimum over every edge into b, not just the edges on b's parent path.",
+            "about": "best-first-search"
+          }
+        ],
+        "reason": "width(a) = min{∞, 5} = 5, and then width(b) = min{width(a), w(a→b)} = min{5, 3} = 3, the smallest edge weight on the path s→a→b.",
+        "passageId": "erickson-5.6",
+        "quote": "For every other vertex v, when we set parent(v) ← p, we also set width(v) ← min{width(p), w(p→v)}, and when we insert the edge v→w into the priority queue, we use the priority min{width(v), w(v→w)}."
+      }
+    ],
+    "points": [
+      {
+        "text": "Best-first search is whatever-first search with a priority queue used as the bag.",
+        "passageId": "erickson-5.6",
+        "quote": "Finally, if we implement the “bag” using a priority queue, we get yet another family of algorithms called best-first search."
+      },
+      {
+        "text": "Each priority-queue operation costs O(log E), so best-first search runs in O(V + E log E) time.",
+        "passageId": "erickson-5.6",
+        "quote": "Because the priority queue stores at most one copy of each edge, inserting an edge or extracting the minimumpriority edge requires O(log E) time, which implies that best-first search runs in O(V + E log E) time."
+      },
+      {
+        "text": "Best-first search is a family of algorithms, because each way of assigning priorities to edges gives a different algorithm, such as minimum spanning tree, shortest paths or widest paths.",
+        "passageId": "erickson-5.6",
+        "quote": "I describe best-first search as a “family of algorithms”, rather than a single algorithm, because there are different methods to assign priorities to the edges, and these choices lead to different algorithmic behavior."
+      },
+      {
+        "text": "On an undirected graph, using each edge's weight as its priority builds the minimum spanning tree of the start vertex's component (Prim's algorithm).",
+        "passageId": "erickson-5.6",
+        "quote": "First, if the input graph is undirected and we use the weight of each edge as its priority, best-first search constructs the minimum spanning tree of the component of s."
+      }
+    ]
+  }
+}

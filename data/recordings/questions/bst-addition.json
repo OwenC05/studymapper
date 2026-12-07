@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "bst-addition",
+  "requestSha256": "1cf3be01d33e8d2a1d01876cc3e21849a253da0136146bce2584ba92e1b2365b",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnbp8j64ZNwikXWA9EmB",
+  "recordedAt": "2026-12-07T15:28:04+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 1887,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 1887,
+        "model": null,
+        "output_tokens": 2806,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2806,
+    "output_tokens_details": {
+      "thinking_tokens": 1421
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A BST has root 7. The root's left child is 3, which has children 1 and 5. The root's right child is 11, which has children 9 (left) and 13 (right). After add(10), where is 10 stored?",
+        "answer": "As the right child of 9, a new leaf",
+        "distractors": [
+          {
+            "text": "As the left child of 9, a new leaf",
+            "misconception": "believes a value larger than a node's value belongs in that node's left subtree",
+            "about": "binary-search-tree-property"
+          },
+          {
+            "text": "As the left child of 11, with 9 moved below it",
+            "misconception": "believes addition inserts the value between existing nodes, rearranging the tree, instead of attaching a leaf",
+            "about": "bst-addition"
+          },
+          {
+            "text": "As the new root, with 7 as its left child",
+            "misconception": "believes new values are added at the root rather than at the end of a search path",
+            "about": "bst-addition"
+          }
+        ],
+        "reason": "The search for 10 goes right at 7, left at 11, and right at 9, where it reaches an empty child. 10 is then attached at that empty spot as the right child of 9, the last node reached.",
+        "passageId": "ods-6.2.2",
+        "quote": "Otherwise, we store x at a leaf child of the last node, p, encountered during the search for x."
+      },
+      {
+        "stem": "The values 1, 2, ..., n are added to an empty BST in increasing order, so the tree becomes a single chain of right children. The value n+1 is then added. How much time does this addition take?",
+        "answer": "Time proportional to n, the tree's height here",
+        "distractors": [
+          {
+            "text": "Constant time, as only one pointer is set",
+            "misconception": "believes adding costs only the work of attaching the leaf and ignores the search that comes first",
+            "about": "bst-addition"
+          },
+          {
+            "text": "Time proportional to log n, halving at each step",
+            "misconception": "believes a BST search always halves the remaining values, whatever shape the tree has",
+            "about": "bst-search"
+          },
+          {
+            "text": "Time proportional to n log n, to re-sort the tree",
+            "misconception": "believes the whole tree must be re-sorted after an insertion to keep the ordering",
+            "about": "binary-search-tree-property"
+          }
+        ],
+        "reason": "Most of the cost of adding is the initial search, and here that search walks down the entire chain. In this worst case the cost equals the tree's height, which is proportional to n.",
+        "passageId": "ods-6.2.2",
+        "quote": "In the worst case, this is equal to the height of the BinarySearchTree."
+      },
+      {
+        "stem": "A BinarySearchTree already contains the value 5, and add(5) is called. What happens?",
+        "answer": "The search finds 5, so the tree is left unchanged",
+        "distractors": [
+          {
+            "text": "A second 5 is added as a leaf under the old 5",
+            "misconception": "believes add always creates a new node, even when the value is already present",
+            "about": "bst-addition"
+          },
+          {
+            "text": "The old 5 is removed and a new 5 becomes a leaf",
+            "misconception": "believes adding an existing value replaces its node with a fresh leaf",
+            "about": "bst-addition"
+          },
+          {
+            "text": "A second 5 is added as the tree's leftmost leaf",
+            "misconception": "believes duplicate values are kept at the smallest end of the tree",
+            "about": "binary-search-tree-property"
+          }
+        ],
+        "reason": "Addition starts by searching for x. If x is found, nothing is inserted, so the tree keeps a single copy of 5.",
+        "passageId": "ods-6.2.2",
+        "quote": "If we find it, then there is no need to insert it."
+      }
+    ],
+    "points": [
+      {
+        "text": "To add x, first search for it, and if x is already in the tree, do not insert anything.",
+        "passageId": "ods-6.2.2",
+        "quote": "To add a new value, x, to a BinarySearchTree, we first search for x."
+      },
+      {
+        "text": "If x is not found, it is stored as a new leaf child of the last node p reached by the search, on the left or right side depending on how x compares with p's value.",
+        "passageId": "ods-6.2.2",
+        "quote": "Whether the new node is the left or right child of p depends on the result of comparing x and p.x."
+      },
+      {
+        "text": "Most of the cost is the initial search, so in the worst case adding takes time proportional to the tree's height.",
+        "passageId": "ods-6.2.2",
+        "quote": "In the worst case, this is equal to the height of the BinarySearchTree."
+      }
+    ]
+  }
+}

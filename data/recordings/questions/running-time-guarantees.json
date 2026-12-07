@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "running-time-guarantees",
+  "requestSha256": "337c568ab8046a7ecb026c4f14a5882afc405eac60b83587340b22992341ed85",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbeFveoJPr8RgSnZNg5",
+  "recordedAt": "2026-12-07T15:25:50+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2631,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2631,
+        "model": null,
+        "output_tokens": 2827,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2827,
+    "output_tokens_details": {
+      "thinking_tokens": 1086
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A data structure supports an operation with amortized running time O(1). A program performs m of these operations, starting from an empty structure. Which statement does this guarantee support?",
+        "answer": "The m operations take O(m) time in total, though a single one may take much longer than O(1).",
+        "distractors": [
+          {
+            "text": "Each of the m operations finishes in O(1) time, so no single one is ever slow.",
+            "misconception": "Believes an amortized bound limits the cost of every individual operation, like a worst-case bound.",
+            "about": "running-time-guarantees"
+          },
+          {
+            "text": "The m operations take O(m) time on average over the random choices the structure makes.",
+            "misconception": "Believes amortized bounds average over the structure's random choices, confusing them with expected bounds.",
+            "about": "running-time-guarantees"
+          },
+          {
+            "text": "A typical operation is O(1), but the m operations together have no guaranteed total bound.",
+            "misconception": "Believes amortized means only 'usually fast' and gives no firm bound on the total cost of a sequence.",
+            "about": "running-time-guarantees"
+          }
+        ],
+        "reason": "An amortized bound of f(n) means any sequence of m operations takes at most m·f(n) time, while individual operations can exceed f(n) as long as the average over the sequence stays within it.",
+        "passageId": "ods-1.5",
+        "quote": "Some individual operations may take more than f(n) time but the average, over the entire sequence of operations, is at most f(n)."
+      },
+      {
+        "stem": "A randomized data structure has expected search time O(log n). You run one search, and it takes far longer than log n steps. What is the correct conclusion?",
+        "answer": "This does not violate the guarantee, since one run's actual time is random and can exceed its expected value.",
+        "distractors": [
+          {
+            "text": "The guarantee was violated, since an expected bound means no single search ever exceeds O(log n).",
+            "misconception": "Believes an expected bound caps the cost of every single operation, like a worst-case bound.",
+            "about": "running-time-guarantees"
+          },
+          {
+            "text": "The input must have been a bad case, since the expectation is taken over all possible inputs.",
+            "misconception": "Believes the randomness in an expected bound comes from the input data, not from the structure's own random choices.",
+            "about": "running-time-guarantees"
+          },
+          {
+            "text": "The next searches are now guaranteed to run faster, so the total for the sequence stays O(log n) each.",
+            "misconception": "Believes an expected bound behaves like an amortized bound, where slow operations are paid back by later fast ones.",
+            "about": "running-time-guarantees"
+          }
+        ],
+        "reason": "With an expected bound, the running time of one operation is a random variable determined by the structure's random choices. Only its average is at most f(n), so one unlucky run can be much slower, much as self-insuring can occasionally cost the whole house.",
+        "passageId": "ods-1.5",
+        "quote": "The randomization here is with respect to random choices made by the data structure."
+      },
+      {
+        "stem": "You are choosing a data structure for a controller that must finish every single operation within a fixed time limit, or the system fails. Which kind of running time guarantee should you require?",
+        "answer": "A worst-case bound, because it limits the time of every operation, not an average over operations.",
+        "distractors": [
+          {
+            "text": "An amortized bound, because the average cost per operation over the run stays below the limit.",
+            "misconception": "Believes a low amortized cost ensures that no individual operation is ever slow.",
+            "about": "running-time-guarantees"
+          },
+          {
+            "text": "An expected bound, because it is usually lower and so keeps each operation under the limit.",
+            "misconception": "Believes a low expected cost bounds the actual cost of each individual operation.",
+            "about": "running-time-guarantees"
+          },
+          {
+            "text": "Any of the three bounds, because they all give the same per-operation limit asymptotically.",
+            "misconception": "Believes worst-case, amortized, and expected bounds are interchangeable guarantees about each operation.",
+            "about": "running-time-guarantees"
+          }
+        ],
+        "reason": "Only a worst-case bound promises that no individual operation exceeds f(n). Amortized and expected bounds allow some operations to be slower than f(n).",
+        "passageId": "ods-1.5",
+        "quote": "If a data structure operation has a worst-case running time of f(n), then one of these operations never takes longer than f(n) time."
+      }
+    ],
+    "points": [
+      {
+        "text": "A worst-case bound is the strongest guarantee, because it promises that every single operation finishes within f(n).",
+        "passageId": "ods-1.5",
+        "quote": "These are the strongest kind of running time guarantees."
+      },
+      {
+        "text": "An amortized bound of f(n) means any sequence of m operations takes at most m times f(n) in total, even if some single operations take longer.",
+        "passageId": "ods-1.5",
+        "quote": "More precisely, if a data structure has an amortized running time of f(n), then a sequence of m operations takes at most mf(n) time."
+      },
+      {
+        "text": "An expected bound limits the average running time over the data structure's own random choices, so one actual run can cost much more.",
+        "passageId": "ods-1.5",
+        "quote": "The randomization here is with respect to random choices made by the data structure."
+      },
+      {
+        "text": "We often accept amortized or expected bounds because they can be lower than worst-case bounds or allow much simpler data structures.",
+        "passageId": "ods-1.5",
+        "quote": "At the very least, it is very often possible to get a much simpler data structure if one is willing to settle for amortized or expected running times."
+      }
+    ]
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "adjacency-lists",
+  "requestSha256": "aa3d8cc989a9ff18d09a9d2ad613fd777ff78bddc42da60ff39f37536e79d973",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbwMjNw9x8ajjY9vjmm",
+  "recordedAt": "2026-12-07T15:29:49+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2952,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2952,
+        "model": null,
+        "output_tokens": 3836,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3836,
+    "output_tokens_details": {
+      "thinking_tokens": 2081
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "An AdjacencyLists graph on vertices 0–3 starts with no edges. We call add_edge(0,2), then add_edge(1,0), then add_edge(0,3). What does the list adj[0] contain afterward, in order?",
+        "answer": "[2, 3]",
+        "distractors": [
+          {
+            "text": "[1]",
+            "misconception": "Believes adj[i] stores the vertices with edges pointing into i rather than out of i.",
+            "about": "adjacency-lists"
+          },
+          {
+            "text": "[1, 2, 3]",
+            "misconception": "Believes an edge connects both endpoints symmetrically, so (1,0) also makes 1 a neighbour of 0.",
+            "about": "directed-graph"
+          },
+          {
+            "text": "[3, 2]",
+            "misconception": "Believes adding to an ArrayStack places the new element at the front, ahead of the existing ones.",
+            "about": "array-stack"
+          }
+        ],
+        "reason": "add_edge(i,j) appends j to the end of adj[i], so the edges (0,2) and (0,3) put 2 and then 3 into adj[0]. The edge (1,0) goes into adj[1] because its source is 1.",
+        "passageId": "ods-12.2",
+        "quote": "The add_edge(i,j) operation just appends the value j to the list adj[i]"
+      },
+      {
+        "stem": "In an AdjacencyLists graph with n vertices and m edges, vertex 5 has only 2 incoming edges. Why does in_edges(5) still take O(n+m) time?",
+        "answer": "It must check the adjacency list of every vertex, because the lists record only out-neighbours.",
+        "distractors": [
+          {
+            "text": "Each append to the output ArrayStack costs O(n), because the existing elements must shift.",
+            "misconception": "Believes appending at the end of an ArrayStack shifts elements, when only insertions before the end do.",
+            "about": "array-stack"
+          },
+          {
+            "text": "Every edge is stored in both endpoints' lists, so the m edges are scanned twice.",
+            "misconception": "Believes each edge is recorded at both its source and its target, as if the graph were undirected.",
+            "about": "directed-graph"
+          },
+          {
+            "text": "It reads the 2 incoming edges at vertex 5, and O(n+m) is only a loose upper bound.",
+            "misconception": "Believes the structure keeps each vertex's incoming edges, so in_edges touches only those edges.",
+            "about": "adjacency-lists"
+          }
+        ],
+        "reason": "The incoming edges of i are scattered across other vertices' lists, so in_edges(i) has to look at every vertex and search its list. That scan costs n plus the total length of all the lists, which is m.",
+        "passageId": "ods-12.2",
+        "quote": "It scans the adjacency list of every vertex, so it takes O(n + m) time."
+      },
+      {
+        "stem": "An AdjacencyLists graph has n = 10,000 vertices and m = 50,000 edges. Vertex 7 has 3 outgoing edges and 2,000 incoming edges. What bounds the running time of has_edge(7, 42)?",
+        "answer": "O(deg(7)), which is proportional to the 3 entries in adj[7]",
+        "distractors": [
+          {
+            "text": "O(1), because ArrayStack gives constant-time access by position",
+            "misconception": "Believes searching an ArrayStack for a value is as fast as get(i), when the search must scan the list.",
+            "about": "array-stack"
+          },
+          {
+            "text": "Proportional to the 2,000 edges that point into vertex 7",
+            "misconception": "Believes deg(i) counts the edges whose target is i rather than the edges whose source is i.",
+            "about": "directed-graph"
+          },
+          {
+            "text": "O(n+m), because every vertex's list may need to be checked",
+            "misconception": "Believes has_edge must scan all the lists, as in_edges does, instead of only adj[i].",
+            "about": "adjacency-lists"
+          }
+        ],
+        "reason": "has_edge(i,j) searches only the list adj[i] for j, so its cost depends on the number of edges whose source is i. Vertex 7 is the source of 3 edges.",
+        "passageId": "ods-12.2",
+        "quote": "This takes O(deg(i)) time, where deg(i) (the degree of i) counts the number of edges in E that have i as their source."
+      }
+    ],
+    "points": [
+      {
+        "text": "The graph is stored as an array of lists, and the list for vertex i holds every vertex j that has an edge from i to j.",
+        "passageId": "ods-12.2",
+        "quote": "That is, it contains every index j such that (i,j)∈E."
+      },
+      {
+        "text": "Adding an edge is a constant-time append, while removing or checking for an edge means searching i's list, so those operations cost time proportional to i's out-degree.",
+        "passageId": "ods-12.2",
+        "quote": "This takes O(deg(i)) time, where deg(i) (the degree of i) counts the number of edges in E that have i as their source."
+      },
+      {
+        "text": "Finding a vertex's incoming edges is slow, O(n+m), because every list must be scanned; keeping a second list of incoming neighbours speeds this up at a small cost to adding and removing edges.",
+        "passageId": "ods-12.2",
+        "quote": "This can greatly reduce the running-time of the in_edges(i) operation, but requires slightly more work when adding or removing edges."
+      },
+      {
+        "text": "The structure uses space proportional to the number of vertices plus the number of edges.",
+        "passageId": "ods-12.2",
+        "quote": "The space used by a AdjacencyLists is O(n+m)."
+      }
+    ]
+  }
+}

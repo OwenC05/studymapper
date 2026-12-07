@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "dfs-directed-reach",
+  "requestSha256": "4d7ac38e77165515f35a4f5470d003dd3361ddf38cbb2a0bfb34bc8b584f2967",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnc799sArttJAsGZnfaK",
+  "recordedAt": "2026-12-07T15:32:02+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3266,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3266,
+        "model": null,
+        "output_tokens": 3758,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3758,
+    "output_tokens_details": {
+      "thinking_tokens": 1945
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A directed graph has vertices a, b, c, d and edges a→b, b→c, d→a. All vertices are unmarked, and then DFS(b) is called. Which vertices are marked when it returns?",
+        "answer": "{b, c}",
+        "distractors": [
+          {
+            "text": "{a, b, c, d}",
+            "misconception": "Believes reachability in a directed graph is symmetric, so DFS reaches everything in the connected underlying graph.",
+            "about": "dfs-directed-reach"
+          },
+          {
+            "text": "{a, b, d}",
+            "misconception": "Believes DFS(v) marks the vertices that can reach v rather than the vertices v can reach.",
+            "about": "dfs-directed-reach"
+          },
+          {
+            "text": "{c}",
+            "misconception": "Believes a vertex is not counted as reachable from itself, so reach(v) excludes v.",
+            "about": "paths-cycles-reachability"
+          }
+        ],
+        "reason": "DFS(b) follows only outgoing edges, so it marks b and then c. Nothing leaves c, so a and d, which can only reach b and not be reached from it, stay unmarked.",
+        "passageId": "erickson-6",
+        "quote": "If we unmark all vertices in G, and then call DFS(v), the set of marked vertices is precisely reach(v)."
+      },
+      {
+        "stem": "DFSAll (the loop-over-vertices wrapper) runs on the directed path a→b→c, and its loop considers the vertices in the order c, b, a. How many DFS trees do the parent pointers form, and why?",
+        "answer": "Three trees, because no earlier DFS call reaches a vertex that comes later in the order.",
+        "distractors": [
+          {
+            "text": "One tree, because the graph is connected, so DFSAll finds one component as in undirected graphs.",
+            "misconception": "Believes DFSAll on a connected directed graph always finds a single tree, as it does for an undirected component.",
+            "about": "dfs-directed-reach"
+          },
+          {
+            "text": "One tree, because DFS(c) marks every vertex that has a directed path leading into c.",
+            "misconception": "Believes DFS(v) marks the vertices that can reach v instead of reach(v).",
+            "about": "dfs-directed-reach"
+          },
+          {
+            "text": "Three trees, and this count stays the same for any order in which the wrapper visits vertices.",
+            "misconception": "Believes the number of trees DFSAll finds in a directed graph does not depend on the visiting order.",
+            "about": "dfs-directed-reach"
+          }
+        ],
+        "reason": "DFS(c) marks only c, DFS(b) marks only b, and DFS(a) marks only a, so there are three trees. If the order started at a, there would be one tree, so the count depends on the order.",
+        "passageId": "erickson-6",
+        "quote": "When the graph is directed, however, DFSAll may discover any number of “components” between 1 and V, even when the graph is “connected”, depending on the precise structure of the graph and the order in which the wrapper algorithm visits the vertices."
+      },
+      {
+        "stem": "A directed graph G is modified by adding a new vertex s with an edge s→v to every vertex v, and then a single call DFS(s) is made. What do the resulting parent pointers define?",
+        "answer": "A spanning tree of the augmented graph, but not a spanning tree of the original G.",
+        "distractors": [
+          {
+            "text": "A spanning tree of the original G, because s reaches every vertex of G.",
+            "misconception": "Believes the tree built through the extra source s is also a spanning tree of G itself.",
+            "about": "dfs-directed-reach"
+          },
+          {
+            "text": "A tree on only reach(v) for the first child v of s that DFS explores.",
+            "misconception": "Believes DFS(s) stops after exploring a single outgoing edge of s.",
+            "about": "dfs-directed-reach"
+          },
+          {
+            "text": "A spanning forest with exactly one tree for each component of the graph G.",
+            "misconception": "Believes the directed DFS wrapper produces one tree per component, as the undirected wrapper does.",
+            "about": "wfs-all-components"
+          }
+        ],
+        "reason": "Every vertex is reachable from s, so DFS(s) marks all vertices and its parent pointers span the augmented graph. Its edges out of s are not edges of G, so the result is not a spanning tree of G.",
+        "passageId": "erickson-6",
+        "quote": "Now the resulting parent pointers always define a spanning tree of the augmented input graph, but not of the original input graph."
+      }
+    ],
+    "points": [
+      {
+        "text": "In a directed graph, starting DFS at v after unmarking every vertex marks exactly the vertices that v can reach by directed paths, including v itself.",
+        "passageId": "erickson-6",
+        "quote": "If we unmark all vertices in G, and then call DFS(v), the set of marked vertices is precisely reach(v)."
+      },
+      {
+        "text": "The parent pointers from DFS(v) form a tree rooted at v that contains only reach(v), so it may not span the whole directed graph even when the graph looks connected.",
+        "passageId": "erickson-6",
+        "quote": "The parent pointers assigned by DFS(v) define a tree rooted at v whose vertices are precisely reach(v), but this is not necessarily a spanning tree of the graph."
+      },
+      {
+        "text": "Running DFSAll on a directed graph can produce anywhere from 1 to V trees, depending on the graph's structure and the order in which the wrapper visits the vertices.",
+        "passageId": "erickson-6",
+        "quote": "When the graph is directed, however, DFSAll may discover any number of “components” between 1 and V, even when the graph is “connected”, depending on the precise structure of the graph and the order in which the wrapper algorithm visits the vertices."
+      }
+    ]
+  }
+}

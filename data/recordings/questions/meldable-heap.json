@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "meldable-heap",
+  "requestSha256": "58f1d8122c5b01d4671290569525c6d8ee8f90a8264d9644f50afd6761790391",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbrryPYTUdvGujvuKjM",
+  "recordedAt": "2026-12-07T15:28:36+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2618,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2618,
+        "model": null,
+        "output_tokens": 2629,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2629,
+    "output_tokens_details": {
+      "thinking_tokens": 902
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "In a MeldableHeap, merge(h_1, h_2) is called where h_1.x = 3 and h_2.x = 7, and neither node is nil. What does the merge do next?",
+        "answer": "It keeps 3 at the root and recursively merges h_2 into a child of h_1 chosen by a coin toss.",
+        "distractors": [
+          {
+            "text": "It puts 7 at the root and recursively merges h_1 into a child of h_2 chosen by a coin toss.",
+            "misconception": "Believes the larger value belongs at the root of the merged heap.",
+            "about": "heap-property"
+          },
+          {
+            "text": "It keeps 3 at the root and always recursively merges h_2 into the left child of h_1.",
+            "misconception": "Believes the merge picks a fixed child instead of choosing one at random.",
+            "about": "meldable-heap"
+          },
+          {
+            "text": "It keeps 3 at the root and attaches h_2 at the next open leaf position, as in a complete tree.",
+            "misconception": "Believes a MeldableHeap must keep the fixed complete-tree shape of a BinaryHeap.",
+            "about": "meldable-heap"
+          }
+        ],
+        "reason": "Since 3 ≤ 7, the root of the merged heap must hold h_1.x = 3. The coin toss then decides whether h_2 is merged with h_1.left or with h_1.right.",
+        "passageId": "ods-10.2",
+        "quote": "Then we know that the root of the merged heap will contain h_1.x, and we can recursively merge h_2 with h_1.left or h_1.right, as we wish."
+      },
+      {
+        "stem": "How does a MeldableHeap carry out remove()?",
+        "answer": "It removes the root, merges the root's two children, and makes the result the new root.",
+        "distractors": [
+          {
+            "text": "It moves the last leaf into the root's place and then trickles that value down the tree.",
+            "misconception": "Believes MeldableHeap removes the way an array-based BinaryHeap does, which depends on a fixed shape.",
+            "about": "meldable-heap"
+          },
+          {
+            "text": "It finds the largest value in the tree and merges that node's two children in its place.",
+            "misconception": "Believes a priority Queue's remove takes out the largest element instead of the smallest.",
+            "about": "priority-queue"
+          },
+          {
+            "text": "It tosses a coin to choose one of the root's children and promotes that child as the root.",
+            "misconception": "Believes the coin toss happens in remove itself and that one subtree can simply replace the root.",
+            "about": "meldable-heap"
+          }
+        ],
+        "reason": "The smallest element is at the root. Removing it leaves two subtrees, and merging them produces one heap whose root becomes the new root.",
+        "passageId": "ods-10.2",
+        "quote": "The node we want to remove is the root, so we just merge its two children and make the result the root:"
+      },
+      {
+        "stem": "The MeldableHeap's add(x) and remove() run in O(log n) expected time. What does \"expected\" mean for this structure?",
+        "answer": "The bound is an average over the heap's own coin tosses, so a single unlucky operation may take longer.",
+        "distractors": [
+          {
+            "text": "The bound holds for every single operation, so no add or remove ever takes longer than O(log n).",
+            "misconception": "Believes an expected bound is the same as a worst-case bound on each operation.",
+            "about": "running-time-guarantees"
+          },
+          {
+            "text": "The bound is an average over a long sequence of operations, where cheap ones pay for costly ones.",
+            "misconception": "Believes an expected bound means an amortized bound over a sequence of operations.",
+            "about": "running-time-guarantees"
+          },
+          {
+            "text": "The bound is an average over random input values, so adversarially chosen values can break it.",
+            "misconception": "Believes the randomness comes from the input data rather than from the structure's own choices.",
+            "about": "running-time-guarantees"
+          }
+        ],
+        "reason": "The randomness comes from the coin tosses inside merge. The O(log n) bound averages over those random choices, not over the input data or over a sequence of operations.",
+        "passageId": "ods-10.2",
+        "quote": "This is where randomization comes in, and we toss a coin to decide whether to merge h_2 with h_1.left or h_1.right:"
+      }
+    ],
+    "points": [
+      {
+        "text": "A MeldableHeap is a heap-ordered binary tree with no restriction on its shape, unlike a BinaryHeap.",
+        "passageId": "ods-10.2",
+        "quote": "there are no restrictions on the shape of the binary tree that underlies a MeldableHeap; anything goes."
+      },
+      {
+        "text": "Both add and remove are built on a single merge operation that combines two heaps into one.",
+        "passageId": "ods-10.2",
+        "quote": "The add(x) and remove() operations in a MeldableHeap are implemented in terms of the merge(h_1,h_2) operation."
+      },
+      {
+        "text": "Merge keeps the smaller root on top and recursively merges the other heap into a child chosen by a coin toss, which gives O(log n) expected time.",
+        "passageId": "ods-10.2",
+        "quote": "This is where randomization comes in, and we toss a coin to decide whether to merge h_2 with h_1.left or h_1.right:"
+      },
+      {
+        "text": "To add a value, put it in a new node and merge that node with the root; to remove the minimum, merge the root's two children.",
+        "passageId": "ods-10.2",
+        "quote": "We create a new node u containing x and then merge u with the root of our heap:"
+      }
+    ]
+  }
+}

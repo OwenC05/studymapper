@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "backing-array",
+  "requestSha256": "639c9a4db749283aebd4c64ec6d1492a04e1700513d6ede156be217053b57b3b",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbeQKBa8MFpoVT1E5CW",
+  "recordedAt": "2026-12-07T15:25:54+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2287,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2287,
+        "model": null,
+        "output_tokens": 3335,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3335,
+    "output_tokens_details": {
+      "thinking_tokens": 1682
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "On an ArrayStack holding n elements, get(0) runs in O(1) time but add(0,x) runs in O(n) time. Which explanation matches how the backing array works?",
+        "answer": "Inserting at index 0 shifts every stored element one slot over, while reading any index is direct",
+        "distractors": [
+          {
+            "text": "Inserting at index 0 must first scan the array to locate index 0, while reading uses a saved pointer",
+            "misconception": "Believes an array must be searched to find a given index rather than accessing it directly.",
+            "about": "backing-array"
+          },
+          {
+            "text": "Inserting at index 0 always allocates a larger backing array and copies all elements into it",
+            "misconception": "Believes every insertion triggers reallocation of the backing array.",
+            "about": "backing-array"
+          },
+          {
+            "text": "The List interface itself defines add(i,x) as linear time, so every implementation must take O(n)",
+            "misconception": "Believes an interface fixes the running time of its operations rather than the implementation determining it.",
+            "about": "interface-vs-implementation"
+          }
+        ],
+        "reason": "Arrays give constant-time access to any position, but inserting near the front requires shifting the elements after it to make room, which costs time proportional to how many elements must move.",
+        "passageId": "ods-2",
+        "quote": "Adding or removing an element near the middle of a list means that a large number of elements in the array need to be shifted to make room for the newly added element or to fill in the gap created by the deleted element."
+      },
+      {
+        "stem": "Starting from an empty array-based list, a program performs m add operations. What does the chapter say about the cost of growing the backing array over this whole sequence?",
+        "answer": "It is O(m) in total, though a few individual adds are expensive",
+        "distractors": [
+          {
+            "text": "It is O(m²) in total, since every add copies the whole array",
+            "misconception": "Believes the backing array is reallocated and copied on every single add.",
+            "about": "backing-array"
+          },
+          {
+            "text": "It is O(m) in total, and no single add ever costs more than O(1)",
+            "misconception": "Believes an amortized O(1) bound means every individual operation is O(1).",
+            "about": "backing-array"
+          },
+          {
+            "text": "It is zero, since the table's running times already include resizing",
+            "misconception": "Believes the table's running times include the cost of growing and shrinking the backing array.",
+            "about": "backing-array"
+          }
+        ],
+        "reason": "With careful management, the total cost of growing and shrinking over m operations is O(m), so the amortized cost is O(1) per operation even though some single operations are costly.",
+        "passageId": "ods-2",
+        "quote": "Although some individual operations are more expensive, the amortized cost, when amortized over all m operations, is only O(1) per operation."
+      },
+      {
+        "stem": "A program on a list of size n repeatedly calls add(0,x) and remove(0). Ignoring resizing, which choice from the chapter's table fits best, and why?",
+        "answer": "ArrayDeque, since O(min{i,n-i}) is O(1) when i is 0",
+        "distractors": [
+          {
+            "text": "ArrayStack, since O(n-i) is O(1) when i is 0",
+            "misconception": "Believes shifting cost is small at the front, misreading that O(n-i) becomes O(n) when i is 0.",
+            "about": "backing-array"
+          },
+          {
+            "text": "Either one, since get(i) is O(1) so add is O(1) too",
+            "misconception": "Believes constant-time indexed access also makes insertion and removal constant time.",
+            "about": "backing-array"
+          },
+          {
+            "text": "Either one, since both bounds are in the same class O(n)",
+            "misconception": "Believes any two bounds involving n fall into the same Big-Oh class regardless of i.",
+            "about": "big-oh-notation"
+          }
+        ],
+        "reason": "ArrayStack's O(n-i) is O(n) at i=0 because all elements shift, while ArrayDeque's O(min{i,n-i}) is constant at i=0.",
+        "passageId": "ods-2",
+        "quote": "ArrayDeque O(1) O(min {i,n-i})"
+      }
+    ],
+    "points": [
+      {
+        "text": "Storing data in a single backing array lets get(i) and set(i,x) run in constant time because any position can be accessed directly.",
+        "passageId": "ods-2",
+        "quote": "Arrays offer constant time access to any value in the array."
+      },
+      {
+        "text": "Adding or removing near the middle is slow because many elements must be shifted, so the cost depends on n and i.",
+        "passageId": "ods-2",
+        "quote": "This is why the operations add(i,x) and remove(i) have running times that depend on n and i."
+      },
+      {
+        "text": "Arrays cannot change size, so when the data outgrows the backing array a new array must be allocated and everything copied over.",
+        "passageId": "ods-2",
+        "quote": "When the number of elements in the data structure exceeds the size of the backing array, a new array needs to be allocated and the data from the old array needs to be copied into the new array."
+      },
+      {
+        "text": "If resizing is managed carefully, its total cost over m operations is O(m), which is only O(1) amortized per operation.",
+        "passageId": "ods-2",
+        "quote": "Although some individual operations are more expensive, the amortized cost, when amortized over all m operations, is only O(1) per operation."
+      }
+    ]
+  }
+}

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import concurrent.futures
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, TypeVar
+from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Tuple, TypeVar
 
 import relate
 
@@ -90,6 +90,17 @@ class Graph:
     def run_named(self, name: str, params: Optional[Mapping[str, Any]] = None) -> List[Row]:
         """Run ``queries/<name>.cypher``."""
         return self.run(query_text(name), params)
+
+    def run_table(self, cypher: str, params: Optional[Mapping[str, Any]] = None) -> Tuple[List[str], List[Row]]:
+        """Run one statement; return its column names, even when there are no rows, and its rows."""
+
+        def work() -> Tuple[List[str], List[Row]]:
+            cursor = self._conn.execute(cypher, dict(params) if params else None)
+            rows = [row.to_dict() for row in cursor.fetchall()]
+            columns = [d[0] for d in cursor.description] if cursor.description else []
+            return columns, rows
+
+        return self._call(work)
 
     def run_script(self, script: str) -> int:
         """Run each statement of a script in order, each committed on its own. Returns the count."""

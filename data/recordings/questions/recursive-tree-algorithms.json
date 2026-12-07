@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "recursive-tree-algorithms",
+  "requestSha256": "4fcfc2836fa4672e830c8b7372aeda23fedb21e2bbafe4cd2378b27af39ca986",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbnTUeo6CxHL5HbXd6z",
+  "recordedAt": "2026-12-07T15:27:36+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 1844,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 1844,
+        "model": null,
+        "output_tokens": 2342,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2342,
+    "output_tokens_details": {
+      "thinking_tokens": 956
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "Node u has a left subtree of height 3 and a right subtree of height 1. Using the recursive height computation, what is the height of u?",
+        "answer": "4",
+        "distractors": [
+          {
+            "text": "5",
+            "misconception": "Believes height is computed by summing the two subtree heights and adding one, the same way size is.",
+            "about": "recursive-tree-algorithms"
+          },
+          {
+            "text": "3",
+            "misconception": "Believes u's height is just the larger subtree height, forgetting to add one for the edge from u down to its child.",
+            "about": "recursive-tree-algorithms"
+          },
+          {
+            "text": "2",
+            "misconception": "Believes height follows the shorter subtree, taking the minimum of the child heights instead of the maximum.",
+            "about": "tree-depth-height"
+          }
+        ],
+        "reason": "Height takes the maximum of the two subtree heights (3) and adds one for u itself, giving 4.",
+        "passageId": "ods-6.1.1",
+        "quote": "To compute the height of a node u, we can compute the height of u's two subtrees, take the maximum, and add one:"
+      },
+      {
+        "stem": "Node u's left subtree contains 4 nodes and its right subtree contains 2 nodes. What does the recursive size computation return for the tree rooted at u?",
+        "answer": "7",
+        "distractors": [
+          {
+            "text": "6",
+            "misconception": "Believes the size is only the sum of the two subtree sizes, forgetting to count node u itself.",
+            "about": "recursive-tree-algorithms"
+          },
+          {
+            "text": "5",
+            "misconception": "Believes size, like height, takes the larger subtree's value and adds one.",
+            "about": "recursive-tree-algorithms"
+          },
+          {
+            "text": "3",
+            "misconception": "Believes the tree rooted at u consists only of u and its two children, not their full subtrees.",
+            "about": "binary-tree"
+          }
+        ],
+        "reason": "Size sums the sizes of both child subtrees (4 + 2) and adds one for u, giving 7.",
+        "passageId": "ods-6.1.1",
+        "quote": "we recursively compute the sizes of the two subtrees rooted at the children of u, sum up these sizes, and add one:"
+      },
+      {
+        "stem": "The size computation adds the two subtree results together, but the height computation takes their maximum instead. Why is the maximum the right choice for height?",
+        "answer": "A longest downward path from u goes into only one child's subtree, so only the taller one matters.",
+        "distractors": [
+          {
+            "text": "The taller subtree always holds more nodes, so it alone decides how many nodes lie below u.",
+            "misconception": "Believes height measures the number of nodes in a subtree rather than the length of its longest downward path.",
+            "about": "tree-depth-height"
+          },
+          {
+            "text": "A downward path from u passes through both children, but the shorter branch is not counted.",
+            "misconception": "Believes a single path down from a node can visit both its left and right child.",
+            "about": "tree-depth-height"
+          },
+          {
+            "text": "Summing the two subtree heights would count node u twice, so the maximum avoids that error.",
+            "misconception": "Believes the maximum is used to fix double counting of u rather than to follow a single longest path.",
+            "about": "recursive-tree-algorithms"
+          }
+        ],
+        "reason": "Height is the length of the longest path down from u, and such a path continues into just one child's subtree, so u's height comes from the taller subtree plus one edge.",
+        "passageId": "ods-6.1.1",
+        "quote": "we can compute the height of u's two subtrees, take the maximum, and add one"
+      }
+    ],
+    "points": [
+      {
+        "text": "Recursion makes it easy to compute facts about a binary tree, because each node's answer can be built from the answers for its two child subtrees.",
+        "passageId": "ods-6.1.1",
+        "quote": "Using recursive algorithms makes it very easy to compute facts about binary trees."
+      },
+      {
+        "text": "The size of the tree rooted at u is the size of its left subtree plus the size of its right subtree, plus one for u itself.",
+        "passageId": "ods-6.1.1",
+        "quote": "we recursively compute the sizes of the two subtrees rooted at the children of u, sum up these sizes, and add one:"
+      },
+      {
+        "text": "The height of u is the larger of its two subtree heights plus one, not their sum.",
+        "passageId": "ods-6.1.1",
+        "quote": "To compute the height of a node u, we can compute the height of u's two subtrees, take the maximum, and add one:"
+      }
+    ]
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "vertex-degree",
+  "requestSha256": "e1686f5147a60d9d053c5ef0631427600ee972e3387f05f89ab9da0152e2c5d1",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbwfFaW39357xa4FKyU",
+  "recordedAt": "2026-12-07T15:29:42+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2845,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2845,
+        "model": null,
+        "output_tokens": 2629,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2629,
+    "output_tokens_details": {
+      "thinking_tokens": 1077
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A directed graph has edges (0,1), (0,2), (1,0), (2,0), (3,0), (2,1). Using the textbook's definition, what is deg(0)?",
+        "answer": "2",
+        "distractors": [
+          {
+            "text": "3",
+            "misconception": "Believes deg(i) counts the edges that have i as their target rather than as their source.",
+            "about": "vertex-degree"
+          },
+          {
+            "text": "5",
+            "misconception": "Believes deg(i) counts every edge touching i, both outgoing and incoming.",
+            "about": "vertex-degree"
+          },
+          {
+            "text": "6",
+            "misconception": "Believes a vertex's degree is the total number of edges in the graph.",
+            "about": "vertex-degree"
+          }
+        ],
+        "reason": "deg(0) counts the edges whose source is 0. Only (0,1) and (0,2) qualify, so deg(0) = 2.",
+        "passageId": "ods-12.2",
+        "quote": "This takes O(deg(i)) time, where deg(i) (the degree of i) counts the number of edges in E that have i as their source."
+      },
+      {
+        "stem": "In an AdjacencyLists graph, vertex 7 has exactly one outgoing edge and 1000 incoming edges. Vertex 3 has 1000 outgoing edges. What does has_edge(7,3) cost?",
+        "answer": "O(1), since only adj[7] is searched",
+        "distractors": [
+          {
+            "text": "O(1000), since adj[3] is searched",
+            "misconception": "Believes has_edge(i,j) searches the list of the target j instead of the source i.",
+            "about": "vertex-degree"
+          },
+          {
+            "text": "O(1000), since 7's in-edges are scanned",
+            "misconception": "Believes adj[i] stores the vertices with edges into i, so its length is the in-degree.",
+            "about": "adjacency-lists"
+          },
+          {
+            "text": "O(n+m), since every list is scanned",
+            "misconception": "Believes has_edge must scan every vertex's list, the way in_edges does.",
+            "about": "adjacency-lists"
+          }
+        ],
+        "reason": "has_edge(i,j) searches only adj[i], and that list has deg(i) entries. Here deg(7) = 1, so the search takes constant time no matter how many edges point into 7 or leave 3.",
+        "passageId": "ods-12.2",
+        "quote": "it searches through the list adj[i] until it finds j (and returns true), or reaches the end of the list (and returns false):"
+      },
+      {
+        "stem": "In an AdjacencyLists graph with n vertices and m edges, every vertex has at most 4 outgoing edges. What is the cost of remove_edge(i,j)?",
+        "answer": "O(1), since adj[i] has at most 4 entries",
+        "distractors": [
+          {
+            "text": "O(m), since deg(i) can be as large as m",
+            "misconception": "Believes a vertex's degree counts all the edges in the graph, so the stated bound on outgoing edges does not limit it.",
+            "about": "vertex-degree"
+          },
+          {
+            "text": "O(n+m), since every list is scanned",
+            "misconception": "Believes remove_edge scans every adjacency list, like in_edges does.",
+            "about": "adjacency-lists"
+          },
+          {
+            "text": "O(n), since Big-Oh must grow with n",
+            "misconception": "Believes a Big-Oh running time must always depend on the input size n, even when the work is bounded by a constant.",
+            "about": "big-oh-notation"
+          }
+        ],
+        "reason": "remove_edge searches only adj[i], whose length is deg(i). With every degree at most 4, the cost O(deg(i)) is bounded by a constant.",
+        "passageId": "ods-12.2",
+        "quote": "The remove_edge(i,j) operation searches through the list adj[i] until it finds j and then removes it:"
+      }
+    ],
+    "points": [
+      {
+        "text": "The degree of vertex i is the number of edges that have i as their source, that is, the number of edges leaving i.",
+        "passageId": "ods-12.2",
+        "quote": "This takes O(deg(i)) time, where deg(i) (the degree of i) counts the number of edges in E that have i as their source."
+      },
+      {
+        "text": "The list adj[i] holds one entry for each edge leaving i, so its length is exactly deg(i).",
+        "passageId": "ods-12.2",
+        "quote": "That is, it contains every index j such that (i,j)∈E."
+      },
+      {
+        "text": "has_edge(i,j) and remove_edge(i,j) search through adj[i], so their cost is bounded by deg(i).",
+        "passageId": "ods-12.2",
+        "quote": "remove_edge(i,j) and has_edge(i,j) in O(deg(i)) time per operation;"
+      },
+      {
+        "text": "Finding the edges coming into a vertex is not bounded by its degree, because every vertex's list must be scanned.",
+        "passageId": "ods-12.2",
+        "quote": "It scans the adjacency list of every vertex, so it takes O(n + m) time."
+      }
+    ]
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "array-stack",
+  "requestSha256": "dcb6cb3644120ddaad360a29abbf0676399bfb2f355b6eb1e604fb7dfeb8f775",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbfDV62pqytMsRPypp9",
+  "recordedAt": "2026-12-07T15:26:02+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2427,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2427,
+        "model": null,
+        "output_tokens": 2888,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2888,
+    "output_tokens_details": {
+      "thinking_tokens": 1066
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "An ArrayStack holds n = 10 elements in a[0],...,a[9], and its backing array has spare room, so no resize() is needed. How many existing elements must be shifted to carry out add(3,x)?",
+        "answer": "7 elements, a[3] through a[9], each shifted right by one",
+        "distractors": [
+          {
+            "text": "3 elements, a[0] through a[2], each shifted left by one",
+            "misconception": "Believes add(i,x) moves the elements before index i rather than the ones at and after it.",
+            "about": "array-stack"
+          },
+          {
+            "text": "10 elements, a[0] through a[9], each shifted right by one",
+            "misconception": "Believes every insertion into an array-based list must move the whole array, whatever the index.",
+            "about": "backing-array"
+          },
+          {
+            "text": "0 elements, since x is simply written into a[3]",
+            "misconception": "Believes add(i,x) overwrites a[i] the way set(i,x) does, instead of inserting a new element.",
+            "about": "list-interface"
+          }
+        ],
+        "reason": "To make room for x, add(i,x) shifts a[i],...,a[n-1] right by one position. With i = 3 and n = 10 that is a[3..9], which is 7 elements, matching the O(n-i) cost.",
+        "passageId": "ods-2.1.1",
+        "quote": "Therefore the cost of this operation (ignoring the cost of resizing a) is O(n-i)."
+      },
+      {
+        "stem": "An ArrayStack has a backing array of length 8 that holds the list A, B, C, D, E (n = 5). After remove(1), what do the first slots of the array and n look like? (Note that 8 ≥ 3·4 is false, so no resize happens.)",
+        "answer": "a[0..3] = A, C, D, E and n = 4",
+        "distractors": [
+          {
+            "text": "a[0..4] = A, empty, C, D, E and n = 4",
+            "misconception": "Believes remove(i) only clears slot a[i] and does not shift the later elements left to close the gap.",
+            "about": "array-stack"
+          },
+          {
+            "text": "a[0..3] = A, C, D, E and n = 5",
+            "misconception": "Believes n records the capacity or original size of the array instead of the number of elements actually stored.",
+            "about": "array-stack"
+          },
+          {
+            "text": "a[0..3] = B, C, D, E and n = 4",
+            "misconception": "Believes indices count from 1, so remove(1) removes the first element in the list.",
+            "about": "list-interface"
+          }
+        ],
+        "reason": "remove(1) shifts a[2],...,a[4] left by one, which overwrites B, and then decreases n to 4. Because length(a) = 8 is not at least 3n = 12, no resize occurs.",
+        "passageId": "ods-2.1.1",
+        "quote": "We shift the elements a[i+1],...,a[n-1] left by one position (overwriting a[i]) and decrease the value of n."
+      },
+      {
+        "stem": "A program uses an ArrayStack holding n elements as a stack, pushing with add and popping with remove. Ignoring resize(), which choice of index makes push and pop cheapest?",
+        "answer": "Push with add(n,x) and pop with remove(n-1), each O(1)",
+        "distractors": [
+          {
+            "text": "Push with add(0,x) and pop with remove(0), each O(1)",
+            "misconception": "Believes the front of an array-based list is the cheap end, as in a linked list, when it actually forces every element to shift.",
+            "about": "array-stack"
+          },
+          {
+            "text": "Any index works, since array access is always O(1)",
+            "misconception": "Believes constant-time indexed access also makes insertion and deletion constant time at any position in a backing array.",
+            "about": "backing-array"
+          },
+          {
+            "text": "Push and pop at index n/2, each costing O(1)",
+            "misconception": "Believes O(n/2) counts as constant time because of the factor 1/2, misapplying Big-Oh by treating a fraction of n as a constant.",
+            "about": "big-oh-notation"
+          }
+        ],
+        "reason": "Add and remove cost time proportional to the number of shifted elements, O(n-i). At the end, i = n or n-1, so almost nothing shifts and each operation is O(1). That cheap end is why the structure is called an ArrayStack.",
+        "passageId": "ods-2.1.1",
+        "quote": "If we ignore the cost of the potential call to resize(), then the cost of the add(i,x) operation is proportional to the number of elements we have to shift to make room for x."
+      }
+    ],
+    "points": [
+      {
+        "text": "An ArrayStack stores list element i in a[i] of a backing array that is usually larger than needed, and it uses a counter n to track how many elements are actually stored.",
+        "passageId": "ods-2.1",
+        "quote": "The list element with index i is stored in a[i]."
+      },
+      {
+        "text": "get(i) and set(i,x) take constant time because they just read or write a[i] after a bounds check.",
+        "passageId": "ods-2.1.1",
+        "quote": "After performing any necessary bounds-checking we simply return or set, respectively, a[i]."
+      },
+      {
+        "text": "add(i,x) shifts the elements from index i onward one place right to make room, so ignoring resizing it costs O(n-i).",
+        "passageId": "ods-2.1.1",
+        "quote": "With this out of the way, we now shift the elements a[i],...,a[n-1] right by one position to make room for x, set a[i] equal to x, and increment n."
+      },
+      {
+        "text": "remove(i) shifts the later elements one place left and decreases n, and it shrinks the array with resize() when length(a) is at least 3n.",
+        "passageId": "ods-2.1.1",
+        "quote": "After doing this, we check if n is getting much smaller than length(a) by checking if length(a)≥3n."
+      }
+    ]
+  }
+}

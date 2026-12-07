@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "meldable-heap-ops-via-merge",
+  "requestSha256": "85dcada5ab44551dc549c2bef1243ab28d9eda626b686a347ab2aacf0ac6fb47",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbswX1Qdfy5L1tidYDV",
+  "recordedAt": "2026-12-07T15:28:56+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2459,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2459,
+        "model": null,
+        "output_tokens": 2939,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2939,
+    "output_tokens_details": {
+      "thinking_tokens": 1166
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A MeldableHeap already holds several elements, and add(x) is called. Which description matches how the MeldableHeap carries out this insertion?",
+        "answer": "It makes a new one-node heap containing x and calls merge on that node and the current root, then uses the result as the root.",
+        "distractors": [
+          {
+            "text": "It puts x in the next free leaf slot so the tree stays complete, then swaps x upward until its parent is smaller.",
+            "misconception": "Believes a MeldableHeap keeps a fixed complete-tree shape like a BinaryHeap, when its tree may have any shape.",
+            "about": "meldable-heap"
+          },
+          {
+            "text": "It always makes the node holding x the new root and hangs the old root below it as a child, whatever the value of x.",
+            "misconception": "Believes a node can sit above smaller values, ignoring that the smallest value must be at the root.",
+            "about": "heap-property"
+          },
+          {
+            "text": "It tosses a coin to choose a child of the root and attaches the node holding x there without comparing any values.",
+            "misconception": "Believes the coin toss replaces value comparisons, when merge compares roots first and uses the coin only to pick a child.",
+            "about": "randomized-merge"
+          }
+        ],
+        "reason": "add(x) is built from merge. It wraps x in its own single-node heap and merges that heap with the root. Merge then puts x in a position that keeps the heap order.",
+        "passageId": "ods-10.2",
+        "quote": "We create a new node u containing x and then merge u with the root of our heap"
+      },
+      {
+        "stem": "In a MeldableHeap, the root holds 3. The root's left child holds 5 and its right child holds 4, and each child is the root of its own subtree. After remove() returns 3, what value is at the new root?",
+        "answer": "4, because the root's two children are merged and merge puts the smaller of the two subtree roots on top.",
+        "distractors": [
+          {
+            "text": "5, because the left child always moves up into the empty root spot and the right subtree is attached underneath it.",
+            "misconception": "Believes remove() promotes a fixed child instead of merging both children of the root.",
+            "about": "meldable-heap-ops-via-merge"
+          },
+          {
+            "text": "Either 4 or 5, because a coin toss decides which of the two children becomes the new root of the heap.",
+            "misconception": "Believes the coin in merge picks the new root, when it only picks which child of the smaller root gets merged.",
+            "about": "randomized-merge"
+          },
+          {
+            "text": "Whatever value was in the last leaf, because that leaf moves to the root and is then swapped downward into place.",
+            "misconception": "Believes remove() works like a BinaryHeap with a fixed shape, rather than merging the root's two subtrees.",
+            "about": "meldable-heap"
+          }
+        ],
+        "reason": "remove() takes away the root and makes merge(left, right) the new root. Merge compares 5 and 4, so the smaller value, 4, becomes the root.",
+        "passageId": "ods-10.2",
+        "quote": "The node we want to remove is the root, so we just merge its two children and make the result the root:"
+      },
+      {
+        "stem": "A MeldableHeap holds n elements. What is the running time of add(x), and why?",
+        "answer": "O(log n) expected, because add(x) is a single merge of a one-node heap with a heap that has n elements.",
+        "distractors": [
+          {
+            "text": "O(1), because the new node is simply attached under some leaf, so no comparisons or merging are needed.",
+            "misconception": "Believes add(x) just attaches a node and does not run a merge to restore heap order.",
+            "about": "meldable-heap-ops-via-merge"
+          },
+          {
+            "text": "O(log n) worst case, because the tree is always kept complete, so its height is exactly about log n.",
+            "misconception": "Believes the MeldableHeap tree has a guaranteed balanced shape, when its shape is unrestricted and its bound only holds in expectation.",
+            "about": "meldable-heap"
+          },
+          {
+            "text": "O(n), because merge must compare x with every element in the heap before it can find where x belongs.",
+            "misconception": "Believes merge visits every node, when it follows only one randomly chosen downward path.",
+            "about": "randomized-merge"
+          }
+        ],
+        "reason": "add(x) makes one call to merge, and merge runs in O(log n) expected time on n+1 elements. So add costs O(log(n+1)) = O(log n) expected time.",
+        "passageId": "ods-10.2",
+        "quote": "This takes O(log(n+1))=O(log n) expected time."
+      }
+    ],
+    "points": [
+      {
+        "text": "In a MeldableHeap, add(x) and remove() are both built from the merge operation, not from their own separate procedures.",
+        "passageId": "ods-10.2",
+        "quote": "The add(x) and remove() operations in a MeldableHeap are implemented in terms of the merge(h_1,h_2) operation."
+      },
+      {
+        "text": "To add x, you make a new single node holding x and merge it with the root of the heap.",
+        "passageId": "ods-10.2",
+        "quote": "We create a new node u containing x and then merge u with the root of our heap"
+      },
+      {
+        "text": "To remove the minimum, you take away the root and make the merge of its two children the new root.",
+        "passageId": "ods-10.2",
+        "quote": "The node we want to remove is the root, so we just merge its two children and make the result the root:"
+      },
+      {
+        "text": "Each of these operations uses a constant number of merges, so each costs O(log n) expected time.",
+        "passageId": "ods-10.2",
+        "quote": "Each of these operations can be implemented using a constant number of merge(h_1,h_2) operations that each take O(log n) expected time."
+      }
+    ]
+  }
+}

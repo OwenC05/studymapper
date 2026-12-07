@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "binary-heap-remove",
+  "requestSha256": "bb48b325e14f7c2ee77191ec06e449b47faa437985a0754718d6971f75337d2c",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbrCCkKrSHHDdSrjDe1",
+  "recordedAt": "2026-12-07T15:28:34+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2957,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2957,
+        "model": null,
+        "output_tokens": 3097,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3097,
+    "output_tokens_details": {
+      "thinking_tokens": 1608
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A BinaryHeap stores the array a = [2, 5, 3, 9, 6, 8, 4, 10] with n = 8. What does the array hold after one call to remove()?",
+        "answer": "[3, 5, 4, 9, 6, 8, 10]",
+        "distractors": [
+          {
+            "text": "[5, 9, 3, 10, 6, 8, 4]",
+            "misconception": "Believes trickle-down always swaps the element with its left child instead of its smaller child.",
+            "about": "binary-heap-remove"
+          },
+          {
+            "text": "[5, 3, 9, 6, 8, 4, 10]",
+            "misconception": "Believes removing the root shifts every later array element one position left, like an ordinary array removal.",
+            "about": "binary-heap-remove"
+          },
+          {
+            "text": "[3, 4, 5, 6, 8, 9, 10]",
+            "misconception": "Believes a heap keeps all of its elements in fully sorted order.",
+            "about": "heap-property"
+          }
+        ],
+        "reason": "The last element, 10, moves to the root. It is swapped with its smaller child 3 (index 2), then with that position's smaller child 4 (index 6), and then it has no children. The result is [3, 5, 4, 9, 6, 8, 10].",
+        "passageId": "ods-10.1",
+        "quote": "Otherwise, we swap this element with the smallest of its two children and continue."
+      },
+      {
+        "stem": "During remove(), why must the trickle-down step swap the moved element with the smaller of its two children rather than with either child?",
+        "answer": "The swapped child becomes the parent of its sibling, so it must not be larger than that sibling.",
+        "distractors": [
+          {
+            "text": "Swapping with the smaller child guarantees the loop stops after a single swap.",
+            "misconception": "Believes the trickle-down finishes in one step rather than continuing down the tree.",
+            "about": "binary-heap-remove"
+          },
+          {
+            "text": "The smaller child is always the left child, at index 2i+1, in the array.",
+            "misconception": "Believes the array layout places the smaller child on the left.",
+            "about": "eytzinger-method"
+          },
+          {
+            "text": "A parent must hold the larger of its children, so the order is kept.",
+            "misconception": "Believes the heap property requires parents to be larger than their children.",
+            "about": "heap-property"
+          }
+        ],
+        "reason": "The child that moves up becomes the parent of the other child. Every node must be no smaller than its parent, so only the smaller child can move up without breaking the heap property.",
+        "passageId": "ods-10.1",
+        "quote": "The value stored at any index i is not smaller than the value stored at index parent(i), with the exception of the root value, i=0."
+      },
+      {
+        "stem": "A BinaryHeap holds about 1,000,000 elements. In the worst case, roughly how many swaps can a single remove() perform while trickling the new root down?",
+        "answer": "About 20, one per level of the tree",
+        "distractors": [
+          {
+            "text": "About 1,000,000, one per stored element",
+            "misconception": "Believes remove() must examine every element to find and place the new minimum.",
+            "about": "binary-heap-remove"
+          },
+          {
+            "text": "About 1, since the last element is placed directly",
+            "misconception": "Believes the last array element is already small enough to stay at the root.",
+            "about": "heap-property"
+          },
+          {
+            "text": "About 500,000, one per leaf of the tree",
+            "misconception": "Believes trickle-down has to visit every leaf, because the minimum could be at any leaf.",
+            "about": "binary-heap-remove"
+          }
+        ],
+        "reason": "Each swap moves the element down one level, so the number of swaps is at most the tree's height. Because the tree is complete, the height is at most log n, which is about 20 for a million elements.",
+        "passageId": "ods-10.1",
+        "quote": "Therefore, both the add(x) and remove() operation run in O(log n) time."
+      }
+    ],
+    "points": [
+      {
+        "text": "The smallest value is at the root, and remove() replaces the root with the last array element, a[n-1], then decrements n.",
+        "passageId": "ods-10.1",
+        "quote": "The easiest way to do this is to replace the root with the value a[n-1], delete that value, and decrement n."
+      },
+      {
+        "text": "The new root is repeatedly compared with its two children and swapped with the smaller child, stopping once it is the smallest of the three.",
+        "passageId": "ods-10.1",
+        "quote": "Otherwise, we swap this element with the smallest of its two children and continue."
+      },
+      {
+        "text": "The number of swaps is bounded by the height of the complete tree, which is at most log n, so remove() takes O(log n) time.",
+        "passageId": "ods-10.1",
+        "quote": "The running times of both add(x) and remove() then depend on the height of the (implicit) binary tree."
+      }
+    ]
+  }
+}

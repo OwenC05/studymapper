@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "spt-vs-mst",
+  "requestSha256": "502f6f7eb99e75a0de46ac71e5193fdde4cf16e547c4131cf8b04107c2cf9db7",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncEtcE9rQqaYfP9D9Uo",
+  "recordedAt": "2026-12-07T15:33:44+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2267,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2267,
+        "model": null,
+        "output_tokens": 3591,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3591,
+    "output_tokens_details": {
+      "thinking_tokens": 1678
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A connected undirected graph has all-distinct edge weights. You run Prim's algorithm once starting at vertex a and once starting at vertex b. You also compute shortest-path trees rooted at a and at b. Which outcome is guaranteed?",
+        "answer": "The two Prim runs give the same tree, but the two shortest-path trees need not match each other.",
+        "distractors": [
+          {
+            "text": "The two Prim runs give different trees, because each tree is rooted at its own start vertex.",
+            "misconception": "Believes the minimum spanning tree Prim builds depends on the starting vertex.",
+            "about": "prims-algorithm"
+          },
+          {
+            "text": "All four trees are identical, because distinct weights make every optimal spanning tree unique.",
+            "misconception": "Believes distinct edge weights make the shortest-path tree unique and independent of the source, as they do for the MST.",
+            "about": "spt-vs-mst"
+          },
+          {
+            "text": "Both shortest-path trees equal the Prim tree, because each one is an optimal spanning tree.",
+            "misconception": "Believes the shortest-path tree and the minimum spanning tree are the same object.",
+            "about": "spt-vs-mst"
+          }
+        ],
+        "reason": "With distinct weights there is exactly one MST, so every Prim run produces it. A shortest-path tree is defined relative to its source, so different sources can produce different trees.",
+        "passageId": "erickson-8.1",
+        "quote": "If edge weights are distinct, there is only one minimum spanning tree, but every source vertex induces a different shortest-path tree"
+      },
+      {
+        "stem": "Why is a shortest-path tree naturally a rooted, directed object, while a minimum spanning tree is not?",
+        "answer": "Its paths all lead out from one chosen source s, so the tree depends on which source is chosen.",
+        "distractors": [
+          {
+            "text": "It has the least total edge weight among all trees that hang from the chosen root.",
+            "misconception": "Believes a shortest-path tree minimizes total tree weight, the way an MST does.",
+            "about": "spt-vs-mst"
+          },
+          {
+            "text": "Its shortest paths might form cycles unless a root is fixed to break the cycles.",
+            "misconception": "Believes shortest paths from a source do not naturally form a tree.",
+            "about": "sssp-shortest-path-tree"
+          },
+          {
+            "text": "A root is needed because a spanning tree exists only when the graph is connected.",
+            "misconception": "Confuses the connectivity requirement for spanning trees with the reason for having a root.",
+            "about": "spanning-tree-forest"
+          }
+        ],
+        "reason": "The SSSP problem asks for paths from a specific source s to every vertex. The tree that holds those paths is therefore rooted at s, its edges point away from s, and it changes when s changes. An MST minimizes total weight and does not refer to any source.",
+        "passageId": "erickson-8.1",
+        "quote": "This problem is usually solved by finding a shortest path tree rooted at s that contains all the desired shortest paths."
+      },
+      {
+        "stem": "An undirected triangle has vertices s, a, b and edge weights s–a = 3, s–b = 4, a–b = 2. Which edges are in the shortest-path tree from s, and which are in the minimum spanning tree?",
+        "answer": "The shortest-path tree uses s–a and s–b; the minimum spanning tree uses s–a and a–b.",
+        "distractors": [
+          {
+            "text": "Both trees use s–a and a–b, since the shortest-path tree is the MST rooted at s.",
+            "misconception": "Believes the shortest-path tree from s is just the MST with s as its root.",
+            "about": "spt-vs-mst"
+          },
+          {
+            "text": "Both trees use s–a and s–b, since Prim's grows the tree outward from s alone.",
+            "misconception": "Believes Prim's adds the cheapest edge from the start vertex, rather than the cheapest edge leaving the current tree.",
+            "about": "prims-algorithm"
+          },
+          {
+            "text": "The shortest-path tree uses s–a and a–b, entering b by its cheapest edge.",
+            "misconception": "Believes a shortest-path tree reaches each vertex through its cheapest incoming edge.",
+            "about": "sssp-shortest-path-tree"
+          }
+        ],
+        "reason": "From s, the direct edge to b has length 4, which beats s→a→b at length 5, so the shortest-path tree is {s–a, s–b}. The minimum-weight spanning tree is {a–b, s–a} with total weight 5. The two trees use different edges.",
+        "passageId": "erickson-8.1",
+        "quote": "Although they are both optimal spanning trees, shortest-path trees and minimum spanning trees are very different creatures."
+      }
+    ],
+    "points": [
+      {
+        "text": "Shortest-path trees are rooted at a source and directed away from it, while minimum spanning trees have no root and no direction.",
+        "passageId": "erickson-8.1",
+        "quote": "Shortest-path trees are rooted and directed; minimum spanning trees are unrooted and undirected."
+      },
+      {
+        "text": "When edge weights are distinct the minimum spanning tree is unique, but each choice of source vertex can give a different shortest-path tree.",
+        "passageId": "erickson-8.1",
+        "quote": "If edge weights are distinct, there is only one minimum spanning tree, but every source vertex induces a different shortest-path tree"
+      },
+      {
+        "text": "A shortest-path tree can share no edge set with the minimum spanning tree, so one cannot be read off from the other.",
+        "passageId": "erickson-8.1",
+        "quote": "moreover, it is possible for every shortest path tree to use a different set of edges from the minimum spanning tree."
+      },
+      {
+        "text": "Shortest-path trees fit directed graphs most naturally, while minimum spanning trees fit undirected graphs most naturally.",
+        "passageId": "erickson-8.1",
+        "quote": "Shortest-path trees are most naturally defined for directed graphs; minimum spanning trees are more naturally defined for undirected graphs."
+      }
+    ]
+  }
+}

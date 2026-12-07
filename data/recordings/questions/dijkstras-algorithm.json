@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "dijkstras-algorithm",
+  "requestSha256": "65d92b73ad122618c2f010f7c8becf03dabf4be6229924df4c5379d512f87009",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnc4t8vAFV2ridn9FQer",
+  "recordedAt": "2026-12-07T15:31:52+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3189,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3189,
+        "model": null,
+        "output_tokens": 5867,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 5867,
+    "output_tokens_details": {
+      "thinking_tokens": 4001
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "Run Dijkstra's best-first search from s on a directed graph with three edges: s→a (weight 3), s→c (weight 4), and a→c (weight 2). When the algorithm finishes, what are dist(c) and parent(c)?",
+        "answer": "dist(c) = 4, with parent(c) = s",
+        "distractors": [
+          {
+            "text": "dist(c) = 5, with parent(c) = a",
+            "misconception": "Believes each edge is queued with its own weight as the priority, as in the minimum-spanning-tree variant.",
+            "about": "dijkstras-algorithm"
+          },
+          {
+            "text": "dist(c) = 2, with parent(c) = a",
+            "misconception": "Believes a path's length is the smallest edge weight on it, mixing up length with width.",
+            "about": "dijkstras-algorithm"
+          },
+          {
+            "text": "dist(c) = 3, with parent(c) = a",
+            "misconception": "Believes dist(v) is copied from the parent's dist without adding the weight of the parent edge.",
+            "about": "dijkstras-algorithm"
+          }
+        ],
+        "reason": "s→a has priority 3 and s→c has priority 4. Extracting s→a marks a and inserts a→c with priority 3+2=5, so s→c (priority 4) is extracted next, which marks c with parent s and dist 4.",
+        "passageId": "erickson-5.6",
+        "quote": "when we insert the edge v→w into the priority queue, we use the priority dist(v) + w(v→w)"
+      },
+      {
+        "stem": "Dijkstra's best-first search is run from s on a directed graph with edges s→a (weight 2), s→b (weight 3), and b→a (weight −2), even though the passage assumes positive weights. What value does the algorithm assign to dist(a)?",
+        "answer": "dist(a) = 2, even though the path s→b→a has length 1",
+        "distractors": [
+          {
+            "text": "dist(a) = 1, since minimum-priority extraction finds shortest paths for any weights",
+            "misconception": "Believes the positive-weight assumption is not needed for dist(v) to equal the shortest path length.",
+            "about": "dijkstras-algorithm"
+          },
+          {
+            "text": "dist(a) = 1, because a's parent is changed to b when b→a is extracted",
+            "misconception": "Believes an already-marked vertex gets a new parent when a later edge into it is extracted.",
+            "about": "wfs-parent-spanning-tree"
+          },
+          {
+            "text": "No final value, because the negative edge forms a cycle and the search never stops",
+            "misconception": "Believes a single negative-weight edge by itself forms a cycle in the graph.",
+            "about": "paths-cycles-reachability"
+          }
+        ],
+        "reason": "Edge s→a (priority 2) is extracted before s→b (priority 3), so a is marked with dist 2. When b→a is extracted later, a is already marked and its dist is not changed. That gives a wrong answer, which is why the passage requires positive weights.",
+        "passageId": "erickson-5.6",
+        "quote": "Assuming all edge weights are positive, dist(v) is the length of the shortest path from s to v."
+      },
+      {
+        "stem": "A graph has V vertices and E edges, and Dijkstra's algorithm is run as best-first search with a priority queue that holds at most one copy of each edge. What is the running time?",
+        "answer": "O(V + E log E), since each edge costs O(log E) in the queue",
+        "distractors": [
+          {
+            "text": "O(V + E), since each queue operation takes constant time",
+            "misconception": "Believes priority-queue insert and delete-min take O(1) time, like a stack or a plain queue.",
+            "about": "priority-queue"
+          },
+          {
+            "text": "O(V · E), since each extraction scans every remaining edge",
+            "misconception": "Believes finding the minimum-priority edge requires a linear scan of everything stored.",
+            "about": "priority-queue"
+          },
+          {
+            "text": "O(V · E log E), since edges are re-queued for every marked vertex",
+            "misconception": "Believes an edge is inserted again each time some vertex is marked, not just once.",
+            "about": "best-first-search"
+          }
+        ],
+        "reason": "Dijkstra's algorithm is one instance of best-first search. Each edge is inserted and extracted at most once, and each of those operations costs O(log E), which gives O(V + E log E).",
+        "passageId": "erickson-5.6",
+        "quote": "inserting an edge or extracting the minimumpriority edge requires O(log E) time, which implies that best-first search runs in O(V + E log E) time."
+      }
+    ],
+    "points": [
+      {
+        "text": "Dijkstra's algorithm is best-first search in which the edge v→w is queued with priority dist(v) plus the weight of v→w.",
+        "passageId": "erickson-5.6",
+        "quote": "when we insert the edge v→w into the priority queue, we use the priority dist(v) + w(v→w)"
+      },
+      {
+        "text": "dist(s) starts at 0, and when a vertex v gets parent p, its dist is set to dist(p) plus the weight of the edge p→v.",
+        "passageId": "erickson-5.6",
+        "quote": "For every other vertex v, when we set parent(v) ← p, we also set dist(v) ← dist(p) + w(p→v), and when we insert the edge v→w into the priority queue, we use the priority dist(v) + w(v→w)."
+      },
+      {
+        "text": "Here the length of a path means the sum of its edge weights, and this is the quantity the algorithm minimizes.",
+        "passageId": "erickson-5.6",
+        "quote": "Define the length of a path to be the sum of the weights of its edges."
+      },
+      {
+        "text": "The computed dist values are guaranteed to be the true shortest path lengths only when every edge weight is positive.",
+        "passageId": "erickson-5.6",
+        "quote": "Assuming all edge weights are positive, dist(v) is the length of the shortest path from s to v."
+      }
+    ]
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "dependency-graph",
+  "requestSha256": "f76645e71329c6f6f77c8d3caca46e53ea48f741f1efcca979f81989d45f37c0",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnc1Wd2jv83xhTBhMkd6",
+  "recordedAt": "2026-12-07T15:30:43+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3530,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3530,
+        "model": null,
+        "output_tokens": 3512,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3512,
+    "output_tokens_details": {
+      "thinking_tokens": 1714
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A recurrence is defined by T(n) = T(n−1) + T(n−3) for n ≥ 3, with T(0), T(1), T(2) given directly as base cases. In the dependency graph of this recurrence, which edges have vertex 7 as their target?",
+        "answer": "6→7 and 4→7",
+        "distractors": [
+          {
+            "text": "7→6 and 7→4",
+            "misconception": "Believes edges point from a subproblem to the subproblems it calls, rather than from the needed subproblem to the one that needs it.",
+            "about": "dependency-graph"
+          },
+          {
+            "text": "6→7, 4→7, 7→6 and 7→4",
+            "misconception": "Does not realize that pairing an edge with its reverse creates a directed cycle, which a dag cannot contain.",
+            "about": "dag"
+          },
+          {
+            "text": "{6,7} and {4,7}, with no direction",
+            "misconception": "Believes graph edges are unordered pairs even when the graph is directed, so dependencies have no source or target.",
+            "about": "directed-graph"
+          }
+        ],
+        "reason": "Evaluating T(7) needs T(6) and T(4), and an edge goes from the needed subproblem to the one that needs it. So the edges entering 7 are 6→7 and 4→7.",
+        "passageId": "erickson-5.3",
+        "quote": "There is an edge from one subproblem to another if evaluating the second subproblem requires a recursive evaluation of the first."
+      },
+      {
+        "stem": "Running the naive recursive Fibonacci algorithm on n = 30 makes well over a million recursive calls. How many vertices does the dependency graph of the Fibonacci recurrence have for n = 30?",
+        "answer": "31 vertices, one for each of 0, 1, ..., 30",
+        "distractors": [
+          {
+            "text": "Over a million vertices, one for each call made",
+            "misconception": "Believes the dependency graph has a vertex for every recursive call, like a recursion tree, rather than one per distinct subproblem.",
+            "about": "dependency-graph"
+          },
+          {
+            "text": "29 vertices, one for each of 2, 3, ..., 30",
+            "misconception": "Believes base cases are not vertices because they make no recursive calls themselves.",
+            "about": "dependency-graph"
+          },
+          {
+            "text": "58 vertices, two for each of 2, 3, ..., 30",
+            "misconception": "Counts the edges (i−1)→i and (i−2)→i as if they were the graph's vertices.",
+            "about": "directed-graph"
+          }
+        ],
+        "reason": "The vertices are the distinct subproblems, and repeated calls to the same F_i share one vertex. For Fibonacci those subproblems are exactly the integers 0 through n, which gives 31 vertices.",
+        "passageId": "erickson-5.3",
+        "quote": "The vertices are all the distinct recursive subproblems that arise when executing the algorithm on a particular input."
+      },
+      {
+        "stem": "You fill a table for the edit distance recurrence. Its dependency graph has edges (i−1, j)→(i, j), (i, j−1)→(i, j) and (i−1, j−1)→(i, j). Which evaluation order is proper?",
+        "answer": "Outer loop i increasing from 0 to m, inner loop j increasing from 0 to n",
+        "distractors": [
+          {
+            "text": "Outer loop i decreasing from m to 0, inner loop j decreasing from n to 0",
+            "misconception": "Believes each subproblem should be evaluated before the subproblems its edges come from, reading the edges backwards.",
+            "about": "dependency-graph"
+          },
+          {
+            "text": "Any order of the cells, because the graph has no directed cycles",
+            "misconception": "Believes acyclicity alone makes every vertex order valid, rather than only guaranteeing that some order respecting the edges exists.",
+            "about": "dag"
+          },
+          {
+            "text": "Outer loop j increasing from 0 to n, inner loop i decreasing from m to 0",
+            "misconception": "Believes only the horizontal edges constrain the order, ignoring the vertical and diagonal dependencies.",
+            "about": "dependency-graph"
+          }
+        ],
+        "reason": "Every edge goes from a cell with smaller or equal i and j to (i, j). Increasing i and then increasing j therefore visits each subproblem after all of its predecessors.",
+        "passageId": "erickson-5.3",
+        "quote": "a proper evaluation order ensures that each subproblem is visited after its predecessors."
+      }
+    ],
+    "points": [
+      {
+        "text": "The vertices of a dependency graph are the distinct recursive subproblems, so each subproblem appears once no matter how many times it is called.",
+        "passageId": "erickson-5.3",
+        "quote": "The vertices are all the distinct recursive subproblems that arise when executing the algorithm on a particular input."
+      },
+      {
+        "text": "An edge goes from a subproblem to another subproblem whose evaluation needs it.",
+        "passageId": "erickson-5.3",
+        "quote": "There is an edge from one subproblem to another if evaluating the second subproblem requires a recursive evaluation of the first."
+      },
+      {
+        "text": "A dependency graph has no directed cycles, so it is a dag.",
+        "passageId": "erickson-5.3",
+        "quote": "Dependency graphs are directed acyclic graphs."
+      },
+      {
+        "text": "Dynamic programming is efficient when the dependency graph is reasonably small, and it must evaluate each subproblem after its predecessors in that graph.",
+        "passageId": "erickson-5.3",
+        "quote": "Dynamic programming works efficiently for any recurrence that has a reasonably small dependency graph; a proper evaluation order ensures that each subproblem is visited after its predecessors."
+      }
+    ]
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "heap-property",
+  "requestSha256": "2375e8d77e7421bb18298baed16eb399dd0ad89093eb84d5eafa5a6a145e0b92",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbUUiKKcVKpbZMkrVAC",
+  "recordedAt": "2026-12-07T15:23:45+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2816,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2816,
+        "model": null,
+        "output_tokens": 3677,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3677,
+    "output_tokens_details": {
+      "thinking_tokens": 2122
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A BinaryHeap stores the array [2, 5, 3, 9, 6, 8, 4]. After add(1) restores the heap property, what does the array look like?",
+        "answer": "[1, 2, 3, 5, 6, 8, 4, 9]",
+        "distractors": [
+          {
+            "text": "[2, 5, 3, 1, 6, 8, 4, 9]",
+            "misconception": "Believes the new element is compared with its parent and swapped only once, not repeatedly.",
+            "about": "heap-property"
+          },
+          {
+            "text": "[1, 2, 3, 4, 5, 6, 8, 9]",
+            "misconception": "Believes a heap keeps all its elements in sorted order.",
+            "about": "heap-property"
+          },
+          {
+            "text": "[1, 2, 5, 3, 9, 6, 8, 4]",
+            "misconception": "Believes a node's parent is the array element just before it, so the new value swaps backward one slot at a time.",
+            "about": "eytzinger-method"
+          }
+        ],
+        "reason": "The 1 is placed at index 7. It then swaps with its parent at index 3 (value 9), then with index 1 (value 5), then with index 0 (value 2), and stops at the root.",
+        "passageId": "ods-10.1",
+        "quote": "We do this by repeatedly swapping x with its parent until x is no longer smaller than its parent."
+      },
+      {
+        "stem": "Array a holds a valid BinaryHeap with at least 7 elements. Which comparison is guaranteed to hold?",
+        "answer": "a[6] ≥ a[2]",
+        "distractors": [
+          {
+            "text": "a[2] ≥ a[1]",
+            "misconception": "Believes a left child must hold a smaller value than its right sibling.",
+            "about": "binary-tree"
+          },
+          {
+            "text": "a[6] ≥ a[3]",
+            "misconception": "Believes the parent of index i is at index i/2 rather than (i-1)/2.",
+            "about": "eytzinger-method"
+          },
+          {
+            "text": "a[3] ≥ a[2]",
+            "misconception": "Believes every value on a deeper level is at least as large as every value on a shallower level.",
+            "about": "heap-property"
+          }
+        ],
+        "reason": "The parent of index 6 is (6-1)/2 = 2, and the heap property only requires each value to be no smaller than its own parent's value. It says nothing about siblings or about unrelated nodes on different levels.",
+        "passageId": "ods-10.1",
+        "quote": "The value stored at any index i is not smaller than the value stored at index parent(i), with the exception of the root value, i=0."
+      },
+      {
+        "stem": "During remove(), the value 9 has been moved to the root, and its two children hold 5 and 3. Why does remove() swap 9 with 3 rather than with 5?",
+        "answer": "Swapping with 5 would make 5 the parent of 3, breaking the heap property.",
+        "distractors": [
+          {
+            "text": "The moved value is always swapped with its right child during remove().",
+            "misconception": "Believes trickling down always follows the same side rather than choosing the smaller child.",
+            "about": "heap-property"
+          },
+          {
+            "text": "Swapping with 3 keeps the whole array in fully sorted order.",
+            "misconception": "Believes a heap keeps all its elements in sorted order.",
+            "about": "heap-property"
+          },
+          {
+            "text": "Swapping with 5 would make the tree stop being a complete tree.",
+            "misconception": "Believes swapping values between nodes changes the shape of the tree.",
+            "about": "binary-tree"
+          }
+        ],
+        "reason": "The child that moves up becomes the parent of the other child. Only the smaller child can be placed above its sibling without violating the heap property.",
+        "passageId": "ods-10.1",
+        "quote": "Otherwise, we swap this element with the smallest of its two children and continue."
+      }
+    ],
+    "points": [
+      {
+        "text": "In a heap, every node's value is at least as large as its parent's value, except at the root, which has no parent.",
+        "passageId": "ods-10.1",
+        "quote": "The value stored at any index i is not smaller than the value stored at index parent(i), with the exception of the root value, i=0."
+      },
+      {
+        "text": "Because of this ordering, the smallest value is always at the root, position 0.",
+        "passageId": "ods-10.1",
+        "quote": "It follows that the smallest value in the priority Queue is therefore stored at position 0 (the root)."
+      },
+      {
+        "text": "After add(x), the heap property is restored by swapping the new value upward with its parent until it is no longer smaller than that parent.",
+        "passageId": "ods-10.1",
+        "quote": "We do this by repeatedly swapping x with its parent until x is no longer smaller than its parent."
+      },
+      {
+        "text": "Restoring the heap property takes at most one swap per level, and a complete tree has height at most log n, so add(x) and remove() run in O(log n) time.",
+        "passageId": "ods-10.1",
+        "quote": "Therefore, both the add(x) and remove() operation run in O(log n) time."
+      }
+    ]
+  }
+}

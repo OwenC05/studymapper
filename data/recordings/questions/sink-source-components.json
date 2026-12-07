@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "sink-source-components",
+  "requestSha256": "c3911412f176f570a5a031a161472f651d47706169a636ee3e5499c118800773",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncCfVNyN2we7ZKAgbPX",
+  "recordedAt": "2026-12-07T15:33:13+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4147,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4147,
+        "model": null,
+        "output_tokens": 3183,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3183,
+    "output_tokens_details": {
+      "thinking_tokens": 1337
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "Phase 1 of the Kosaraju-Sharir algorithm runs depth-first search on rev(G), not on G, to choose the order of phase 2. Why is the reversal needed?",
+        "answer": "The last vertex in a postordering of G lies in a source component, but in rev(G) it lies in a sink component of G.",
+        "distractors": [
+          {
+            "text": "The last vertex in a postordering of G already lies in a sink component, so reversing just undoes the stack order.",
+            "misconception": "Believes the last vertex in a postordering of G lies in a sink component rather than a source component.",
+            "about": "sink-source-components"
+          },
+          {
+            "text": "Reversing the edges merges strong components, so each component in rev(G) has only a single vertex.",
+            "misconception": "Believes reversing a graph changes which vertices are strongly connected to each other.",
+            "about": "strong-components"
+          },
+          {
+            "text": "scc(G) may contain cycles, and reversing the edges turns the component graph into a dag so it has a sink.",
+            "misconception": "Believes the strong component graph can contain cycles, rather than always being a dag.",
+            "about": "strong-component-graph"
+          }
+        ],
+        "reason": "Lemma 6.3 puts the last postorder vertex of G in a source component. Since rev(scc(G)) = scc(rev(G)), a source component of rev(G) is a sink component of G. Starting from a sink component is exactly what the outline needs.",
+        "passageId": "erickson-6.6",
+        "quote": "Thus, the last vertex in a postordering of rev(G) lies in a sink component of the original graph G."
+      },
+      {
+        "stem": "In the StrongComponents outline, each round labels every vertex in reach(v) as one component and then removes it. Why must v be chosen from a sink component, rather than being any vertex?",
+        "answer": "Only from a sink component is reach(v) exactly v's own component; from elsewhere it also includes components downstream.",
+        "distractors": [
+          {
+            "text": "Any vertex works, because reach(v) is always exactly the strong component containing v.",
+            "misconception": "Believes reachability is symmetric, so everything v reaches can also reach v.",
+            "about": "strong-components"
+          },
+          {
+            "text": "A vertex in a source component would work equally well, since its component has no edges leaving it.",
+            "misconception": "Confuses source components with sink components and thinks a source has no outgoing edges.",
+            "about": "sink-source-components"
+          },
+          {
+            "text": "A sink component's vertices have no outgoing edges at all, so reach(v) is just the single vertex v.",
+            "misconception": "Confuses a sink component with a sink vertex and thinks it has no internal outgoing edges.",
+            "about": "dag-sources-sinks"
+          }
+        ],
+        "reason": "A sink component has no edges leaving it in scc(G), so a vertex in it reaches only that component. A vertex elsewhere also reaches the components that lie downstream of its own, so they would be wrongly labeled together.",
+        "passageId": "erickson-6.6",
+        "quote": "Equivalently, C is a sink component if the reach of any vertex in C is precisely C."
+      },
+      {
+        "stem": "Graph G has edges a→b, b→a, b→c, c→d, d→c. Its strong components are {a,b} and {c,d}. A full depth-first traversal of G (DFSAll) is run with an unknown starting vertex. What is guaranteed about the last vertex in the postordering?",
+        "answer": "It is a or b, because {a,b} is the source component of scc(G).",
+        "distractors": [
+          {
+            "text": "It is c or d, because {c,d} is the sink component of scc(G).",
+            "misconception": "Believes the last vertex in a postordering lies in a sink component.",
+            "about": "sink-source-components"
+          },
+          {
+            "text": "It is always vertex a, because a is the vertex with no other entry point.",
+            "misconception": "Believes the lemma picks out one specific vertex, rather than any vertex of a source component.",
+            "about": "sink-source-components"
+          },
+          {
+            "text": "It could be in either component, depending on which vertex DFS starts at.",
+            "misconception": "Believes the choice of starting vertex can change which component finishes last.",
+            "about": "preorder-postorder"
+          }
+        ],
+        "reason": "scc(G) has the single edge {a,b}→{c,d}, so {a,b} is the source component. Lemma 6.3 says the last finished vertex always lies there, whatever the start: a if DFS starts at a, b if it starts at b, and a or b if it starts in {c,d}.",
+        "passageId": "erickson-6.6",
+        "quote": "The last vertex in any postordering of G lies in a source component of G."
+      }
+    ],
+    "points": [
+      {
+        "text": "A sink component is a strong component that is a sink in the strong component graph, and a source component is one that is a source there.",
+        "passageId": "erickson-6.6",
+        "quote": "Let C be any strong component of G that is a sink in scc(G); we call C a sink component."
+      },
+      {
+        "text": "Starting from any vertex in a sink component, the vertices you can reach are exactly that component, so you can label it and remove it, then repeat until no vertices remain.",
+        "passageId": "erickson-6.6",
+        "quote": "Equivalently, C is a sink component if the reach of any vertex in C is precisely C."
+      },
+      {
+        "text": "Depth-first search easily finds a source component, because the vertex that finishes last in any postordering lies in one.",
+        "passageId": "erickson-6.6",
+        "quote": "The last vertex in any postordering of G lies in a source component of G."
+      },
+      {
+        "text": "Reversing every edge turns source components into sink components, so the last vertex in a postordering of the reversed graph lies in a sink component of the original graph.",
+        "passageId": "erickson-6.6",
+        "quote": "Thus, the last vertex in a postordering of rev(G) lies in a sink component of the original graph G."
+      }
+    ]
+  }
+}

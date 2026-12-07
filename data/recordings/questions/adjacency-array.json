@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "adjacency-array",
+  "requestSha256": "73ab70816bc44c9b695e4e7955526dd42d2ac5ad089c1887c76deeae26aa2686",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnc26Mo3cpYDa2vp8a8M",
+  "recordedAt": "2026-12-07T15:30:53+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2892,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2892,
+        "model": null,
+        "output_tokens": 3776,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3776,
+    "output_tokens_details": {
+      "thinking_tokens": 1890
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "An undirected graph with V vertices and E edges is stored as an adjacency array. How many entries do its two arrays hold, counting the start-index array as one entry per vertex?",
+        "answer": "2E entries in the edge array and V entries in the start-index array",
+        "distractors": [
+          {
+            "text": "E entries in the edge array and V entries in the start-index array",
+            "misconception": "Believes an undirected edge is recorded only once in an adjacency-list representation, as a directed edge would be.",
+            "about": "adjacency-lists"
+          },
+          {
+            "text": "2E entries in the edge array and 2E entries in the start-index array",
+            "misconception": "Believes the second array stores a starting index for every edge record, not one per vertex.",
+            "about": "adjacency-array"
+          },
+          {
+            "text": "V² entries in one array, with one entry for every pair of vertices",
+            "misconception": "Believes an adjacency array is a flattened adjacency matrix with a slot for every possible vertex pair.",
+            "about": "adjacency-array"
+          }
+        ],
+        "reason": "Each undirected edge uv appears in both u's and v's neighbour interval, so the edge array holds 2E records. The second array holds only the index of the first edge for each vertex.",
+        "passageId": "erickson-5.4",
+        "quote": "For undirected graphs, each edge uv is stored twice, once in u’s neighbor list and once in v’s neighbor list; for directed graphs, each edge u→v is stored only once, in the neighbor list of the tail u."
+      },
+      {
+        "stem": "A graph is stored as an adjacency array, and each vertex's interval of edge records is kept in sorted order. How do you best test whether vertices u and v are adjacent, and what does it cost?",
+        "answer": "Binary-search u's interval for v, taking O(log deg(u)) time",
+        "distractors": [
+          {
+            "text": "Read a single slot indexed by u and v, taking O(1) time",
+            "misconception": "Believes an adjacency array supports direct pair lookup, as an adjacency matrix does.",
+            "about": "adjacency-array"
+          },
+          {
+            "text": "Scan u's interval from its start, taking O(1 + deg(u)) time",
+            "misconception": "Believes a neighbour list can only ever be searched by a linear scan, so sorting it gives no speedup.",
+            "about": "adjacency-lists"
+          },
+          {
+            "text": "Binary-search the whole edge array for v, taking O(log E) time",
+            "misconception": "Believes the entire edge array is sorted as one sequence, rather than each vertex's interval separately.",
+            "about": "adjacency-array"
+          }
+        ],
+        "reason": "Because u's neighbours sit in one contiguous, sorted interval, a binary search over that interval alone decides adjacency in O(log deg(u)) time.",
+        "passageId": "erickson-5.4",
+        "quote": "Moreover, it is useful to keep the intervals for each vertex in sorted order, as shown in Figure 5.10, so that we can check in O(logdeg(u)) time whether two vertices u and v are adjacent."
+      },
+      {
+        "stem": "An undirected graph has edges 1–2, 1–3, 2–3 and 3–4. Its adjacency array has edge array [2,3,1,3,1,2,4,3] at positions 1–8, and its start array is start[1..5] = [1,3,5,8,9]. Which positions of the edge array hold the neighbours of vertex 3?",
+        "answer": "Positions 5 through 7, holding 1, 2 and 4",
+        "distractors": [
+          {
+            "text": "Positions 5 through 8, holding 1, 2, 4 and 3",
+            "misconception": "Believes a vertex's interval runs up to and including the position where the next vertex's interval starts.",
+            "about": "adjacency-array"
+          },
+          {
+            "text": "Positions 1 through 7, holding every record before start[4]",
+            "misconception": "Believes each start index marks the end of a cumulative prefix, not the beginning of a separate interval.",
+            "about": "adjacency-array"
+          },
+          {
+            "text": "Positions 2, 4 and 8, the records whose value is 3",
+            "misconception": "Believes a vertex's neighbours are found by searching the edge array for that vertex's own number.",
+            "about": "adjacency-array"
+          }
+        ],
+        "reason": "Vertex 3's records form one contiguous interval. It begins at start[3] = 5 and ends just before vertex 4's interval begins at start[4] = 8, so it covers positions 5–7.",
+        "passageId": "erickson-5.4",
+        "quote": "One common implementation of adjacency lists is the adjacency array, which uses a single array to store all edge records, with the records of edges incident to each vertex in a contiguous interval, and with a separate array storing the index of the first edge incident to each vertex."
+      }
+    ],
+    "points": [
+      {
+        "text": "An adjacency array is one way to implement adjacency lists: every edge record goes into a single array, and each vertex's records occupy one contiguous block.",
+        "passageId": "erickson-5.4",
+        "quote": "One common implementation of adjacency lists is the adjacency array, which uses a single array to store all edge records, with the records of edges incident to each vertex in a contiguous interval, and with a separate array storing the index of the first edge incident to each vertex."
+      },
+      {
+        "text": "Keeping each vertex's block sorted lets you test whether two vertices are adjacent by binary search, in time logarithmic in the degree.",
+        "passageId": "erickson-5.4",
+        "quote": "Moreover, it is useful to keep the intervals for each vertex in sorted order, as shown in Figure 5.10, so that we can check in O(logdeg(u)) time whether two vertices u and v are adjacent."
+      },
+      {
+        "text": "Like any adjacency-list representation, it uses space proportional to the number of vertices plus the number of edges.",
+        "passageId": "erickson-5.4",
+        "quote": "For both types of graphs, the overall space required for an adjacency list is O(V + E)."
+      }
+    ]
+  }
+}

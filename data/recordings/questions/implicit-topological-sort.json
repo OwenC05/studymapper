@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "implicit-topological-sort",
+  "requestSha256": "08b63a5b53bc291706f4be24bfa5f392c45f2ef9df40fd4f1bd589769a445e95",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncA9BvyBfBasQfW4EUc",
+  "recordedAt": "2026-12-07T15:32:42+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3251,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3251,
+        "model": null,
+        "output_tokens": 3625,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3625,
+    "output_tokens_details": {
+      "thinking_tokens": 1867
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "PostProcessDag is run on the dag with edges a→b, a→c, c→d. The outer loop takes vertices in alphabetical order, and each vertex scans its outgoing edges in alphabetical order. In what order is Process called on the vertices?",
+        "answer": "b, d, c, a",
+        "distractors": [
+          {
+            "text": "a, b, c, d",
+            "misconception": "Believes Process(v) runs when v is first marked (preorder) rather than when its DFS call finishes.",
+            "about": "preorder-postorder"
+          },
+          {
+            "text": "a, c, d, b",
+            "misconception": "Believes processing at the end of each DFS call visits the dag in forward topological order rather than in reverse.",
+            "about": "implicit-topological-sort"
+          },
+          {
+            "text": "d, b, c, a",
+            "misconception": "Believes postorder processing handles every sink first, before any vertex that has outgoing edges.",
+            "about": "implicit-topological-sort"
+          }
+        ],
+        "reason": "Process(v) runs only after every recursive call from v has returned. So b finishes first, then d, then c, then a. This postorder is the reverse of the topological order a, c, d, b.",
+        "passageId": "erickson-6.3",
+        "quote": "If we want to process a directed acyclic graph in reverse topological order, it suffices to process each vertex at the end of its recursive depth-first search."
+      },
+      {
+        "stem": "PostProcessDFS gives each vertex one of three statuses (New, Active, Finished). PostProcessDagDFS only marks vertices. Why is the simpler version still correct when the input is known to be a dag?",
+        "answer": "Telling Active apart from Finished is only needed to detect a cycle, and a dag has none.",
+        "distractors": [
+          {
+            "text": "In a dag no vertex can be reached along two different paths, so no revisits occur.",
+            "misconception": "Believes a dag cannot have a vertex with more than one incoming path.",
+            "about": "dag"
+          },
+          {
+            "text": "Simple marking lowers the search's running time from O(V+E) to O(V).",
+            "misconception": "Believes the way visited vertices are recorded changes DFS's asymptotic running time.",
+            "about": "depth-first-search"
+          },
+          {
+            "text": "The Active status only serves to compute start times, which postorder ignores.",
+            "misconception": "Believes the grey/Active state exists to record preorder times rather than to catch back edges.",
+            "about": "dfs-cycle-detection"
+          }
+        ],
+        "reason": "In PostProcessDFS, the Active status is used only for the 'fail gracefully' check, which fires on an edge into a vertex still in progress, that is, a directed cycle. With an acyclic input that check can never fire, so a plain mark is enough to avoid revisiting vertices.",
+        "passageId": "erickson-6.3",
+        "quote": "If we already know that the input graph is acyclic, we can further simplify the algorithm by simply marking vertices instead of recording their search status."
+      },
+      {
+        "stem": "You need to process every vertex of a dag G in forward topological order, and you do not want to store the order in an array. Which approach works?",
+        "answer": "Build rev(G) and process each vertex at the end of its DFS call there.",
+        "distractors": [
+          {
+            "text": "Run DFS on G itself and process each vertex at the end of its call.",
+            "misconception": "Believes postorder processing on G yields forward rather than reverse topological order.",
+            "about": "implicit-topological-sort"
+          },
+          {
+            "text": "Run DFS on G itself and process each vertex at the start of its call.",
+            "misconception": "Believes a DFS preordering of a dag is always a topological ordering.",
+            "about": "preorder-postorder"
+          },
+          {
+            "text": "None; forward order always requires first storing the order in an array.",
+            "misconception": "Believes forward topological processing cannot be done implicitly by any DFS variant.",
+            "about": "implicit-topological-sort"
+          }
+        ],
+        "reason": "Every topological ordering of rev(G) is the reversal of a topological ordering of G. Postorder processing on rev(G) produces reverse topological order of rev(G), which is a forward topological order of G.",
+        "passageId": "erickson-6.3",
+        "quote": "Alternatively, we can apply depth-first search to the reversal of G, denoted rev(G), obtained by replacing each each v→w with its reversal w→v."
+      }
+    ],
+    "points": [
+      {
+        "text": "Most uses of topological sort only need to run some computation at each vertex in order, so the order itself does not have to be stored.",
+        "passageId": "erickson-6.3",
+        "quote": "For these applications, it is not necessary to record the topological order at all!"
+      },
+      {
+        "text": "Processing each vertex as its DFS call finishes visits a dag in reverse topological order, because topological order is reversed postorder.",
+        "passageId": "erickson-6.3",
+        "quote": "After all, topological order is the same as reversed postorder!"
+      },
+      {
+        "text": "Implicit topological sort is ordinary depth-first search with the post-visit step doing the work, and when the input is known to be acyclic a simple mark can replace the three search statuses.",
+        "passageId": "erickson-6.3",
+        "quote": "This is just the standard depth-first search algorithm, with PostVisit renamed to Process!"
+      },
+      {
+        "text": "To process a dag in forward topological order without storing the order, run the same postorder processing on the reversed graph.",
+        "passageId": "erickson-6.3",
+        "quote": "Every source in G is a sink in rev(G) and vice versa; it follows inductively that every topological ordering of rev(G) is the reversal of a topological ordering of G."
+      }
+    ]
+  }
+}

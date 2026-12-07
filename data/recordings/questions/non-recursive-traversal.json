@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "non-recursive-traversal",
+  "requestSha256": "9d05589bfe364b3b24000272e93b8fc479ec7bda573fd2e03b1972db51ef17a8",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbnWf9NknEwX3RGQr32",
+  "recordedAt": "2026-12-07T15:27:49+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2481,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2481,
+        "model": null,
+        "output_tokens": 3555,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3555,
+    "output_tokens_details": {
+      "thinking_tokens": 1715
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "Two binary trees each have 1,000,000 nodes. Tree A is a chain in which every node has only a left child. Tree B is perfectly balanced. Which statement about traversing them with the recursive algorithm is correct?",
+        "answer": "Tree A drives the recursion about a million calls deep and may exhaust the stack, while Tree B goes only about 20 calls deep.",
+        "distractors": [
+          {
+            "text": "Both trees drive the recursion about a million calls deep, because every node must be visited by some call.",
+            "misconception": "Believes the maximum recursion depth equals the number of nodes visited, not the tree's height.",
+            "about": "recursive-tree-algorithms"
+          },
+          {
+            "text": "Tree B drives the recursion deeper than Tree A, because a balanced tree has far more leaves to reach.",
+            "misconception": "Believes how deep the recursion goes depends on the number of leaves, not on the longest root-to-node path.",
+            "about": "tree-depth-height"
+          },
+          {
+            "text": "Tree A uses less stack than Tree B, because each chain node makes only one recursive call on a child.",
+            "misconception": "Believes stack usage depends on how many children each node has, not on how deep the calls nest.",
+            "about": "non-recursive-traversal"
+          }
+        ],
+        "reason": "The recursion's maximum depth equals the tree's height. The chain's height is about n, while the balanced tree's height is about log2(n), roughly 20, so only the chain risks running out of stack space.",
+        "passageId": "ods-6.1.2",
+        "quote": "The maximum depth of the recursion is given by the maximum depth of a node in the binary tree, i.e., the tree's height."
+      },
+      {
+        "stem": "In the non-recursive traversal, the algorithm has just moved up to node u from u.left. Node u has a non-nil right child. What does the algorithm do next?",
+        "answer": "It moves down to u.right to begin visiting u's right subtree.",
+        "distractors": [
+          {
+            "text": "It moves up to u.parent, since one of u's child subtrees is now finished.",
+            "misconception": "Believes that returning from any child means u's whole subtree is done, as if u had arrived from u.right.",
+            "about": "non-recursive-traversal"
+          },
+          {
+            "text": "It moves down to u.left again, since the left child is always explored first.",
+            "misconception": "Believes the next move ignores where the traversal came from, so it would loop back into the left subtree.",
+            "about": "non-recursive-traversal"
+          },
+          {
+            "text": "It moves over to u's sibling, so that the nodes on u's level are finished first.",
+            "misconception": "Confuses this traversal with breadth-first traversal, which visits the tree level by level.",
+            "about": "non-recursive-traversal"
+          }
+        ],
+        "reason": "The algorithm chooses its next step from the direction it arrived from. Arriving from u.left means the left subtree is finished, so the next step is to visit u.right.",
+        "passageId": "ods-6.1.2",
+        "quote": "If we arrive at u from u.left, then the next thing to do is to visit u.right."
+      },
+      {
+        "stem": "You adapt the non-recursive traversal to compute the size of a binary tree with a counter n. When should n be incremented so that the result is correct?",
+        "answer": "Only when the traversal arrives at a node u from u.parent.",
+        "distractors": [
+          {
+            "text": "Every time the traversal arrives at a node, from any direction.",
+            "misconception": "Believes each node is reached only once, not realising the traversal returns to a node after each of its children.",
+            "about": "non-recursive-traversal"
+          },
+          {
+            "text": "Only when the traversal arrives at a node u from u.right.",
+            "misconception": "Believes every node is eventually reached from its right child, so leaves and nodes with no right child go uncounted.",
+            "about": "non-recursive-traversal"
+          },
+          {
+            "text": "At each node, by adding its two subtree sizes plus one to n.",
+            "misconception": "Believes the counter must still combine child subtree sizes the way the recursive size algorithm does.",
+            "about": "recursive-tree-algorithms"
+          }
+        ],
+        "reason": "The traversal comes back to a node after finishing each of its children, so it can arrive at the same node up to three times. Counting only the first arrival, which is from the parent, counts each node exactly once.",
+        "passageId": "ods-6.1.2",
+        "quote": "to compute the size of the tree we keep a counter, n, and increment n whenever visiting a node for the first time"
+      }
+    ],
+    "points": [
+      {
+        "text": "The recursive traversal goes as deep as the tree's height, so a very tall tree can use more stack space than is available and crash the program.",
+        "passageId": "ods-6.1.2",
+        "quote": "If the height of the tree is very large, then this recursion could very well use more stack space than is available, causing a crash."
+      },
+      {
+        "text": "The non-recursive traversal picks its next move from where it just came from: coming from the parent it goes left, and coming from the left child it goes right.",
+        "passageId": "ods-6.1.2",
+        "quote": "To traverse a binary tree without recursion, you can use an algorithm that relies on where it came from to determine where it will go next."
+      },
+      {
+        "text": "Arriving at a node from its right child means that node's whole subtree has been visited, so the traversal moves back up to the parent.",
+        "passageId": "ods-6.1.2",
+        "quote": "If we arrive at u from u.right, then we are done visiting u's subtree, and so we return to u.parent."
+      },
+      {
+        "text": "If nodes have no parent field, a non-recursive traversal is still possible, but it must keep a list or stack of the path from the current node back to the root.",
+        "passageId": "ods-6.1.2",
+        "quote": "When this is the case, a non-recursive implementation is still possible, but the implementation has to use a List (or Stack) to keep track of the path from the current node to the root."
+      }
+    ]
+  }
+}

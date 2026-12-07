@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "strong-components-contiguous",
+  "requestSha256": "c15e8629b14cf74d95c41d99bbdf7fbde29d954e61dd7885ec70a1fe3c7d7865",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncCE6QdzcWU1EHeVBku",
+  "recordedAt": "2026-12-07T15:33:07+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4124,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4124,
+        "model": null,
+        "output_tokens": 3342,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3342,
+    "output_tokens_details": {
+      "thinking_tokens": 1606
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "Fix a depth-first traversal of a directed graph G. One strong component is C = {a, b, c, d}, and a has the earliest starting time among them. Which statement must hold?",
+        "answer": "b, c and d are descendants of a, and the parent of each of them is in C",
+        "distractors": [
+          {
+            "text": "b, c and d are descendants of a, but some of their parents may lie outside C",
+            "misconception": "Believes the tree path from a down to another vertex of C can pass through vertices outside C.",
+            "about": "strong-components-contiguous"
+          },
+          {
+            "text": "a, b, c and d may lie in different DFS trees if DFSAll restarts between them",
+            "misconception": "Believes DFS(a) can finish without visiting all of a's strong component, even though a path of new vertices leads to each one.",
+            "about": "dfs-white-path-property"
+          },
+          {
+            "text": "a is the root of a whole DFS tree, so a cannot have any parent at all",
+            "misconception": "Believes a component's root can never have a parent, missing that its parent can lie in another strong component.",
+            "about": "strong-components-contiguous"
+          }
+        ],
+        "reason": "Every other vertex w of C is a descendant of a, and every vertex on the tree path from a to w lies in C. So each such w has its parent in C, and only a has no parent in C.",
+        "passageId": "erickson-6.6",
+        "quote": "Every vertex on the path of tree edges v to w lies in C; in particular, parent(w) ∈ C."
+      },
+      {
+        "stem": "In the proof that strong components are subtrees of the DFS forest, why is every other vertex w of component C a descendant of v, the vertex of C with the earliest starting time?",
+        "answer": "When DFS(v) is called, all of C is still new, so a path of new vertices leads from v to w",
+        "distractors": [
+          {
+            "text": "Every vertex of C starts after v, and any vertex that starts after v must be its descendant",
+            "misconception": "Believes a later starting time alone makes a vertex a descendant, ignoring the case where v has already finished.",
+            "about": "preorder-postorder"
+          },
+          {
+            "text": "The reach of v is exactly C, so DFS(v) visits C and nothing else",
+            "misconception": "Believes a vertex can reach only its own strong component, which is true only for sink components.",
+            "about": "dfs-directed-reach"
+          },
+          {
+            "text": "Every vertex of a strong component has a direct edge from v, so each becomes v's child",
+            "misconception": "Confuses strong connectivity with direct adjacency, as if mutual reachability required single edges.",
+            "about": "strong-components"
+          }
+        ],
+        "reason": "Because v starts earliest in C, every vertex of C is still new when DFS(v) begins. C is strongly connected, so a path of new vertices runs from v to w, and Lemma 6.1 then makes w a descendant of v.",
+        "passageId": "erickson-6.6",
+        "quote": "Just before DFS(v) is called, every vertex in C is new, so there is a path of new vertices from v to w."
+      },
+      {
+        "stem": "A student claims that in some DFS forest there is a tree path r → x → y in which r and y are in the same strong component but x is in a different one. Is this possible?",
+        "answer": "No, because x is reachable from r and can reach y, so x lies in the same component",
+        "distractors": [
+          {
+            "text": "Yes, as long as there is no edge going directly from x back to r",
+            "misconception": "Believes reachability needs a direct edge, missing that x reaches r through a path via y.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "Yes, because components only need to be connected when edge directions are ignored",
+            "misconception": "Believes strong components are defined by undirected connectivity instead of mutual reachability.",
+            "about": "strong-components"
+          },
+          {
+            "text": "No, because a tree edge never joins two vertices that lie in different components",
+            "misconception": "Believes no tree edge crosses components, but a component's root can have its parent in another component.",
+            "about": "strong-components-contiguous"
+          }
+        ],
+        "reason": "Any vertex on a path between two vertices of C can reach C and can be reached from C, so it belongs to C. A tree path between r and y therefore cannot leave the component.",
+        "passageId": "erickson-6.6",
+        "quote": "We conclude that every vertex on this path is also in C."
+      }
+    ],
+    "points": [
+      {
+        "text": "In any depth-first traversal, each strong component has exactly one vertex whose parent is not in that component.",
+        "passageId": "erickson-6.6",
+        "quote": "Each strong component C of G contains exactly one node that does not have a parent in C."
+      },
+      {
+        "text": "That vertex either has a parent in another strong component or has no parent at all.",
+        "passageId": "erickson-6.6",
+        "quote": "(Either this node has a parent in another strong component, or it has no parent.)"
+      },
+      {
+        "text": "Every vertex on a path between two vertices of a component is in that component, so the tree path from the component's root down to any of its vertices stays inside the component.",
+        "passageId": "erickson-6.6",
+        "quote": "We conclude that every vertex on this path is also in C."
+      },
+      {
+        "text": "The vertex of a component with the earliest starting time is the lowest common ancestor of all its vertices and is called the component's root, so each component forms a connected subtree of the forest.",
+        "passageId": "erickson-6.6",
+        "quote": "In particular, for any strong component C, the vertex in C with the earliest starting time is the lowest common ancestor of all vertices in C; we call this vertex the root of C."
+      }
+    ]
+  }
+}

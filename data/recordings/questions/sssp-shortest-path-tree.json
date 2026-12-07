@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "sssp-shortest-path-tree",
+  "requestSha256": "873fd78f5bb1698321fe7461f08a7c8c327c6ab86c1663914df84ac6c490099c",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncEXaSNFhPkvdwo4MFN",
+  "recordedAt": "2026-12-07T15:33:43+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2187,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2187,
+        "model": null,
+        "output_tokens": 3883,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3883,
+    "output_tokens_details": {
+      "thinking_tokens": 2013
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "In a weighted directed graph, s→a→b→c→v is a shortest path from s to v. What does this guarantee about the path s→a→b?",
+        "answer": "It is a shortest path from s to b, whatever other s-to-b paths exist.",
+        "distractors": [
+          {
+            "text": "It is a shortest path from s to b only if shortest paths are unique.",
+            "misconception": "Believes the subpath property holds only when shortest paths are unique, rather than always.",
+            "about": "sssp-shortest-path-tree"
+          },
+          {
+            "text": "It may be longer than another s-to-b path, since only the whole path is optimal.",
+            "misconception": "Believes that a path being shortest overall says nothing about whether its prefixes are shortest.",
+            "about": "sssp-shortest-path-tree"
+          },
+          {
+            "text": "It is a shortest path from s to b only if it uses the fewest edges.",
+            "misconception": "Believes a shortest path is the one with the fewest edges rather than the least total weight.",
+            "about": "shortest-path-problem"
+          }
+        ],
+        "reason": "Any subpath of a shortest path is itself a shortest path. If a lighter s-to-b path existed, swapping it into the s-to-v path would make a shorter path to v, which is a contradiction.",
+        "passageId": "erickson-8.1",
+        "quote": "because any subpath of a shortest path is itself a shortest path."
+      },
+      {
+        "stem": "Suppose s→a→b→c→d→v and s→a→x→y→d→u are both shortest paths. They split at a and rejoin at d. What follows for building a shortest-path tree rooted at s?",
+        "answer": "s→a→b→c→d→u is also a shortest path, so the paths can split only once.",
+        "distractors": [
+          {
+            "text": "No shortest-path tree exists, because the two paths rejoin at d after splitting.",
+            "misconception": "Believes that ties among shortest paths can make a shortest-path tree impossible.",
+            "about": "sssp-shortest-path-tree"
+          },
+          {
+            "text": "s→a→b→c→d→u could be longer, since it joins parts of two different paths.",
+            "misconception": "Believes that joining pieces of two different shortest paths can produce a longer path.",
+            "about": "sssp-shortest-path-tree"
+          },
+          {
+            "text": "The two paths form a cycle through a and d, so shortest paths are undefined.",
+            "misconception": "Believes two paths that split and rejoin form a directed cycle that makes shortest paths undefined.",
+            "about": "paths-cycles-reachability"
+          }
+        ],
+        "reason": "The subpaths a→b→c→d and a→x→y→d are both shortest from a to d, so they have equal length. Rerouting u's path along the top keeps its length, and then the union of the paths is a tree.",
+        "passageId": "erickson-8.1",
+        "quote": "If s→a→b→c→d→v (solid) and s→a→x→y→d→u (dashed) are shortest paths, then s→a→b→c→d→u (along the top) is also a shortest path."
+      },
+      {
+        "stem": "A connected graph has distinct edge weights. You compute its minimum spanning tree, and also shortest-path trees from two different sources, s1 and s2. Which statement fits?",
+        "answer": "The MST is unique, but the two shortest-path trees may differ from each other and from it.",
+        "distractors": [
+          {
+            "text": "Each shortest-path tree equals the MST, since both are optimal spanning trees.",
+            "misconception": "Believes shortest-path trees and minimum spanning trees are the same object because both are optimal spanning trees.",
+            "about": "sssp-shortest-path-tree"
+          },
+          {
+            "text": "The two shortest-path trees are identical, since distinct weights fix one tree.",
+            "misconception": "Believes distinct edge weights give one shortest-path tree for every source, as they do for the MST.",
+            "about": "sssp-shortest-path-tree"
+          },
+          {
+            "text": "Each shortest-path tree minimizes the total weight of its edges, like the MST.",
+            "misconception": "Believes a shortest-path tree minimizes the sum of its edge weights rather than each root-to-vertex path.",
+            "about": "sssp-shortest-path-tree"
+          }
+        ],
+        "reason": "With distinct weights there is only one MST. A shortest-path tree, though, is rooted at its source, so each source gives a different tree, and that tree can use different edges from the MST.",
+        "passageId": "erickson-8.1",
+        "quote": "If edge weights are distinct, there is only one minimum spanning tree, but every source vertex induces a different shortest-path tree; moreover, it is possible for every shortest path tree to use a different set of edges from the minimum spanning tree."
+      }
+    ],
+    "points": [
+      {
+        "text": "The single-source shortest path problem asks for shortest paths from one source vertex s to every other vertex, not just to a single target.",
+        "passageId": "erickson-8.1",
+        "quote": "Find shortest paths from the source vertex s to every other vertex in the graph."
+      },
+      {
+        "text": "The usual way to solve it is to build one tree rooted at s that contains a shortest path to every vertex.",
+        "passageId": "erickson-8.1",
+        "quote": "This problem is usually solved by finding a shortest path tree rooted at s that contains all the desired shortest paths."
+      },
+      {
+        "text": "Such a tree exists because any piece of a shortest path is itself a shortest path.",
+        "passageId": "erickson-8.1",
+        "quote": "It’s not hard to see that if shortest paths are unique, then they form a tree, because any subpath of a shortest path is itself a shortest path."
+      },
+      {
+        "text": "When there are ties, we can pick one shortest path to each vertex so that together the picked paths still form a tree.",
+        "passageId": "erickson-8.1",
+        "quote": "If there are multiple shortest paths to some vertices, we can always choose one shortest path to each vertex so that the union of the paths is a tree."
+      }
+    ]
+  }
+}

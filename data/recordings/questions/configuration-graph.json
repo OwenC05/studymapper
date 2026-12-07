@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "configuration-graph",
+  "requestSha256": "d70317004302c64f5703dc6f28b94cf629aa6e648d399db0dd5c6adc76ede2b4",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnc1mkrsgfgEwvwgucda",
+  "recordedAt": "2026-12-07T15:30:47+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3459,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3459,
+        "model": null,
+        "output_tokens": 3461,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3461,
+    "output_tokens_details": {
+      "thinking_tokens": 1768
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "In tic-tac-toe, the same board position can be reached by two different orders of play. For example, X takes a corner and then the center, or X takes the center and then that corner, with O's moves the same. How does this single position show up in the configuration graph compared with the game tree?",
+        "answer": "Exactly one vertex in the configuration graph, but possibly several nodes in the game tree",
+        "distractors": [
+          {
+            "text": "One vertex per move order in the configuration graph, but one node in the game tree",
+            "misconception": "Believes configuration-graph vertices record move histories rather than board states, and has the two structures reversed.",
+            "about": "configuration-graph"
+          },
+          {
+            "text": "Several vertices in the configuration graph, and several nodes in the game tree",
+            "misconception": "Believes a configuration graph, like a game tree, keeps a separate vertex for each way of reaching a state.",
+            "about": "configuration-graph"
+          },
+          {
+            "text": "Exactly one vertex in the configuration graph, and exactly one node in the game tree",
+            "misconception": "Believes a game tree already merges repeated states, so it is identical to the configuration graph.",
+            "about": "configuration-graph"
+          }
+        ],
+        "reason": "A configuration graph has one vertex per valid state, however many move sequences lead to it. A game tree repeats a state once for each path that reaches it, which is why configuration graphs are described as memoized game trees.",
+        "passageId": "erickson-5.3",
+        "quote": "Each state of a game appears exactly once in its configuration graph, but can appear many times in its game tree."
+      },
+      {
+        "stem": "In the configuration graph of the 4-disk Tower of Hanoi, X and Y are two configurations. When is there an edge from X to Y?",
+        "answer": "When Y results from X by legally moving a single top disk to another peg",
+        "distractors": [
+          {
+            "text": "When Y results from X by some sequence of one or more legal moves",
+            "misconception": "Believes an edge stands for reachability by any number of moves, not for a single move.",
+            "about": "configuration-graph"
+          },
+          {
+            "text": "When Y differs from X in one disk's location, even if that move is illegal",
+            "misconception": "Believes edges ignore the puzzle's move rules, so any one-disk difference counts, even one that breaks the rules.",
+            "about": "configuration-graph"
+          },
+          {
+            "text": "Always, since every pair of valid configurations is joined by an edge",
+            "misconception": "Believes a configuration graph is a complete graph over all valid states.",
+            "about": "configuration-graph"
+          }
+        ],
+        "reason": "Edges join configurations that differ by one simple move, and what counts as a move is set by the puzzle's rules. Multi-move connections are paths in the graph, not edges.",
+        "passageId": "erickson-5.3",
+        "quote": "(Obviously, the precise definition depends on what moves are allowed.)"
+      },
+      {
+        "stem": "In tic-tac-toe's configuration graph, let E be the empty board and B be the board with only an X in the center. Which edges join E and B?",
+        "answer": "E→B only, because placing an X is a move but no move erases a mark",
+        "distractors": [
+          {
+            "text": "Both E→B and B→E, because an edge joins its two configurations both ways",
+            "misconception": "Believes edges are unordered pairs, so a forward move automatically gives a reverse edge.",
+            "about": "directed-graph"
+          },
+          {
+            "text": "B→E only, because an edge points to the state that B depends on",
+            "misconception": "Confuses configuration graphs with dependency graphs and orients edges by dependence rather than by moves.",
+            "about": "configuration-graph"
+          },
+          {
+            "text": "Neither, because only finished-game boards are vertices of the graph",
+            "misconception": "Believes the vertices are only terminal positions instead of all valid configurations.",
+            "about": "configuration-graph"
+          }
+        ],
+        "reason": "An edge runs from one configuration to another exactly when a single move turns the first into the second. Moving from E to B is a legal move, but no move undoes a mark, so the directed edge exists in one direction only.",
+        "passageId": "erickson-5.3",
+        "quote": "there is an edge from one configuration to another if it is possible to transform one configuration into the other with a single simple “move”"
+      }
+    ],
+    "points": [
+      {
+        "text": "The vertices of a configuration graph are all the valid states of the game, puzzle, or mechanism.",
+        "passageId": "erickson-5.3",
+        "quote": "The vertices of the configuration graph are all the valid configurations of the puzzle"
+      },
+      {
+        "text": "A directed edge goes from one configuration to another when a single allowed move turns the first into the second, so the edges depend on the puzzle's move rules.",
+        "passageId": "erickson-5.3",
+        "quote": "there is an edge from one configuration to another if it is possible to transform one configuration into the other with a single simple “move”"
+      },
+      {
+        "text": "A configuration graph is a game tree with repeated states merged, so each state appears only once.",
+        "passageId": "erickson-5.3",
+        "quote": "In short, configuration graphs are memoized game trees!"
+      },
+      {
+        "text": "Configuration graphs are often huge, so in practice we usually know only the moves available from a given state, not the whole graph.",
+        "passageId": "erickson-5.3",
+        "quote": "Even for reasonably simple mechanisms, the configuration graph can be extremely complex, and we typically only have access to local information about the configuration graph."
+      }
+    ]
+  }
+}

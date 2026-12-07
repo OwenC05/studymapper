@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "breadth-first-traversal",
+  "requestSha256": "5e3832046558d3e4641ad40f6347670cceb8cde4350dd819bff06bb13f0c86d4",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnbnu1K8uHpnqrcUTcY6",
+  "recordedAt": "2026-12-07T15:27:45+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2421,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2421,
+        "model": null,
+        "output_tokens": 2548,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2548,
+    "output_tokens_details": {
+      "thinking_tokens": 1022
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A binary tree has root A. A's left child is B and its right child is C. B's left child is D and its right child is E. C has no left child, and its right child is F. In what order does a breadth-first traversal visit the nodes?",
+        "answer": "A, B, C, D, E, F",
+        "distractors": [
+          {
+            "text": "A, B, D, E, C, F",
+            "misconception": "Believes breadth-first traversal follows the same recursive pattern as the other traversals, finishing a whole subtree before moving on.",
+            "about": "breadth-first-traversal"
+          },
+          {
+            "text": "A, C, F, B, E, D",
+            "misconception": "Believes a queue removes the most recently added element first, as a stack does.",
+            "about": "fifo-queue"
+          },
+          {
+            "text": "A, C, B, F, E, D",
+            "misconception": "Believes a node's left and right children have no fixed order, so either can come first.",
+            "about": "binary-tree"
+          }
+        ],
+        "reason": "The traversal visits level by level from the root down: A first, then B and C, then D, E and F, each level from left to right.",
+        "passageId": "ods-6.1.2",
+        "quote": "In a breadth-first traversal, the nodes are visited level-by-level starting at the root and moving down, visiting the nodes at each level from left to right (see Figure 6.4)."
+      },
+      {
+        "stem": "Breadth-first traversal keeps its pending nodes in a FIFO queue. Why does the FIFO order matter for getting the level-by-level visiting order?",
+        "answer": "Nodes on one level enter the queue before their children, so they leave it first",
+        "distractors": [
+          {
+            "text": "A queue uses less memory than a stack, so the traversal avoids crashing",
+            "misconception": "Believes the queue is chosen only to save space, not because of the order in which it releases nodes.",
+            "about": "breadth-first-traversal"
+          },
+          {
+            "text": "The queue keeps its nodes sorted by key, so they come out in level order",
+            "misconception": "Believes a queue reorders its elements by value instead of releasing them in the order they were added.",
+            "about": "fifo-queue"
+          },
+          {
+            "text": "The queue stores each node's parent, so the traversal can climb back up",
+            "misconception": "Believes the queue does the job of a node's parent reference, letting the traversal move back toward the root.",
+            "about": "binary-tree-node-representation"
+          }
+        ],
+        "reason": "A FIFO queue removes elements in the order they were added. Every node is added before the children it adds later, so a whole level is processed before the next one.",
+        "passageId": "ods-6.1.2",
+        "quote": "At each step, we extract the next node, u, from q, process u and add u.left and u.right (if they are non-nil) to q:"
+      },
+      {
+        "stem": "Root R has left child L and right child M. L's left field is nil and its right child is X. M has children Y (left) and Z (right). Breadth-first traversal starts with only R in the queue. What does the queue hold right after L has been removed and processed?",
+        "answer": "M, X (front to back)",
+        "distractors": [
+          {
+            "text": "M, nil, X (front to back)",
+            "misconception": "Believes nil child references are added to the queue like real nodes.",
+            "about": "breadth-first-traversal"
+          },
+          {
+            "text": "X, M (front to back)",
+            "misconception": "Believes newly added elements go to the front of a queue.",
+            "about": "fifo-queue"
+          },
+          {
+            "text": "R, L, M, X (front to back)",
+            "misconception": "Believes removing a node from the queue leaves it there, so processed nodes stay queued.",
+            "about": "fifo-queue"
+          }
+        ],
+        "reason": "Removing R adds L and M. Removing L adds only its non-nil child X at the back, behind M, which leaves M, X.",
+        "passageId": "ods-6.1.2",
+        "quote": "At each step, we extract the next node, u, from q, process u and add u.left and u.right (if they are non-nil) to q:"
+      }
+    ],
+    "points": [
+      {
+        "text": "Breadth-first traversal visits nodes one level at a time from the root downward, and from left to right within each level.",
+        "passageId": "ods-6.1.2",
+        "quote": "In a breadth-first traversal, the nodes are visited level-by-level starting at the root and moving down, visiting the nodes at each level from left to right (see Figure 6.4)."
+      },
+      {
+        "text": "It uses a queue that at the start holds only the root.",
+        "passageId": "ods-6.1.2",
+        "quote": "Breadth-first traversal is implemented using a queue, q, that initially contains only the root, r."
+      },
+      {
+        "text": "At each step it removes the next node from the queue, processes it, and adds that node's left and right children to the queue, skipping any that are nil.",
+        "passageId": "ods-6.1.2",
+        "quote": "At each step, we extract the next node, u, from q, process u and add u.left and u.right (if they are non-nil) to q:"
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "about": "Sam is invented. studymapper/student.py answers the example's questions as a student who never understood one concept would, with careless slips and lucky guesses mixed in. The gap below is what the script plants; the trace is never told it.",
+  "id": "sam",
+  "name": "Sam",
+  "seed": 20261207,
+  "gap": "heap-property",
+  "firstSession": "2026-11-16T18:00:00Z",
+  "daysBetweenSessions": 2,
+  "questionsPerConcept": 2,
+  "chanceRight": {
+    "known": 0.88,
+    "gap": 0.25,
+    "afterGap": [0.4, 0.5, 0.6]
+  },
+  "chanceGapOption": 0.75,
+  "review": {
+    "about": "A last session, after the course: the third question of the gap and of every concept at most two links after it, and of as many others drawn at random, in random order. Then one scripted answer: the demo opens on it, a wrong answer to a question on Dijkstra's running time.",
+    "stepsAfterGap": 2,
+    "lastQuestion": "dijkstra-running-time-q2"
+  }
+}

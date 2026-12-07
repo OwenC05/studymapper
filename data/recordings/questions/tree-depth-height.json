@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "tree-depth-height",
+  "requestSha256": "de0be8bd0115edc6d6be6b97c1bace40bda129091dc3e66ed5be34c29897a651",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbmLujrbA22aBd19hDz",
+  "recordedAt": "2026-12-07T15:27:29+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2237,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2237,
+        "model": null,
+        "output_tokens": 3060,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3060,
+    "output_tokens_details": {
+      "thinking_tokens": 1774
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A binary tree has root A. A's left child is B and its right child is C. B's left child is D, and D's right child is E. Path length is measured in edges. What is the depth of node E?",
+        "answer": "3",
+        "distractors": [
+          {
+            "text": "4",
+            "misconception": "Believes path length counts the nodes on the path rather than the edges between them.",
+            "about": "tree-depth-height"
+          },
+          {
+            "text": "0",
+            "misconception": "Believes depth measures the longest path down to a descendant, so a leaf has depth 0.",
+            "about": "tree-depth-height"
+          },
+          {
+            "text": "2",
+            "misconception": "Believes depth counts only the nodes strictly between the node and the root.",
+            "about": "tree-depth-height"
+          }
+        ],
+        "reason": "Depth is the length of the path from E up to the root. That path is E–D–B–A, which has 3 edges.",
+        "passageId": "ods-6",
+        "quote": "The depth of a node, u, in a binary tree is the length of the path from u to the root of the tree."
+      },
+      {
+        "stem": "A binary tree has root A. A's left child is B and its right child is C. B's left child is D, D's right child is E, and C's left child is F. Path length is measured in edges. What is the height of this tree?",
+        "answer": "3",
+        "distractors": [
+          {
+            "text": "2",
+            "misconception": "Believes height is the length of the shortest path from the root down to a leaf.",
+            "about": "tree-depth-height"
+          },
+          {
+            "text": "0",
+            "misconception": "Believes the height of a tree is the root's distance to the root, confusing height with depth.",
+            "about": "tree-depth-height"
+          },
+          {
+            "text": "5",
+            "misconception": "Believes the height of a node is the number of descendants it has.",
+            "about": "tree-depth-height"
+          }
+        ],
+        "reason": "The height of a tree is the height of its root, which is the longest path from the root down to a descendant. The longest such path is A–B–D–E, with 3 edges.",
+        "passageId": "ods-6",
+        "quote": "The height of a node, u, is the length of the longest path from u to one of its descendants."
+      },
+      {
+        "stem": "A binary tree has root A. A's left child is B and its right child is C. B's left child is D, D's right child is E, and C's left child is F. Which nodes make up the subtree of B?",
+        "answer": "B, D, and E",
+        "distractors": [
+          {
+            "text": "D and E only",
+            "misconception": "Believes the subtree of a node leaves out the node itself and holds only its descendants.",
+            "about": "tree-depth-height"
+          },
+          {
+            "text": "A, B, D, and E",
+            "misconception": "Believes a node's subtree also includes its ancestors on the path to the root.",
+            "about": "tree-depth-height"
+          },
+          {
+            "text": "B and D only",
+            "misconception": "Believes a subtree contains only the node and its direct children, not all of its descendants.",
+            "about": "tree-depth-height"
+          }
+        ],
+        "reason": "The subtree of B is rooted at B and contains all of B's descendants. Those descendants are D and E, so the subtree is B, D, and E.",
+        "passageId": "ods-6",
+        "quote": "The subtree of a node, u, is the binary tree that is rooted at u and contains all of u's descendants."
+      }
+    ],
+    "points": [
+      {
+        "text": "A node's depth is how far it is from the root, measured as the length of the path up to the root.",
+        "passageId": "ods-6",
+        "quote": "The depth of a node, u, in a binary tree is the length of the path from u to the root of the tree."
+      },
+      {
+        "text": "A node's height is the length of the longest path from it down to a descendant, and a tree's height is the height of its root.",
+        "passageId": "ods-6",
+        "quote": "The height of a tree is the height of its root."
+      },
+      {
+        "text": "Any node on the path from a node up to the root is that node's ancestor, and the lower node is that ancestor's descendant.",
+        "passageId": "ods-6",
+        "quote": "If a node, w, is on the path from u to r, then w is called an ancestor of u and u a descendant of w."
+      },
+      {
+        "text": "A leaf is a node that has no children.",
+        "passageId": "ods-6",
+        "quote": "A node, u, is a leaf if it has no children."
+      }
+    ]
+  }
+}

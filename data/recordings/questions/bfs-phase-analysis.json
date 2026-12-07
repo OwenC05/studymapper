@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "bfs-phase-analysis",
+  "requestSha256": "42e4e7c902fd510696a244c0672aa1594e16b5119bf22394bf935a234ab8d15f",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncGS8aGdG1rrxu3nAT4",
+  "recordedAt": "2026-12-07T15:34:15+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4813,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4813,
+        "model": null,
+        "output_tokens": 4486,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 4486,
+    "output_tokens_details": {
+      "thinking_tokens": 2590
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A student adds the end-of-phase token to BFS, as in BFSWithToken. Compared with plain BFS on the same graph and source, what changes?",
+        "answer": "Nothing in the run itself; the same pushes, pulls, distances and predecessors occur, and the token only marks phase boundaries for analysis.",
+        "distractors": [
+          {
+            "text": "The token makes vertices at distance i be pulled before those at distance i+1, an order plain BFS does not guarantee.",
+            "misconception": "Believes the token enforces the level-by-level order rather than just revealing an order BFS already follows.",
+            "about": "bfs-phase-analysis"
+          },
+          {
+            "text": "The token turns the queue into a priority queue, so vertices are now pulled in sorted order of their distance labels.",
+            "misconception": "Believes a plain FIFO queue cannot by itself keep vertices in the order they were discovered.",
+            "about": "fifo-queue"
+          },
+          {
+            "text": "The running time grows asymptotically, because the token is pushed again at every phase and adds work beyond O(V + E).",
+            "misconception": "Believes one extra push per phase, at most about V phases, changes the O(V + E) bound.",
+            "about": "big-oh-notation"
+          }
+        ],
+        "reason": "The token is purely an analysis device. BFS pushes and pulls vertices in the same FIFO order either way, so the output does not change.",
+        "passageId": "erickson-8.4",
+        "quote": "Let me emphasize that these modifications are merely a convenience for analysis; with or without the token, the algorithm Pushes and Pulls vertices in the same order, scans edges in the same order, and outputs exactly the same distances and predecessors."
+      },
+      {
+        "stem": "In a BFS run with the token, vertices are pulled in the order s ✠ b d ✠ c a g ✠ f e ✠ h ✠ ✠. What is dist(h) when BFS ends?",
+        "answer": "4",
+        "distractors": [
+          {
+            "text": "5",
+            "misconception": "Believes a vertex pulled during phase i has distance i, when it actually has distance i − 1.",
+            "about": "bfs-phase-analysis"
+          },
+          {
+            "text": "8",
+            "misconception": "Believes a vertex's distance counts how many vertices were pulled before it, not the number of edges on a shortest path.",
+            "about": "shortest-path-problem"
+          },
+          {
+            "text": "3",
+            "misconception": "Believes the first phase, which scans only the source s, does not count as a phase.",
+            "about": "bfs-phase-analysis"
+          }
+        ],
+        "reason": "A vertex u is pulled during phase dist(u)+1. Here h is pulled in phase 5 (s in phase 1; b, d in 2; c, a, g in 3; f, e in 4), so dist(h) = 4.",
+        "passageId": "erickson-8.4-2",
+        "quote": "Each vertex u is Pulled from the queue at most once, during phase dist(u)+1."
+      },
+      {
+        "stem": "Which fact from the phase analysis is the key reason breadth-first search runs in O(V + E) time?",
+        "answer": "Each vertex's distance label is assigned at most once, so it is pushed and pulled once and each edge is tested once.",
+        "distractors": [
+          {
+            "text": "The token limits the loop to at most V phases, and each phase does only a constant amount of work.",
+            "misconception": "Believes a phase costs O(1), when a phase actually scans every outgoing edge of the vertices it pulls.",
+            "about": "bfs-phase-analysis"
+          },
+          {
+            "text": "Each edge is relaxed at most once, though a vertex may be pushed again for every tense edge entering it.",
+            "misconception": "Believes a later edge into an already-labeled vertex can still be tense in BFS, so the vertex is relaxed and pushed repeatedly.",
+            "about": "tense-edge-relaxation"
+          },
+          {
+            "text": "The FIFO queue never holds more than one vertex for each distance value, so it stays short.",
+            "misconception": "Believes the queue holds at most one vertex per level, when it can hold every vertex at the current distance.",
+            "about": "fifo-queue"
+          }
+        ],
+        "reason": "Distance labels are assigned in nondecreasing order and never increase, so each vertex is labeled, pushed and pulled at most once. Each edge comparison also happens at most once, which gives O(V + E).",
+        "passageId": "erickson-8.4-2",
+        "quote": "It follows that for each vertex v, the line “dist(v) ← dist(u) + 1” is executed at most once, during phase dist(v)."
+      }
+    ],
+    "points": [
+      {
+        "text": "Pushing a token into the queue and pushing it back each time it is pulled splits BFS into phases without changing what the algorithm does.",
+        "passageId": "erickson-8.4",
+        "quote": "The current phase ends when we Pull the token out of the queue; we begin the next phase when we Push the token into the queue again."
+      },
+      {
+        "text": "At the end of phase i, the queue holds exactly the vertices whose distance label is i.",
+        "passageId": "erickson-8.4",
+        "quote": "For every integer i ≥ 0 and every vertex v, at the end of the ith phase, either dist(v) = ∞ or dist(v) ≤ i, and v is in the queue if and only if dist(v) = i."
+      },
+      {
+        "text": "Labels are handed out in nondecreasing order and never go up, so each vertex and edge is handled at most once, giving O(V + E) time.",
+        "passageId": "erickson-8.4-2",
+        "quote": "Lemma 8.1 implies that the main body of BFS assigns distance labels in nondecreasing order; on the other hand, the distance label dist(v) of each vertex v never increases."
+      },
+      {
+        "text": "When BFS finishes, every distance label equals the true unweighted shortest-path length from the source.",
+        "passageId": "erickson-8.4-2",
+        "quote": "When BFS ends, dist(v) is the length of the shortest path in G from s to v, for every vertex v."
+      }
+    ]
+  }
+}

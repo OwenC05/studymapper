@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "binary-heap-add",
+  "requestSha256": "1d92c02bf38bbf81935a5d9a18c096f0f47b827126b7848b1abcb1fe2ff83923",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnbr64uMRWXzVkm78gqE",
+  "recordedAt": "2026-12-07T15:28:28+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2963,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2963,
+        "model": null,
+        "output_tokens": 2669,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2669,
+    "output_tokens_details": {
+      "thinking_tokens": 1169
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A BinaryHeap stores a = [2, 5, 3, 9, 7, 8] with n = 6, and the array has room for more elements. What does the array look like after add(1)?",
+        "answer": "[1, 5, 2, 9, 7, 8, 3]",
+        "distractors": [
+          {
+            "text": "[2, 5, 1, 9, 7, 8, 3]",
+            "misconception": "Believes the new element is swapped with its parent only once rather than repeatedly until it is no smaller than its parent.",
+            "about": "binary-heap-add"
+          },
+          {
+            "text": "[2, 5, 3, 9, 7, 8, 1]",
+            "misconception": "Believes placing x at a[n] is enough and no swaps are needed to restore heap order.",
+            "about": "binary-heap-add"
+          },
+          {
+            "text": "[1, 2, 3, 5, 7, 8, 9]",
+            "misconception": "Believes a heap keeps all of its elements in fully sorted order.",
+            "about": "heap-property"
+          }
+        ],
+        "reason": "1 goes to a[6]. Its parent is index (6-1)/2 = 2, holding 3, so they swap. Its new parent is index 0, holding 2, so they swap again, and 1 ends at the root.",
+        "passageId": "ods-10.1",
+        "quote": "We do this by repeatedly swapping x with its parent until x is no longer smaller than its parent."
+      },
+      {
+        "stem": "Ignoring calls to resize(), what is the worst-case running time of add(x) on a BinaryHeap with n elements, and why?",
+        "answer": "O(log n), since x moves up at most the height of a complete tree",
+        "distractors": [
+          {
+            "text": "O(n), since x must be compared with every element",
+            "misconception": "Believes bubbling up compares x with all elements instead of only its ancestors along one path.",
+            "about": "binary-heap-add"
+          },
+          {
+            "text": "O(1), since x is simply written into slot a[n]",
+            "misconception": "Believes add only appends x and never moves it upward.",
+            "about": "binary-heap-add"
+          },
+          {
+            "text": "O(n), since each add copies the array into a new one",
+            "misconception": "Believes every add triggers a full resize instead of resizing only when the array is full.",
+            "about": "array-resize"
+          }
+        ],
+        "reason": "Each swap moves x up one level. A complete binary tree with n nodes has height h ≤ log n, so there are at most log n swaps.",
+        "passageId": "ods-10.1",
+        "quote": "Therefore, both the add(x) and remove() operation run in O(log n) time."
+      },
+      {
+        "stem": "During add(x), x is inserted and bubbles up until it stops at some index. Which elements, other than x, change position?",
+        "answer": "Only the ancestors x passed, each moved down one level",
+        "distractors": [
+          {
+            "text": "Every element after x's final index shifts right one slot",
+            "misconception": "Believes adding to a heap works like inserting into a sorted array, shifting later elements over.",
+            "about": "heap-property"
+          },
+          {
+            "text": "The ancestors x passed, plus their siblings, are reordered",
+            "misconception": "Believes bubbling up also compares and swaps x with siblings, not just its parent.",
+            "about": "binary-heap-add"
+          },
+          {
+            "text": "Elements at indices 2i+1 and 2i+2 below x's final index",
+            "misconception": "Believes x is swapped with its children (indices 2i+1, 2i+2) rather than its parent at (i-1)/2.",
+            "about": "eytzinger-method"
+          }
+        ],
+        "reason": "Each step swaps x only with its parent. So the only elements that move are the parents x passes on its path toward the root, and each one moves down into x's old slot.",
+        "passageId": "ods-10.1",
+        "quote": "We do this by repeatedly swapping x with its parent until x is no longer smaller than its parent."
+      }
+    ],
+    "points": [
+      {
+        "text": "Before inserting, add(x) grows the array if it is full, then places x in the first free slot a[n] and increments n.",
+        "passageId": "ods-10.1",
+        "quote": "Next, we place x at location a[n] and increment n."
+      },
+      {
+        "text": "To restore the heap property, x is repeatedly swapped with its parent, found at index (i-1)/2, until x is no longer smaller than its parent.",
+        "passageId": "ods-10.1",
+        "quote": "We do this by repeatedly swapping x with its parent until x is no longer smaller than its parent."
+      },
+      {
+        "text": "Because the tree is complete, its height is at most log n, so add(x) takes O(log n) time, not counting resize costs.",
+        "passageId": "ods-10.1.1",
+        "quote": "Ignoring the cost of calls to resize(), a BinaryHeap supports the operations add(x) and remove() in O(log n) time per operation."
+      }
+    ]
+  }
+}

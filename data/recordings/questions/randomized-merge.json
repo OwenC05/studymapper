@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "randomized-merge",
+  "requestSha256": "98024ff4e946e85ca90d0f05eb220109a8157bd7cd7557a5d6a22619e76d294b",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnbs3PxCmdHfmkjjZLtA",
+  "recordedAt": "2026-12-07T15:28:47+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2387,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2387,
+        "model": null,
+        "output_tokens": 3520,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3520,
+    "output_tokens_details": {
+      "thinking_tokens": 1707
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "In a MeldableHeap, merge(h_1,h_2) is called where h_1 is a non-nil node with h_1.x = 7 and h_2 is a non-nil node with h_2.x = 3. What does the merge do next?",
+        "answer": "h_2's node becomes the root, and h_1 is recursively merged into a coin-chosen child of h_2.",
+        "distractors": [
+          {
+            "text": "h_1's node stays the root because it is the first argument, and h_2 goes into a coin-chosen child.",
+            "misconception": "Believes the first argument of merge always supplies the root, regardless of the values.",
+            "about": "randomized-merge"
+          },
+          {
+            "text": "h_1's node becomes the root because 7 is the larger value, and h_2 goes into a coin-chosen child.",
+            "misconception": "Believes the heap keeps its largest value at the root.",
+            "about": "heap-property"
+          },
+          {
+            "text": "h_2's node becomes the root, and h_1 is always merged into h_2's left child.",
+            "misconception": "Believes the recursive merge always goes into a fixed child rather than one picked at random.",
+            "about": "randomized-merge"
+          }
+        ],
+        "reason": "When h_1.x > h_2.x, merge swaps the roles of the two heaps, so the smaller root (3) becomes the root. The other heap is then merged into a randomly chosen child of that root.",
+        "passageId": "ods-10.2",
+        "quote": "Otherwise, assume h_1.x≤h_2.x since, if h_1.x>h_2.x, then we can reverse the roles of h_1 and h_2."
+      },
+      {
+        "stem": "Suppose h_1.x ≤ h_2.x. Merge uses a coin toss to pick whether h_2 is merged into h_1.left or h_1.right. Why is it correct to pick either child?",
+        "answer": "The root h_1.x is no larger than anything in h_2, and the tree's shape is unrestricted, so either child works.",
+        "distractors": [
+          {
+            "text": "The coin is biased toward the subtree with the smaller root, which is what keeps the heap property intact.",
+            "misconception": "Believes the choice of child affects whether heap order is preserved.",
+            "about": "randomized-merge"
+          },
+          {
+            "text": "The coin actually decides which of h_1 or h_2 becomes the root, since either root may legally sit on top.",
+            "misconception": "Believes either node may be the root no matter which value is smaller.",
+            "about": "heap-property"
+          },
+          {
+            "text": "The coin only picks among children that are nil, since a subtree can be attached only where a reference is empty.",
+            "misconception": "Believes a non-nil child reference cannot take part in a recursive merge.",
+            "about": "binary-tree-node-representation"
+          }
+        ],
+        "reason": "Once h_1.x is fixed as the root, heap order holds whichever child receives h_2. A MeldableHeap places no restrictions on shape, so the choice is free and is made at random.",
+        "passageId": "ods-10.2",
+        "quote": "Then we know that the root of the merged heap will contain h_1.x, and we can recursively merge h_2 with h_1.left or h_1.right, as we wish."
+      },
+      {
+        "stem": "How does a MeldableHeap carry out remove(), and what does it cost?",
+        "answer": "Merge the root's left and right children and make the result the new root; O(log n) expected time.",
+        "distractors": [
+          {
+            "text": "Merge the root with its left child, then merge that with its right child; O(log n) expected time.",
+            "misconception": "Believes the removed root node itself takes part in the merges.",
+            "about": "randomized-merge"
+          },
+          {
+            "text": "Set the root reference to nil, since its children stay reachable without it; O(1) time.",
+            "misconception": "Believes children are still reachable from the tree after the root reference is cleared.",
+            "about": "binary-tree-node-representation"
+          },
+          {
+            "text": "Merge the root's left and right children and make the result the new root; O(n) expected time.",
+            "misconception": "Believes the unrestricted shape makes a randomized merge take linear expected time.",
+            "about": "randomized-merge"
+          }
+        ],
+        "reason": "The root holds the minimum, so remove() merges its two subtrees and makes that merged heap the new tree. This is one merge, which takes O(log n) expected time.",
+        "passageId": "ods-10.2",
+        "quote": "The node we want to remove is the root, so we just merge its two children and make the result the root"
+      }
+    ],
+    "points": [
+      {
+        "text": "If one of the two heaps is empty (nil), merge simply returns the other heap.",
+        "passageId": "ods-10.2",
+        "quote": "If either h_1 or h_2 is nil, then we are merging with an empty set, so we return h_2 or h_1, respectively."
+      },
+      {
+        "text": "Otherwise, the root with the smaller value becomes the root of the merged heap, swapping the two heaps if needed.",
+        "passageId": "ods-10.2",
+        "quote": "Otherwise, assume h_1.x≤h_2.x since, if h_1.x>h_2.x, then we can reverse the roles of h_1 and h_2."
+      },
+      {
+        "text": "The other heap is then merged recursively into either the left or right child of that root, chosen by a coin toss.",
+        "passageId": "ods-10.2",
+        "quote": "This is where randomization comes in, and we toss a coin to decide whether to merge h_2 with h_1.left or h_1.right:"
+      },
+      {
+        "text": "Randomized merge runs in O(log n) expected time, which makes add and remove, both built on merge, efficient too.",
+        "passageId": "ods-10.2",
+        "quote": "In the next section, we show that merge(h_1,h_2) runs in O(log n) expected time, where n is the total number of elements in h_1 and h_2."
+      }
+    ]
+  }
+}

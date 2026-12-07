@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "wfs-parent-spanning-tree",
+  "requestSha256": "1d329a937f9862823a2e92e666f4d24b205a116264ac72b406586c7dfd9e32e4",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnc2y9jyJpPyD3cid248",
+  "recordedAt": "2026-12-07T15:30:56+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3639,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3639,
+        "model": null,
+        "output_tokens": 2684,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2684,
+    "output_tokens_details": {
+      "thinking_tokens": 818
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "An undirected graph has two components: A = {s, a, b, c} and B = {x, y}. You run WhateverFirstSearch(s) with the pair-storing version that records parents. Which statement correctly describes the result?",
+        "answer": "It marks only s, a, b, c, and the parent edges form a spanning tree of component A.",
+        "distractors": [
+          {
+            "text": "It marks all six vertices, and the parent edges form a spanning tree of the whole graph.",
+            "misconception": "Believes a graph traversal visits every vertex of the graph, not just the vertices reachable from the start.",
+            "about": "wfs-parent-spanning-tree"
+          },
+          {
+            "text": "It marks only s, a, b, c, and the parent edges form a spanning forest of the whole graph.",
+            "misconception": "Believes a single tree covering one component counts as a spanning forest of a graph with several components.",
+            "about": "spanning-tree-forest"
+          },
+          {
+            "text": "It marks only s, a, b, c, and the parent edges may contain a cycle within component A.",
+            "misconception": "Believes the recorded parent edges can close a cycle, missing that each marked vertex gets exactly one parent.",
+            "about": "wfs-parent-spanning-tree"
+          }
+        ],
+        "reason": "WFS marks exactly the vertices reachable from s. In an undirected graph these are the vertices of s's component. The parent edges form a spanning tree of that component only.",
+        "passageId": "erickson-5.5",
+        "quote": "WhateverFirstSearch(s) marks every vertex reachable from s and only those vertices."
+      },
+      {
+        "stem": "WhateverFirstSearch(s) is run on a component containing k vertices and m edges. How many parent edges (pairs (v, parent(v)) with parent(v) ≠ ∅) does it record, and why?",
+        "answer": "k − 1, because every marked vertex except s gets exactly one parent.",
+        "distractors": [
+          {
+            "text": "k, because every marked vertex, including s, gets exactly one parent.",
+            "misconception": "Believes the start vertex s also receives a real parent edge, although its parent is ∅.",
+            "about": "wfs-parent-spanning-tree"
+          },
+          {
+            "text": "m, because every edge of the component is put into the bag and becomes a parent edge.",
+            "misconception": "Believes every edge inserted into the bag is recorded as a parent edge, even when its endpoint was already marked.",
+            "about": "wfs-parent-spanning-tree"
+          },
+          {
+            "text": "2m, because each edge enters the bag twice, once from each endpoint.",
+            "misconception": "Confuses the number of bag insertions with the number of recorded parent edges.",
+            "about": "whatever-first-search"
+          }
+        ],
+        "reason": "A parent is set only when a vertex is marked for the first time, and s's parent is ∅. That gives one parent edge per marked vertex other than s, so k − 1 edges in total. Together with connectivity, this count makes the parent edges a tree.",
+        "passageId": "erickson-5.5",
+        "quote": "Because every marked node except s has a unique parent, the number of parent edges is exactly one less than the number of marked vertices."
+      },
+      {
+        "stem": "You run WhateverFirstSearch(s) on the same undirected graph twice, once with a stack as the bag and once with a queue. What does Lemma 5.1 guarantee about the two runs?",
+        "answer": "Both mark the same vertex set, and each run's parent edges form a spanning tree of s's component.",
+        "distractors": [
+          {
+            "text": "The two runs may mark different vertex sets, since the bag type decides which vertices get reached.",
+            "misconception": "Believes the choice of bag changes which vertices are reachable and marked, rather than only the visiting order.",
+            "about": "wfs-parent-spanning-tree"
+          },
+          {
+            "text": "Only the stack run is guaranteed to produce a spanning tree, since the proof relies on depth-first order.",
+            "misconception": "Believes the correctness proof depends on a specific bag, missing that it only needs insertion and later removal.",
+            "about": "whatever-first-search"
+          },
+          {
+            "text": "Both mark the same vertex set, and the two runs always record exactly the same parent edges.",
+            "misconception": "Believes the parent tree is determined by the graph alone, not by the order in which the bag returns items.",
+            "about": "wfs-parent-spanning-tree"
+          }
+        ],
+        "reason": "The proof of Lemma 5.1 uses only the facts that items put into the bag are later taken out. So any bag marks exactly the reachable vertices and yields some spanning tree of s's component. Which tree you get can still depend on the bag.",
+        "passageId": "erickson-5.5",
+        "quote": "The only important properties of a “bag” are that we can put stuff into it and then later take stuff back out."
+      }
+    ],
+    "points": [
+      {
+        "text": "Whatever-first search marks every vertex reachable from s and no others, which in an undirected graph means exactly s's component.",
+        "passageId": "erickson-5.5",
+        "quote": "WhateverFirstSearch(s) marks every vertex reachable from s and only those vertices."
+      },
+      {
+        "text": "The parent of a vertex is the already-marked neighbor whose pair put it into the bag, so following parent edges from any marked vertex leads back to s.",
+        "passageId": "erickson-5.5",
+        "quote": "We claim that for any marked vertex v, the path of parent edges v→parent(v)→parent(parent(v))→... eventually leads back to s; we prove this claim by induction on the order in which vertices are marked."
+      },
+      {
+        "text": "The parent edges are connected and number one less than the marked vertices, so they form a spanning tree of the component containing s.",
+        "passageId": "erickson-5.5",
+        "quote": "Moreover, the set of all pairs (v, parent(v)) with parent(v) ≠ ∅ defines a spanning tree of the component containing s."
+      }
+    ]
+  }
+}

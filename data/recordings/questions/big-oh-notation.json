@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "big-oh-notation",
+  "requestSha256": "beef86d61ab424f85c28700cf4ec0ef20398d59afaddadd94254b010ed8a5bef",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbdwwB4h1XbCHi4tmTC",
+  "recordedAt": "2026-12-07T15:25:53+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3497,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3497,
+        "model": null,
+        "output_tokens": 3459,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3459,
+    "output_tokens_details": {
+      "thinking_tokens": 1598
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A student wants to prove that g(n) = 3n + 10 is in O(n) using the definition of big-Oh. Which choice correctly settles the claim?",
+        "answer": "c = 4 and n0 = 10, since 3n + 10 ≤ 4n holds for every n ≥ 10",
+        "distractors": [
+          {
+            "text": "c = 3 and n0 = 1, since 3 is the leading coefficient of 3n + 10",
+            "misconception": "believes the leading coefficient always works as c, ignoring the lower-order term that must also be covered",
+            "about": "big-oh-notation"
+          },
+          {
+            "text": "c = 1 and n0 = 1000, since n eventually outgrows 3n + 10 for large n",
+            "misconception": "believes picking a large enough n0 makes any c work, so the constant multiplier is irrelevant",
+            "about": "big-oh-notation"
+          },
+          {
+            "text": "No constants work, since 3n + 10 is larger than n for every n ≥ 0",
+            "misconception": "believes membership in O(f(n)) requires g(n) ≤ f(n) itself, forgetting the constant multiplier c",
+            "about": "big-oh-notation"
+          }
+        ],
+        "reason": "The definition requires some c > 0 and n0 with g(n) ≤ c·f(n) for all n ≥ n0; with c = 4, 3n + 10 ≤ 4n exactly when n ≥ 10.",
+        "passageId": "ods-1.3.3",
+        "quote": "O(f(n))={g(n):there exists c>0, and n_0 such that g(n)≤c·f(n) for all n≥n_0}."
+      },
+      {
+        "stem": "Algorithm A has running time O(n) and algorithm B has running time O(n log n), and these bounds are demonstrably different. What can you conclude about their speeds?",
+        "answer": "A will be faster once n is large enough, though B might be faster for small n",
+        "distractors": [
+          {
+            "text": "A will be faster than B for every input size n, on every machine",
+            "misconception": "believes a smaller big-Oh class guarantees faster running time at all input sizes, not just eventually",
+            "about": "big-oh-notation"
+          },
+          {
+            "text": "Nothing can be concluded without measuring each algorithm's machine constants",
+            "misconception": "believes the inability to compare equal big-Oh bounds also applies when the bounds differ",
+            "about": "big-oh-notation"
+          },
+          {
+            "text": "B will be faster for large n, because n log n grows larger than n",
+            "misconception": "believes a faster-growing running-time function means a faster algorithm",
+            "about": "big-oh-notation"
+          }
+        ],
+        "reason": "When big-Oh running times differ, the one in the smaller class is guaranteed faster only for large enough n; as with 15n versus 2n log n, the other can win for small n.",
+        "passageId": "ods-1.3.3",
+        "quote": "However, if the two algorithms have demonstrably different big-Oh running times, then we can be certain that the one with the smaller running time will be faster for large enough values of n."
+      },
+      {
+        "stem": "An operation's running time is T(n) = 50n^3 + n·2^n. Which is the simplest big-Oh expression that correctly describes T(n)?",
+        "answer": "O(n·2^n), because the n·2^n term eventually dominates 50n^3",
+        "distractors": [
+          {
+            "text": "O(n^3), because the n^3 term carries the much larger coefficient",
+            "misconception": "believes a large constant coefficient can make a polynomial term dominate an exponential one",
+            "about": "big-oh-notation"
+          },
+          {
+            "text": "O(2^n), because multiplying by n never changes the big-Oh class",
+            "misconception": "believes multiplying a function by n leaves its big-Oh class unchanged, like a constant factor",
+            "about": "big-oh-notation"
+          },
+          {
+            "text": "O(n^3·2^n), because the classes of the two added terms combine",
+            "misconception": "believes the big-Oh of a sum is the product of the terms' big-Oh classes",
+            "about": "big-oh-notation"
+          }
+        ],
+        "reason": "Since O(n^b) ⊂ O(c^n) and the inclusions still hold when multiplied by n, n^3 is in O(n·2^n), so the whole sum is in O(n·2^n); the factor n is not a constant and cannot be dropped.",
+        "passageId": "ods-1.3.3",
+        "quote": "These inclusion relations can be multiplied by any positive value, and they still hold."
+      }
+    ],
+    "points": [
+      {
+        "text": "O(f(n)) is a set of functions: those g(n) that stay at or below some constant multiple of f(n) once n is large enough.",
+        "passageId": "ods-1.3.3",
+        "quote": "Thinking graphically, this set consists of the functions g(n) where c·f(n) starts to dominate g(n) when n is sufficiently large."
+      },
+      {
+        "text": "Big-Oh hides machine-dependent constants and lower-order terms, giving a compact running time that still carries nearly as much information.",
+        "passageId": "ods-1.3.3",
+        "quote": "Not only is this more compact, but it also gives nearly as much information."
+      },
+      {
+        "text": "Two algorithms with different big-Oh running times can be compared for large n, but two with the same big-Oh cannot be ranked without more information.",
+        "passageId": "ods-1.3.3",
+        "quote": "If two algorithms have the same big-Oh running time, then we won't know which is faster, and there may not be a clear winner."
+      },
+      {
+        "text": "Writing f(n) = O(g(n)) is a shorthand that really means f(n) is a member of the set O(g(n)).",
+        "passageId": "ods-1.3.3",
+        "quote": "Continuing in a long and distinguished tradition, we will abuse this notation by writing things like f_1(n)=O(f(n)) when what we really mean is f_1(n)∈O(f(n))."
+      }
+    ]
+  }
+}

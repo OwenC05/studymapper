@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "preorder-postorder",
+  "requestSha256": "56895a6196b2acc4e2b44dd4ebe60df05fdceb8052b44e086a218e89d99a6222",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnc7CuayVQG6TNEJL2Yh",
+  "recordedAt": "2026-12-07T15:32:25+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4063,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4063,
+        "model": null,
+        "output_tokens": 6119,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 6119,
+    "output_tokens_details": {
+      "thinking_tokens": 4180
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A directed graph has vertices a, b, c, d and edges a→b, a→c, b→d, c→d. DFSAll starts at a, and DFS considers each vertex's outgoing edges in alphabetical order. The clock starts at 0 and works as in Figure 6.3. What is c's active interval [c.pre, c.post]?",
+        "answer": "[6, 7]",
+        "distractors": [
+          {
+            "text": "[6, 9]",
+            "misconception": "Believes DFS calls itself again on d through c→d, even though d is already marked.",
+            "about": "depth-first-search"
+          },
+          {
+            "text": "[4, 4]",
+            "misconception": "Believes only starting a vertex advances the clock, and that finishing just records the current clock value.",
+            "about": "preorder-postorder"
+          },
+          {
+            "text": "[7, 8]",
+            "misconception": "Believes each vertex finishes right after it starts, so intervals sit back to back instead of nesting.",
+            "about": "preorder-postorder"
+          }
+        ],
+        "reason": "The trace runs a.pre=1, b.pre=2, d.pre=3, d.post=4, b.post=5, then c.pre=6. The edge c→d is skipped because d is marked, so c.post=7. Each start and each finish advances the clock by one.",
+        "passageId": "erickson-6.1",
+        "quote": "this algorithm assigns assigns v.pre (and advances the clock) just after pushing v onto the recursion stack, and it assigns v.post (and advances the clock) just before popping v off the recursion stack."
+      },
+      {
+        "stem": "A student lists claimed timestamps for two vertices x and y from a single DFSAll run of some directed graph. Which claim could NOT come from any real run?",
+        "answer": "x = [3, 8] and y = [5, 12]",
+        "distractors": [
+          {
+            "text": "x = [1, 4], y = [5, 8], with an edge y→x",
+            "misconception": "Believes the endpoints of any edge must have nested intervals, overlooking cross edges to finished vertices.",
+            "about": "preorder-postorder"
+          },
+          {
+            "text": "x = [2, 9], y = [4, 5], with no edge x→y",
+            "misconception": "Believes a nested interval means a direct parent, so y would have to start exactly one tick after x.",
+            "about": "preorder-postorder"
+          },
+          {
+            "text": "x = [3, 4], y = [1, 8], with an edge x→y",
+            "misconception": "Believes an edge u→v forces u to start before v, overlooking back edges to active ancestors.",
+            "about": "preorder-postorder"
+          }
+        ],
+        "reason": "Starts and finishes are pushes and pops on a recursion stack, so two active intervals can only be disjoint or nested. The intervals [3,8] and [5,12] partly overlap, which is impossible.",
+        "passageId": "erickson-6.1",
+        "quote": "It follows that for any two vertices u and v, the intervals [u.pre, u.post] and [v.pre, v.post] are either disjoint or nested."
+      },
+      {
+        "stem": "Partway through DFSAll the clock reads 7. A vertex v ends the run with v.pre = 4 and v.post = 11. What is true of v at the moment the clock reads 7?",
+        "answer": "v is active: DFS(v) has been called but has not yet returned, so v is on the recursion stack",
+        "distractors": [
+          {
+            "text": "v is finished: its starting time has already passed, so DFS(v) has returned by now",
+            "misconception": "Believes a vertex is finished once its starting time has passed, mixing up the start and finish of its call.",
+            "about": "depth-first-search"
+          },
+          {
+            "text": "v is new: the clock has not yet reached v.post, so DFS(v) has not been called yet",
+            "misconception": "Believes a vertex's state is decided by its finishing time alone, ignoring its starting time.",
+            "about": "preorder-postorder"
+          },
+          {
+            "text": "v is active, so every vertex reachable from v has already been given its starting time",
+            "misconception": "Believes reach(v) is fully discovered as soon as DFS(v) begins, rather than by the time it returns.",
+            "about": "dfs-directed-reach"
+          }
+        ],
+        "reason": "Since v.pre ≤ 7 < v.post, DFS(v) has started but not returned. Being active is exactly the same as being on the recursion stack.",
+        "passageId": "erickson-6.1",
+        "quote": "active if DFS(v) has been called but has not returned, that is, if v.pre ≤ clock < v.post;"
+      }
+    ],
+    "points": [
+      {
+        "text": "One clock is advanced both when a vertex is pushed onto the recursion stack (giving its starting time v.pre) and when it is popped off (giving its finishing time v.post).",
+        "passageId": "erickson-6.1",
+        "quote": "this algorithm assigns assigns v.pre (and advances the clock) just after pushing v onto the recursion stack, and it assigns v.post (and advances the clock) just before popping v off the recursion stack."
+      },
+      {
+        "text": "Any two active intervals are either disjoint or nested, and u's interval contains v's exactly when u is an ancestor of v in the depth-first forest.",
+        "passageId": "erickson-6.1",
+        "quote": "It follows that for any two vertices u and v, the intervals [u.pre, u.post] and [v.pre, v.post] are either disjoint or nested."
+      },
+      {
+        "text": "The pre labels give a preordering and the post labels give a postordering, and these are usually not unique, because they depend on the order in which vertices and edges are considered.",
+        "passageId": "erickson-6.1",
+        "quote": "With a few trivial exceptions, every graph has several different preand postorderings, depending on the order that DFS considers edges leaving each vertex, and the order that DFSAll considers vertices."
+      },
+      {
+        "text": "A vertex is active, meaning the clock is between its starting and finishing times, exactly when it is on the recursion stack.",
+        "passageId": "erickson-6.1",
+        "quote": "Because starting and finishing times correspond to pushes and pops on the recursion stack, a vertex is active if and only if it is on the recursion stack."
+      }
+    ]
+  }
+}

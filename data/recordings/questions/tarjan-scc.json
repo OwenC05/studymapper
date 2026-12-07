@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "tarjan-scc",
+  "requestSha256": "cd913cf3e4003c9a15300557d26b01d182c84fd200b7a6a3b15a9109537daa2a",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncDbdEscg4BHtcXPpKg",
+  "recordedAt": "2026-12-07T15:33:27+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4254,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4254,
+        "model": null,
+        "output_tokens": 3396,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3396,
+    "output_tokens_details": {
+      "thinking_tokens": 1407
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "Run Tarjan's algorithm on the graph with edges a→b, b→a, b→c, c→d, d→c. The DFS starts at a, and b's edges are scanned in the order b→a, then b→c. Which strong component is labelled first, and what remains on the auxiliary stack right after it is labelled?",
+        "answer": "{c, d} is labelled when c finishes, and the stack still holds a and b",
+        "distractors": [
+          {
+            "text": "{a, b} is labelled when b finishes, and the stack still holds c and d",
+            "misconception": "Believes Tarjan's algorithm labels the earliest-started (source) component first, not a sink component.",
+            "about": "sink-source-components"
+          },
+          {
+            "text": "{d} is labelled alone when d finishes, and the stack still holds a, b and c",
+            "misconception": "Believes a vertex's low ignores back edges to vertices that are already on the stack, so d.low stays equal to d.pre.",
+            "about": "low-function"
+          },
+          {
+            "text": "{a, b, c, d} is labelled when a finishes, and the stack is then empty",
+            "misconception": "Believes that one-way reachability (a reaches c and d) is enough to put vertices in the same strong component.",
+            "about": "strong-components"
+          }
+        ],
+        "reason": "d gets low 3 from the edge d→c, so c finishes with c.low = c.pre = 3 and pops d and then c. Next b.low = 1 (from b→a), so a is the next root. That leaves a and b on the stack after {c, d} is labelled.",
+        "passageId": "erickson-6.6-2",
+        "quote": "At this point, we can identify the vertices in C by popping them off the auxiliary stack one by one, stopping when we pop v."
+      },
+      {
+        "stem": "In TarjanDFS, an edge v→w to an already-marked vertex w updates v.low only if w.root = None. What does this condition achieve?",
+        "answer": "It stops v from taking a low value from an already labelled component, which would hide that v is a root",
+        "distractors": [
+          {
+            "text": "It stops w from being visited a second time by the recursive depth-first search call",
+            "misconception": "Confuses the root check with the marking check that prevents revisiting vertices in DFS.",
+            "about": "depth-first-search"
+          },
+          {
+            "text": "It ignores edges to ancestors of v, so that low is computed from tree edges only",
+            "misconception": "Believes low(v) counts only tree edges, when it allows one final non-tree edge.",
+            "about": "low-function"
+          },
+          {
+            "text": "It makes sure that every vertex is pushed onto the auxiliary stack no more than once",
+            "misconception": "Believes the root check is what controls pushes onto the stack, when pushes happen once per start of a vertex.",
+            "about": "stack"
+          }
+        ],
+        "reason": "Labelled vertices belong to components that have already been found, and they are ignored as if deleted. If v took a smaller pre value from one of them, v.low could fall below v.pre, and v would not be recognized as the root of its own component.",
+        "passageId": "erickson-6.6-2",
+        "quote": "Instead, we label each vertex in C, identifying v as the root of its strong component, and then ignore labeled vertices for the rest of the depth-first search."
+      },
+      {
+        "stem": "A single finishing vertex in Tarjan's algorithm may pop many vertices off the auxiliary stack. What is the algorithm's total running time on an adjacency-list graph, and why?",
+        "answer": "O(V + E), because each vertex is pushed and popped once on top of one DFS",
+        "distractors": [
+          {
+            "text": "O(VE), because each sink component found forces the search to be repeated",
+            "misconception": "Believes Tarjan's algorithm deletes each sink component and reruns the search, like the naive FindLow strategy.",
+            "about": "tarjan-scc"
+          },
+          {
+            "text": "O(V²), because each of the V roots may pop up to V vertices off the stack",
+            "misconception": "Believes the worst-case cost of each pop sequence must be multiplied by the number of roots, ignoring that each vertex is popped only once overall.",
+            "about": "stack"
+          },
+          {
+            "text": "O(V²), because a depth-first search must check every pair of vertices for an edge",
+            "misconception": "Believes DFS on adjacency lists costs quadratic time instead of O(V + E).",
+            "about": "depth-first-search"
+          }
+        ],
+        "reason": "Stack maintenance costs O(V) in total, since every vertex is pushed once and popped once. The rest of the algorithm is a standard depth-first search, which costs O(V + E).",
+        "passageId": "erickson-6.6-2",
+        "quote": "Each vertex is pushed onto S once and popped off S once, so the total time spent maintaining the auxiliary stack (the red stuff) is O(V)."
+      }
+    ],
+    "points": [
+      {
+        "text": "Tarjan's algorithm finds all strong components during one depth-first search, finding a sink component and effectively deleting it as it goes.",
+        "passageId": "erickson-6.6-2",
+        "quote": "Intuitively, Tarjan’s algorithm identifies a source component of G, “deletes” it, and then “recursively” finds the remaining strong components; however, the entire computation happens during a single depth-first search."
+      },
+      {
+        "text": "Each vertex is pushed onto an auxiliary stack when it starts. When a finishing vertex v has v.low = v.pre, the vertices are popped down to v and form one component with root v.",
+        "passageId": "erickson-6.6-2",
+        "quote": "At this point, we can identify the vertices in C by popping them off the auxiliary stack one by one, stopping when we pop v."
+      },
+      {
+        "text": "Vertices that are already labelled are ignored for the rest of the search, which behaves the same as deleting them but avoids repeating work.",
+        "passageId": "erickson-6.6-2",
+        "quote": "But to prove correctness, it’s easier to observe that ignoring labeled vertices leads the algorithm to exactly the same behavior as actually deleting them."
+      },
+      {
+        "text": "The algorithm runs in O(V + E) time: the stack work is O(V), and the rest is an ordinary DFS.",
+        "passageId": "erickson-6.6-2",
+        "quote": "We conclude that the algorithm runs in O(V + E) time."
+      }
+    ]
+  }
+}

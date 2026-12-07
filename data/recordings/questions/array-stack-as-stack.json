@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "array-stack-as-stack",
+  "requestSha256": "094442403056377c27d0592b8378324ae689d2f0a2d0a974ec58dd5c4196acc9",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbgLmfDTHTKU1vEa2NG",
+  "recordedAt": "2026-12-07T15:26:18+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2044,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2044,
+        "model": null,
+        "output_tokens": 2868,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2868,
+    "output_tokens_details": {
+      "thinking_tokens": 1055
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A programmer builds a Stack on an ArrayStack holding n elements, but implements push(x) as add(0,x) and pop() as remove(0). Ignoring resize(), how much time does each push or pop now take?",
+        "answer": "O(n) per operation, because every element must shift by one position",
+        "distractors": [
+          {
+            "text": "O(1) per operation, because a stack only ever touches one end",
+            "misconception": "Believes either end of the array works equally well for a stack, ignoring the shifting cost.",
+            "about": "array-stack-as-stack"
+          },
+          {
+            "text": "O(1) amortized, because resize costs average out over the sequence",
+            "misconception": "Believes the amortized resize argument also absorbs the cost of shifting elements.",
+            "about": "amortized-resize-analysis"
+          },
+          {
+            "text": "O(n) only when the array is full, and O(1) on all other calls",
+            "misconception": "Believes add and remove pay a large cost only during a resize, not from shifting elements after index i.",
+            "about": "array-stack"
+          }
+        ],
+        "reason": "add(i,x) and remove(i) cost O(1+n-i), so with i=0 this is O(1+n), or O(n). Using i=n for push and i=n-1 for pop makes the cost O(1).",
+        "passageId": "ods-2.1.3",
+        "quote": "add(i,x) and remove(i) in O(1+n-i) time per operation."
+      },
+      {
+        "stem": "An ArrayStack starts empty and is used as a Stack, with push(x) as add(n,x) and pop() as remove(n-1). What does the claim that these run in \"O(1) amortized time\" guarantee?",
+        "answer": "Any sequence of m pushes and pops takes O(m) total time, though one call may be slow",
+        "distractors": [
+          {
+            "text": "Every single push and pop finishes in O(1) time, including ones that resize",
+            "misconception": "Believes an amortized bound limits the cost of each individual operation, the way a worst-case bound does.",
+            "about": "running-time-guarantees"
+          },
+          {
+            "text": "Pushes and pops take O(1) time on average over the structure's random choices",
+            "misconception": "Believes an amortized bound is an expected bound that averages over randomness.",
+            "about": "running-time-guarantees"
+          },
+          {
+            "text": "The O(m) total holds only when pushes and pops alternate in a regular pattern",
+            "misconception": "Believes the resize analysis covers only certain sequences of operations rather than any sequence.",
+            "about": "amortized-resize-analysis"
+          }
+        ],
+        "reason": "Starting from empty, any sequence of m add/remove operations spends only O(m) total in resize(). Push and pop at the end cost O(1) apart from that, so the average is O(1) per operation, even though an individual call that triggers resize() costs more.",
+        "passageId": "ods-2.1.3",
+        "quote": "Furthermore, beginning with an empty ArrayStack and performing any sequence of m add(i,x) and remove(i) operations results in a total of O(m) time spent during all calls to resize()."
+      },
+      {
+        "stem": "An ArrayStack used as a Stack holds a, b, c at indices 0, 1, 2 (n = 3). We call push(d), then pop(). Which element does pop() return, and from which index?",
+        "answer": "d, removed from index 3, which is n-1 once n has become 4",
+        "distractors": [
+          {
+            "text": "a, removed from index 0, since it has been in the stack longest",
+            "misconception": "Believes a stack removes the oldest element first (FIFO) instead of the newest.",
+            "about": "stack"
+          },
+          {
+            "text": "d, removed from index 0, since push puts each new element at the front",
+            "misconception": "Believes push(x) inserts at the front of the array instead of at index n.",
+            "about": "array-stack-as-stack"
+          },
+          {
+            "text": "c, removed from index 2, since n-1 names the next-to-last element",
+            "misconception": "Believes index n-1 is the second-to-last element, when it actually holds the last element.",
+            "about": "array-stack"
+          }
+        ],
+        "reason": "push(d) is add(3,d), which stores d at index 3 and makes n = 4. pop() is remove(n-1) = remove(3), which returns d, the most recently added element.",
+        "passageId": "ods-2.1.3",
+        "quote": "In particular, we can implement push(x) as add(n,x) and pop() as remove(n-1), in which case these operations will run in O(1) amortized time."
+      }
+    ],
+    "points": [
+      {
+        "text": "An ArrayStack can serve as an efficient Stack by doing every push and pop at the end of the array.",
+        "passageId": "ods-2.1.3",
+        "quote": "The ArrayStack is an efficient way to implement a Stack."
+      },
+      {
+        "text": "push(x) is add(n,x) and pop() is remove(n-1), and both run in O(1) amortized time.",
+        "passageId": "ods-2.1.3",
+        "quote": "In particular, we can implement push(x) as add(n,x) and pop() as remove(n-1), in which case these operations will run in O(1) amortized time."
+      },
+      {
+        "text": "Working at the end is cheap because add/remove at index i costs O(1+n-i), and no elements have to shift when i is n or n-1.",
+        "passageId": "ods-2.1.3",
+        "quote": "add(i,x) and remove(i) in O(1+n-i) time per operation."
+      },
+      {
+        "text": "The bound is amortized because resizing costs only O(m) in total over any m operations started from an empty structure.",
+        "passageId": "ods-2.1.3",
+        "quote": "Furthermore, beginning with an empty ArrayStack and performing any sequence of m add(i,x) and remove(i) operations results in a total of O(m) time spent during all calls to resize()."
+      }
+    ]
+  }
+}

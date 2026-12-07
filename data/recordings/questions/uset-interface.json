@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "uset-interface",
+  "requestSha256": "96b43e5b5927bc3515b2a1b2408856e76f417367abf3f944301b914a012b7cef",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbdkUbnNy4YNwMX5YXX",
+  "recordedAt": "2026-12-07T15:25:37+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 1992,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 1992,
+        "model": null,
+        "output_tokens": 2298,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2298,
+    "output_tokens_details": {
+      "thinking_tokens": 787
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A USet currently holds the integers 3, 7 and 9. A program calls add(7) and then calls size(). What do these two calls return?",
+        "answer": "add(7) returns false, and size() returns 3",
+        "distractors": [
+          {
+            "text": "add(7) returns true, and size() returns 4",
+            "misconception": "Believes a USet can hold the same element more than once, like a list or multiset.",
+            "about": "uset-interface"
+          },
+          {
+            "text": "add(7) returns true, and size() returns 3",
+            "misconception": "Believes add replaces an existing equal element and reports this as a successful addition.",
+            "about": "uset-interface"
+          },
+          {
+            "text": "add(7) returns nil, and size() returns 3",
+            "misconception": "Believes add follows the same return convention as find and remove, giving nil on failure.",
+            "about": "uset-interface"
+          }
+        ],
+        "reason": "A USet adds x only if no equal element is already present. Since 7 is already in the set, add returns false and n stays 3.",
+        "passageId": "ods-1.2.3",
+        "quote": "Return true if x was added to the set and false otherwise."
+      },
+      {
+        "stem": "A USet is used as a dictionary of Pairs. It contains the pair (\"cat\", 5). A program calls find(x) with x = (\"cat\", nil). What does the call return?",
+        "answer": "The stored pair (\"cat\", 5)",
+        "distractors": [
+          {
+            "text": "nil, since (\"cat\", nil) differs from (\"cat\", 5)",
+            "misconception": "Believes two Pairs are equal only when both their keys and their values match.",
+            "about": "uset-interface"
+          },
+          {
+            "text": "The argument pair (\"cat\", nil)",
+            "misconception": "Believes find returns the object passed in (x) rather than the equal element stored in the set (y).",
+            "about": "uset-interface"
+          },
+          {
+            "text": "The value true, since the key is present",
+            "misconception": "Believes find only reports membership as a boolean and does not return the stored element.",
+            "about": "uset-interface"
+          }
+        ],
+        "reason": "Pairs count as equal when their keys are equal, so find locates the stored y = (\"cat\", 5) and returns it. This is how a value can be recovered from its key alone.",
+        "passageId": "ods-1.2.3",
+        "quote": "If we store some pair (k,v) in a USet and then later call the find(x) method using the pair x=(k,nil) the result will be y=(k,v)."
+      },
+      {
+        "stem": "Two programmers each write a class that provides the USet interface. One stores the elements in a sorted array, and the other stores them in an unsorted linked list. What can code that uses only the USet operations rely on, whichever class it is given?",
+        "answer": "That size, add, remove and find behave as the USet defines them",
+        "distractors": [
+          {
+            "text": "That the elements are kept in sorted order inside the set",
+            "misconception": "Believes a USet keeps its elements in some defined order.",
+            "about": "uset-interface"
+          },
+          {
+            "text": "That find takes the same amount of time with either class",
+            "misconception": "Believes an interface fixes how fast its operations run, not just what they do.",
+            "about": "interface-vs-implementation"
+          },
+          {
+            "text": "That the set may hold duplicates if its class allows them",
+            "misconception": "Believes the implementation, not the interface, decides what the operations mean.",
+            "about": "interface-vs-implementation"
+          }
+        ],
+        "reason": "The interface fixes what each operation means, including that elements are distinct and in no particular order. Internal layout and speed are left to each implementation, so code can rely only on the specified behavior.",
+        "passageId": "ods-1.2.3",
+        "quote": "A USet contains n distinct elements; no element appears more than once; the elements are in no specific order."
+      }
+    ],
+    "points": [
+      {
+        "text": "A USet holds distinct elements with no particular order, much like a mathematical set.",
+        "passageId": "ods-1.2.3",
+        "quote": "A USet contains n distinct elements; no element appears more than once; the elements are in no specific order."
+      },
+      {
+        "text": "add(x) inserts x only if no equal element is already present, and it returns whether the insertion happened.",
+        "passageId": "ods-1.2.3",
+        "quote": "Add x to the set provided that there is no element y in the set such that x equals y."
+      },
+      {
+        "text": "find(x) and remove(x) return the stored element y that equals x, or nil if there is none, and this y may be a different object from x.",
+        "passageId": "ods-1.2.3",
+        "quote": "This is because x and y might actually be distinct objects that are nevertheless treated as equal."
+      },
+      {
+        "text": "To build a dictionary, a USet stores key-value Pairs that are compared only by key, so the value can be looked up from the key alone.",
+        "passageId": "ods-1.2.3",
+        "quote": "Two Pairs are treated as equal if their keys are equal."
+      }
+    ]
+  }
+}

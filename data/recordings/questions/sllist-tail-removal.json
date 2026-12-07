@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "sllist-tail-removal",
+  "requestSha256": "42cf6df41813297ee47d862f16d6f3743b7c9f2d06f4ff4d25d098011c202c1e",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbiuzV1M9xY7tf7aXUD",
+  "recordedAt": "2026-12-07T15:26:54+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 1878,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 1878,
+        "model": null,
+        "output_tokens": 2938,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2938,
+    "output_tokens_details": {
+      "thinking_tokens": 1442
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "An SLList keeps a tail pointer that refers directly to its last node. Why is removing that last node still not a constant-time operation?",
+        "answer": "Afterward tail must point to the preceding node, which can only be found by walking from head.",
+        "distractors": [
+          {
+            "text": "Unlinking the last node requires shifting every remaining node one position to the left.",
+            "misconception": "Believes deleting from a linked list moves elements over, the way an array-based list does.",
+            "about": "linked-list-tradeoffs"
+          },
+          {
+            "text": "The tail node's next reference must be followed backward to locate its predecessor node.",
+            "misconception": "Believes a singly-linked node's reference can lead back to the node before it.",
+            "about": "sllist"
+          },
+          {
+            "text": "The count n must be recomputed by visiting and counting every node after the removal.",
+            "misconception": "Believes an SLList does not store its size and must recount nodes after each change.",
+            "about": "sllist"
+          }
+        ],
+        "reason": "The tail pointer must be updated to the node w with w.next=tail, and in a singly-linked list the only way to reach w is to traverse from head, taking about n steps.",
+        "passageId": "ods-3.1.2",
+        "quote": "Unfortunately, the only way to get to w is by traversing the SLList starting at head and taking n-2 steps."
+      },
+      {
+        "stem": "What does removing the last element from an SLList holding n elements cost, and why?",
+        "answer": "O(n) time, because reaching the node before tail takes about n steps from head.",
+        "distractors": [
+          {
+            "text": "O(1) time, because tail already gives direct access to the node being removed.",
+            "misconception": "Believes having a pointer to the node being removed is all that is needed to remove it.",
+            "about": "sllist-tail-removal"
+          },
+          {
+            "text": "O(1) time, because linked lists delete next to any node in constant time.",
+            "misconception": "Believes constant-time deletion next to a node applies even when the needed neighboring node has not been found yet.",
+            "about": "linked-list-tradeoffs"
+          },
+          {
+            "text": "O(n²) time, because every node's next reference must be rewritten after removal.",
+            "misconception": "Believes removing one node requires updating the next reference of every node in the list.",
+            "about": "sllist"
+          }
+        ],
+        "reason": "Removal requires setting tail to the node w with w.next=tail, and finding w means walking from head, which takes time proportional to n.",
+        "passageId": "ods-3.1.2",
+        "quote": "Removing from the tail of an SLList is difficult because it requires updating the value of tail so that it points to the node w that precedes tail in the SLList; this is the node w such that w.next=tail."
+      },
+      {
+        "stem": "For which of these uses would an SLList be a poor choice, because some operation would be slow?",
+        "answer": "A double-ended queue that often removes items from both the front and the back",
+        "distractors": [
+          {
+            "text": "A stack whose push and pop operations both work only at the head of the list",
+            "misconception": "Believes Stack operations on an SLList need access to the tail end and are therefore slow.",
+            "about": "sllist"
+          },
+          {
+            "text": "A FIFO queue that adds items at the tail and removes items from the head",
+            "misconception": "Believes adding at the tail has the same predecessor-finding problem as removing from the tail.",
+            "about": "sllist-tail-removal"
+          },
+          {
+            "text": "A sequence that adds items at both the head and the tail but removes only at the head",
+            "misconception": "Believes any use of both ends of a sequence requires the full set of Deque operations.",
+            "about": "deque"
+          }
+        ],
+        "reason": "An SLList supports Stack and Queue operations in O(1) time, but it cannot efficiently remove from the tail, so it falls short of a full Deque.",
+        "passageId": "ods-3.1.2",
+        "quote": "The only missing operation is removing from the tail of an SLList."
+      }
+    ],
+    "points": [
+      {
+        "text": "An SLList efficiently supports every Deque operation except removing from the tail.",
+        "passageId": "ods-3.1.2",
+        "quote": "An SLList nearly implements the full set of Deque operations."
+      },
+      {
+        "text": "Removing the last node means tail must be updated to point at the node just before it, the one whose next is tail.",
+        "passageId": "ods-3.1.2",
+        "quote": "Removing from the tail of an SLList is difficult because it requires updating the value of tail so that it points to the node w that precedes tail in the SLList; this is the node w such that w.next=tail."
+      },
+      {
+        "text": "Since nodes only point forward, that preceding node can only be found by walking from head about n steps, so tail removal is slow.",
+        "passageId": "ods-3.1.2",
+        "quote": "Unfortunately, the only way to get to w is by traversing the SLList starting at head and taking n-2 steps."
+      }
+    ]
+  }
+}

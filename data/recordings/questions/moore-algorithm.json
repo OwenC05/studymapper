@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "moore-algorithm",
+  "requestSha256": "77036cdacfe16eb41b78f9d35f36bedab4a6581ab24b49d21fdcfec50d0f9983",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncKXFjLXFg59oh7qc4e",
+  "recordedAt": "2026-12-07T15:34:49+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4461,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4461,
+        "model": null,
+        "output_tokens": 3878,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3878,
+    "output_tokens_details": {
+      "thinking_tokens": 1964
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "While Moore's algorithm runs, it relaxes edge u→v and lowers dist(v). Over the whole run, how can vertex v appear in Moore's queue?",
+        "answer": "It can be pushed again after being pulled if its distance drops, but it never sits in the queue twice at once.",
+        "distractors": [
+          {
+            "text": "It is pushed at most once in the whole run, exactly as BFS's seen array ensures for each vertex.",
+            "misconception": "believes Moore keeps BFS's rule that a vertex, once enqueued, is never enqueued again",
+            "about": "moore-algorithm"
+          },
+          {
+            "text": "It can hold several copies at once, one pushed for each tense edge that is relaxed into it.",
+            "misconception": "believes Moore pushes v on every relaxation without checking whether v is already queued",
+            "about": "moore-algorithm"
+          },
+          {
+            "text": "It is pulled ahead of every vertex pushed earlier, because its tentative distance has just improved.",
+            "misconception": "believes a FIFO queue orders its elements by priority instead of by insertion order",
+            "about": "fifo-queue"
+          }
+        ],
+        "reason": "Moore checks only whether v is currently in the queue before pushing it, so the queue never holds two copies of v. Once v has been pulled, a later relaxation can push it again.",
+        "passageId": "erickson-8.7",
+        "quote": "Second, check whether a vertex is already in the FIFO queue before Inserting it, so that the queue always contains at most one copy of each vertex."
+      },
+      {
+        "stem": "How does Moore's algorithm compare with the brute-force Bellman-Ford algorithm in running time?",
+        "answer": "O(VE) in the worst case, the same as Bellman-Ford, though it is often much faster in practice.",
+        "distractors": [
+          {
+            "text": "O(V+E) in the worst case, since it is just breadth-first search with edge weights added.",
+            "misconception": "believes BFS's linear bound still holds when vertices can re-enter the queue many times",
+            "about": "breadth-first-search"
+          },
+          {
+            "text": "O(VE) in the worst case, and usually slower in practice because of the queue overhead.",
+            "misconception": "believes maintaining the queue costs more than it saves, rather than skipping edges that are not tense",
+            "about": "moore-algorithm"
+          },
+          {
+            "text": "O(E) in the worst case, since each edge needs to be relaxed only a single time.",
+            "misconception": "believes an edge that has been relaxed can never become tense again",
+            "about": "tense-edge-relaxation"
+          }
+        ],
+        "reason": "Moore's worst case matches Bellman-Ford's O(VE). It is usually faster in practice because it only checks the outgoing edges of vertices whose distance has changed.",
+        "passageId": "erickson-8.7",
+        "quote": "Although Moore’s algorithm has the same O(V E) worst-case running time as BellmanFord, it is often significantly faster in practice, intuitively because it avoids checking edges that are “obviously” not tense."
+      },
+      {
+        "stem": "A phase of Moore's algorithm runs between two consecutive pulls of the token. Within one phase, how many times can a given edge u→v be checked for tenseness?",
+        "answer": "At most once, because u is in the queue at most once and so is pulled at most once.",
+        "distractors": [
+          {
+            "text": "Exactly once, because every edge in the graph is examined in each phase, as in Bellman-Ford.",
+            "misconception": "believes Moore still scans every edge in each pass, as brute-force Bellman-Ford does",
+            "about": "bellman-ford"
+          },
+          {
+            "text": "Any number of times, because u can be re-pushed and pulled again within the same phase.",
+            "misconception": "believes a vertex re-pushed after the token can be pulled before the token in a FIFO queue",
+            "about": "fifo-queue"
+          },
+          {
+            "text": "At most once in the entire run, because a relaxed edge can never become tense again.",
+            "misconception": "believes relaxing an edge permanently removes its tenseness",
+            "about": "tense-edge-relaxation"
+          }
+        ],
+        "reason": "The queue holds at most one copy of u at a time. If u is pushed again after being pulled, the FIFO order places it behind the token, so it is pulled in a later phase. Each edge out of u is therefore checked at most once per phase.",
+        "passageId": "erickson-8.7",
+        "quote": "Because the queue contains at most one copy of each vertex at any time, each vertex is Pulled from the queue at most once in each phase, and therefore each edge u→v is checked for tenseness at most once in each phase."
+      }
+    ],
+    "points": [
+      {
+        "text": "Moore's algorithm is breadth-first search with each +1 replaced by the edge weight w(u→v).",
+        "passageId": "erickson-8.7",
+        "quote": "First, replace each “+1” with “+w(u→v)\" in the innermost loop, to take the edge weights into account."
+      },
+      {
+        "text": "Before pushing a vertex, it checks whether the vertex is already in the FIFO queue, so the queue never holds more than one copy of any vertex.",
+        "passageId": "erickson-8.7",
+        "quote": "Second, check whether a vertex is already in the FIFO queue before Inserting it, so that the queue always contains at most one copy of each vertex."
+      },
+      {
+        "text": "It refines Bellman-Ford by using the queue to keep track of edges that may be tense, instead of testing every edge.",
+        "passageId": "erickson-8.7",
+        "quote": "Thus, Moore can be viewed as a refinement of BellmanFord that uses a queue to maintain tense edges, rather than testing every edge by brute force."
+      },
+      {
+        "text": "Its worst case is still O(VE), like Bellman-Ford, but it is often much faster in practice.",
+        "passageId": "erickson-8.7",
+        "quote": "Although Moore’s algorithm has the same O(V E) worst-case running time as BellmanFord, it is often significantly faster in practice, intuitively because it avoids checking edges that are “obviously” not tense."
+      }
+    ]
+  }
+}

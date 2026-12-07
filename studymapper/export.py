@@ -1,0 +1,99 @@
+"""The browser page's copy of the store, for Relate's WebAssembly build, and the folder GitHub Pages serves.
+
+Relate's browser build keeps a store in memory and cannot open a directory store, so the page rebuilds
+the example from an export: the schema's statements, then every node and relationship, written by
+generic statements in batches. A test replays the export into an in-memory Relate and checks that the
+page's queries give the same answers as the committed store; CI checks the browser build against Python.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+from collections import defaultdict
+from pathlib import Path
+from typing import Any, Dict, List, Tuple
+
+import relate
+
+from studymapper.graph import QUERY_DIR, SCHEMA_FILE, Graph, split_statements
+from studymapper.web.server import DATA_FILES, STATIC_DIR
+
+BATCH = 2000
+
+
+def _chunks(rows: List[Any], size: int = BATCH) -> List[List[Any]]:
+    return [rows[i:i + size] for i in range(0, len(rows), size)] or [[]]
+
+
+def export_store(store: Path) -> Dict[str, Any]:
+    """Every statement, with its parameters, that rebuilds ``store`` in an empty Relate, in order."""
+    with Graph(store, read_only=True) as graph:
+        nodes = graph.run("MATCH (n) RETURN labels(n) AS labels, properties(n) AS props")
+        links = graph.run("MATCH (a)-[r]->(b) RETURN labels(a) AS fromLabels, a.id AS fromId, type(r) AS type, "
+                          "properties(r) AS props, labels(b) AS toLabels, b.id AS toId")
+        counts = graph.run_named("counts")[0]
+    steps: List[Dict[str, Any]] = [{"q": s} for s in split_statements(SCHEMA_FILE.read_text(encoding="utf-8"))]
+
+    by_label: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    for node in nodes:
+        if len(node["labels"]) != 1 or "id" not in node["props"]:
+            raise ValueError(f"cannot export a node with labels {node['labels']} and no single id")
+        by_label[node["labels"][0]].append(node["props"])
+    for label in sorted(by_label):
+        rows = sorted(by_label[label], key=lambda p: p["id"])
+        keys = sorted({k for p in rows for k in p})
+        statement = f"UNWIND $rows AS r CREATE (:{label} {{{', '.join(f'{k}: r.{k}' for k in keys)}}})"
+        steps += [{"q": statement, "p": {"rows": chunk}} for chunk in _chunks(rows)]
+
+    by_type: Dict[Tuple[str, str, str], List[Dict[str, Any]]] = defaultdict(list)
+    for link in links:
+        by_type[(link["fromLabels"][0], link["type"], link["toLabels"][0])].append(
+            {"a": link["fromId"], "b": link["toId"], "p": link["props"]})
+    for (source, kind, target) in sorted(by_type):
+        rows = sorted(by_type[(source, kind, target)], key=lambda r: (r["a"], r["b"], json.dumps(r["p"], sort_keys=True)))
+        keys = sorted({k for r in rows for k in r["p"]})
+        props = f" {{{', '.join(f'{k}: r.p.{k}' for k in keys)}}}" if keys else ""
+        statement = (f"UNWIND $rows AS r MATCH (a:{source} {{id: r.a}}), (b:{target} {{id: r.b}}) "
+                     f"CREATE (a)-[:{kind}{props}]->(b)")
+        steps += [{"q": statement, "p": {"rows": chunk}} for chunk in _chunks(rows)]
+    return {"about": "The example store, as statements that rebuild it in an empty Relate. Made by "
+                     "`python -m studymapper export` from store/example; do not edit.",
+            "relate": relate.__version__, "counts": counts, "steps": steps}
+
+
+def replay(export: Dict[str, Any]) -> Any:
+    """An in-memory Relate connection holding the exported store (the browser does the same in JavaScript)."""
+    conn = relate.connect(":memory:")
+    for step in export["steps"]:
+        conn.execute(step["q"], step.get("p"))
+    return conn
+
+
+def build_site(store: Path, wasm_package: Path, out: Path) -> Path:
+    """The folder GitHub Pages serves: the page, the queries, the data it reads, the export and Relate's browser build."""
+    from studymapper.build import WORK_DIR
+
+    out = out.resolve()
+    if out.exists():
+        if WORK_DIR.resolve() not in out.parents:
+            raise SystemExit(f"Refusing to overwrite {out}: build into a new folder or one under work/.")
+        shutil.rmtree(out)
+    shutil.copytree(STATIC_DIR, out)
+    shutil.copytree(QUERY_DIR, out / "queries", ignore=shutil.ignore_patterns("write_*"))
+    for served, source in DATA_FILES.items():
+        target = out / served.lstrip("/")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+    (out / "data" / "store.json").write_text(json.dumps(export_store(store), ensure_ascii=False), encoding="utf-8")
+    relate_dir = out / "relate"
+    relate_dir.mkdir()
+    for name in ("relate.js", "relate_bg.wasm", "trap.js", "README.md", "package.json"):
+        shutil.copyfile(wasm_package / name, relate_dir / name)
+    if (wasm_package / "snippets").is_dir():
+        shutil.copytree(wasm_package / "snippets", relate_dir / "snippets")
+    version = json.loads((wasm_package / "package.json").read_text(encoding="utf-8"))["version"]
+    (out / "config.json").write_text(json.dumps({"engine": "wasm", "relate": version, "store": "store/example"}),
+                                     encoding="utf-8")
+    (out / ".nojekyll").write_text("", encoding="utf-8")
+    return out

@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "tense-edge-relaxation",
+  "requestSha256": "a8a113f24a6cafce036569a563b016e8dfb67c79bd53a236041b88061f8196df",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncFXtpCn6SScdid2N6j",
+  "recordedAt": "2026-12-07T15:33:49+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3066,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3066,
+        "model": null,
+        "output_tokens": 3037,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3037,
+    "output_tokens_details": {
+      "thinking_tokens": 1243
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "During Ford's algorithm, dist(u) = 5, dist(v) = 10, pred(v) = x, and edge u→v has weight 3. What is the state of v right after Relax(u→v)?",
+        "answer": "dist(v) = 8 and pred(v) = u",
+        "distractors": [
+          {
+            "text": "dist(v) = 13 and pred(v) = u",
+            "misconception": "Believes relaxing adds the edge weight to v's current distance instead of replacing it with dist(u) + w(u→v).",
+            "about": "tense-edge-relaxation"
+          },
+          {
+            "text": "dist(v) = 8 and pred(v) = x",
+            "misconception": "Believes relaxation updates only the distance and leaves the predecessor pointer unchanged.",
+            "about": "tense-edge-relaxation"
+          },
+          {
+            "text": "dist(v) = 3 and pred(v) = u",
+            "misconception": "Believes a path's length is the weight of its last edge rather than the sum of all its edge weights.",
+            "about": "shortest-path-problem"
+          }
+        ],
+        "reason": "Relax sets dist(v) to dist(u) + w(u→v) = 5 + 3 = 8 and sets pred(v) to u, so the tentative path to v now goes through u.",
+        "passageId": "erickson-8.3",
+        "quote": "We can correct (or at least improve) this obvious overestimate by relaxing the edge as follows:"
+      },
+      {
+        "stem": "In which of these situations is the edge u→v tense?",
+        "answer": "dist(u) = 4, w(u→v) = 2, dist(v) = 7",
+        "distractors": [
+          {
+            "text": "dist(u) = 4, w(u→v) = 2, dist(v) = 6",
+            "misconception": "Believes an edge is tense when going through u gives an equal distance, not only a strictly shorter one.",
+            "about": "tense-edge-relaxation"
+          },
+          {
+            "text": "dist(u) = 4, w(u→v) = 2, dist(v) = 3",
+            "misconception": "Believes the inequality is reversed, so an edge is tense when v already has the smaller distance.",
+            "about": "tense-edge-relaxation"
+          },
+          {
+            "text": "dist(u) = ∞, w(u→v) = 1, dist(v) = ∞",
+            "misconception": "Believes any edge into a vertex with infinite distance is tense, even when u has not been reached.",
+            "about": "tense-edge-relaxation"
+          }
+        ],
+        "reason": "The edge is tense only when dist(u) + w(u→v) < dist(v) holds strictly. Here 4 + 2 = 6 < 7. Equality, a larger sum, and ∞ + 1 versus ∞ all fail that test.",
+        "passageId": "erickson-8.3",
+        "quote": "During the execution of the algorithm, an edge u→v is tense if dist(u)+w(u→v) < dist(v)."
+      },
+      {
+        "stem": "FordSSSP is run from s on a graph that contains a negative-length cycle reachable from s. What happens?",
+        "answer": "It never halts, because some edge always stays tense",
+        "distractors": [
+          {
+            "text": "It halts once every edge has been relaxed one time",
+            "misconception": "Believes each edge needs to be relaxed at most once, so the loop has a fixed bound.",
+            "about": "tense-edge-relaxation"
+          },
+          {
+            "text": "It halts and sets dist to −∞ on the cycle's vertices",
+            "misconception": "Believes the generic algorithm detects negative cycles and marks the affected distances itself.",
+            "about": "tense-edge-relaxation"
+          },
+          {
+            "text": "It halts with correct shortest paths to every vertex",
+            "misconception": "Believes shortest paths are still well defined when a negative cycle can be repeated to keep lowering the length.",
+            "about": "shortest-path-problem"
+          }
+        ],
+        "reason": "Going around the negative cycle again always gives a shorter walk, so some edge on it is always tense. The loop condition therefore never becomes false.",
+        "passageId": "erickson-8.3",
+        "quote": "This claim also implies that if G has a negative cycle, then some edge is always tense, so the generic algorithm never halts."
+      }
+    ],
+    "points": [
+      {
+        "text": "Every vertex stores a tentative distance from s and a predecessor on that tentative path; at the start, s has distance 0 and every other vertex has distance ∞.",
+        "passageId": "erickson-8.3",
+        "quote": "Each vertex v in the graph stores two values, which (inductively) describe a tentative shortest path from s to v."
+      },
+      {
+        "text": "An edge u→v is tense when reaching v through u would be strictly shorter than v's current tentative distance, which shows that v's tentative path is too long.",
+        "passageId": "erickson-8.3",
+        "quote": "If u→v is tense, the tentative shortest path s⇝v is clearly incorrect, because the path s⇝u→v is shorter."
+      },
+      {
+        "text": "Relaxing a tense edge sets dist(v) to dist(u) plus the edge weight and makes u the predecessor of v.",
+        "passageId": "erickson-8.3",
+        "quote": "We can correct (or at least improve) this obvious overestimate by relaxing the edge as follows:"
+      },
+      {
+        "text": "If repeated relaxation reaches a point where no edge is tense, the distances are the true shortest-path distances and the predecessor pointers form a shortest-path tree.",
+        "passageId": "erickson-8.3",
+        "quote": "If FordSSSP eventually terminates (because there are no more tense edges), then the predecessor pointers correctly define a shortest-path tree, and each value dist(v) is the actual shortest-path distance from s to v."
+      }
+    ]
+  }
+}

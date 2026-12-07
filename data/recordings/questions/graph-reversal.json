@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "graph-reversal",
+  "requestSha256": "a7ad65266b2fc5d27b6a8a9702c5136903c9dcf7c8a7147b37773c4323196216",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncAPYddMDSFYEMvpdRH",
+  "recordedAt": "2026-12-07T15:32:44+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3149,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3149,
+        "model": null,
+        "output_tokens": 3555,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3555,
+    "output_tokens_details": {
+      "thinking_tokens": 1900
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A dag G has edges a→b, a→c, b→d and c→d, and a, b, c, d is a topological ordering of G. Which of the following is a topological ordering of rev(G)?",
+        "answer": "d, c, b, a",
+        "distractors": [
+          {
+            "text": "a, b, c, d",
+            "misconception": "Believes reversing every edge leaves the graph's topological orderings unchanged.",
+            "about": "graph-reversal"
+          },
+          {
+            "text": "b, c, d, a",
+            "misconception": "Believes reversal only turns the source into a sink and leaves the other vertices where they were.",
+            "about": "dag-sources-sinks"
+          },
+          {
+            "text": "No order exists, since rev(G) has a cycle",
+            "misconception": "Believes flipping the edges of a dag can create a directed cycle.",
+            "about": "dag"
+          }
+        ],
+        "reason": "In rev(G) every edge points the opposite way, so reversing a topological ordering of G gives one for rev(G). Here d→b, d→c, b→a and c→a all point left to right in d, c, b, a.",
+        "passageId": "erickson-6.3",
+        "quote": "Every source in G is a sink in rev(G) and vice versa; it follows inductively that every topological ordering of rev(G) is the reversal of a topological ordering of G."
+      },
+      {
+        "stem": "You want to process every vertex of a dag G in forward topological order without first writing the order into an array. Which approach does this?",
+        "answer": "Run postorder DFS on rev(G), processing each vertex as it finishes",
+        "distractors": [
+          {
+            "text": "Run postorder DFS on G, processing each vertex as it finishes",
+            "misconception": "Believes postorder of a dag is already a topological order, not its reverse.",
+            "about": "topological-ordering"
+          },
+          {
+            "text": "Run postorder DFS on rev(G), then process vertices in reverse of that",
+            "misconception": "Does not realize that reversing the graph already flips the order, so reversing the postorder again undoes it.",
+            "about": "graph-reversal"
+          },
+          {
+            "text": "Run preorder DFS on G, processing each vertex as it is first reached",
+            "misconception": "Believes the order in which DFS first discovers vertices is a topological order.",
+            "about": "topological-ordering"
+          }
+        ],
+        "reason": "Postorder processing visits vertices in reverse topological order of the graph being searched. The reverse of rev(G)'s topological order is a topological order of G, so searching rev(G) gives forward order for G.",
+        "passageId": "erickson-6.3",
+        "quote": "Alternatively, we can apply depth-first search to the reversal of G, denoted rev(G), obtained by replacing each each v→w with its reversal w→v."
+      },
+      {
+        "stem": "A directed graph G with V vertices and E edges is stored as standard adjacency lists. How long does it take to build rev(G), also as adjacency lists?",
+        "answer": "O(V + E) time",
+        "distractors": [
+          {
+            "text": "O(V · E) time",
+            "misconception": "Believes each vertex's new out-list must be found by a separate scan over all edges.",
+            "about": "adjacency-lists"
+          },
+          {
+            "text": "O(V²) time",
+            "misconception": "Believes reversal must check every ordered pair of vertices, as with an adjacency matrix.",
+            "about": "adjacency-lists"
+          },
+          {
+            "text": "O(V) time",
+            "misconception": "Believes reversal only flips a direction flag per vertex without touching each edge.",
+            "about": "graph-reversal"
+          }
+        ],
+        "reason": "Each edge v→w can be appended as w→v to w's new list in constant time, and building the empty lists costs O(V). The total is O(V + E).",
+        "passageId": "erickson-6.3",
+        "quote": "The reversal of any directed graph (represented in a standard adjacency list) can be computed in O(V + E) time; the details of this construction are left as an easy exercise."
+      }
+    ],
+    "points": [
+      {
+        "text": "The reversal rev(G) is built by replacing every edge v→w with the edge w→v.",
+        "passageId": "erickson-6.3",
+        "quote": "Alternatively, we can apply depth-first search to the reversal of G, denoted rev(G), obtained by replacing each each v→w with its reversal w→v."
+      },
+      {
+        "text": "Reversing a dag gives another dag, because a reversed cycle would still be a cycle.",
+        "passageId": "erickson-6.3",
+        "quote": "Reversing a directed cycle gives us another directed cycle with the opposite orientation, so the reversal of a dag is another dag."
+      },
+      {
+        "text": "Sources and sinks swap roles under reversal, so every topological ordering of rev(G) is a topological ordering of G read backwards.",
+        "passageId": "erickson-6.3",
+        "quote": "Every source in G is a sink in rev(G) and vice versa; it follows inductively that every topological ordering of rev(G) is the reversal of a topological ordering of G."
+      },
+      {
+        "text": "With adjacency lists, rev(G) can be built in time linear in the number of vertices plus edges.",
+        "passageId": "erickson-6.3",
+        "quote": "The reversal of any directed graph (represented in a standard adjacency list) can be computed in O(V + E) time; the details of this construction are left as an easy exercise."
+      }
+    ]
+  }
+}

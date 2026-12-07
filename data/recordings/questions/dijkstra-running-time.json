@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "dijkstra-running-time",
+  "requestSha256": "696fe651767669c6663e97c448f07aa6b66bab424366e43e52fdf16ea2828ec2",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbUU5cb4kGcYzht85qT",
+  "recordedAt": "2026-12-07T15:23:42+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3644,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3644,
+        "model": null,
+        "output_tokens": 3446,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3446,
+    "output_tokens_details": {
+      "thinking_tokens": 1339
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "Dijkstra (the version that Inserts a vertex the first time its distance label drops from ∞) runs on a graph with no negative edges, 100 vertices and 500 edges. What is the most priority-queue operations it can perform in total?",
+        "answer": "700: up to 500 DecreaseKey calls plus up to 100 Inserts and up to 100 ExtractMins",
+        "distractors": [
+          {
+            "text": "600: up to 500 DecreaseKey calls plus up to 100 combined Inserts and ExtractMins",
+            "misconception": "Believes the V bound covers Insert and ExtractMin together, rather than applying to each operation separately.",
+            "about": "dijkstra-running-time"
+          },
+          {
+            "text": "200: up to 100 Inserts and up to 100 ExtractMins, since DecreaseKey only edits a key",
+            "misconception": "Believes DecreaseKey is not a priority-queue operation and costs nothing.",
+            "about": "priority-queue"
+          },
+          {
+            "text": "50,000: every one of the 100 vertices may relax all 500 edges, each with a DecreaseKey",
+            "misconception": "Believes edges are relaxed repeatedly even with nonnegative weights, instead of at most once each.",
+            "about": "dijkstra-nonnegative-correctness"
+          }
+        ],
+        "reason": "With nonnegative edges each edge is relaxed at most once, so there are at most E DecreaseKeys. Each vertex is Inserted at most once and Extracted at most once. That gives at most 500 + 100 + 100 = 700 operations.",
+        "passageId": "erickson-8.6-2",
+        "quote": "Altogether Dijkstra performs at most E DecreaseKey operations, and at most V Insert and ExtractMin operations."
+      },
+      {
+        "stem": "Dijkstra may change a vertex's distance label many times, yet each binary-heap operation is charged O(log V) rather than O(log E). Why is that justified?",
+        "answer": "Each vertex is Inserted only once and later label changes use DecreaseKey, so the heap never holds more than V items",
+        "distractors": [
+          {
+            "text": "Each relaxation adds another heap entry, so the heap can hold E items, and log V is only an approximation",
+            "misconception": "Believes every label change inserts a new heap entry rather than decreasing the key of the existing one.",
+            "about": "dijkstra-running-time"
+          },
+          {
+            "text": "A binary heap operation always costs O(log V), no matter how many items happen to be stored in it",
+            "misconception": "Believes heap operation cost is unrelated to the number of elements the heap currently stores.",
+            "about": "binary-heap"
+          },
+          {
+            "text": "Only ExtractMin takes logarithmic time in a binary heap, while Insert and DecreaseKey take constant time",
+            "misconception": "Believes only removal from a binary heap needs a logarithmic sift, while adding or changing a key is constant time.",
+            "about": "binary-heap"
+          }
+        ],
+        "reason": "A vertex enters the queue once, the first time its label leaves ∞. Every later change calls DecreaseKey on that same entry, so the heap size is bounded by V and each operation costs O(log V).",
+        "passageId": "erickson-8.6-2",
+        "quote": "The first time dist(v) changes from ∞, we Insert v into the priority queue; after that, each change to dist(v) is followed by a call to DecreaseKey."
+      },
+      {
+        "stem": "A student claims Dijkstra with a binary heap always runs in O(E log V) time, even on graphs that have negative edges but no negative cycles. What is wrong with this claim?",
+        "answer": "The bound relies on each vertex being Extracted once, but with negative edges vertices can be Extracted repeatedly and the time can be exponential",
+        "distractors": [
+          {
+            "text": "Nothing is wrong, since each vertex is still Extracted at most once, so the operation counts stay at E and V",
+            "misconception": "Believes the extract-each-vertex-once property still holds when some edge weights are negative.",
+            "about": "dijkstra-nonnegative-correctness"
+          },
+          {
+            "text": "The bound only grows slightly, to O(VE log V), since each vertex can be Extracted at most V times",
+            "misconception": "Believes repeated extractions with negative edges are bounded polynomially, when the worst case is exponential.",
+            "about": "dijkstra-running-time"
+          },
+          {
+            "text": "Negative keys make each binary heap operation cost O(V) instead of O(log V), giving O(EV) time",
+            "misconception": "Believes a binary heap's cost per operation depends on the sign of the keys it stores.",
+            "about": "binary-heap"
+          }
+        ],
+        "reason": "The O(E log V) count depends on each vertex being scanned once and each edge being relaxed once, which only holds without negative edges. With negative edges, vertices and edges can be processed many times, and the worst case is exponential.",
+        "passageId": "erickson-8.6-2",
+        "quote": "For graphs without negative cycles, but no other restrictions on edge weights, the worst-case running time of Dijkstra is actually exponential."
+      }
+    ],
+    "points": [
+      {
+        "text": "When no edge is negative, each vertex is scanned once and each edge is relaxed once, so Dijkstra does at most E DecreaseKey operations and at most V Insert and V ExtractMin operations.",
+        "passageId": "erickson-8.6-2",
+        "quote": "Altogether Dijkstra performs at most E DecreaseKey operations, and at most V Insert and ExtractMin operations."
+      },
+      {
+        "text": "A binary heap does each of these operations in O(log V) time, so the total running time is O(E log V).",
+        "passageId": "erickson-8.6-2",
+        "quote": "Thus, if we implement the underlying priority queue using a standard binary heap, which supports each operation in O(log V) time, Dijkstra runs in O(E log V) time."
+      },
+      {
+        "text": "The heap holds at most one entry per vertex, because a vertex is Inserted once and its later label changes use DecreaseKey.",
+        "passageId": "erickson-8.6-2",
+        "quote": "The first time dist(v) changes from ∞, we Insert v into the priority queue; after that, each change to dist(v) is followed by a call to DecreaseKey."
+      },
+      {
+        "text": "The bound depends on there being no negative edges; with negative edges, vertices can be Extracted many times and the worst case becomes exponential.",
+        "passageId": "erickson-8.6-2",
+        "quote": "The same vertex can be Extracted multiple times; the same edge can be relaxed multiple times; and distances might not be discovered in increasing order."
+      }
+    ]
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "directed-graph",
+  "requestSha256": "ffa8af3361193aa409dcb4f1683bc161338d1fc903c9899e646e9e07c60015ee",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbthyxA42ddRFMqXbjn",
+  "recordedAt": "2026-12-07T15:29:05+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2425,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2425,
+        "model": null,
+        "output_tokens": 2938,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2938,
+    "output_tokens_details": {
+      "thinking_tokens": 1410
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A directed graph has V = {0,1,2,3} and E = {(0,1), (2,1), (1,3), (3,0)}. What does in_edges(1) return?",
+        "answer": "The list [0, 2]",
+        "distractors": [
+          {
+            "text": "The list [3]",
+            "misconception": "Believes in_edges(i) lists the targets of edges leaving i, mixing it up with out_edges.",
+            "about": "directed-graph"
+          },
+          {
+            "text": "The list [0, 2, 3]",
+            "misconception": "Believes edges are unordered pairs, so every vertex joined to 1 counts regardless of direction.",
+            "about": "directed-graph"
+          },
+          {
+            "text": "The list [1, 3]",
+            "misconception": "Believes in_edges(i) gives the vertices of the edges that have i as their source.",
+            "about": "directed-graph"
+          }
+        ],
+        "reason": "in_edges(1) returns every j with (j,1) in E. Only (0,1) and (2,1) have target 1, so the result is 0 and 2.",
+        "passageId": "ods-12",
+        "quote": "in_edges(i): Return a List of all integers j such that (j,i)∈E"
+      },
+      {
+        "stem": "A directed graph has V = {0,1,2,3} and E = {(0,1), (1,2), (3,2)}. Which statement about reachability is true?",
+        "answer": "Vertex 2 is reachable from vertex 0.",
+        "distractors": [
+          {
+            "text": "Vertex 0 is reachable from vertex 2.",
+            "misconception": "Believes reachability is symmetric, so a path from 0 to 2 also gives a path from 2 to 0.",
+            "about": "directed-graph"
+          },
+          {
+            "text": "Vertex 3 is reachable from vertex 0.",
+            "misconception": "Believes a path may follow an edge backward, such as going from 2 to 3 along (3,2).",
+            "about": "directed-graph"
+          },
+          {
+            "text": "Vertex 2 is not reachable from vertex 0.",
+            "misconception": "Believes reachability requires a direct edge, here (0,2), rather than any path.",
+            "about": "directed-graph"
+          }
+        ],
+        "reason": "The sequence 0,1,2 is a path because (0,1) and (1,2) are both in E, so 2 is reachable from 0. No edge leaves vertex 2, so nothing is reachable from it.",
+        "passageId": "ods-12",
+        "quote": "If there is a path from some vertex v_i to some vertex v_j then we say that v_j is reachable from v_i."
+      },
+      {
+        "stem": "Which edge set E, on vertices {0,1,2}, makes the vertex sequence 0,1,2 a cycle?",
+        "answer": "E = {(0,1), (1,2), (2,0)}",
+        "distractors": [
+          {
+            "text": "E = {(0,1), (1,2), (0,2)}",
+            "misconception": "Believes the edge that closes a cycle may go from the first vertex to the last instead of from the last back to the first.",
+            "about": "directed-graph"
+          },
+          {
+            "text": "E = {(1,0), (2,1), (0,2)}",
+            "misconception": "Believes the order inside an edge pair does not matter, so (1,0) works as (0,1).",
+            "about": "directed-graph"
+          },
+          {
+            "text": "E = {(0,1), (1,2), (2,1)}",
+            "misconception": "Believes a cycle only needs some edge pointing back to an earlier vertex, not specifically to v_0.",
+            "about": "directed-graph"
+          }
+        ],
+        "reason": "The sequence 0,1,2 is a path only if (0,1) and (1,2) are in E. It is a cycle only if, in addition, the edge (2,0) runs from the last vertex back to the first.",
+        "passageId": "ods-12",
+        "quote": "A path v_0,...,v_k is a cycle if, additionally, the edge (v_k,v_0) is in E."
+      }
+    ],
+    "points": [
+      {
+        "text": "A directed graph is a set of vertices together with a set of edges, where each edge is an ordered pair of vertices.",
+        "passageId": "ods-12",
+        "quote": "Mathematically, a (directed) graph is a pair G=(V,E) where V is a set of vertices and E is a set of ordered pairs of vertices called edges."
+      },
+      {
+        "text": "Each edge points one way, from its source (the first vertex) to its target (the second vertex).",
+        "passageId": "ods-12",
+        "quote": "An edge (i,j) is directed from i to j; i is called the source of the edge and j is called the target."
+      },
+      {
+        "text": "A path has to follow edges in their direction, so each consecutive pair of vertices in the path must be an edge in E.",
+        "passageId": "ods-12",
+        "quote": "A path in G is a sequence of vertices v_0,...,v_k such that, for every i∈{1,...,k}, the edge (v_{i-1},v_i) is in E."
+      }
+    ]
+  }
+}

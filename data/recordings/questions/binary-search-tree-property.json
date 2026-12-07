@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "binary-search-tree-property",
+  "requestSha256": "1665957d34a6d33cedd7599a3bcce76527f4aad4b0605d44516cf54627471701",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnboVTk1kPchcu9uUctC",
+  "recordedAt": "2026-12-07T15:28:03+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 1876,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 1876,
+        "model": null,
+        "output_tokens": 3628,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3628,
+    "output_tokens_details": {
+      "thinking_tokens": 2058
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A binary tree has root 10. The root's left child is 5 and its right child is 15. Node 5 has no left child, and its right child is 12. Is this a valid BinarySearchTree?",
+        "answer": "No, because 12 is in the left subtree of 10 but is larger than 10.",
+        "distractors": [
+          {
+            "text": "Yes, because each child compares correctly with its own parent.",
+            "misconception": "Believes the property only compares each node with its immediate children, not with its whole subtree.",
+            "about": "binary-search-tree-property"
+          },
+          {
+            "text": "No, because a node with only a right child cannot sit in a left subtree.",
+            "misconception": "Believes a binary tree node cannot have a right child unless it also has a left child.",
+            "about": "binary-tree"
+          },
+          {
+            "text": "No, because 12 is deeper than 15, so 12 would have to be smaller.",
+            "misconception": "Believes a binary search tree orders values by depth, so deeper nodes hold smaller values.",
+            "about": "binary-search-tree-property"
+          }
+        ],
+        "reason": "Node 12 lies in the subtree rooted at the root's left child, so the property requires it to be less than 10. Because 12 > 10, the tree is not a valid binary search tree, even though 12 > 5 locally.",
+        "passageId": "ods-6.2",
+        "quote": "every data value stored in the subtree rooted at u.left is less than u.x"
+      },
+      {
+        "stem": "In a BinarySearchTree, the root holds 15 and its right child u holds 20. Which values could legally appear in the subtree rooted at u.left?",
+        "answer": "Only values greater than 15 and less than 20",
+        "distractors": [
+          {
+            "text": "Any value less than 20, with no lower limit",
+            "misconception": "Believes a node's subtree only has to satisfy the property relative to that node, ignoring its ancestors.",
+            "about": "binary-search-tree-property"
+          },
+          {
+            "text": "Values from 15 up to 20, including both ends",
+            "misconception": "Believes the property allows values equal to an ancestor's value, rather than strictly less or greater.",
+            "about": "binary-search-tree-property"
+          },
+          {
+            "text": "Any value less than 15, the value at the root",
+            "misconception": "Believes every left subtree in the tree is compared only against the root's value.",
+            "about": "binary-search-tree-property"
+          }
+        ],
+        "reason": "The subtree at u.left lies inside the root's right subtree, so its values must exceed 15. It is also u's left subtree, so its values must be less than 20. The comparisons are strict.",
+        "passageId": "ods-6.2",
+        "quote": "every data value stored in the subtree rooted at u.right is greater than u.x"
+      },
+      {
+        "stem": "Start at the root of a BinarySearchTree and repeatedly move to u.left until u.left is nil. What does the binary search tree property guarantee about the node where you stop?",
+        "answer": "It holds the smallest value stored anywhere in the tree.",
+        "distractors": [
+          {
+            "text": "It is the deepest node, with the greatest depth in the tree.",
+            "misconception": "Believes the path of left pointers always reaches the node of greatest depth.",
+            "about": "tree-depth-height"
+          },
+          {
+            "text": "It is a leaf, since a nil left pointer means it has no children.",
+            "misconception": "Believes a nil left reference means the node has no children, overlooking that u.right may be non-nil.",
+            "about": "binary-tree-node-representation"
+          },
+          {
+            "text": "It holds the smallest value, but only if the tree is balanced.",
+            "misconception": "Believes the ordering guarantee depends on the tree being balanced, not just on the property.",
+            "about": "binary-search-tree-property"
+          }
+        ],
+        "reason": "At every step, all values in the left subtree are smaller than the current node, so going left never skips a smaller value. Once u.left is nil, nothing smaller remains. This holds in any binary search tree, balanced or not.",
+        "passageId": "ods-6.2",
+        "quote": "For a node, u, every data value stored in the subtree rooted at u.left is less than u.x and every data value stored in the subtree rooted at u.right is greater than u.x."
+      }
+    ],
+    "points": [
+      {
+        "text": "A binary search tree is a binary tree in which every node also stores a data value, and these values can be ordered.",
+        "passageId": "ods-6.2",
+        "quote": "A BinarySearchTree is a special kind of binary tree in which each node, u, also stores a data value, u.x, from some total order."
+      },
+      {
+        "text": "Every value anywhere in a node's left subtree, not just its left child, is smaller than that node's value.",
+        "passageId": "ods-6.2",
+        "quote": "every data value stored in the subtree rooted at u.left is less than u.x"
+      },
+      {
+        "text": "Every value anywhere in a node's right subtree is larger than that node's value, and this rule applies at every node in the tree.",
+        "passageId": "ods-6.2",
+        "quote": "every data value stored in the subtree rooted at u.right is greater than u.x"
+      }
+    ]
+  }
+}

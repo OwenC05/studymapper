@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "unbalanced-bst-performance",
+  "requestSha256": "b756b53a2cc750c371f072905f43873fb809586962859b6d6535b04335a401fd",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnbpm96UwSeXLgYTV9vm",
+  "recordedAt": "2026-12-07T15:28:16+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2393,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2393,
+        "model": null,
+        "output_tokens": 3507,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3507,
+    "output_tokens_details": {
+      "thinking_tokens": 1768
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "Starting from an empty BinarySearchTree, the keys 1, 2, 3, ..., n are added in increasing order. What does the resulting tree look like, and what does find(n) cost?",
+        "answer": "A chain where each node has only a right child, so find(n) visits all n nodes in O(n) time.",
+        "distractors": [
+          {
+            "text": "A tree of height about log n, because each add places the key to keep it even, so find(n) is O(log n).",
+            "misconception": "Believes BST addition automatically places new nodes so that the tree stays balanced.",
+            "about": "bst-addition"
+          },
+          {
+            "text": "A chain where each node has only a left child, so find(n) visits all n nodes in O(n) time.",
+            "misconception": "Believes larger values are stored in a node's left subtree.",
+            "about": "binary-search-tree-property"
+          },
+          {
+            "text": "A chain where each node has only a right child, but find(n) is O(1) since n was added last.",
+            "misconception": "Believes search starts from the most recently added node instead of from the root.",
+            "about": "bst-search"
+          }
+        ],
+        "reason": "Each new key is larger than every existing key, so it becomes the right child of the previous one and forms a chain of n nodes. A search for n must walk the whole chain from the root.",
+        "passageId": "ods-6.2.4",
+        "quote": "Instead of looking like the tree in Figure 6.5 it can look like a long chain of n nodes, all but the last having exactly one child."
+      },
+      {
+        "stem": "Theorem 6.1 gives only an O(n) bound per operation for a BinarySearchTree. What is the reason for this bound?",
+        "answer": "Each operation follows a root-to-node path, and with no shape guarantee that path can contain nearly all n nodes.",
+        "distractors": [
+          {
+            "text": "Each find(x) compares x against every node in the tree, because search cannot skip any subtree.",
+            "misconception": "Believes BST search must examine every node instead of discarding one subtree at each step.",
+            "about": "bst-search"
+          },
+          {
+            "text": "Each remove(x) of a node with two children copies its whole right subtree, which can hold nearly n nodes.",
+            "misconception": "Believes removing a two-child node copies its subtree instead of moving one value and removing one node.",
+            "about": "bst-removal"
+          },
+          {
+            "text": "Each operation follows a root-to-node path, and O(n) gives the average path length over all possible trees.",
+            "misconception": "Believes a Big-Oh bound describes an average value rather than an upper bound.",
+            "about": "big-oh-notation"
+          }
+        ],
+        "reason": "All three operations cost time proportional to the length of a root-to-node path. Without balance, the only guaranteed limit on that length is the number of nodes, n.",
+        "passageId": "ods-6.2.4",
+        "quote": "Without knowing more about the shape of the tree it is difficult to say much about the length of this path, except that it is less than n, the number of nodes in the tree."
+      },
+      {
+        "stem": "A system needs an SSet in which every single operation is guaranteed O(log n) time, even in the worst case. Which approach from the passage fits this requirement?",
+        "answer": "Simulate a tree whose nodes can have up to four children, as in Chapter 9.",
+        "distractors": [
+          {
+            "text": "Use randomization to keep the tree's shape balanced, as in Chapter 7.",
+            "misconception": "Believes an expected O(log n) bound guarantees O(log n) for every individual operation.",
+            "about": "unbalanced-bst-performance"
+          },
+          {
+            "text": "Use partial rebuilding of subtrees that get unbalanced, as in Chapter 8.",
+            "misconception": "Believes an amortized O(log n) bound guarantees O(log n) for every individual operation.",
+            "about": "unbalanced-bst-performance"
+          },
+          {
+            "text": "Keep the plain BinarySearchTree, since its paths are always shorter than n.",
+            "misconception": "Believes a path length below n means a plain BST already achieves logarithmic time.",
+            "about": "unbalanced-bst-performance"
+          }
+        ],
+        "reason": "Only the Chapter 9 approach gives worst-case O(log n) per operation. Randomization gives expected bounds, and partial rebuilding gives amortized bounds.",
+        "passageId": "ods-6.2.4",
+        "quote": "In Chapter 9 we show how O(log n) worst-case time operations can be achieved by simulating a tree that is not binary: one in which nodes can have up to four children."
+      }
+    ],
+    "points": [
+      {
+        "text": "The find, add, and remove operations in a BinarySearchTree each cost time proportional to the length of a path from the root to some node.",
+        "passageId": "ods-6.2.4",
+        "quote": "The find(x), add(x), and remove(x) operations in a BinarySearchTree each involve following a path from the root of the tree to some node in the tree."
+      },
+      {
+        "text": "An unbalanced BST can degenerate into a long chain of n nodes, so each operation can take O(n) time.",
+        "passageId": "ods-6.2.4",
+        "quote": "Instead of looking like the tree in Figure 6.5 it can look like a long chain of n nodes, all but the last having exactly one child."
+      },
+      {
+        "text": "Techniques that prevent the tree from becoming unbalanced bring the cost per operation down to O(log n).",
+        "passageId": "ods-6.2.4",
+        "quote": "There are a number of ways of avoiding unbalanced binary search trees, all of which lead to data structures that have O(log n) time operations."
+      }
+    ]
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "adjacency-matrix",
+  "requestSha256": "c04bb7291db1d7ab9729ab2a29e2efc5ad5036fed515d61085ee2b25c04e2039",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbvTimBDw1n74WZ6cCz",
+  "recordedAt": "2026-12-07T15:29:28+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2718,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2718,
+        "model": null,
+        "output_tokens": 2950,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2950,
+    "output_tokens_details": {
+      "thinking_tokens": 1260
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A directed graph with n = 1000 vertices is stored as an AdjacencyMatrix. Vertex 5 has exactly 2 outgoing edges. How much time does out_edges(5) take?",
+        "answer": "O(n), because every entry in row 5 must be checked",
+        "distractors": [
+          {
+            "text": "O(1), the same constant cost as has_edge(5,j)",
+            "misconception": "Believes every AdjacencyMatrix operation is constant time because single entries are read directly.",
+            "about": "adjacency-matrix"
+          },
+          {
+            "text": "O(2), since only the two outgoing edges are visited",
+            "misconception": "Believes the matrix can jump straight to the true entries, so the cost depends only on the number of edges.",
+            "about": "adjacency-matrix"
+          },
+          {
+            "text": "O(n^2), because the whole matrix must be scanned",
+            "misconception": "Believes listing one vertex's out-edges requires scanning every row and column of the matrix.",
+            "about": "adjacency-matrix"
+          }
+        ],
+        "reason": "To find the out-edges of vertex 5, the structure has to scan all n entries of row 5 and collect the true ones. That takes O(n) time no matter how few edges vertex 5 actually has.",
+        "passageId": "ods-12.1",
+        "quote": "To implement these, we must scan all n entries in the corresponding row or column of a and gather up all the indices, j, where a[i][j], respectively a[j][i], is true."
+      },
+      {
+        "stem": "For which of these applications is an AdjacencyMatrix the most appropriate choice of graph representation?",
+        "answer": "A graph with close to n^2 edges that mostly needs fast has_edge checks",
+        "distractors": [
+          {
+            "text": "A huge graph with millions of vertices but only a few edges each",
+            "misconception": "Believes the matrix's memory grows with the number of edges rather than with n^2.",
+            "about": "adjacency-matrix"
+          },
+          {
+            "text": "A graph whose application mainly needs fast out_edges and in_edges",
+            "misconception": "Believes out_edges and in_edges run in constant time in an adjacency matrix.",
+            "about": "adjacency-matrix"
+          },
+          {
+            "text": "Any graph at all, since every Graph implementation costs the same",
+            "misconception": "Believes all implementations of the Graph interface give the same performance for each operation.",
+            "about": "graph-interface"
+          }
+        ],
+        "reason": "The matrix always uses about n^2 space, which is only acceptable when the graph is dense. It also gives constant-time has_edge, so a dense graph needing fast edge tests fits it best.",
+        "passageId": "ods-12.1",
+        "quote": "In particular, when the graph G is dense, i.e., it has close to n^2 edges, then a memory usage of n^2 may be acceptable."
+      },
+      {
+        "stem": "Treat the adjacency matrix a as 0/1 integers and compute a^2 by matrix multiplication. If a^2[i][j] = 3, what does this tell you about the graph?",
+        "answer": "There are exactly 3 paths of length two going from i to j",
+        "distractors": [
+          {
+            "text": "The shortest path going from vertex i to vertex j has length 3",
+            "misconception": "Believes an entry of a^2 gives a path length rather than a count of length-two paths.",
+            "about": "adjacency-matrix"
+          },
+          {
+            "text": "There are exactly 3 separate edges going from i directly to j",
+            "misconception": "Believes a^2 counts direct edges between i and j, not paths through an intermediate vertex k.",
+            "about": "adjacency-matrix"
+          },
+          {
+            "text": "There are exactly 3 paths of length one or two from i to j",
+            "misconception": "Believes the squared matrix also counts the direct edge (i,j) along with the two-step paths.",
+            "about": "adjacency-matrix"
+          }
+        ],
+        "reason": "The sum over k of a[i][k]·a[k][j] counts the intermediate vertices k for which both edges (i,k) and (k,j) exist. That is the number of paths from i to j of length exactly two.",
+        "passageId": "ods-12.1",
+        "quote": "That is, it counts the number of paths from i to j (through intermediate vertices, k) whose length is exactly two."
+      }
+    ],
+    "points": [
+      {
+        "text": "Adding, removing, or testing an edge (i,j) only sets or reads the single entry a[i][j], so each takes constant time.",
+        "passageId": "ods-12.1",
+        "quote": "These operations clearly take constant time per operation."
+      },
+      {
+        "text": "Finding the out-edges or in-edges of a vertex means scanning a whole row or column of n entries, so it takes O(n) time.",
+        "passageId": "ods-12.1",
+        "quote": "These operations clearly take O(n) time per operation."
+      },
+      {
+        "text": "The matrix has n×n entries whatever the number of edges, so it uses O(n^2) space.",
+        "passageId": "ods-12.1",
+        "quote": "It stores an n×n boolean matrix, so it requires at least n^2 bits of memory."
+      },
+      {
+        "text": "Because of that large memory cost, the adjacency matrix makes the most sense for dense graphs with close to n^2 edges.",
+        "passageId": "ods-12.1",
+        "quote": "In particular, when the graph G is dense, i.e., it has close to n^2 edges, then a memory usage of n^2 may be acceptable."
+      }
+    ]
+  }
+}

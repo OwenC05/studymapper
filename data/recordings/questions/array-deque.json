@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "array-deque",
+  "requestSha256": "145c10562d4011bcf0513b0956b013dcb1c3fbaca9aa7ff540d343c38828eafc",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbhBHBtBu8gVyKe9SxV",
+  "recordedAt": "2026-12-07T15:26:39+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2719,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2719,
+        "model": null,
+        "output_tokens": 3852,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3852,
+    "output_tokens_details": {
+      "thinking_tokens": 2197
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "An ArrayDeque holds n = 10 elements and its array is not full. What does the call add(7, x) do to the existing elements before x is stored?",
+        "answer": "It shifts the elements at list positions 7 through 9 right by one, moving 3 elements",
+        "distractors": [
+          {
+            "text": "It shifts the elements at list positions 0 through 6 left by one, moving 7 elements",
+            "misconception": "Believes ArrayDeque always shifts the elements before position i, whichever side is shorter.",
+            "about": "array-deque"
+          },
+          {
+            "text": "It copies all 10 elements into a new, larger array so x has a free slot",
+            "misconception": "Believes every add calls resize(), even when the array still has free space.",
+            "about": "array-resize"
+          },
+          {
+            "text": "It moves no elements and writes x directly at a[(j+7) mod length(a)]",
+            "misconception": "Believes wrap-around indexing makes room for an insertion in the middle without shifting any elements.",
+            "about": "circular-array"
+          }
+        ],
+        "reason": "Since i = 7 ≥ n/2 = 5, the elements from position i to the end are shifted right, which is only 3 elements. This is the shorter side.",
+        "passageId": "ods-2.4",
+        "quote": "Otherwise (i≥n/2), we shift the elements a[i],...,a[n-1] right by one position."
+      },
+      {
+        "stem": "An ArrayDeque holds n elements, where n is large. Ignoring resize(), what is the running time of add(n-3, x), and why?",
+        "answer": "O(1), since only the 3 elements after position n-3 are shifted right",
+        "distractors": [
+          {
+            "text": "O(n), since the n-3 elements before position n-3 are shifted left",
+            "misconception": "Believes ArrayDeque always shifts the prefix, so the cost grows with i.",
+            "about": "array-deque"
+          },
+          {
+            "text": "O(3), a separate class from O(1), since exactly 3 elements are shifted",
+            "misconception": "Believes constant factors create different Big-Oh classes, so O(3) differs from O(1).",
+            "about": "big-oh-notation"
+          },
+          {
+            "text": "O(n), since every add shifts half of the elements, n/2 of them",
+            "misconception": "Reads the i<n/2 test as the number of elements moved, not as the rule for choosing a side.",
+            "about": "array-deque"
+          }
+        ],
+        "reason": "The cost is O(1+min{i,n-i}), and min{n-3, 3} = 3, a constant. So the operation runs in O(1) time.",
+        "passageId": "ods-2.4",
+        "quote": "By doing the shifting in this way, we guarantee that add(i,x) never has to shift more than min {i, n-i} elements."
+      },
+      {
+        "stem": "Starting from an empty ArrayDeque, a program makes m calls to add(0, x). What is the total running time, including all calls to resize()?",
+        "answer": "O(m), since each add shifts no elements and all resizes together cost O(m)",
+        "distractors": [
+          {
+            "text": "O(m²), since each add(0, x) shifts every existing element right by one",
+            "misconception": "Believes adding at the front of an ArrayDeque shifts all elements, as in a plain array list.",
+            "about": "array-deque"
+          },
+          {
+            "text": "O(m²), since a resize copying O(n) elements can be triggered on every add",
+            "misconception": "Believes resize() can run on every operation, so its total cost over m operations is not O(m).",
+            "about": "array-resize"
+          },
+          {
+            "text": "O(1), since each individual add(0, x) runs in constant time",
+            "misconception": "Believes that the total of m constant-time operations is still constant.",
+            "about": "big-oh-notation"
+          }
+        ],
+        "reason": "With i = 0, min{i, n-i} = 0, so each add costs O(1) apart from resizing. The theorem bounds all resize() work over m operations by O(m), so the total is O(m).",
+        "passageId": "ods-2.4.1",
+        "quote": "Furthermore, beginning with an empty ArrayDeque, performing any sequence of m add(i,x) and remove(i) operations results in a total of O(m) time spent during all calls to resize()."
+      }
+    ],
+    "points": [
+      {
+        "text": "ArrayDeque implements the List interface on a circular array, the same way ArrayQueue stores its elements.",
+        "passageId": "ods-2.4",
+        "quote": "This structure implements the List interface by using the same circular array technique used to represent an ArrayQueue."
+      },
+      {
+        "text": "get(i) and set(i,x) take constant time because they go straight to index (j+i) mod length(a).",
+        "passageId": "ods-2.4",
+        "quote": "They get or set the array element a[(j+i) mod length(a)]."
+      },
+      {
+        "text": "To add or remove at position i, it compares i with n/2 and shifts whichever side of i is shorter.",
+        "passageId": "ods-2.4",
+        "quote": "Therefore, we check if i<n/2."
+      },
+      {
+        "text": "As a result, add(i,x) and remove(i) cost O(1+min{i,n-i}), so operations near either end are fast.",
+        "passageId": "ods-2.4.1",
+        "quote": "add(i,x) and remove(i) in O(1+ min {i,n-i}) time per operation."
+      }
+    ]
+  }
+}

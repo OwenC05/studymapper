@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "wfs-running-time",
+  "requestSha256": "efa2a22a269063efae4c547737f1c8faad48291c2382e5a6dccfb3d4f3757f35",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnc3vt67eSboUfv9h1Dk",
+  "recordedAt": "2026-12-07T15:31:08+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3668,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3668,
+        "model": null,
+        "output_tokens": 2627,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2627,
+    "output_tokens_details": {
+      "thinking_tokens": 986
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A graph is stored as adjacency lists, and whatever-first search uses a stack as its bag, so each push or pop takes O(1) time. What is the running time of the search?",
+        "answer": "O(V + E)",
+        "distractors": [
+          {
+            "text": "O(V^2 + E)",
+            "misconception": "Believes listing a vertex's neighbours in an adjacency list costs O(V), as it does in a matrix.",
+            "about": "adjacency-lists"
+          },
+          {
+            "text": "O(V · E)",
+            "misconception": "Believes each marked vertex's for loop goes through every edge in the graph, so the vertex and edge costs multiply.",
+            "about": "wfs-running-time"
+          },
+          {
+            "text": "O(E)",
+            "misconception": "Believes O(V + E) always reduces to O(E), forgetting that V can be larger than E, for example in a sparse graph.",
+            "about": "big-oh-notation"
+          }
+        ],
+        "reason": "With adjacency lists the bound is O(V + ET), and a stack gives T = O(1), so the search runs in O(V + E).",
+        "passageId": "erickson-5.5",
+        "quote": "Thus, assuming the underlying graph G is stored in a standard adjacency list, WhateverFirstSearch runs in O(V + ET) time."
+      },
+      {
+        "stem": "When the graph is stored in an adjacency matrix instead of adjacency lists, the bound for whatever-first search grows from O(V + ET) to O(V^2 + ET). Where does the V^2 term come from?",
+        "answer": "Each of up to V marked vertices scans a matrix row of V entries.",
+        "distractors": [
+          {
+            "text": "Each bag insert or delete costs O(V) with a matrix.",
+            "misconception": "Believes the graph representation changes the cost T of bag operations, when it only affects how neighbours are found.",
+            "about": "wfs-running-time"
+          },
+          {
+            "text": "Each test for whether an edge exists costs O(V) in a matrix.",
+            "misconception": "Believes has_edge is slow in a matrix, when it actually takes constant time.",
+            "about": "adjacency-matrix"
+          },
+          {
+            "text": "Each vertex is taken out of the bag about V separate times.",
+            "misconception": "Believes the cost comes from repeated removals of each vertex, not from scanning neighbours.",
+            "about": "whatever-first-search"
+          }
+        ],
+        "reason": "The for loop over the edges vw runs at most V times, once per marked vertex. In a matrix, finding a vertex's neighbours means scanning a full row of V entries, so this costs V·V = V^2 in total.",
+        "passageId": "erickson-5.5",
+        "quote": "The for loop (†) is executed exactly once for each marked vertex, and therefore at most V times."
+      },
+      {
+        "stem": "In whatever-first search on a connected graph, what is the most times the step \"take v from the bag\" can run, and so how many bag operations the analysis must charge T for?",
+        "answer": "At most 2E + 1 times",
+        "distractors": [
+          {
+            "text": "At most V times",
+            "misconception": "Believes each vertex is taken from the bag only once because it is marked only once, ignoring repeated copies of the same vertex in the bag.",
+            "about": "whatever-first-search"
+          },
+          {
+            "text": "At most E times",
+            "misconception": "Believes each undirected edge is put into the bag only once, not once from each endpoint.",
+            "about": "wfs-running-time"
+          },
+          {
+            "text": "At most V · E times",
+            "misconception": "Believes every vertex can put every edge into the bag, so the number of insertions grows as a product.",
+            "about": "wfs-running-time"
+          }
+        ],
+        "reason": "Each edge goes into the bag twice, once from each endpoint, and the start vertex goes in once. Nothing can be taken out more often than it was put in, so there are at most 2E + 1 removals, each costing T.",
+        "passageId": "erickson-5.5",
+        "quote": "Finally, we can’t take more things out of the bag than we put in, so line (⋆) is executed at most 2E + 1 times."
+      }
+    ],
+    "points": [
+      {
+        "text": "The running time depends on T, the cost of a single insert into or delete from the bag, so the choice of bag data structure matters.",
+        "passageId": "erickson-5.5",
+        "quote": "Let T is the time required to insert a single item into the bag or delete a single item from the bag."
+      },
+      {
+        "text": "Each edge is put into the bag twice, once from each endpoint, so there are O(E) bag operations, while the neighbour-scanning loop runs at most once per vertex.",
+        "passageId": "erickson-5.5",
+        "quote": "Each edge uv in the component of s is put into the bag exactly twice; once as the pair (u, v) and once as the pair (v, u), so line (⋆⋆) is executed at most 2E times."
+      },
+      {
+        "text": "With adjacency lists the search runs in O(V + ET) time, and with an adjacency matrix it runs in O(V^2 + ET), because scanning a vertex's neighbours costs a full row.",
+        "passageId": "erickson-5.5",
+        "quote": "(If G is stored in an adjacency matrix, the running time of WhateverFirstSearch increases to O(V^2 + ET).)"
+      }
+    ]
+  }
+}

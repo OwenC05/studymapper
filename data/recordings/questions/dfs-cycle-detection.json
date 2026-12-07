@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "dfs-cycle-detection",
+  "requestSha256": "296c5f22ec799c15bdc90ce4684dea421486b5174e7573d25da1a4d47b688f07",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbyvgKw9QKZZXAqYDy6",
+  "recordedAt": "2026-12-07T15:30:19+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2953,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2953,
+        "model": null,
+        "output_tokens": 3244,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3244,
+    "output_tokens_details": {
+      "thinking_tokens": 1483
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "DFS is processing vertex j and examines the edge (j,i). At that moment vertex i is coloured grey. What can the algorithm correctly conclude?",
+        "answer": "The DFS tree has a path from i to j, and with edge (j,i) this gives a cycle",
+        "distractors": [
+          {
+            "text": "The DFS tree has a path from j to i, and with edge (j,i) this gives a cycle",
+            "misconception": "Believes the tree path runs from the current vertex j to the grey vertex i, which reverses the ancestor relationship.",
+            "about": "dfs-cycle-detection"
+          },
+          {
+            "text": "Vertex i is not reachable from r, so the edge (j,i) can be ignored here",
+            "misconception": "Believes grey marks a vertex that cannot be reached, rather than one still being visited.",
+            "about": "depth-first-search"
+          },
+          {
+            "text": "Vertex i will be visited recursively from j, so (j,i) becomes a tree edge",
+            "misconception": "Believes DFS makes recursive calls on grey vertices, when it only visits white ones.",
+            "about": "depth-first-search"
+          }
+        ],
+        "reason": "A grey vertex is still in progress, so j was reached from i through the DFS tree. That tree path from i to j, followed by the edge (j,i), closes a cycle.",
+        "passageId": "ods-12.3.2",
+        "quote": "Thus, the algorithm can conclude that there is a path, P, from i to j in the depth-first-search tree and the edge (j,i) exists."
+      },
+      {
+        "stem": "A cycle C is reachable from the DFS root r. Let i be the first vertex of C to turn grey, and let j be the vertex just before i on C. Why is DFS guaranteed to examine the edge (j,i) while i is still grey?",
+        "answer": "When i turns grey, the rest of C up to j is all white, so j finishes before i",
+        "distractors": [
+          {
+            "text": "Vertex j turns grey before i does, so j is the parent of i in the DFS tree",
+            "misconception": "Believes j is coloured before i, ignoring that i was chosen as the first vertex of C to turn grey.",
+            "about": "dfs-cycle-detection"
+          },
+          {
+            "text": "DFS examines every edge into i before it moves on to visit any other vertex",
+            "misconception": "Believes DFS processes all edges at a vertex before going deeper, as breadth-first search does.",
+            "about": "depth-first-search"
+          },
+          {
+            "text": "Vertex j is reachable from r, so j is visited before r is coloured black",
+            "misconception": "Believes it is enough for j to finish before the root, when the argument needs j to finish before i.",
+            "about": "dfs-white-path-property"
+          }
+        ],
+        "reason": "Since i is the first vertex of C to turn grey, the path along C from i to j uses only white vertices at that moment. By the white-path property, j turns grey and then black before i turns black, so the edge (j,i) is examined while i is still grey.",
+        "passageId": "ods-12.3.2",
+        "quote": "Then, by the above property, j will be coloured grey and the edge (j,i) will be considered by the algorithm while i is still grey."
+      },
+      {
+        "stem": "A directed graph has edges 0→1, 0→2 and 2→1, and vertex 0's adjacency list is [1, 2]. Recursive DFS starts at 0. It visits 1 and finishes it, then visits 2 and examines the edge (2,1). What happens?",
+        "answer": "No cycle is reported, because vertex 1 is black, not grey, at that point",
+        "distractors": [
+          {
+            "text": "A cycle is reported, because vertex 1 was already visited at that point",
+            "misconception": "Believes any edge to an already-visited vertex signals a cycle, whether that vertex is grey or black.",
+            "about": "dfs-cycle-detection"
+          },
+          {
+            "text": "A cycle 0, 2, 1 is reported, because both 1 and 2 are reachable from 0",
+            "misconception": "Believes that two vertices reachable from a common vertex form a cycle.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "No cycle is reported, because vertex 1 has turned white again at that point",
+            "misconception": "Believes a finished vertex goes back to white, instead of staying black.",
+            "about": "depth-first-search"
+          }
+        ],
+        "reason": "Vertex 1 has no outgoing edges, so it is coloured black before 2 is visited. The edge (2,1) therefore leads to a black vertex, not a grey one, and the graph has no cycle.",
+        "passageId": "ods-12.3.2",
+        "quote": "Finally, we are done processing i, so we colour i black and return."
+      }
+    ],
+    "points": [
+      {
+        "text": "DFS reports a cycle when, while processing j, it examines an edge (j,i) and finds that i is still grey.",
+        "passageId": "ods-12.3.2",
+        "quote": "The node j is coloured grey while i is still grey."
+      },
+      {
+        "text": "A grey i means the DFS tree already holds a path from i to j, so adding the edge (j,i) closes a cycle.",
+        "passageId": "ods-12.3.2",
+        "quote": "Therefore, P is also a cycle."
+      },
+      {
+        "text": "Every cycle reachable from r is found: take i as the first cycle vertex to turn grey, and the white-path property makes DFS reach i's predecessor j on the cycle while i is still grey.",
+        "passageId": "ods-12.3.2",
+        "quote": "Let i be the first node of C that is coloured grey, and let j be the node that precedes i on the cycle C."
+      }
+    ]
+  }
+}

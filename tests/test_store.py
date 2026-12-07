@@ -72,8 +72,37 @@ class ExampleStoreTest(unittest.TestCase):
     def test_no_relationship_type_outside_the_known_ones(self):
         # Relate accepts a relationship type that nothing declares, so a misspelt type would be stored silently.
         found = {r["type"] for r in self.graph.run("MATCH ()-[r]->() RETURN DISTINCT type(r) AS type")}
-        known = {"HAS_MODULE", "HAS_PASSAGE", "INTRODUCES", "REQUIRES", "HAS_POINT", "MENTIONS", *RELATION_TYPES}
+        known = {"HAS_MODULE", "HAS_PASSAGE", "INTRODUCES", "REQUIRES", "HAS_POINT", "MENTIONS", *RELATION_TYPES,
+                 "TESTS", "HAS_OPTION", "SHOWS", "ABOUT", "HAD", "INCLUDES", "ANSWERS", "CHOSE"}
         self.assertLessEqual(found, known)
+
+    def test_every_question_has_one_right_answer_and_wrong_ones_with_a_reason(self):
+        rows = self.graph.run(
+            "MATCH (q:Question)-[:TESTS]->(c:Concept) "
+            "RETURN q.id AS id, c.id AS concept, "
+            "COUNT { (q)-[:HAS_OPTION]->(:Option {correct: true}) } AS right, "
+            "COUNT { (q)-[:HAS_OPTION]->(:Option {correct: false}) } AS wrong, "
+            "COUNT { (q)-[:HAS_OPTION]->(:Option {correct: false})-[:SHOWS]->(:Misconception)-[:ABOUT]->(:Concept) } AS explained, "
+            "COLLECT { MATCH (q)-[:HAS_OPTION]->(:Option)-[:SHOWS]->(:Misconception)-[:ABOUT]->(b:Concept) "
+            "          RETURN DISTINCT b.id } AS about")
+        self.assertTrue(rows)
+        for row in rows:
+            with self.subTest(question=row["id"]):
+                self.assertEqual(row["right"], 1)
+                self.assertGreaterEqual(row["wrong"], 2)
+                self.assertEqual(row["explained"], row["wrong"])  # each wrong option shows one misunderstanding
+                # ... about the concept tested, or one it builds on in the model's links (rejected ones included)
+                earlier = {r["b"] for r in self.graph.run(
+                    "MATCH (:Concept {id: $id})-[:REQUIRES]->(b:Concept) RETURN b.id AS b", {"id": row["concept"]})}
+                self.assertLessEqual(set(row["about"]), {row["concept"]} | earlier)
+
+    def test_every_question_quote_is_in_the_passage_it_names(self):
+        rows = self.graph.run("MATCH (q:Question) WHERE q.quote IS NOT NULL "
+                              "MATCH (p:Passage {id: q.passageId}) RETURN q.id AS id, p.text AS text, q.quote AS quote")
+        self.assertTrue(rows)
+        for row in rows:
+            with self.subTest(question=row["id"]):
+                self.assertEqual(find_quote(row["text"], row["quote"]), row["quote"])
 
     def test_every_concept_quote_is_in_the_passage_that_introduces_it(self):
         rows = self.graph.run("MATCH (p:Passage)-[r:INTRODUCES]->(c:Concept) WHERE r.quote IS NOT NULL "

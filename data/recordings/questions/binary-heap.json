@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "binary-heap",
+  "requestSha256": "e0df586c01fe06f11093d0267b4672a994ceb990657306f5211cc6f173ebc388",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbUTmWvrw1bYwhX8MWS",
+  "recordedAt": "2026-12-07T15:23:41+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3033,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3033,
+        "model": null,
+        "output_tokens": 3305,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3305,
+    "output_tokens_details": {
+      "thinking_tokens": 1673
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A BinaryHeap holds the array [2, 5, 3, 8, 7, 9], with n = 6. What does the array look like after add(1) finishes?",
+        "answer": "[1, 5, 2, 8, 7, 9, 3]",
+        "distractors": [
+          {
+            "text": "[2, 5, 3, 8, 7, 9, 1]",
+            "misconception": "Believes add(x) only places x at a[n] and does not need to restore the heap property.",
+            "about": "binary-heap"
+          },
+          {
+            "text": "[1, 2, 3, 5, 7, 9, 8]",
+            "misconception": "Believes the parent of index i is at i/2 rather than (i-1)/2.",
+            "about": "eytzinger-method"
+          },
+          {
+            "text": "[1, 2, 3, 5, 7, 8, 9]",
+            "misconception": "Believes a heap keeps all of its elements in fully sorted order.",
+            "about": "heap-property"
+          }
+        ],
+        "reason": "The 1 goes to index 6. Its parent is index (6-1)/2 = 2, which holds 3, so they swap. It then moves up to the root by swapping with the 2. The 3 ends up at index 6, and the other elements stay where they were.",
+        "passageId": "ods-10.1",
+        "quote": "We do this by repeatedly swapping x with its parent until x is no longer smaller than its parent."
+      },
+      {
+        "stem": "In remove(), a[n-1] is moved to the root and then moved down. At each step, why is it swapped with the smaller of its two children rather than with either child?",
+        "answer": "The child that moves up becomes its sibling's parent, so it must be no larger than that sibling.",
+        "distractors": [
+          {
+            "text": "Swapping with the smaller child keeps the tree complete, so its height stays at most log n.",
+            "misconception": "Confuses the tree's complete shape with the ordering of values in it.",
+            "about": "binary-heap"
+          },
+          {
+            "text": "The smaller child is always the left child at index 2i+1, so the swap is cheaper.",
+            "misconception": "Believes the heap property orders a node's two children relative to each other.",
+            "about": "heap-property"
+          },
+          {
+            "text": "Swapping with the smaller child leaves the whole array sorted once remove() finishes.",
+            "misconception": "Believes a heap keeps all of its elements in fully sorted order.",
+            "about": "heap-property"
+          }
+        ],
+        "reason": "After the swap, the promoted child is the parent of the other child. Promoting the smaller of the two is the only choice that keeps the parent no larger than its child, so the heap property holds at that node.",
+        "passageId": "ods-10.1",
+        "quote": "Otherwise, we swap this element with the smallest of its two children and continue."
+      },
+      {
+        "stem": "A BinaryHeap holds about one million (roughly 2^20) elements, and resize costs are ignored. In the worst case, how much work does a single add(x) do?",
+        "answer": "At most about 20 swaps up the tree",
+        "distractors": [
+          {
+            "text": "About 1,000,000 element copies each time",
+            "misconception": "Believes the backing array is resized and copied on every add, rather than only when it is full.",
+            "about": "array-resize"
+          },
+          {
+            "text": "At most about 1,000 swaps up the tree",
+            "misconception": "Believes the height of a complete binary tree grows like the square root of n.",
+            "about": "binary-heap"
+          },
+          {
+            "text": "Exactly 1 placement and no swaps at all",
+            "misconception": "Believes add(x) runs in constant time because it only writes x to a[n].",
+            "about": "binary-heap"
+          }
+        ],
+        "reason": "The tree is complete, so its height h satisfies h ≤ log n, which is about 20 here. x can rise at most one level per swap, so add(x) takes O(log n) time.",
+        "passageId": "ods-10.1",
+        "quote": "Therefore, both the add(x) and remove() operation run in O(log n) time."
+      }
+    ],
+    "points": [
+      {
+        "text": "A BinaryHeap stores a complete binary tree in an array in breadth-first order, so a node's children and parent are found by index arithmetic.",
+        "passageId": "ods-10.1",
+        "quote": "The left child of the node at index i is at index left(i)=2i+1 and the right child of the node at index i is at index right(i)=2i+2."
+      },
+      {
+        "text": "Every value is at least as large as its parent's value, so the smallest element is always at index 0.",
+        "passageId": "ods-10.1",
+        "quote": "It follows that the smallest value in the priority Queue is therefore stored at position 0 (the root)."
+      },
+      {
+        "text": "add(x) moves the new element up and remove() moves the replacement root down, so each costs time proportional to the tree's height.",
+        "passageId": "ods-10.1",
+        "quote": "The running times of both add(x) and remove() then depend on the height of the (implicit) binary tree."
+      },
+      {
+        "text": "Because the tree is complete, its height is at most log n, so add and remove run in O(log n) time, not counting resizes.",
+        "passageId": "ods-10.1.1",
+        "quote": "Ignoring the cost of calls to resize(), a BinaryHeap supports the operations add(x) and remove() in O(log n) time per operation."
+      }
+    ]
+  }
+}

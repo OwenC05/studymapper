@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "dfs-edge-classification",
+  "requestSha256": "0c56ead4b3677b025fddfd30b6aa62bda9c6797b2b51a22b63246a7063dfdcf0",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnc7nXugq9NovF8kc8Qf",
+  "recordedAt": "2026-12-07T15:32:08+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4252,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4252,
+        "model": null,
+        "output_tokens": 3566,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3566,
+    "output_tokens_details": {
+      "thinking_tokens": 1783
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "After DFSAll finishes on a directed graph, an edge u→v has v.pre = 2, v.post = 3, u.pre = 5, u.post = 6. How is u→v classified?",
+        "answer": "A cross edge, because v had already finished before DFS(u) began",
+        "distractors": [
+          {
+            "text": "A back edge, because v started earlier than u did in the traversal",
+            "misconception": "Believes any edge into a vertex that started earlier is a back edge, ignoring whether that vertex is still active.",
+            "about": "dfs-edge-classification"
+          },
+          {
+            "text": "No edge is possible, because disjoint intervals cannot be joined by an edge",
+            "misconception": "Believes edges cannot join vertices whose active intervals are disjoint, for example vertices in different depth-first subtrees.",
+            "about": "nested-active-intervals"
+          },
+          {
+            "text": "A tree edge, because every edge of the graph appears in the depth-first forest",
+            "misconception": "Believes every edge of the graph becomes a parent pointer in the depth-first forest.",
+            "about": "depth-first-search"
+          }
+        ],
+        "reason": "Here v.post = 3 < u.pre = 5, so v was already finished when DFS(u) began. By definition that makes u→v a cross edge.",
+        "passageId": "erickson-6.1",
+        "quote": "If v is finished when DFS(u) begins, we immediately have v.post < u.pre."
+      },
+      {
+        "stem": "A directed graph has edges a→b, b→c, and a→c. DFS(a) is called with all three vertices new, and it examines a→b before a→c. How is the edge a→c classified?",
+        "answer": "A forward edge, since c was new when DFS(a) began but was reached via b",
+        "distractors": [
+          {
+            "text": "A tree edge, since c was still new at the moment DFS(a) began",
+            "misconception": "Believes every edge into a vertex that was new when DFS(u) began is a tree edge, even if DFS(u) did not call DFS(v) directly.",
+            "about": "dfs-edge-classification"
+          },
+          {
+            "text": "A cross edge, since c had already finished when a→c was examined",
+            "misconception": "Believes edges are classified by v's state when the edge is scanned, not by v's state when DFS(u) began.",
+            "about": "dfs-edge-classification"
+          },
+          {
+            "text": "A back edge, since c was already marked when a→c was examined",
+            "misconception": "Believes any edge into an already-marked vertex is a back edge, confusing finished vertices with active ones.",
+            "about": "depth-first-search"
+          }
+        ],
+        "reason": "The vertex c was new when DFS(a) began, so a is a proper ancestor of c. However, DFS(c) was called by DFS(b), not directly by DFS(a), so a→c is a forward edge rather than a tree edge.",
+        "passageId": "erickson-6.1",
+        "quote": "Otherwise, u→v is called a forward edge."
+      },
+      {
+        "stem": "For an edge u→v, the ordering u.post < v.pre never occurs in any depth-first traversal. Why?",
+        "answer": "If v is still new while DFS(u) runs, DFS(v) gets called before DFS(u) returns",
+        "distractors": [
+          {
+            "text": "Edges never connect two different trees of the depth-first forest",
+            "misconception": "Believes every edge stays inside a single depth-first tree, although cross edges can join different trees.",
+            "about": "dfs-directed-reach"
+          },
+          {
+            "text": "Any two vertices' active intervals must always overlap or be nested",
+            "misconception": "Believes active intervals can never be disjoint, when in fact they are either disjoint or nested.",
+            "about": "nested-active-intervals"
+          },
+          {
+            "text": "DFSAll always starts vertices in the same order as their edges point",
+            "misconception": "Believes the traversal order is fixed by edge directions, when it actually depends on the order DFSAll considers vertices.",
+            "about": "preorder-postorder"
+          }
+        ],
+        "reason": "DFS(u) scans the edge u→v before returning. If v were still new at that point, DFS(v) would be called during DFS(u), which forces v.pre < u.post. So u can never finish before v starts.",
+        "passageId": "erickson-6.1",
+        "quote": "If v is new when DFS(u) begins, then DFS(v) must be called during the execution of DFS(u), either directly or through some intermediate recursive calls."
+      }
+    ],
+    "points": [
+      {
+        "text": "An edge u→v is classified by how the active intervals of u and v relate, which reflects v's state (new, active, or finished) when DFS(u) begins.",
+        "passageId": "erickson-6.1",
+        "quote": "The edges of the input graph fall into four different classes, depending on how their active intervals intersect."
+      },
+      {
+        "text": "When v was new at the start of DFS(u), the edge is a tree edge if DFS(u) called DFS(v) directly, and a forward edge otherwise.",
+        "passageId": "erickson-6.1",
+        "quote": "If DFS(u) calls DFS(v) directly, then u = v.parent and u→v is called a tree edge."
+      },
+      {
+        "text": "A back edge goes into a vertex that is still active, which means the graph has a directed path from v back to u.",
+        "passageId": "erickson-6.1",
+        "quote": "Moreover, G must contain a directed path from v to u."
+      },
+      {
+        "text": "The same graph can have its edges classified differently, depending on the order in which vertices and edges are visited.",
+        "passageId": "erickson-6.1",
+        "quote": "Again, the actual classification of edges depends on the order in which DFSAll considers vertices and the order in which DFS considers the edges leaving each vertex."
+      }
+    ]
+  }
+}

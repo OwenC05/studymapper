@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyMapper: trace a wrong answer back to the idea that is missing</title>
+<meta name="description" content="A course mapped into a Relate graph of concepts and what each one needs, with the book's words for every link. A student's wrong answer is traced back to the earlier idea they are missing, by one query.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23FFE24D'/%3E%3Cpath d='M10 22 22 10' stroke='%231C2B46' stroke-width='2.5'/%3E%3Ccircle cx='9' cy='23' r='4.5' fill='%231C2B46'/%3E%3Ccircle cx='23' cy='9' r='4.5' fill='none' stroke='%23C92A3A' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/stix-two-text.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="vendor/cytoscape.min.js" defer></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="masthead">
+  <div class="brand">
+    <p class="name">StudyMapper</p>
+    <p class="tagline">A course mapped into a graph of concepts and what each one needs, with the book's words for every link, so that a wrong answer can be traced back to the idea that is missing.</p>
+  </div>
+  <nav aria-label="Views">
+    <a href="#trace" data-view="trace">Trace a wrong answer</a>
+    <a href="#map" data-view="map">Explore the map</a>
+    <a href="#made" data-view="made">How the map was made</a>
+    <a href="#query" data-view="query">Query it yourself</a>
+  </nav>
+  <p class="engine" id="engine" role="status" aria-live="polite">Starting Relate…</p>
+</header>
+
+<main id="main">
+
+  <section class="view view-trace" data-view="trace" aria-labelledby="trace-title" hidden>
+    <h1 id="trace-title" class="visually-hidden">Trace a wrong answer</h1>
+    <div class="trace-grid">
+      <div class="pane pane-answer">
+        <p id="t-lede" class="lede"></p>
+        <div id="t-question" class="question"><p class="waiting">Waiting for Relate…</p></div>
+        <div id="t-controls" class="controls"></div>
+        <div id="t-candidates" class="candidates"></div>
+      </div>
+      <div class="pane pane-diagnosis">
+        <div id="t-verdict" class="verdict" aria-live="polite"></div>
+        <figure class="graph-figure">
+          <figcaption>
+            <span>Every concept the trace reached, up to four links back. An arrow points from a concept to one it needs. Pick one to see the chain to it.</span>
+            <span id="t-cuts" class="cuts"></span>
+          </figcaption>
+          <div class="graph-paper"><div id="t-graph" class="graph" role="img" aria-label="The trace drawn as a graph. The list of concepts beside it says the same in words."></div></div>
+          <ul class="legend" aria-label="Key">
+            <li><span class="key key-start"></span>the question's concept</li>
+            <li><span class="key key-suspect"></span>suspected</li>
+            <li><span class="key key-unclear"></span>unclear</li>
+            <li><span class="key key-untested"></span>no answers yet</li>
+            <li><span class="key key-cleared"></span>ruled out</li>
+            <li><span class="key key-lit"></span>the chain to the picked concept</li>
+          </ul>
+        </figure>
+      </div>
+      <div id="t-evidence" class="pane pane-evidence" aria-live="polite"></div>
+    </div>
+    <section id="t-query" class="query-panel" aria-label="The query behind the trace"></section>
+  </section>
+
+  <section class="view view-map" data-view="map" aria-labelledby="map-title" hidden>
+    <h1 id="map-title" class="visually-hidden">Explore the map</h1>
+    <div class="map-grid">
+      <div class="pane pane-index">
+        <label class="search" for="m-search">Find a concept</label>
+        <input id="m-search" type="search" list="m-names" autocomplete="off" placeholder="heap, Dijkstra, queue…">
+        <datalist id="m-names"></datalist>
+        <div class="overlay-switch" role="group" aria-label="Colour the map by">
+          <button type="button" class="btn" data-overlay="modules" aria-pressed="true">Course modules</button>
+          <button type="button" class="btn" data-overlay="sam" aria-pressed="false">Sam's answers</button>
+        </div>
+        <div id="m-overlay-note" class="overlay-note"></div>
+        <div id="m-index" class="index"></div>
+      </div>
+      <figure class="pane pane-map">
+        <figcaption><span id="m-caption">The whole map: each column is a module, in course order. An arrow points from a concept to one it needs. Pick a concept to light up what it rests on.</span> <button type="button" class="quiet" id="m-whole" hidden>Show the whole map</button></figcaption>
+        <div class="graph-paper"><div id="m-graph" class="graph" role="img" aria-label="The concept map drawn as a graph. The list of concepts beside it says the same in words."></div></div>
+      </figure>
+      <div id="m-detail" class="pane pane-detail" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="view view-made" data-view="made" aria-labelledby="made-title" hidden>
+    <div class="made">
+      <h1 id="made-title">How the map was made</h1>
+      <div id="made-body"><p class="waiting">Waiting for Relate…</p></div>
+    </div>
+  </section>
+
+  <section class="view view-query" data-view="query" aria-labelledby="query-title" hidden>
+    <h1 id="query-title" class="visually-hidden">Query it yourself</h1>
+    <div class="console-grid">
+      <div class="pane pane-examples" id="c-examples"></div>
+      <div class="pane pane-editor">
+        <label for="c-cypher">Cypher</label>
+        <textarea id="c-cypher" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14" wrap="off"></textarea>
+        <label for="c-params">Parameters, as JSON</label>
+        <textarea id="c-params" spellcheck="false" autocapitalize="off" autocomplete="off" rows="3">{}</textarea>
+        <p class="run-line"><button type="button" class="btn btn-ink" id="c-run">Run</button> <span class="hint">or press Ctrl+Enter</span> <span id="c-note" class="hint"></span></p>
+        <div id="c-result" class="result" aria-live="polite"></div>
+      </div>
+      <div class="pane pane-schema" id="c-schema"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="colophon">
+  <p>The course text comes from <a href="https://opendatastructures.org/ods-python/"><i>Open Data Structures</i></a> by Pat Morin (CC BY 2.5 CA) and <a href="https://jeffe.cs.illinois.edu/teaching/algorithms/"><i>Algorithms</i></a> by Jeff Erickson (CC BY 4.0). Neither author has reviewed StudyMapper. Sam, the student, is invented. Quotes are set in STIX Two Text and the rest in Atkinson Hyperlegible (both SIL Open Font Licence); graphs are drawn with Cytoscape.js (MIT). <a href="https://github.com/OwenC05/studymapper">The code and the store are on GitHub.</a></p>
+</footer>
+</body>
+</html>

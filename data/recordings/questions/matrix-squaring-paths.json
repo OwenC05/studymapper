@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "matrix-squaring-paths",
+  "requestSha256": "0f1153a16b9ffe911df5bdbaa86e1ef08b27310a4fae65aa8e2aa6f924269871",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbvfEJnHzzMNGuoP6Qk",
+  "recordedAt": "2026-12-07T15:29:43+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2823,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2823,
+        "model": null,
+        "output_tokens": 3944,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3944,
+    "output_tokens_details": {
+      "thinking_tokens": 2164
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A directed graph on vertices 0–5 has edges (0,1), (1,3), (0,2), (2,3), (0,3), (4,0), (4,3), (3,5), (5,0). Its adjacency matrix a is treated as 0/1 integers and squared. What is the entry a^2[0][3]?",
+        "answer": "2",
+        "distractors": [
+          {
+            "text": "3",
+            "misconception": "Believes a^2 counts paths of length at most two, so the direct edge (0,3) is also counted.",
+            "about": "matrix-squaring-paths"
+          },
+          {
+            "text": "1",
+            "misconception": "Believes a^2 stays a true/false matrix that only records whether some length-two path exists.",
+            "about": "matrix-squaring-paths"
+          },
+          {
+            "text": "4",
+            "misconception": "Treats edges as two-way, so vertices 4 and 5 are also counted as middle vertices between 0 and 3.",
+            "about": "directed-graph"
+          }
+        ],
+        "reason": "The entry counts middle vertices k with both (0,k) and (k,3) as edges. Only k=1 and k=2 qualify. Vertices 4 and 5 have edges pointing the wrong way, and the direct edge (0,3) has length one.",
+        "passageId": "ods-12.1",
+        "quote": "That is, it counts the number of paths from i to j (through intermediate vertices, k) whose length is exactly two."
+      },
+      {
+        "stem": "In the sum a^2[i][j] = Σ_k a[i][k]·a[k][j], with entries as 0/1 integers, when does a single term a[i][k]·a[k][j] equal 1?",
+        "answer": "Exactly when G has both an edge from i to k and an edge from k to j",
+        "distractors": [
+          {
+            "text": "Exactly when G has an edge from i to k or an edge from k to j",
+            "misconception": "Believes multiplying the two 0/1 entries acts like OR, so one edge is enough.",
+            "about": "matrix-squaring-paths"
+          },
+          {
+            "text": "Exactly when G has both an edge from k to i and an edge from j to k",
+            "misconception": "Mixes up which index of a[i][k] is the edge's source and which is its target.",
+            "about": "directed-graph"
+          },
+          {
+            "text": "Exactly when k is reachable from i and j is reachable from k by any paths",
+            "misconception": "Confuses a single edge with a path of any length, so each factor is read as reachability.",
+            "about": "paths-cycles-reachability"
+          }
+        ],
+        "reason": "A product of 0/1 values is 1 only if both factors are 1, which means (i,k) and (k,j) are both edges. So the term marks one length-two path through k.",
+        "passageId": "ods-12.1",
+        "quote": "Interpreting this sum in terms of the graph G, this formula counts the number of vertices, k, such that G contains both edges (i,k) and (k,j)."
+      },
+      {
+        "stem": "In a directed graph, a[i][j] = 1 but a^2[i][j] = 0. What can you correctly conclude?",
+        "answer": "There is an edge from i to j, but no path of length exactly two from i to j",
+        "distractors": [
+          {
+            "text": "Vertex j is not reachable from i by any path in the graph",
+            "misconception": "Believes a zero in a^2 means there is no path of any length from i to j.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "This cannot happen, since an edge from i to j makes a^2[i][j] at least 1",
+            "misconception": "Believes a^2 also counts the direct one-edge path from i to j.",
+            "about": "matrix-squaring-paths"
+          },
+          {
+            "text": "Vertex i has no outgoing edges other than its edge to vertex j",
+            "misconception": "Believes any other edge leaving i gives a length-two path to j, forgetting that the middle vertex also needs an edge to j.",
+            "about": "matrix-squaring-paths"
+          }
+        ],
+        "reason": "a^2[i][j] counts only paths of length exactly two, so it can be 0 even when a direct edge exists. Its value says nothing about paths of other lengths.",
+        "passageId": "ods-12.1",
+        "quote": "That is, it counts the number of paths from i to j (through intermediate vertices, k) whose length is exactly two."
+      }
+    ],
+    "points": [
+      {
+        "text": "To square the adjacency matrix, treat true as 1 and false as 0, then multiply the matrix by itself using ordinary matrix multiplication.",
+        "passageId": "ods-12.1",
+        "quote": "If we treat the entries of a as integers (1 for true and 0 for false) and multiply a by itself using matrix multiplication then we get the matrix a^2."
+      },
+      {
+        "text": "Entry [i][j] of the squared matrix counts the middle vertices k for which both edges (i,k) and (k,j) exist.",
+        "passageId": "ods-12.1",
+        "quote": "Interpreting this sum in terms of the graph G, this formula counts the number of vertices, k, such that G contains both edges (i,k) and (k,j)."
+      },
+      {
+        "text": "That count equals the number of paths from i to j whose length is exactly two.",
+        "passageId": "ods-12.1",
+        "quote": "That is, it counts the number of paths from i to j (through intermediate vertices, k) whose length is exactly two."
+      },
+      {
+        "text": "This fact is the basis of an all-pairs shortest path algorithm that needs only O(log n) matrix multiplications.",
+        "passageId": "ods-12.1",
+        "quote": "This observation is the foundation of an algorithm that computes the shortest paths between all pairs of vertices in G using only O(log n) matrix multiplications."
+      }
+    ]
+  }
+}

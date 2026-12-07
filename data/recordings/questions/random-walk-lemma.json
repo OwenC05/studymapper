@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "random-walk-lemma",
+  "requestSha256": "54f56dc3e09c7f354a284b80c4010ad28afcb7231ea7fceadc25280390f16989",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbtVGUFWm2NhsTuxQCY",
+  "recordedAt": "2026-12-07T15:29:18+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2967,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2967,
+        "model": null,
+        "output_tokens": 4467,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 4467,
+    "output_tokens_details": {
+      "thinking_tokens": 2535
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A binary tree has 15 nodes arranged as a single chain, so its height is 14. A random walk starts at its root, tossing a fair coin at each node to go left or right, and stops when it reaches nil. What does Lemma 10.1 guarantee about the walk's expected length?",
+        "answer": "At most 4 steps, the same bound that holds for any 15-node binary tree",
+        "distractors": [
+          {
+            "text": "At most 14 steps, since the walk can follow the chain to its bottom",
+            "misconception": "Believes the expected walk length is bounded by the tree's height rather than by log(n+1).",
+            "about": "tree-depth-height"
+          },
+          {
+            "text": "At most 15 steps, since a walk may take one step per node in the tree",
+            "misconception": "Believes the lemma only bounds the expected walk length linearly in the number of nodes.",
+            "about": "random-walk-lemma"
+          },
+          {
+            "text": "No bound of 4 steps, since that bound holds only for a perfectly balanced tree",
+            "misconception": "Believes the log(n+1) bound depends on the tree being balanced.",
+            "about": "random-walk-lemma"
+          }
+        ],
+        "reason": "Lemma 10.1 bounds the expected length by log(n+1) = log 16 = 4 for every binary tree with 15 nodes, whatever its shape. A long chain does not change this, because the coin sends the walk off the chain early with high probability.",
+        "passageId": "ods-10.2.1",
+        "quote": "The following lemma is somewhat remarkable because it does not depend at all on the shape of the binary tree:"
+      },
+      {
+        "stem": "In the inductive proof of Lemma 10.1, the bound 1 + ½log(n_1+1) + ½log(n_2+1) is replaced by its value at n_1 = n_2 = (n−1)/2. Why does equal subtree size give the worst case?",
+        "answer": "Because log is concave, so with n_1+n_2 fixed, the average of the two log terms is largest when they are equal",
+        "distractors": [
+          {
+            "text": "Because the left and right subtrees of every binary tree always have equal size",
+            "misconception": "Believes a binary tree's two subtrees must contain the same number of nodes.",
+            "about": "binary-tree"
+          },
+          {
+            "text": "Because the walk always enters the larger subtree, so balancing keeps that subtree as small as possible",
+            "misconception": "Believes the walk favors one subtree instead of choosing each with probability 1/2.",
+            "about": "random-walk-lemma"
+          },
+          {
+            "text": "Because equal subtrees give the tree more external nodes, and each external node adds a step",
+            "misconception": "Believes the number of external nodes depends on the tree's shape rather than always being n+1.",
+            "about": "external-nodes"
+          }
+        ],
+        "reason": "The two subtree sizes always sum to n−1, and each subtree is entered with probability 1/2. By concavity of log, the average ½log(n_1+1) + ½log(n_2+1) is maximized by an even split.",
+        "passageId": "ods-10.2.1",
+        "quote": "Since log is a concave function, E[W] is maximized when n_1=n_2=(n-1)/2."
+      },
+      {
+        "stem": "merge(h_1,h_2) is called on heaps with n_1 = 7 and n_2 = 15 nodes. Using the passage's random-walk argument, what is the upper bound on the expected number of steps merge performs?",
+        "answer": "At most 7 steps, adding log(8) for the first heap's walk and log(16) for the second",
+        "distractors": [
+          {
+            "text": "At most 22 steps, since together the two walks may visit every node of both heaps",
+            "misconception": "Believes a random walk's expected length is proportional to the number of nodes rather than logarithmic.",
+            "about": "random-walk-lemma"
+          },
+          {
+            "text": "At most 3 steps, since merge stops as soon as the walk in the smaller heap ends",
+            "misconception": "Believes only the smaller heap's walk counts, ignoring the steps taken in the other heap before termination.",
+            "about": "random-walk-lemma"
+          },
+          {
+            "text": "At most 4 steps, since only the walk in the larger heap determines the cost",
+            "misconception": "Believes merge's cost equals a single walk in the larger heap, rather than steps split across both walks.",
+            "about": "random-walk-lemma"
+          }
+        ],
+        "reason": "Each merge step advances one of two random walks, one in each heap. The expected total is therefore at most log(7+1) + log(15+1) = 3 + 4 = 7.",
+        "passageId": "ods-10.2.1",
+        "quote": "Each step of the merge algorithm takes one step of a random walk, either in the heap rooted at h_1 or the heap rooted at h_2."
+      }
+    ],
+    "points": [
+      {
+        "text": "A random walk starts at the root, flips a coin at each node to go left or right, and ends when it steps off the tree to nil.",
+        "passageId": "ods-10.2.1",
+        "quote": "The walk ends when it falls off the tree (the current node becomes nil)."
+      },
+      {
+        "text": "For any binary tree with n nodes, whatever its shape, the expected length of such a walk is at most log(n+1).",
+        "passageId": "ods-10.2.1",
+        "quote": "Lemma 10.1 The expected length of a random walk in a binary tree with n nodes is at most log(n+1)."
+      },
+      {
+        "text": "The walk ends at one of the n+1 external nodes, reaching one at depth d with probability 1/2^d, so its expected length is an entropy, which is at most log(n+1).",
+        "passageId": "ods-10.2.1",
+        "quote": "The probability of the random walk reaching the ith external node is exactly p_i=1/2^{d_i}, so the expected length of the random walk is given by"
+      },
+      {
+        "text": "Because merge is made of steps of random walks in the two heaps, the lemma gives merge an O(log n) expected running time.",
+        "passageId": "ods-10.2.1",
+        "quote": "With this result on random walks, we can now easily prove that the running time of the merge(h_1,h_2) operation is O(log n)."
+      }
+    ]
+  }
+}

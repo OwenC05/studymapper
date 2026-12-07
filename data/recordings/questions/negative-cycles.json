@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "negative-cycles",
+  "requestSha256": "6c6ebd066ae57bf963ffdd2567efa7cafa8b435d585c1bd8a46061a4954a48cb",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncEvekfqNQooNBQb44H",
+  "recordedAt": "2026-12-07T15:33:47+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2356,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2356,
+        "model": null,
+        "output_tokens": 3857,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3857,
+    "output_tokens_details": {
+      "thinking_tokens": 2036
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A directed graph has edges s→a (weight 2), a→t (weight 3), a→b (weight 1), and b→a (weight −4). What is the shortest path from s to t?",
+        "answer": "None exists; each extra trip around a→b→a lowers the total weight by 3.",
+        "distractors": [
+          {
+            "text": "s→a→t with weight 5, because a path may not revisit vertex a.",
+            "misconception": "Believes a path can never repeat a vertex, so every path must be simple.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "s→a→b→a→t with weight 2, going around the cycle exactly once.",
+            "misconception": "Believes a negative cycle helps only once, so one trip around it gives the minimum.",
+            "about": "negative-cycles"
+          },
+          {
+            "text": "s→a→t with weight 5, because it uses the fewest edges from s to t.",
+            "misconception": "Believes the shortest path is the one with the fewest edges, not the smallest total weight.",
+            "about": "shortest-path-problem"
+          }
+        ],
+        "reason": "The cycle a→b→a has total weight −3 and touches an s-to-t path. Each additional loop gives a path that is 3 lighter, so no path is the minimum.",
+        "passageId": "erickson-8.2",
+        "quote": "For any path from s to t that touches a negative cycle, there is a shorter path from s to t that goes around the cycle one more time."
+      },
+      {
+        "stem": "In a directed graph there is a path from s to t. The graph also has a negative cycle on vertices x and y. The cycle can be reached from s, but no edge leaving x or y leads, directly or indirectly, to t. Does a shortest path from s to t exist?",
+        "answer": "Yes, because no path from s to t touches the negative cycle.",
+        "distractors": [
+          {
+            "text": "No, because the graph contains a negative cycle somewhere in it.",
+            "misconception": "Believes any negative cycle anywhere in the graph makes every shortest path undefined.",
+            "about": "negative-cycles"
+          },
+          {
+            "text": "No, because x is reachable from s and so lies on a path to t.",
+            "misconception": "Believes any vertex reachable from s must lie on some path from s to t.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "No, because the graph contains edges with negative weights.",
+            "misconception": "Believes negative edge weights alone are enough to make shortest paths undefined.",
+            "about": "negative-cycles"
+          }
+        ],
+        "reason": "A shortest path exists exactly when some s-to-t path exists and no s-to-t path touches a negative cycle. Because this cycle cannot reach t, no s-to-t path touches it.",
+        "passageId": "erickson-8.2",
+        "quote": "To be precise, a shortest path from s to t exists if and only if there is at least one path from s to t, but there is no path from s to t that touches a negative cycle."
+      },
+      {
+        "stem": "An undirected graph has an edge uv with weight −2. A student replaces it with two directed edges, u→v and v→u, each of weight −2. What goes wrong?",
+        "answer": "It creates the cycle u→v→u of weight −4, so paths touching it have no shortest path.",
+        "distractors": [
+          {
+            "text": "Nothing goes wrong; the two directed edges behave exactly like the undirected edge.",
+            "misconception": "Believes splitting an undirected edge into two directed edges preserves shortest paths even when the weight is negative.",
+            "about": "negative-cycles"
+          },
+          {
+            "text": "Every path that uses the edge now pays both copies, for a total of −4.",
+            "misconception": "Believes a path that crosses the edge must traverse both directed copies.",
+            "about": "shortest-path-problem"
+          },
+          {
+            "text": "It makes v unreachable from u, because the two edges point in opposite directions.",
+            "misconception": "Believes edges in opposite directions cancel out and remove reachability.",
+            "about": "paths-cycles-reachability"
+          }
+        ],
+        "reason": "The pair u→v and v→u forms a two-edge cycle of total weight −4. Any s-to-t path that touches this negative cycle has no shortest path.",
+        "passageId": "erickson-8.2",
+        "quote": "We cannot simply replace every undirected edge with a pair of directed edges, because this would transform any negative edge into a short negative cycle."
+      }
+    ],
+    "points": [
+      {
+        "text": "Negative edge weights are allowed and make sense in applications, for example when an edge represents a transition that earns a profit.",
+        "passageId": "erickson-8.2",
+        "quote": "For example, the weight of an edge might represent the cost of moving from one vertex to another, so negative-weight edges represent transitions with negative cost, or equivalently, transitions that earn a profit."
+      },
+      {
+        "text": "A shortest path from s to t exists exactly when at least one s-to-t path exists and no s-to-t path touches a negative cycle.",
+        "passageId": "erickson-8.2",
+        "quote": "To be precise, a shortest path from s to t exists if and only if there is at least one path from s to t, but there is no path from s to t that touches a negative cycle."
+      },
+      {
+        "text": "If a path touches a negative cycle, going around the cycle one more time always gives a shorter path, so no minimum exists.",
+        "passageId": "erickson-8.2",
+        "quote": "For any path from s to t that touches a negative cycle, there is a shorter path from s to t that goes around the cycle one more time."
+      },
+      {
+        "text": "A negative undirected edge cannot be replaced by two directed edges, because the pair forms a short negative cycle.",
+        "passageId": "erickson-8.2",
+        "quote": "We cannot simply replace every undirected edge with a pair of directed edges, because this would transform any negative edge into a short negative cycle."
+      }
+    ]
+  }
+}

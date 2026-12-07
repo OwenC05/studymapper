@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "adjacency-list-design-choices",
+  "requestSha256": "0dc62fa931cdd58835f4da1079ef2a5eab2133b5ca5d98215e65987a8c09ae35",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbwfDMDww4aKYnHeqNr",
+  "recordedAt": "2026-12-07T15:29:47+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2941,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2941,
+        "model": null,
+        "output_tokens": 3183,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3183,
+    "output_tokens_details": {
+      "thinking_tokens": 1200
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A program calls in_edges(i) very often, and calls add_edge and remove_edge less often. Which adjacency-list design change fits this workload, and what does it cost?",
+        "answer": "Keep a second list inadj[i] of in-neighbours; in_edges speeds up greatly, but adding or removing an edge must update both lists.",
+        "distractors": [
+          {
+            "text": "Keep a second list inadj[i] of in-neighbours; in_edges speeds up greatly, and adding or removing an edge costs exactly what it did before.",
+            "misconception": "Believes an extra in-adjacency list costs nothing to maintain when edges change.",
+            "about": "adjacency-list-design-choices"
+          },
+          {
+            "text": "Store each adj[i] as a linked list instead of an array; in_edges speeds up because nodes can be unlinked in constant time.",
+            "misconception": "Believes constant-time insertion and deletion in a linked list speeds up a scan that must visit every vertex's list.",
+            "about": "linked-list-tradeoffs"
+          },
+          {
+            "text": "Change nothing; in_edges(i) already runs in O(deg(i)) time, the same cost as has_edge on the plain structure.",
+            "misconception": "Believes in_edges reads a single list, when the plain structure actually scans every vertex in O(n+m) time.",
+            "about": "adjacency-lists"
+          }
+        ],
+        "reason": "An inadj list stores each vertex's in-neighbours directly, so in_edges no longer has to scan the whole graph. The cost is that every add or remove now has to update two lists.",
+        "passageId": "ods-12.2",
+        "quote": "This can greatly reduce the running-time of the in_edges(i) operation, but requires slightly more work when adding or removing edges."
+      },
+      {
+        "stem": "The simple AdjacencyLists stores each adj[i] as an ArrayStack. If a designer switched each adj[i] to a DLList instead, what would the structure give up?",
+        "answer": "Constant-time access to an out-neighbour by its position in adj[i], which then requires walking the list.",
+        "distractors": [
+          {
+            "text": "Constant-time add_edge, because appending a vertex to the end of a linked list means walking the whole list.",
+            "misconception": "Believes a doubly-linked list cannot append at its end in constant time.",
+            "about": "linked-list-tradeoffs"
+          },
+          {
+            "text": "The O(deg(i)) bound on has_edge(i,j), which then needs O(n+m) time because the whole graph must be scanned.",
+            "misconception": "Believes searching one vertex's linked list means scanning the whole graph's lists.",
+            "about": "adjacency-lists"
+          },
+          {
+            "text": "Nothing, because the choice of collection for adj[i] never affects the cost of any operation.",
+            "misconception": "Believes the collection type is an irrelevant detail rather than a performance trade-off.",
+            "about": "adjacency-list-design-choices"
+          }
+        ],
+        "reason": "The passage says ArrayStack was chosen for constant-time access by position. A linked list loses this, because reaching the k-th element means walking the nodes.",
+        "passageId": "ods-12.2",
+        "quote": "In this particular implementation, we represent each list in adj as ArrayStack, because we would like constant time access by position."
+      },
+      {
+        "stem": "A structure keeps both adj and inadj. A designer considers linking the entry for edge (i,j) in adj[i] by a reference to its matching entry in inadj[j]. What does this cross-reference mainly buy, and at what price?",
+        "answer": "After finding (i,j) in adj[i], its inadj[j] entry is reached directly with no search, at the cost of storing and maintaining extra references.",
+        "distractors": [
+          {
+            "text": "has_edge(i,j) becomes constant time, since following the reference avoids searching adj[i] at all, with no extra cost.",
+            "misconception": "Believes the cross-reference removes the need to search adj[i] for the edge in the first place.",
+            "about": "adjacency-list-design-choices"
+          },
+          {
+            "text": "The total space drops below O(n+m), since each edge's data is then kept in only one of the two lists.",
+            "misconception": "Believes cross-references replace a stored entry, when they are added on top of both entries.",
+            "about": "adjacency-list-design-choices"
+          },
+          {
+            "text": "in_edges(i) speeds up even without any inadj list, since the references alone record each vertex's in-neighbours.",
+            "misconception": "Believes a cross-reference can stand in for the in-adjacency list it points into.",
+            "about": "adjacency-list-design-choices"
+          }
+        ],
+        "reason": "The reference only points to an entry that already exists in inadj[j], so a removal can skip searching inadj[j]. Like the other design choices, it trades added complexity and space for this performance gain.",
+        "passageId": "ods-12.2",
+        "quote": "Should the entry for the edge (i,j) in adj[i] be linked by a reference to the corresponding entry in inadj[j]?"
+      }
+    ],
+    "points": [
+      {
+        "text": "Most adjacency-list design choices trade extra implementation complexity and space for better performance on some operations.",
+        "passageId": "ods-12.2",
+        "quote": "Most of these questions come down to a tradeoff between complexity (and space) of implementation and performance features of the implementation."
+      },
+      {
+        "text": "Adding an in-adjacency list inadj makes in_edges much faster, but every edge addition or removal must then update both lists.",
+        "passageId": "ods-12.2",
+        "quote": "This can greatly reduce the running-time of the in_edges(i) operation, but requires slightly more work when adding or removing edges."
+      },
+      {
+        "text": "The collection used for each adj[i] matters: an ArrayStack gives constant-time access by position, while a linked list or a hashtable gives different trade-offs.",
+        "passageId": "ods-12.2",
+        "quote": "In this particular implementation, we represent each list in adj as ArrayStack, because we would like constant time access by position."
+      },
+      {
+        "text": "Edges can be stored as first-class objects with their own data, so that each adj[i] holds edges instead of plain vertex indices.",
+        "passageId": "ods-12.2",
+        "quote": "In this way, adj would contain lists of edges rather than lists of vertices (integers)."
+      }
+    ]
+  }
+}

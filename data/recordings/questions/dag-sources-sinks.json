@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "dag-sources-sinks",
+  "requestSha256": "4f5ad8e1dd239538feb49a10ecbced2c43a8fcd0a4c0a54d07ece0d742f6a136",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnc8W3jwHnUrNERWEJhm",
+  "recordedAt": "2026-12-07T15:32:11+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 1945,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 1945,
+        "model": null,
+        "output_tokens": 2846,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2846,
+    "output_tokens_details": {
+      "thinking_tokens": 1403
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A dag has vertices a, b, c, d, e and edges a→b, a→c, b→d, c→d. Vertex e has no edges. Which vertices are the sources and which are the sinks?",
+        "answer": "Sources: a and e; sinks: d and e",
+        "distractors": [
+          {
+            "text": "Sources: a only; sinks: d only",
+            "misconception": "Believes an isolated vertex with no edges is neither a source nor a sink.",
+            "about": "dag-sources-sinks"
+          },
+          {
+            "text": "Sources: d and e; sinks: a and e",
+            "misconception": "Believes a source is a vertex where edges end and a sink is a vertex where edges start.",
+            "about": "dag-sources-sinks"
+          },
+          {
+            "text": "Sources: a, b, c; sinks: b, c, d",
+            "misconception": "Confuses the source (tail) of an edge with a source vertex of the graph, so counts any vertex with an outgoing edge as a source and any with an incoming edge as a sink.",
+            "about": "directed-graph"
+          }
+        ],
+        "reason": "a and e have no incoming edges, so they are sources. d and e have no outgoing edges, so they are sinks. The isolated vertex e has no edges at all, so it counts as both.",
+        "passageId": "erickson-6.2",
+        "quote": "An isolated vertex with no incident edges at all is both a source and a sink."
+      },
+      {
+        "stem": "A finite directed graph has at least one edge, but no vertex in it is a source: every vertex has at least one incoming edge. What can you conclude?",
+        "answer": "It contains a directed cycle, so it is not a dag",
+        "distractors": [
+          {
+            "text": "It may still be a dag, provided it has a sink",
+            "misconception": "Believes a dag is only guaranteed to have a sink, not a source.",
+            "about": "dag-sources-sinks"
+          },
+          {
+            "text": "It may still be a dag, provided it has no self-loops",
+            "misconception": "Believes a dag only forbids edges from a vertex to itself, not longer directed cycles.",
+            "about": "dag"
+          },
+          {
+            "text": "It must also have no sink, since the two come in pairs",
+            "misconception": "Believes a graph that lacks sources must also lack sinks, as if the two always appear together.",
+            "about": "dag-sources-sinks"
+          }
+        ],
+        "reason": "Every dag has at least one source. A graph with no source therefore cannot be a dag, which means it must contain a directed cycle.",
+        "passageId": "erickson-6.2",
+        "quote": "Every dag has at least one source and one sink, but may have more than one of each."
+      },
+      {
+        "stem": "Consider a directed graph with n vertices and no edges at all. How many sources and how many sinks does it have?",
+        "answer": "n sources and n sinks, since every vertex is both",
+        "distractors": [
+          {
+            "text": "No sources and no sinks, since there are no edges",
+            "misconception": "Believes a vertex must have some incident edge to be a source or a sink.",
+            "about": "dag-sources-sinks"
+          },
+          {
+            "text": "Exactly one source and one sink, as in every dag",
+            "misconception": "Believes every dag has exactly one source and exactly one sink.",
+            "about": "dag-sources-sinks"
+          },
+          {
+            "text": "Undefined, because a graph with no edges is not a dag",
+            "misconception": "Believes a dag must contain edges, rather than simply having no directed cycles.",
+            "about": "dag"
+          }
+        ],
+        "reason": "The graph has no edges, so no vertex has an incoming edge or an outgoing edge. Every vertex is therefore both a source and a sink. The graph is a dag because it has no directed cycles.",
+        "passageId": "erickson-6.2",
+        "quote": "For example, in the graph with n vertices but no edges, every vertex is a source and every vertex is a sink."
+      }
+    ],
+    "points": [
+      {
+        "text": "In a dag, a source is a vertex with no incoming edges, and a sink is a vertex with no outgoing edges.",
+        "passageId": "erickson-6.2",
+        "quote": "Any vertex in a dag that has no incoming vertices is called a source; any vertex with no outgoing edges is called a sink."
+      },
+      {
+        "text": "Every dag is guaranteed to have at least one source and at least one sink, and it can have several of each.",
+        "passageId": "erickson-6.2",
+        "quote": "Every dag has at least one source and one sink, but may have more than one of each."
+      },
+      {
+        "text": "A vertex with no edges at all counts as both a source and a sink.",
+        "passageId": "erickson-6.2",
+        "quote": "An isolated vertex with no incident edges at all is both a source and a sink."
+      }
+    ]
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "topological-sort-reverse-postorder",
+  "requestSha256": "31595ebd56e0d48a16376a6eca9027643c394c7e8e8c7f1b74f68e8165090ad7",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnc9kkJmRMJu2ZV7Ykyo",
+  "recordedAt": "2026-12-07T15:32:36+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3210,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3210,
+        "model": null,
+        "output_tokens": 3752,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3752,
+    "output_tokens_details": {
+      "thinking_tokens": 1993
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A dag has edges a→b, a→c, b→d, c→d. A depth-first search starts at a and scans each vertex's out-neighbours in alphabetical order. Which vertex order does the reversed-postorder method output?",
+        "answer": "a, c, b, d",
+        "distractors": [
+          {
+            "text": "d, b, c, a",
+            "misconception": "Believes the postorder itself, without reversing it, is a topological order.",
+            "about": "topological-sort-reverse-postorder"
+          },
+          {
+            "text": "a, b, d, c",
+            "misconception": "Believes the order in which DFS first discovers vertices (preorder) is a topological order.",
+            "about": "preorder-postorder"
+          },
+          {
+            "text": "c, d, b, a",
+            "misconception": "Confuses starting times with finishing times and reverses the preorder instead of the postorder.",
+            "about": "preorder-postorder"
+          }
+        ],
+        "reason": "DFS finishes d, then b, then c, then a, so the postorder is d, b, c, a. Reversing it gives a, c, b, d, and every edge in that order points left to right.",
+        "passageId": "erickson-6.3",
+        "quote": "in particular, the reversal of any postordering of G is a topological ordering of G."
+      },
+      {
+        "stem": "G is a dag containing the edge u→v. A full depth-first search of G is run, and you do not know which of u and v it discovers first. What must be true about this edge?",
+        "answer": "u.post > v.post, whichever of the two is discovered first",
+        "distractors": [
+          {
+            "text": "u.pre < v.pre, since the tail of an edge is discovered first",
+            "misconception": "Believes DFS always discovers the tail of an edge before its head, ignoring that the search may start at or reach v first.",
+            "about": "preorder-postorder"
+          },
+          {
+            "text": "u.post < v.post, since u is reached before v is",
+            "misconception": "Believes the tail of an edge finishes before its head, reversing the actual postorder relationship in a dag.",
+            "about": "topological-sort-reverse-postorder"
+          },
+          {
+            "text": "v is a descendant of u in the depth-first search forest",
+            "misconception": "Believes DFS follows every edge as a tree edge, so the head of an edge always lies below its tail in the DFS forest.",
+            "about": "depth-first-search"
+          }
+        ],
+        "reason": "If u.post < v.post held for an edge u→v, there would be a path from v back to u and so a directed cycle. In a dag this cannot happen, so u finishes after v no matter how the search proceeds.",
+        "passageId": "erickson-6.3",
+        "quote": "Equivalently, if G is acyclic, then u.post > v.post for every edge u→v."
+      },
+      {
+        "stem": "You must run a computation at every vertex of a dag G in forward topological order, so each vertex is handled before all of its out-neighbours. You want to do this without storing the order in an array. Which approach works?",
+        "answer": "Run DFS on rev(G) and process each vertex when it finishes",
+        "distractors": [
+          {
+            "text": "Run DFS on G and process each vertex when it finishes",
+            "misconception": "Believes that processing in postorder on G gives forward topological order, when it actually gives reverse topological order.",
+            "about": "topological-sort-reverse-postorder"
+          },
+          {
+            "text": "Run DFS on G and process each vertex when it is discovered",
+            "misconception": "Believes preorder (discovery order) of a dag is a topological order.",
+            "about": "preorder-postorder"
+          },
+          {
+            "text": "Run DFS on rev(G) and process each vertex when it is discovered",
+            "misconception": "Believes reversing the graph must be paired with preorder processing, not postorder, to get forward order.",
+            "about": "preorder-postorder"
+          }
+        ],
+        "reason": "Postorder processing gives reverse topological order of whatever graph is searched. A topological order of rev(G) is the reversal of one for G, so postorder on rev(G) gives forward topological order of G, in O(V+E) time overall.",
+        "passageId": "erickson-6.3",
+        "quote": "Alternatively, we can apply depth-first search to the reversal of G, denoted rev(G), obtained by replacing each each v→w with its reversal w→v."
+      }
+    ],
+    "points": [
+      {
+        "text": "In a dag, the start of any edge always finishes later in depth-first search than the end of that edge, so u.post > v.post for every edge u→v.",
+        "passageId": "erickson-6.3",
+        "quote": "Equivalently, if G is acyclic, then u.post > v.post for every edge u→v."
+      },
+      {
+        "text": "Writing the vertices into an array in reverse order of finishing time gives a topological order, and this takes O(V+E) time.",
+        "passageId": "erickson-6.3",
+        "quote": "If we require the topological ordering in a separate data structure, we can simply write the vertices into an array in reverse postorder, in O(V + E) time, as shown in Figure 6.9."
+      },
+      {
+        "text": "Processing each vertex at the moment its DFS call finishes handles the dag in reverse topological order, so no stored ordering is needed.",
+        "passageId": "erickson-6.3",
+        "quote": "If we want to process a directed acyclic graph in reverse topological order, it suffices to process each vertex at the end of its recursive depth-first search."
+      },
+      {
+        "text": "A graph with a directed cycle has no topological order, so the method only works for dags.",
+        "passageId": "erickson-6.3",
+        "quote": "A topological ordering is clearly impossible if the graph G has a directed cycle—the rightmost vertex of the cycle would have an edge pointing to the left!"
+      }
+    ]
+  }
+}

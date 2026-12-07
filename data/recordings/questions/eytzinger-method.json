@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "eytzinger-method",
+  "requestSha256": "47eaa25e97c59560d8763094e782c66b87684e4b87127dec30b1073fed18597d",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnbr1kCyaPVAoJ8qWUta",
+  "recordedAt": "2026-12-07T15:28:35+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2852,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2852,
+        "model": null,
+        "output_tokens": 3405,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3405,
+    "output_tokens_details": {
+      "thinking_tokens": 1868
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "In an array built with Eytzinger's method, consider the node stored at index 4. At which indices are its two children and its parent stored?",
+        "answer": "Children at 9 and 10; parent at 1",
+        "distractors": [
+          {
+            "text": "Children at 8 and 9; parent at 2",
+            "misconception": "Believes the root sits at index 1, so children are at 2i and 2i+1 and the parent is at i/2.",
+            "about": "eytzinger-method"
+          },
+          {
+            "text": "Children at 9 and 10; parent at 2",
+            "misconception": "Believes the parent index is i/2, dropping the minus one in (i-1)/2.",
+            "about": "eytzinger-method"
+          },
+          {
+            "text": "Children at 5 and 6; parent at 3",
+            "misconception": "Believes each node's children are stored right after it, as in a depth-first layout rather than level by level.",
+            "about": "breadth-first-traversal"
+          }
+        ],
+        "reason": "With 0-based breadth-first layout, left(4)=2·4+1=9, right(4)=2·4+2=10, and parent(4)=(4-1)/2=1 using integer division.",
+        "passageId": "ods-10.1",
+        "quote": "The left child of the node at index i is at index left(i)=2i+1 and the right child of the node at index i is at index right(i)=2i+2."
+      },
+      {
+        "stem": "A BinaryHeap holds n = 10 elements. A new value is added and turns out to be smaller than every element. As it is swapped upward with its parent each time, which sequence of indices does it occupy?",
+        "answer": "10, 4, 1, 0",
+        "distractors": [
+          {
+            "text": "10, 5, 2, 1, 0",
+            "misconception": "Believes the parent of index i is at i/2 instead of (i-1)/2.",
+            "about": "eytzinger-method"
+          },
+          {
+            "text": "9, 4, 1, 0",
+            "misconception": "Believes a new element is placed at a[n-1] rather than at a[n], the first free slot.",
+            "about": "eytzinger-method"
+          },
+          {
+            "text": "10, 4, 1",
+            "misconception": "Believes the root is stored at index 1, so the climb ends there.",
+            "about": "eytzinger-method"
+          }
+        ],
+        "reason": "The new value goes at a[10], and repeatedly applying parent(i)=(i-1)/2 gives 4, then 1, then 0, which is the root.",
+        "passageId": "ods-10.1",
+        "quote": "The parent of the node at index i is at index parent(i)=(i-1)/2."
+      },
+      {
+        "stem": "Why can Eytzinger's method store a BinaryHeap's n nodes in array positions 0 through n−1 with no unused slots between them?",
+        "answer": "The tree is complete, and level-by-level order fills each level in turn",
+        "distractors": [
+          {
+            "text": "The values are heap-ordered, so smaller values fill the earlier slots",
+            "misconception": "Believes the heap's value ordering, not the tree's shape, decides where nodes go in the array.",
+            "about": "eytzinger-method"
+          },
+          {
+            "text": "Every node of any binary tree has at most two children, so nothing is skipped",
+            "misconception": "Believes any binary tree, even an incomplete one, packs into an array without gaps.",
+            "about": "binary-tree"
+          },
+          {
+            "text": "The layout places each node's whole subtree before its sibling's subtree",
+            "misconception": "Believes breadth-first order finishes one subtree before starting the next, as depth-first order does.",
+            "about": "breadth-first-traversal"
+          }
+        ],
+        "reason": "In a complete binary tree every level except the last is full. A breadth-first layout writes out each level in turn, so positions 0..n-1 are filled contiguously.",
+        "passageId": "ods-10.1",
+        "quote": "Luckily, this is a complete binary tree; every level except the last has the maximum possible number of nodes."
+      }
+    ],
+    "points": [
+      {
+        "text": "Eytzinger's method stores a complete binary tree in an array by listing its nodes in breadth-first order, with the root at position 0.",
+        "passageId": "ods-10.1",
+        "quote": "Eytzinger's method allows us to represent a complete binary tree as an array by laying out the nodes of the tree in breadth-first order (see Section 6.1.2)."
+      },
+      {
+        "text": "No pointers are needed, because a node's children are found by arithmetic on its index: the left child is at 2i+1 and the right child is at 2i+2.",
+        "passageId": "ods-10.1",
+        "quote": "The left child of the node at index i is at index left(i)=2i+1 and the right child of the node at index i is at index right(i)=2i+2."
+      },
+      {
+        "text": "The parent of the node at index i is found at index (i-1)/2, which lets operations move up the tree.",
+        "passageId": "ods-10.1",
+        "quote": "The parent of the node at index i is at index parent(i)=(i-1)/2."
+      }
+    ]
+  }
+}

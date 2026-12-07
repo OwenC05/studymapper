@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "sset-interface",
+  "requestSha256": "0e1c15b283c88582bdfe97d861b466d806ff43151f7d12a615682fa71a9dc10b",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbdtRqTgUMfyfATKkJH",
+  "recordedAt": "2026-12-07T15:25:42+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2732,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2732,
+        "model": null,
+        "output_tokens": 2439,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2439,
+    "output_tokens_details": {
+      "thinking_tokens": 979
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "An SSet holds the elements {3, 7, 12, 20}. What does find(10) return?",
+        "answer": "12, the smallest element that is at least 10",
+        "distractors": [
+          {
+            "text": "nil, because 10 itself is not in the set",
+            "misconception": "believes SSet find(x), like USet find(x), only reports an exact match",
+            "about": "sset-interface"
+          },
+          {
+            "text": "7, the largest element that is at most 10",
+            "misconception": "believes find(x) returns the predecessor of x instead of its successor",
+            "about": "sset-interface"
+          },
+          {
+            "text": "12 and 20, every element that is at least 10",
+            "misconception": "believes find(x) returns every element greater than or equal to x",
+            "about": "sset-interface"
+          }
+        ],
+        "reason": "SSet find(x) is a successor search that returns the smallest y in the set with y≥x. Among 3, 7, 12 and 20, that element is 12.",
+        "passageId": "ods-1.2.4",
+        "quote": "Find the smallest element y in the set such that y≥x."
+      },
+      {
+        "stem": "A program only needs to check whether a username has already been taken. It never asks about nearby or ordered names. Which interface should it use?",
+        "answer": "A USet, since exact lookup suffices and can run in constant expected time",
+        "distractors": [
+          {
+            "text": "An SSet, since keeping names sorted makes exact lookups faster",
+            "misconception": "believes the sorted order of an SSet makes find cheaper than in a USet",
+            "about": "sset-interface"
+          },
+          {
+            "text": "An SSet, since a USet's find cannot tell whether a name is present",
+            "misconception": "believes USet find(x) cannot perform an exact-match membership check",
+            "about": "uset-interface"
+          },
+          {
+            "text": "Either one, since both offer find at the same running time",
+            "misconception": "believes SSet find costs no more than USet find",
+            "about": "sset-interface"
+          }
+        ],
+        "reason": "An SSet's extra functionality usually costs more running time, often logarithmic, while a hash-table USet finds in constant expected time. A USet should be preferred unless successor search is truly needed.",
+        "passageId": "ods-1.2.4",
+        "quote": "When choosing which of these structures to use, one should always use a USet unless the extra functionality offered by an SSet is truly needed."
+      },
+      {
+        "stem": "How do the add(x) and remove(x) operations of an SSet compare with those of a USet?",
+        "answer": "They behave exactly the same; the two interfaces differ only in find(x)",
+        "distractors": [
+          {
+            "text": "SSet add(x) allows duplicates so that equal elements stay ordered",
+            "misconception": "believes a sorted set may hold repeated elements, unlike a USet",
+            "about": "sset-interface"
+          },
+          {
+            "text": "SSet remove(x) deletes the successor of x when x is not present",
+            "misconception": "believes successor semantics apply to remove(x) as well as to find(x)",
+            "about": "sset-interface"
+          },
+          {
+            "text": "They differ because USet add(x) keeps elements in insertion order",
+            "misconception": "believes a USet keeps its elements in some order, such as insertion order",
+            "about": "uset-interface"
+          }
+        ],
+        "reason": "The passage says size, add and remove have exactly the same semantics in both interfaces. Only find(x) differs, because in an SSet it is a successor search.",
+        "passageId": "ods-1.2.4",
+        "quote": "An SSet supports the size(), add(x), and remove(x) methods with exactly the same semantics as in the USet interface."
+      }
+    ],
+    "points": [
+      {
+        "text": "An SSet stores elements that come from a total order, so any two elements can be compared.",
+        "passageId": "ods-1.2.4",
+        "quote": "An SSet stores elements from some total order, so that any two elements x and y can be compared."
+      },
+      {
+        "text": "SSet find(x) is a successor search: it returns the smallest element at least x, or nil if there is none.",
+        "passageId": "ods-1.2.4",
+        "quote": "Find the smallest element y in the set such that y≥x."
+      },
+      {
+        "text": "Unlike USet find, SSet find gives a useful answer even when x itself is not in the set.",
+        "passageId": "ods-1.2.4",
+        "quote": "It differs in a fundamental way from USet.find(x) since it returns a meaningful result even when there is no element equal to x in the set."
+      },
+      {
+        "text": "This extra power usually costs more running time and more implementation complexity than a USet, so a USet is preferred when ordering is not needed.",
+        "passageId": "ods-1.2.4",
+        "quote": "The extra functionality provided by an SSet usually comes with a price that includes both a larger running time and a higher implementation complexity."
+      }
+    ]
+  }
+}

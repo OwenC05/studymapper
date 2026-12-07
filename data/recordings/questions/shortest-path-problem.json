@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "shortest-path-problem",
+  "requestSha256": "233f9d6ed3b9a81c1cd630f4bcd35b76d7475ca275823fe4b790f86bf271de47",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncEE6iQC2TktNj4F3wF",
+  "recordedAt": "2026-12-07T15:33:33+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 1888,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 1888,
+        "model": null,
+        "output_tokens": 2957,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2957,
+    "output_tokens_details": {
+      "thinking_tokens": 1498
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A weighted directed graph has these edges: s→a (1), a→t (6), s→b (3), b→t (2), s→t (6), t→a (1). What is the shortest-path weight from s to t, and along which path?",
+        "answer": "5, along the path s→b→t",
+        "distractors": [
+          {
+            "text": "6, along the one edge s→t",
+            "misconception": "believes the shortest path is the one with the fewest edges, not the least total weight",
+            "about": "shortest-path-problem"
+          },
+          {
+            "text": "7, along the path s→a→t",
+            "misconception": "believes the shortest path comes from always taking the lightest edge leaving the current vertex",
+            "about": "shortest-path-problem"
+          },
+          {
+            "text": "2, along s→a then edge t→a",
+            "misconception": "believes a directed edge can be followed backward, from its target to its source",
+            "about": "directed-graph"
+          }
+        ],
+        "reason": "A path's weight w(P) is the sum of its edge weights. s→b→t costs 3+2=5, which is less than s→t (6) and s→a→t (7). The edge t→a points into a, so it cannot be used to get from a to t.",
+        "passageId": "erickson-8",
+        "quote": "That is, we want to find the directed path P starting at s and ending at t that minimizes the function"
+      },
+      {
+        "stem": "In the driving example, the vertices are cities, the edges are roads, and the weights are driving times. What does a shortest path from Champaign to Columbus minimize?",
+        "answer": "The sum of the driving times of the roads taken",
+        "distractors": [
+          {
+            "text": "The number of roads taken along the route",
+            "misconception": "believes 'shortest' means the fewest edges, so the weights are ignored",
+            "about": "shortest-path-problem"
+          },
+          {
+            "text": "The driving time of the slowest single road",
+            "misconception": "believes a path's weight is its largest edge weight rather than the sum of its edge weights",
+            "about": "shortest-path-problem"
+          },
+          {
+            "text": "The total mileage between the two cities",
+            "misconception": "believes 'shortest' means physical distance no matter what the weights represent",
+            "about": "shortest-path-problem"
+          }
+        ],
+        "reason": "w(P) adds up the weights of the edges on the path. Here the weights are driving times, so the shortest path is the route with the least total driving time.",
+        "passageId": "erickson-8",
+        "quote": "I might use a graph whose vertices are cities, edges are roads, weights are driving times, s is Champaign, and t is Columbus."
+      },
+      {
+        "stem": "In the driving graph, suppose you know the shortest path from Champaign to Columbus. What can you say about the shortest path from Columbus back to Champaign?",
+        "answer": "It may differ, since a road's driving time can depend on direction",
+        "distractors": [
+          {
+            "text": "It is the same route reversed, since the roads are the same",
+            "misconception": "believes each edge u→v always has a matching edge v→u with the same weight",
+            "about": "directed-graph"
+          },
+          {
+            "text": "It has the same weight, since w(P) ignores travel direction",
+            "misconception": "believes a path's weight does not depend on which direction its edges are traversed",
+            "about": "shortest-path-problem"
+          },
+          {
+            "text": "It must exist, since reachability works in both directions",
+            "misconception": "believes that if t is reachable from s, then s is reachable from t",
+            "about": "paths-cycles-reachability"
+          }
+        ],
+        "reason": "The graph is directed, and u→v can have a different weight from v→u. For example, a speed trap may slow only eastbound traffic. So the best route back may differ in both its route and its total time.",
+        "passageId": "erickson-8",
+        "quote": "The graph is directed, because driving times along the same road might be different in different directions."
+      }
+    ],
+    "points": [
+      {
+        "text": "The shortest path problem takes a weighted directed graph, a source s, and a target t, and asks for a directed path from s to t.",
+        "passageId": "erickson-8",
+        "quote": "Suppose we are given a weighted directed graph G = (V, E, w) with two special vertices, and we want to find the shortest path from a source vertex s to a target vertex t."
+      },
+      {
+        "text": "The path chosen is the one that minimizes w(P), the sum of the weights of the edges along it, not the number of edges.",
+        "passageId": "erickson-8",
+        "quote": "That is, we want to find the directed path P starting at s and ending at t that minimizes the function"
+      },
+      {
+        "text": "Edges are directed because the cost of going from u to v can differ from the cost of going from v to u, as with driving times in opposite directions.",
+        "passageId": "erickson-8",
+        "quote": "The graph is directed, because driving times along the same road might be different in different directions."
+      }
+    ]
+  }
+}

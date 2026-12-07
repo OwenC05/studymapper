@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "connected-components",
+  "requestSha256": "1e2d5a62ecd97d07efd8c974178f0da8456d67ec39272881a34a662b93a08184",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnbz41rGud1uozw7rjTS",
+  "recordedAt": "2026-12-07T15:30:18+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2894,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2894,
+        "model": null,
+        "output_tokens": 2842,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2842,
+    "output_tokens_details": {
+      "thinking_tokens": 1205
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "An undirected graph has vertices a, b, c, d, e, f, g and edges ab, bc, de. Vertices f and g have no edges. How many components does the graph have?",
+        "answer": "Four: {a, b, c}, {d, e}, {f}, and {g}",
+        "distractors": [
+          {
+            "text": "Two: {a, b, c} and {d, e}, since f and g have no edges",
+            "misconception": "Believes a vertex with no edges does not form a component of its own.",
+            "about": "connected-components"
+          },
+          {
+            "text": "Three: one component for each of the edges ab, bc, and de",
+            "misconception": "Believes each edge forms its own component, so components are counted by edges.",
+            "about": "connected-components"
+          },
+          {
+            "text": "One: all seven vertices belong to the same single graph",
+            "misconception": "Believes that the whole graph always counts as one component, confusing a graph with a connected subgraph.",
+            "about": "connected-components"
+          }
+        ],
+        "reason": "Components are the maximal connected subgraphs. a, b, and c are joined by paths, and so are d and e. Each isolated vertex is connected only to itself, so it forms a component alone.",
+        "passageId": "erickson-5.2",
+        "quote": "Every undirected graph consists of one or more components, which are its maximal connected subgraphs; two vertices are in the same component if and only if there is a path between them."
+      },
+      {
+        "stem": "An undirected graph has vertices a, b, c, d and edges ab, bc, ca, cd. Is the subgraph made of a, b, c and the edges ab, bc, ca a component of this graph?",
+        "answer": "No; it is connected but not maximal, because adding d keeps it connected",
+        "distractors": [
+          {
+            "text": "Yes; it is connected, so it qualifies as a component",
+            "misconception": "Believes any connected subgraph is a component, ignoring the requirement that it be maximal.",
+            "about": "connected-components"
+          },
+          {
+            "text": "Yes; its edges form a cycle, and a cycle marks off a component",
+            "misconception": "Believes a cycle is what defines a component, rather than reachability by paths.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "No; a component cannot contain a cycle, and this subgraph does",
+            "misconception": "Believes components must be acyclic, confusing a component with a tree.",
+            "about": "connected-components"
+          }
+        ],
+        "reason": "A component must be a maximal connected subgraph. Vertex d is reachable from c, so {a, b, c} can be extended and is only part of the single component {a, b, c, d}.",
+        "passageId": "erickson-5.2",
+        "quote": "Every undirected graph consists of one or more components, which are its maximal connected subgraphs; two vertices are in the same component if and only if there is a path between them."
+      },
+      {
+        "stem": "An undirected graph has vertices a, b, c, d and edges ab, bc, cd, da. If edge ab is deleted, how many components does the remaining graph have?",
+        "answer": "One; a still reaches b along the path a–d–c–b",
+        "distractors": [
+          {
+            "text": "Two; a and b are no longer adjacent, so they separate",
+            "misconception": "Believes two vertices share a component only if an edge joins them directly.",
+            "about": "connected-components"
+          },
+          {
+            "text": "Four; once the cycle is broken, each vertex stands alone",
+            "misconception": "Believes vertices stay connected only while they lie on a cycle.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "Two; a–d–c–b is not a path because it uses extra vertices",
+            "misconception": "Believes a path between two vertices cannot pass through any intermediate vertices.",
+            "about": "paths-cycles-reachability"
+          }
+        ],
+        "reason": "Two vertices are in the same component exactly when a path joins them. The path a–d–c–b still connects all four vertices, so the graph remains one component.",
+        "passageId": "erickson-5.2",
+        "quote": "For any two vertices u and v in a graph G, we say that v is reachable from u if G contains a walk (and therefore a path) between u and v."
+      }
+    ],
+    "points": [
+      {
+        "text": "A component is a maximal connected subgraph, meaning it cannot be enlarged and still remain connected.",
+        "passageId": "erickson-5.2",
+        "quote": "Every undirected graph consists of one or more components, which are its maximal connected subgraphs; two vertices are in the same component if and only if there is a path between them."
+      },
+      {
+        "text": "Two vertices lie in the same component exactly when a path joins them, even if they are not adjacent.",
+        "passageId": "erickson-5.2",
+        "quote": "two vertices are in the same component if and only if there is a path between them."
+      },
+      {
+        "text": "A graph is connected when every vertex can reach every other vertex, which means the whole graph forms a single component.",
+        "passageId": "erickson-5.2",
+        "quote": "An undirected graph is connected if every vertex is reachable from every other vertex."
+      },
+      {
+        "text": "A graph with several components has no spanning tree, but it has a spanning forest made of one spanning tree per component.",
+        "passageId": "erickson-5.2",
+        "quote": "A spanning forest of G is a collection of spanning trees, one for each component of G."
+      }
+    ]
+  }
+}

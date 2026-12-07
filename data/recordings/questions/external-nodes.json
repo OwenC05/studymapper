@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "external-nodes",
+  "requestSha256": "0b255d5d10304e7e7ba66bd345c1783add7224567feb5760dd075fcc2043dea8",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbmcFDfp7Xq82FxrPFX",
+  "recordedAt": "2026-12-07T15:27:27+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2191,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2191,
+        "model": null,
+        "output_tokens": 2500,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2500,
+    "output_tokens_details": {
+      "thinking_tokens": 1155
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A binary tree has 12 real nodes, and you augment it with external nodes. How many external nodes will it have?",
+        "answer": "13",
+        "distractors": [
+          {
+            "text": "24",
+            "misconception": "Believes every real node gets two external children, whether or not it already has real children.",
+            "about": "external-nodes"
+          },
+          {
+            "text": "12",
+            "misconception": "Believes each real node contributes exactly one external node.",
+            "about": "external-nodes"
+          },
+          {
+            "text": "11",
+            "misconception": "Confuses the external nodes with the edges of the tree, which number one less than the nodes.",
+            "about": "binary-tree"
+          }
+        ],
+        "reason": "For any binary tree with n≥1 real nodes, augmenting it gives exactly n+1 external nodes. Here that is 12+1 = 13.",
+        "passageId": "ods-6",
+        "quote": "It is easy to verify, by induction, that a binary tree with n≥1 real nodes has n+1 external nodes."
+      },
+      {
+        "stem": "In a binary tree, node u has a real left child but no right child. When the tree is augmented, how many external nodes does u get as children, and where?",
+        "answer": "One, attached as u's right child",
+        "distractors": [
+          {
+            "text": "None, since only leaves get external nodes",
+            "misconception": "Believes only leaves receive external nodes, not internal nodes that are missing a child.",
+            "about": "external-nodes"
+          },
+          {
+            "text": "Two, one on each side of u",
+            "misconception": "Believes every real node gets two external children regardless of its existing children.",
+            "about": "external-nodes"
+          },
+          {
+            "text": "Cannot tell, since left and right are not distinguished",
+            "misconception": "Believes a binary tree's children are unordered, so the missing side is not defined.",
+            "about": "binary-tree"
+          }
+        ],
+        "reason": "Every missing child position is filled by an external node. Since u lacks only a right child, it gets exactly one external node, in the right position.",
+        "passageId": "ods-6",
+        "quote": "Any node that does not have a left child has an external node as its left child, and, correspondingly, any node that does not have a right child has an external node as its right child (see Figure 6.2.b)."
+      },
+      {
+        "stem": "Tree A is a chain of 5 nodes, where each node has only a left child. Tree B also has 5 nodes but is as bushy as possible. How do their numbers of external nodes compare?",
+        "answer": "Both have exactly 6 external nodes",
+        "distractors": [
+          {
+            "text": "Tree B has more, because it has more leaves",
+            "misconception": "Believes the number of external nodes depends on the tree's shape or its number of leaves.",
+            "about": "external-nodes"
+          },
+          {
+            "text": "Tree A has only 2, from its single leaf",
+            "misconception": "Believes only leaves get external nodes and ignores internal nodes with a missing child.",
+            "about": "external-nodes"
+          },
+          {
+            "text": "Tree A has 5, one per missing right child",
+            "misconception": "Counts only the missing right children and forgets that the leaf is also missing its left child.",
+            "about": "external-nodes"
+          }
+        ],
+        "reason": "The count of external nodes depends only on the number of real nodes, not on the tree's shape. Any binary tree with 5 real nodes has 5+1 = 6 external nodes.",
+        "passageId": "ods-6",
+        "quote": "It is easy to verify, by induction, that a binary tree with n≥1 real nodes has n+1 external nodes."
+      }
+    ],
+    "points": [
+      {
+        "text": "External nodes are imagined extra nodes added to a binary tree, not part of the real tree.",
+        "passageId": "ods-6",
+        "quote": "We sometimes think of the tree as being augmented with external nodes."
+      },
+      {
+        "text": "Every missing left or right child position is filled by an external node in that same position.",
+        "passageId": "ods-6",
+        "quote": "Any node that does not have a left child has an external node as its left child, and, correspondingly, any node that does not have a right child has an external node as its right child (see Figure 6.2.b)."
+      },
+      {
+        "text": "Whatever its shape, a binary tree with n≥1 real nodes always has n+1 external nodes, which can be proved by induction.",
+        "passageId": "ods-6",
+        "quote": "It is easy to verify, by induction, that a binary tree with n≥1 real nodes has n+1 external nodes."
+      }
+    ]
+  }
+}

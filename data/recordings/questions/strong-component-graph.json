@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "strong-component-graph",
+  "requestSha256": "3ae1cafe9c9aec297aae050ad5f92c4ec14e949b7a19ebf964a4921de253e56c",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncBRgteygS2J7HBFz9P",
+  "recordedAt": "2026-12-07T15:32:54+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2395,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2395,
+        "model": null,
+        "output_tokens": 3240,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3240,
+    "output_tokens_details": {
+      "thinking_tokens": 1591
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A directed graph G has vertices a, b, c, d, e and edges a→b, b→a, a→c, b→c, c→d, d→c, d→e. How many vertices and edges does the strong component graph scc(G) have?",
+        "answer": "3 vertices and 2 edges",
+        "distractors": [
+          {
+            "text": "3 vertices and 3 edges",
+            "misconception": "Believes contraction keeps the parallel edges a→c and b→c as two separate edges between the same pair of components.",
+            "about": "strong-component-graph"
+          },
+          {
+            "text": "2 vertices and 1 edge",
+            "misconception": "Believes a vertex that lies on no cycle, like e, is not a strong component of its own.",
+            "about": "strong-components"
+          },
+          {
+            "text": "3 vertices and 7 edges",
+            "misconception": "Believes contraction keeps every original edge, including edges inside a component, which become self-loops.",
+            "about": "strong-component-graph"
+          }
+        ],
+        "reason": "The strong components are {a,b}, {c,d}, and {e}. The edges a→c and b→c collapse into one edge from {a,b} to {c,d}, and d→e gives an edge from {c,d} to {e}. Edges inside a component disappear when it is contracted.",
+        "passageId": "erickson-6.5",
+        "quote": "The strong component graph scc(G) is another directed graph obtained from G by contracting each strong component to a single vertex and collapsing parallel edges."
+      },
+      {
+        "stem": "Why can the strong component graph scc(G) never contain a directed cycle, whatever directed graph G is?",
+        "answer": "A cycle among components would make all their vertices mutually reachable, so they would form one larger strong component.",
+        "distractors": [
+          {
+            "text": "Collapsing parallel edges between components removes any cycle that the contraction would otherwise create.",
+            "misconception": "Believes cycles in the contracted graph come from parallel edges, so removing duplicates eliminates them.",
+            "about": "strong-component-graph"
+          },
+          {
+            "text": "scc(G) is only defined when G is acyclic, so it inherits the absence of cycles from G.",
+            "misconception": "Believes G must itself be a dag, not realizing that any directed graph, cycles included, has a condensation.",
+            "about": "dag"
+          },
+          {
+            "text": "A strong component by definition has no edges leaving it, so no path can return to it.",
+            "misconception": "Believes strong components cannot have outgoing edges, when in fact only mutual reachability defines them.",
+            "about": "strong-components"
+          }
+        ],
+        "reason": "Strong components are maximal strongly connected subgraphs. If components were joined in a cycle, every vertex in them could reach every other, which contradicts maximality. So scc(G) is acyclic.",
+        "passageId": "erickson-6.5",
+        "quote": "Equivalently, a strong component of G is a maximal strongly connected subgraph of G."
+      },
+      {
+        "stem": "Suppose G is already a dag with n vertices. What does its strong component graph scc(G) look like?",
+        "answer": "It has the same n vertices and the same edges as G itself.",
+        "distractors": [
+          {
+            "text": "It is a single vertex, since all of G gets contracted together.",
+            "misconception": "Believes contraction always collapses the graph to one vertex, confusing a dag with a strongly connected graph.",
+            "about": "strong-component-graph"
+          },
+          {
+            "text": "It is empty, since a dag has no cycles and so no strong components.",
+            "misconception": "Believes only vertices on cycles belong to strong components, not single vertices.",
+            "about": "strong-components"
+          },
+          {
+            "text": "It is one directed path through all n vertices in topological order.",
+            "misconception": "Believes scc(G) is always a chain of components, not a general dag.",
+            "about": "strong-component-graph"
+          }
+        ],
+        "reason": "In a dag, every strong component is a single vertex. Contracting therefore changes nothing, and there are no parallel edges to collapse, so scc(G) is just G.",
+        "passageId": "erickson-6.5",
+        "quote": "G is a dag if and only if every strong component of G consists of a single vertex."
+      }
+    ],
+    "points": [
+      {
+        "text": "scc(G) is built by contracting each strong component of G into one vertex and merging any parallel edges between components.",
+        "passageId": "erickson-6.5",
+        "quote": "The strong component graph scc(G) is another directed graph obtained from G by contracting each strong component to a single vertex and collapsing parallel edges."
+      },
+      {
+        "text": "The strong component graph is always a directed acyclic graph, no matter what G is.",
+        "passageId": "erickson-6.5",
+        "quote": "It’s not hard to prove (hint, hint) that scc(G) is always a dag."
+      },
+      {
+        "text": "Because scc(G) is a dag, the strong components of G can be placed in topological order.",
+        "passageId": "erickson-6.5",
+        "quote": "Thus, at least in principle, it is possible to topologically order the strong components of G"
+      },
+      {
+        "text": "The two extreme cases are a strongly connected graph, which condenses to a single vertex, and a dag, whose components are all single vertices.",
+        "passageId": "erickson-6.5",
+        "quote": "A directed graph G is strongly connected if and only if G has exactly one strong component"
+      }
+    ]
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "prims-algorithm",
+  "requestSha256": "5bf1444c16e7315c17b583a4e32b0ead52501085458cb257c625717f13ed5518",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnc4fpFynTpW6qd4JRna",
+  "recordedAt": "2026-12-07T15:31:28+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3044,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3044,
+        "model": null,
+        "output_tokens": 3703,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3703,
+    "output_tokens_details": {
+      "thinking_tokens": 1933
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "Two students run best-first search on the same connected undirected weighted graph, using each edge's weight as its priority. They start at different vertices and scan neighbors in different orders. Which property of the graph guarantees that both get exactly the same tree?",
+        "answer": "Every edge has a different weight from every other edge",
+        "distractors": [
+          {
+            "text": "Every edge has a weight that is strictly greater than zero",
+            "misconception": "Believes the positive-weight condition used for shortest paths is what makes the minimum spanning tree unique.",
+            "about": "prims-algorithm"
+          },
+          {
+            "text": "Every edge has exactly the same weight as every other edge",
+            "misconception": "Believes equal weights make every choice interchangeable, so the tree is forced to be the same.",
+            "about": "prims-algorithm"
+          },
+          {
+            "text": "Every vertex can be reached from every other vertex",
+            "misconception": "Believes a connected graph has only one spanning tree, so connectivity alone fixes the result.",
+            "about": "spanning-tree-forest"
+          }
+        ],
+        "reason": "When all edge weights are distinct, the minimum spanning tree is unique, so the output does not depend on the start vertex or on neighbor order. Connectivity or positive weights alone do not rule out ties, and ties can lead to different trees.",
+        "passageId": "erickson-5.6",
+        "quote": "Surprisingly, as long as all the edge weights are distinct, the resulting tree does not depend on the start vertex or the order that neighbors are visited; in this case, the minimum spanning tree is actually unique."
+      },
+      {
+        "stem": "An undirected weighted graph has three components. You run best-first search from a vertex s, using each edge's weight as its priority. What does the search build?",
+        "answer": "A minimum spanning tree of only the component containing s",
+        "distractors": [
+          {
+            "text": "A minimum spanning tree that covers every vertex in the graph",
+            "misconception": "Believes a single spanning tree can exist for a graph that is not connected.",
+            "about": "spanning-tree-forest"
+          },
+          {
+            "text": "A minimum spanning forest with one tree for each component",
+            "misconception": "Believes a search started at s also reaches vertices in other components.",
+            "about": "connected-components"
+          },
+          {
+            "text": "No tree at all, because the search fails on disconnected input",
+            "misconception": "Believes Prim's algorithm requires a connected graph and breaks otherwise.",
+            "about": "prims-algorithm"
+          }
+        ],
+        "reason": "Best-first search only reaches vertices joined to s by a path, so with weight priorities it builds the minimum spanning tree of s's component. Vertices in the other components are never marked.",
+        "passageId": "erickson-5.6",
+        "quote": "First, if the input graph is undirected and we use the weight of each edge as its priority, best-first search constructs the minimum spanning tree of the component of s."
+      },
+      {
+        "stem": "Best-first search can compute different structures depending on how edge priorities are assigned. Which priority for an edge vw, inserted when v is marked, makes it construct a minimum spanning tree of an undirected graph?",
+        "answer": "The weight w(vw) of that edge alone, with nothing added",
+        "distractors": [
+          {
+            "text": "dist(v) + w(vw), the length of the path from s through vw",
+            "misconception": "Believes the minimum spanning tree needs priorities that accumulate path length from the start.",
+            "about": "prims-algorithm"
+          },
+          {
+            "text": "min{width(v), w(vw)}, the lightest edge on the path through vw",
+            "misconception": "Believes the minimum spanning tree uses the bottleneck-width priority that is meant for widest paths.",
+            "about": "prims-algorithm"
+          },
+          {
+            "text": "The time at which vw was inserted, earliest edge taken first",
+            "misconception": "Believes a priority queue just returns edges in insertion order, as a queue does.",
+            "about": "best-first-search"
+          }
+        ],
+        "reason": "Using each edge's own weight as its priority gives the minimum spanning tree. Adding dist(v) gives shortest paths, and taking a min with width(v) gives widest paths.",
+        "passageId": "erickson-5.6",
+        "quote": "First, if the input graph is undirected and we use the weight of each edge as its priority, best-first search constructs the minimum spanning tree of the component of s."
+      }
+    ],
+    "points": [
+      {
+        "text": "Prim's algorithm is best-first search on an undirected graph where each edge's priority is simply its own weight, and it builds the minimum spanning tree of the start vertex's component.",
+        "passageId": "erickson-5.6",
+        "quote": "First, if the input graph is undirected and we use the weight of each edge as its priority, best-first search constructs the minimum spanning tree of the component of s."
+      },
+      {
+        "text": "If all edge weights are distinct, the minimum spanning tree is unique, so the result does not depend on the start vertex or the order in which neighbors are visited.",
+        "passageId": "erickson-5.6",
+        "quote": "Surprisingly, as long as all the edge weights are distinct, the resulting tree does not depend on the start vertex or the order that neighbors are visited; in this case, the minimum spanning tree is actually unique."
+      },
+      {
+        "text": "As a best-first search, it runs in O(V + E log E) time, because each priority-queue insertion or extract-min costs O(log E).",
+        "passageId": "erickson-5.6",
+        "quote": "Because the priority queue stores at most one copy of each edge, inserting an edge or extracting the minimumpriority edge requires O(log E) time, which implies that best-first search runs in O(V + E log E) time."
+      }
+    ]
+  }
+}

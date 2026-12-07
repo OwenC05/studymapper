@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "bst-removal",
+  "requestSha256": "1eb84faca62fff9819921196ecdda436a8dc05f1fccd0bb736f59fc8fb3f2d62",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbpEvuS2SK8zmvgxFCy",
+  "recordedAt": "2026-12-07T15:28:10+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2038,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2038,
+        "model": null,
+        "output_tokens": 3139,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3139,
+    "output_tokens_details": {
+      "thinking_tokens": 1564
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A BinarySearchTree has root 8. The root's left child is 3, which has children 1 and 6. The root's right child is 14, which has left child 11 and right child 16, and 11 has a single right child 12. Using the passage's method, value 8 is removed from the root. Which value ends up stored in the root node?",
+        "answer": "11, the smallest value in the root's right subtree",
+        "distractors": [
+          {
+            "text": "14, the value of the root's right child",
+            "misconception": "Believes the right child of a two-child node always moves up to replace it.",
+            "about": "bst-removal"
+          },
+          {
+            "text": "16, the rightmost value in the right subtree",
+            "misconception": "Believes the smallest value in a subtree is found by going right instead of left.",
+            "about": "binary-search-tree-property"
+          },
+          {
+            "text": "3, the value of the root's left child",
+            "misconception": "Believes a removed two-child node is replaced by promoting its left child.",
+            "about": "bst-removal"
+          }
+        ],
+        "reason": "When u has two children, its value is replaced by the smallest value greater than u.x. That value is the minimum of the subtree rooted at u.right, which here is 11.",
+        "passageId": "ods-6.2.3",
+        "quote": "Finding the node w is easy; it is the smallest value in the subtree rooted at u.right."
+      },
+      {
+        "stem": "When removing a node u with two children, the method copies the value of w, the smallest node in u's right subtree, into u and then removes w. Why is removing w guaranteed to be one of the easy cases?",
+        "answer": "w has no left child, so it has at most one child to splice out.",
+        "distractors": [
+          {
+            "text": "w is always a leaf, so it is just detached from its parent.",
+            "misconception": "Believes the minimum of a subtree can never have a right child.",
+            "about": "bst-removal"
+          },
+          {
+            "text": "w is the deepest node in that subtree, so nothing is below it.",
+            "misconception": "Believes the node holding the smallest value must have the greatest depth.",
+            "about": "tree-depth-height"
+          },
+          {
+            "text": "w is always u's right child, so u simply adopts w's subtree.",
+            "misconception": "Believes the smallest node of the right subtree is always u.right itself.",
+            "about": "bst-removal"
+          }
+        ],
+        "reason": "The smallest node in a subtree has no left child, because a left child would hold an even smaller value. So w has at most one child and can be detached or spliced out.",
+        "passageId": "ods-6.2.3",
+        "quote": "This node can be easily removed because it has no left child (see Figure 6.9)."
+      },
+      {
+        "stem": "In a BinarySearchTree, node u holds 9 and is the right child of the node holding 6. Node u has only one child, a left child holding 8. After u is removed using the passage's method, what is the state of the tree around these nodes?",
+        "answer": "6's right child becomes 8, and 8's parent becomes 6.",
+        "distractors": [
+          {
+            "text": "6's left child becomes 8, since 8 was a left child before.",
+            "misconception": "Believes an adopted child keeps its old left/right side regardless of how its value compares to the new parent.",
+            "about": "binary-search-tree-property"
+          },
+          {
+            "text": "6's right child becomes 8, while 8's parent is still 9.",
+            "misconception": "Believes splicing only changes child references and leaves the parent reference unchanged.",
+            "about": "binary-tree-node-representation"
+          },
+          {
+            "text": "6's right child becomes nil, so 8 is removed along with 9.",
+            "misconception": "Believes removing a node also removes the subtree below it.",
+            "about": "bst-removal"
+          }
+        ],
+        "reason": "A node with one child is spliced out: its parent adopts the child in u's place. Since 8 is greater than 6, it becomes 6's right child, and 8's parent reference must now point to 6.",
+        "passageId": "ods-6.2.3",
+        "quote": "If u has only one child, then we can splice u from the tree by having u.parent adopt u's child"
+      }
+    ],
+    "points": [
+      {
+        "text": "If the node to remove is a leaf, it is simply detached from its parent.",
+        "passageId": "ods-6.2.3",
+        "quote": "If u is a leaf, then we can just detach u from its parent."
+      },
+      {
+        "text": "If the node has exactly one child, it is spliced out: its parent adopts that child in its place.",
+        "passageId": "ods-6.2.3",
+        "quote": "If u has only one child, then we can splice u from the tree by having u.parent adopt u's child"
+      },
+      {
+        "text": "If the node has two children, its value is replaced by the smallest value larger than it, which keeps the binary search tree property intact.",
+        "passageId": "ods-6.2.3",
+        "quote": "For example, choosing w such that w.x is the smallest value greater than u.x will work."
+      },
+      {
+        "text": "The replacement comes from the minimum of the right subtree, which has no left child and so is easy to remove instead.",
+        "passageId": "ods-6.2.3",
+        "quote": "This node can be easily removed because it has no left child (see Figure 6.9)."
+      }
+    ]
+  }
+}

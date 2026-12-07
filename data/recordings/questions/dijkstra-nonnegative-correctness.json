@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "dijkstra-nonnegative-correctness",
+  "requestSha256": "db6385abba10f9e10cb317126fbfdb2e210dd2542961d081bb32586bdb248b2c",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncHGgaWrZ5jLSwUTikv",
+  "recordedAt": "2026-12-07T15:34:15+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3411,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3411,
+        "model": null,
+        "output_tokens": 3503,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3503,
+    "output_tokens_details": {
+      "thinking_tokens": 1547
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "Dijkstra's algorithm runs on a graph whose edge weights are all non-negative. The 4th call to ExtractMin returns vertex x, and dist(x) = 9 just after that extraction. What is guaranteed about the vertex returned by the 6th call to ExtractMin?",
+        "answer": "Its dist value just after extraction is at least 9.",
+        "distractors": [
+          {
+            "text": "Its dist value just after extraction is strictly greater than 9.",
+            "misconception": "Believes extracted distances must strictly increase, overlooking ties such as zero-weight edges.",
+            "about": "dijkstra-nonnegative-correctness"
+          },
+          {
+            "text": "It must be a vertex reached by an edge leaving x.",
+            "misconception": "Believes the next extracted vertex is always a neighbor of the vertex extracted just before it.",
+            "about": "dijkstras-algorithm"
+          },
+          {
+            "text": "Its dist value may be below 9 if it was inserted before x.",
+            "misconception": "Believes a priority queue returns elements partly by insertion order rather than always by smallest key.",
+            "about": "priority-queue"
+          }
+        ],
+        "reason": "With no negative edges, Lemma 8.3 says the values d_i of extracted vertices are nondecreasing, so d_6 ≥ d_4 = 9. Equality is allowed, for example when edges have weight zero.",
+        "passageId": "erickson-8.6",
+        "quote": "Lemma 8.3. If G has no negative-weight edges, then for all i < j, we have d_i ≤ d_j."
+      },
+      {
+        "stem": "A directed graph has V vertices and E edges, and every edge weight is non-negative. What is the largest possible total number of Relax calls made by Dijkstra's algorithm?",
+        "answer": "At most E, since each edge is relaxed at most once.",
+        "distractors": [
+          {
+            "text": "At most V, since each vertex's dist is set only once.",
+            "misconception": "Believes a vertex's tentative distance is updated only once, rather than once per incoming tense edge that gets relaxed.",
+            "about": "tense-edge-relaxation"
+          },
+          {
+            "text": "At most V·E, since each edge may be relaxed once per round.",
+            "misconception": "Believes vertices can be re-extracted and their edges rescanned repeatedly even when no edge weight is negative.",
+            "about": "dijkstra-nonnegative-correctness"
+          },
+          {
+            "text": "Possibly exponential, since vertices can be reinserted repeatedly.",
+            "misconception": "Believes repeated reinsertion can occur without negative edges, not realizing that each vertex is extracted at most once.",
+            "about": "dijkstra-nonnegative-correctness"
+          }
+        ],
+        "reason": "An edge u→v is relaxed only while u's outgoing edges are scanned right after u is extracted. With no negative edges, each vertex is extracted at most once, so each edge is relaxed at most once.",
+        "passageId": "erickson-8.6",
+        "quote": "Lemma 8.4. If G has no negative-weight edges, each vertex of G is Extracted from the priority queue at most once."
+      },
+      {
+        "stem": "Dijkstra's algorithm, as given in Figure 8.11, runs on a graph that has some negative-weight edges but no negative cycles. Which statement fits what the passage says?",
+        "answer": "Some vertex may be extracted more than once, but the final distances are correct.",
+        "distractors": [
+          {
+            "text": "The final distances may be wrong, since any negative edge breaks the algorithm.",
+            "misconception": "Believes this version of Dijkstra computes correct shortest paths only when every edge weight is non-negative.",
+            "about": "dijkstra-nonnegative-correctness"
+          },
+          {
+            "text": "Vertices are still extracted once each, in nondecreasing order of distance.",
+            "misconception": "Believes the ordering and extract-once properties hold regardless of edge signs.",
+            "about": "dijkstra-nonnegative-correctness"
+          },
+          {
+            "text": "The algorithm loops forever, since some edge keeps becoming tense again.",
+            "misconception": "Confuses a negative edge with a negative cycle, thinking any negative edge makes relaxation go on forever.",
+            "about": "tense-edge-relaxation"
+          }
+        ],
+        "reason": "Because Dijkstra's algorithm is an instance of Ford's general strategy, it is correct whenever there are no negative cycles. The extract-once and nondecreasing-order guarantees, however, depend on there being no negative edges.",
+        "passageId": "erickson-8.6",
+        "quote": "Thus, Dijkstra’s algorithm is an instance of Ford’s general strategy, which implies that it correctly computes shortest paths, provided there are no negative cycles in G."
+      }
+    ],
+    "points": [
+      {
+        "text": "When no edge weight is negative, the distance values of the vertices Dijkstra extracts never decrease from one extraction to the next.",
+        "passageId": "erickson-8.6",
+        "quote": "Lemma 8.3. If G has no negative-weight edges, then for all i < j, we have d_i ≤ d_j."
+      },
+      {
+        "text": "With no negative edges, each vertex leaves the priority queue at most once, so its outgoing edges are scanned and relaxed at most once.",
+        "passageId": "erickson-8.6",
+        "quote": "Lemma 8.4. If G has no negative-weight edges, each vertex of G is Extracted from the priority queue at most once."
+      },
+      {
+        "text": "A vertex could only be extracted again if its distance had strictly dropped after its first extraction, which would contradict the nondecreasing order, because distance labels only ever go down.",
+        "passageId": "erickson-8.6",
+        "quote": "The distance label dist(v) never increases."
+      },
+      {
+        "text": "Intuitively, the algorithm sweeps outward from the source like a wavefront, settling vertices in increasing order of distance, much like breadth-first search.",
+        "passageId": "erickson-8.6",
+        "quote": "In this setting, the algorithm intuitively expands a wavefront outward from the source vertex s, passing over vertices in increasing order of their distance from s, similarly to breadth-first search."
+      }
+    ]
+  }
+}

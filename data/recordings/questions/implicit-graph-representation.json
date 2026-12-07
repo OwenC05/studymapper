@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "implicit-graph-representation",
+  "requestSha256": "8e42fbf28f917627835233344f30648c33c7c7a9cd8f78282f75e8b2e820b54e",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnc29gy6NyCubdbN9qLp",
+  "recordedAt": "2026-12-07T15:30:53+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2815,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2815,
+        "model": null,
+        "output_tokens": 3626,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3626,
+    "output_tokens_details": {
+      "thinking_tokens": 1550
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A program stores n disks only as a list of centers and radii. Whether two disks overlap can be checked in O(1) time. Without building any edge structure, the overlap (intersection) graph can be treated as if it were stored as which representation, and why?",
+        "answer": "An adjacency matrix, because any pair of vertices can be tested for adjacency in constant time",
+        "distractors": [
+          {
+            "text": "A standard adjacency list, because each disk's neighbors can be listed in time proportional to its degree",
+            "misconception": "Believes every implicit graph behaves like an adjacency list, even when there is no fast way to list neighbors.",
+            "about": "implicit-graph-representation"
+          },
+          {
+            "text": "A hashed adjacency list, because only hash tables allow an edge to be tested in constant time",
+            "misconception": "Believes an adjacency matrix cannot test for an edge in constant time.",
+            "about": "adjacency-matrix"
+          },
+          {
+            "text": "No standard representation, since the graph must be built explicitly before any algorithm runs",
+            "misconception": "Believes graph algorithms need the graph to be stored explicitly in memory.",
+            "about": "implicit-graph-representation"
+          }
+        ],
+        "reason": "An intersection graph given as a list of objects with a constant-time intersection test answers 'is u adjacent to v?' in O(1), which is exactly what an adjacency matrix provides, so algorithms can pretend it is one.",
+        "passageId": "erickson-5.4-2",
+        "quote": "As long as we can test whether two objects intersect in constant time, we can apply any graph algorithm to an intersection graph by pretending that the input graph is stored explicitly as an adjacency matrix."
+      },
+      {
+        "stem": "A heap-allocated data structure is made of records that point to other records, and we want to run a graph algorithm on it. Why is a standard adjacency list, with neighbors in linked lists, the right model for this graph?",
+        "answer": "Each record's outgoing pointers can be followed in time proportional to their number, but a pointer between two given records can't be confirmed in O(1)",
+        "distractors": [
+          {
+            "text": "Each record can answer in O(1) whether it points to another given record, just as an adjacency list does",
+            "misconception": "Believes a standard adjacency list supports constant-time edge testing.",
+            "about": "adjacency-lists"
+          },
+          {
+            "text": "Each record's pointers can be cheaply rearranged into a hash table, giving the same costs as an adjacency list",
+            "misconception": "Believes implicit graphs can freely be reorganized into more efficient structures.",
+            "about": "implicit-graph-representation"
+          },
+          {
+            "text": "Each pointer has no direction, so it can be listed at both of its records like an undirected edge",
+            "misconception": "Believes a pointer from one record to another is an undirected edge rather than a directed one.",
+            "about": "directed-graph"
+          }
+        ],
+        "reason": "With pointer structures we can enumerate a vertex's out-edges in time proportional to its degree, but we cannot test arbitrary adjacency in constant time or reorganize the records, which matches a linked-list adjacency list.",
+        "passageId": "erickson-5.4-2",
+        "quote": "For the last two examples, we can enumerate the edges leaving any vertex in time proportional to its degree, but we cannot necessarily determine in constant time if two vertices are adjacent."
+      },
+      {
+        "stem": "You want to run a graph search on the configuration graph of a sliding-tile puzzle and still use the book's time bounds, which assume a standard adjacency list. What must be true for that to be valid without storing the graph?",
+        "answer": "Every legal move out of a given configuration can be generated in constant time per move",
+        "distractors": [
+          {
+            "text": "Whether any two configurations are exactly one move apart can be decided in constant time",
+            "misconception": "Confuses the adjacency-list requirement (fast neighbor listing) with the adjacency-matrix requirement (fast pair testing).",
+            "about": "implicit-graph-representation"
+          },
+          {
+            "text": "All reachable configurations and their moves are first written out as an explicit edge list",
+            "misconception": "Believes a graph must be stored explicitly before algorithms and their bounds apply.",
+            "about": "implicit-graph-representation"
+          },
+          {
+            "text": "The configurations form a game tree in which no state can ever be reached by two paths",
+            "misconception": "Believes a configuration graph is an unshared tree rather than a memoized graph where states can repeat.",
+            "about": "configuration-graph"
+          }
+        ],
+        "reason": "A configuration graph acts as a standard adjacency list as long as the moves (out-edges) from any configuration can be enumerated in constant time each.",
+        "passageId": "erickson-5.4-2",
+        "quote": "Similarly, we can apply any graph algorithm to a configuration graph as though it were represented as a standard adjacency list, provided we can enumerate all possible moves from a given configuration in constant time each."
+      }
+    ],
+    "points": [
+      {
+        "text": "Many graphs are never stored explicitly but still behave like an adjacency matrix or a standard adjacency list, and this is the strongest reason those two structures are standard.",
+        "passageId": "erickson-5.4-2",
+        "quote": "But in my opinion, the most compelling reason for both standard data structures is that many graphs are implicitly represented by adjacency matrices and standard adjacency lists."
+      },
+      {
+        "text": "An intersection graph with a constant-time intersection test can be treated as an adjacency matrix, because any pair can be checked for adjacency quickly.",
+        "passageId": "erickson-5.4-2",
+        "quote": "As long as we can test whether two objects intersect in constant time, we can apply any graph algorithm to an intersection graph by pretending that the input graph is stored explicitly as an adjacency matrix."
+      },
+      {
+        "text": "Pointer structures and configuration graphs let us list a vertex's out-edges quickly but not test arbitrary adjacency or reorganize them, so a linked-list adjacency list is the right model.",
+        "passageId": "erickson-5.4-2",
+        "quote": "Thus, a standard adjacency list, with neighbors stored in linked lists, is the appropriate model data structure."
+      },
+      {
+        "text": "Because of this, graph algorithm time bounds are stated assuming the input is a standard adjacency list unless stated otherwise.",
+        "passageId": "erickson-5.4-2",
+        "quote": "In the rest of this book, unless explicitly stated otherwise, all time bounds for graph algorithms assume that the input graph is represented by a standard adjacency list."
+      }
+    ]
+  }
+}

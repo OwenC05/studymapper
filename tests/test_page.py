@@ -1,0 +1,171 @@
+"""What the page shows: the trace of a wrong answer, the export the browser rebuilds the store from, and
+the local server. All of it on the committed store, offline."""
+
+import contextlib
+import io
+import json
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+
+from studymapper import cli, extract, questions, student
+from studymapper.build import EXAMPLE_STORE, SOURCES_DIR
+from studymapper.export import export_store, replay
+from studymapper.graph import QUERY_DIR, Graph, query_text
+from studymapper.ingest import read_course
+from studymapper.web.server import make_handler
+
+SAM = student.settings()
+# The queries the page runs (the write_ ones build the store).
+PAGE_QUERIES = sorted(p.stem for p in QUERY_DIR.glob("*.cypher") if not p.stem.startswith("write_"))
+
+
+class TraceTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.graph = Graph(EXAMPLE_STORE, read_only=True)
+        cls.last = cls.graph.run(
+            "MATCH (:Student {id: $s})-[:HAD]->()-[:INCLUDES]->(a:Attempt)-[:ANSWERS]->(q:Question) "
+            "RETURN a.id AS id, a.atMs AS atMs, a.correct AS correct, q.id AS question ORDER BY a.atMs DESC LIMIT 1",
+            {"s": SAM["id"]})[0]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.graph.close()
+
+    def trace(self, **changes):
+        params = {"student": SAM["id"], "attempt": self.last["id"], "asOf": self.last["atMs"],
+                  "excluded": [], "need": 2, "clear": 2, **changes}
+        return self.graph.run_named("trace", params)
+
+    def test_the_demo_answer_is_the_scripted_wrong_one(self):
+        self.assertEqual(self.last["question"], SAM["review"]["lastQuestion"])
+        self.assertFalse(self.last["correct"])
+
+    def test_the_trace_finds_the_planted_gap(self):
+        rows = self.trace()
+        self.assertEqual(rows[0]["verdict"], "suspect")
+        self.assertEqual(rows[0]["id"], SAM["gap"])
+        # The chain it shows runs from the question's concept to the gap, one link per hop, each with its quote.
+        chain, links = rows[0]["chain"], rows[0]["links"]
+        self.assertEqual(chain[0], "dijkstra-running-time")
+        self.assertEqual(len(links), rows[0]["hops"])
+        self.assertEqual([(l["from"], l["to"]) for l in links], list(zip(chain, chain[1:])))
+        self.assertTrue(all(l["quote"] and l["passageId"] for l in links))
+
+    def test_without_the_last_link_the_gap_is_not_reached(self):
+        chain = self.trace()[0]["chain"]
+        rows = self.trace(excluded=[f"{chain[-2]}>{chain[-1]}"])
+        self.assertNotIn(SAM["gap"], [r["id"] for r in rows])
+        self.assertEqual(rows[0]["id"], chain[-2])
+
+    def test_before_any_answer_nothing_is_suspected(self):
+        rows = self.trace(asOf=0)
+        self.assertTrue(rows)
+        self.assertEqual({r["verdict"] for r in rows}, {"untested"})
+
+    def test_sam_is_made_again_exactly_from_the_seed(self):
+        course = read_course(SOURCES_DIR)
+        cmap = extract.build_map(course, client=None, log=lambda *_: None)
+        qset = questions.build_questions(course, cmap, client=None, log=lambda *_: None)
+        record = student.invent(cmap, qset)
+        stored = self.graph.run(
+            "MATCH (:Student {id: $s})-[:HAD]->(se:Session)-[:INCLUDES]->(a:Attempt)-[:ANSWERS]->(q:Question), "
+            "(a)-[:CHOSE]->(o:Option) RETURN a.id AS id, se.id AS session, q.id AS question, o.id AS option, "
+            "a.correct AS correct, a.atMs AS atMs ORDER BY a.atMs", {"s": SAM["id"]})
+        made = [{k: a[k] for k in ("id", "session", "question", "option", "correct", "atMs")}
+                for a in sorted(record["attempts"], key=lambda a: a["atMs"])]
+        self.assertEqual(stored, made)
+
+
+class DemoTest(unittest.TestCase):
+    def test_the_demo_prints_the_diagnosis_and_the_chain_to_it(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(cli.main(["demo"]), 0)
+        text = " ".join(out.getvalue().split())
+        self.assertIn("Open Data Structures, ch. 10: Heaps", text)
+        self.assertIn("Sam's own answers point to: Heap property", text)
+        self.assertIn("It is the gap the script planted in Sam's answers.", text)
+        self.assertIn("BinaryHeap needs Heap property (uses it)", text)
+
+
+class ExportTest(unittest.TestCase):
+    def test_the_browser_copy_answers_every_page_query_as_the_store_does(self):
+        export = export_store(EXAMPLE_STORE)
+        conn = replay(export)
+        try:
+            with Graph(EXAMPLE_STORE, read_only=True) as graph:
+                last = graph.run("MATCH (a:Attempt) RETURN a.id AS id, a.atMs AS atMs ORDER BY a.atMs DESC LIMIT 1")[0]
+                params = {"student": SAM["id"], "attempt": last["id"], "asOf": last["atMs"], "excluded": [],
+                          "need": 2, "clear": 2, "question": SAM["review"]["lastQuestion"],
+                          "concept": SAM["gap"], "passage": "ods-10.1"}
+                for name in PAGE_QUERIES:
+                    with self.subTest(query=name):
+                        expected = graph.run_named(name, params)
+                        got = [row.to_dict() for row in conn.execute(query_text(name), params).fetchall()]
+                        self.assertTrue(expected, name)
+                        self.assertEqual(json.dumps(got, sort_keys=True), json.dumps(expected, sort_keys=True))
+                self.assertEqual(export["counts"], graph.run_named("counts")[0])
+        finally:
+            conn.close()
+
+
+class ServerTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.graph = Graph(EXAMPLE_STORE, read_only=True)
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(cls.graph, "store/example"))
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.graph.close()
+
+    def get(self, path):
+        with urllib.request.urlopen(self.base + path, timeout=30) as response:
+            return response.status, response.read()
+
+    def post(self, body):
+        request = urllib.request.Request(self.base + "/api/run", data=json.dumps(body).encode("utf-8"),
+                                         headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return json.loads(response.read())
+
+    def test_serves_the_page_its_settings_and_the_query_text(self):
+        status, page = self.get("/")
+        self.assertEqual(status, 200)
+        self.assertIn(b"StudyMapper", page)
+        config = json.loads(self.get("/config.json")[1])
+        self.assertEqual((config["engine"], config["readOnly"]), ("python", True))
+        self.assertEqual(self.get("/queries/trace.cypher")[1].decode("utf-8"), query_text("trace"))
+
+    def test_runs_a_named_query_and_typed_cypher(self):
+        answer = self.post({"name": "counts"})
+        self.assertEqual(answer["rows"][0]["questions"], len(self.graph.run("MATCH (q:Question) RETURN q.id")))
+        answer = self.post({"cypher": "MATCH (c:Concept {id: $id}) RETURN c.name AS name", "params": {"id": SAM["gap"]}})
+        self.assertEqual(answer["columns"], ["name"])
+        self.assertEqual(answer["rows"], [{"name": "Heap property"}])
+
+    def test_refuses_writes_and_reports_errors(self):
+        self.assertIn("error", self.post({"cypher": "CREATE (:Concept {id: 'x'})"}))
+        self.assertIn("error", self.post({"cypher": "MATCH (n RETURN n"}))
+        self.assertEqual(self.graph.run("MATCH (c:Concept {id: 'x'}) RETURN c.id"), [])
+
+    def test_serves_nothing_outside_its_folders(self):
+        for path in ("/../README.md", "/%2e%2e/README.md", "/queries/../graph.py", "/queries/write_links.cypher.bak",
+                     "/fonts/../../graph.py"):
+            with self.subTest(path=path):
+                with self.assertRaises(urllib.error.HTTPError) as caught:
+                    self.get(path)
+                self.assertEqual(caught.exception.code, 404)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "bst-search",
+  "requestSha256": "4354b7199912471cef1741120e783283fc68ec779ffc7745743ff414a2058918",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnbocwx23Bp33nHJCCXB",
+  "recordedAt": "2026-12-07T15:28:02+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2096,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2096,
+        "model": null,
+        "output_tokens": 3349,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3349,
+    "output_tokens_details": {
+      "thinking_tokens": 1740
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A binary search tree has root 8. Node 8 has left child 4 and right child 16. Node 4 has children 2 and 6. Node 16 has left child 12 and right child 20. Node 12 has left child 10 and right child 14. All other child references are nil. What does find(13) return?",
+        "answer": "14",
+        "distractors": [
+          {
+            "text": "12",
+            "misconception": "Believes find(x) should track the last node where the search went right, which actually gives the largest value less than x.",
+            "about": "bst-search"
+          },
+          {
+            "text": "16",
+            "misconception": "Believes find(x) records the first node where the search went left, not the last one.",
+            "about": "bst-search"
+          },
+          {
+            "text": "nil",
+            "misconception": "Believes an SSet find(x) returns nil whenever x itself is not stored in the set.",
+            "about": "sset-interface"
+          }
+        ],
+        "reason": "The search path is 8 (right), 16 (left), 12 (right), 14 (left), then nil. The last node where the search went left is 14, and 14 is the smallest stored value at least 13.",
+        "passageId": "ods-6.2.1",
+        "quote": "If we look at the last node, u, at which Case 1 occurred, we see that u.x is the smallest value in the tree that is greater than x."
+      },
+      {
+        "stem": "During a search for x in a BinarySearchTree, every comparison sends the search to u.right, and the search ends when u becomes nil. What should find(x) return?",
+        "answer": "nil, since every stored value is smaller than x",
+        "distractors": [
+          {
+            "text": "The largest value stored, the closest one to x",
+            "misconception": "Believes SSet find(x) returns the nearest stored value even when that value is smaller than x.",
+            "about": "sset-interface"
+          },
+          {
+            "text": "The root's value, since the search began there",
+            "misconception": "Believes the root acts as the default answer when no node where the search went left was recorded.",
+            "about": "bst-search"
+          },
+          {
+            "text": "The value of the last node that was examined",
+            "misconception": "Believes find(x) returns whichever node the search reached last, whatever direction it took there.",
+            "about": "bst-search"
+          }
+        ],
+        "reason": "find(x) returns the last node where the search went left. If the search never went left, no stored value is greater than or equal to x, so no answer exists and the result is nil.",
+        "passageId": "ods-6.2.1",
+        "quote": "Therefore, by keeping track of the last node, z, at which Case 1 occurs, a BinarySearchTree can implement the find(x) operation that returns the smallest value stored in the tree that is greater than or equal to x:"
+      },
+      {
+        "stem": "When the search examines node u and finds x < u.x, it moves to u.left and never looks at u's right subtree. Why is ignoring the right subtree safe?",
+        "answer": "Every value in u's right subtree is larger than u.x, so none can equal x",
+        "distractors": [
+          {
+            "text": "Only u.right is known to be larger; deeper nodes are skipped for speed",
+            "misconception": "Believes the ordering applies only between a node and its direct children, not to its whole subtrees.",
+            "about": "binary-search-tree-property"
+          },
+          {
+            "text": "u.right is always nil whenever x is smaller than u.x",
+            "misconception": "Believes a nil child signals the search direction, rather than meaning only that a neighbour is missing.",
+            "about": "binary-tree-node-representation"
+          },
+          {
+            "text": "find(x) seeks the largest value below x, so it only needs smaller values",
+            "misconception": "Believes SSet find(x) returns a predecessor and not the smallest value at least x.",
+            "about": "sset-interface"
+          }
+        ],
+        "reason": "By the binary search tree property, the whole right subtree of u holds values larger than u.x, which is larger than x. That subtree can contain neither x nor anything that would change the answer.",
+        "passageId": "ods-6.2.1",
+        "quote": "The binary search tree property is extremely useful because it allows us to quickly locate a value, x, in a binary search tree."
+      }
+    ],
+    "points": [
+      {
+        "text": "Search starts at the root and compares x with each node's value, moving left if x is smaller and right if x is larger.",
+        "passageId": "ods-6.2.1",
+        "quote": "To do this we start searching for x at the root, r."
+      },
+      {
+        "text": "The search stops when it finds a node equal to x or when it reaches nil, and reaching nil means x is not in the tree.",
+        "passageId": "ods-6.2.1",
+        "quote": "The search terminates when Case 3 occurs or when u←nil."
+      },
+      {
+        "text": "The last node where the search went left holds the smallest value greater than x, and the last node where it went right holds the largest value less than x.",
+        "passageId": "ods-6.2.1",
+        "quote": "Similarly, the last node at which Case 2 occurred contains the largest value in the tree that is less than x."
+      },
+      {
+        "text": "Keeping track of that last left-turn node lets find(x) return the smallest stored value greater than or equal to x, even when x itself is absent.",
+        "passageId": "ods-6.2.1",
+        "quote": "As the second example shows, even if we don't find x in the tree, we still gain some valuable information."
+      }
+    ]
+  }
+}

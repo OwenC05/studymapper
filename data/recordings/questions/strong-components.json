@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "strong-components",
+  "requestSha256": "1fd8c1f4d95d616dc3ea7c0842a6a5d90f927e8d707c495b47ee54142be1300f",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncAu7sjACTWKzQdcwom",
+  "recordedAt": "2026-12-07T15:32:42+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2408,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2408,
+        "model": null,
+        "output_tokens": 2579,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2579,
+    "output_tokens_details": {
+      "thinking_tokens": 1014
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A directed graph has edges a→b, b→c, c→a, c→d, d→e, e→d. What are its strong components?",
+        "answer": "{a, b, c} and {d, e}",
+        "distractors": [
+          {
+            "text": "{a, b, c, d, e} as a single component",
+            "misconception": "Believes one-way reachability is enough, so a vertex reachable from a cycle joins that cycle's component.",
+            "about": "strong-components"
+          },
+          {
+            "text": "{a, b, c}, {d}, and {e} separately",
+            "misconception": "Believes a two-edge loop such as d→e→d does not count as a cycle, so d and e cannot reach each other.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "{a, b, c} only; d and e are in none",
+            "misconception": "Believes some vertices belong to no strong component, rather than the components partitioning all vertices.",
+            "about": "strong-components"
+          }
+        ],
+        "reason": "a, b, c reach one another around the cycle, and d and e reach each other. No path leads from d or e back to c, so the two groups are separate classes.",
+        "passageId": "erickson-6.5",
+        "quote": "Two vertices u and v are strongly connected if u can reach v and v can reach u."
+      },
+      {
+        "stem": "To find the strong component of a vertex v, the algorithm searches G from v and then searches the reversal of G from v. Why is the second search needed?",
+        "answer": "It finds the vertices that can reach v, which are intersected with those v reaches.",
+        "distractors": [
+          {
+            "text": "It finds the vertices v reaches by shorter paths, which are kept as the component.",
+            "misconception": "Believes reversing the graph changes path lengths rather than path direction.",
+            "about": "directed-graph"
+          },
+          {
+            "text": "It finds the vertices that can reach v, which are unioned with those v reaches.",
+            "misconception": "Believes the component is every vertex connected to v in either direction, not in both directions.",
+            "about": "strong-components"
+          },
+          {
+            "text": "It only checks the first search, since reach(v) alone already equals the component.",
+            "misconception": "Believes every vertex v can reach must also be able to reach v back.",
+            "about": "paths-cycles-reachability"
+          }
+        ],
+        "reason": "A vertex is in v's strong component only if v can reach it and it can reach v. Searching the reversal from v finds the vertices that can reach v, and intersecting the two sets keeps exactly the mutually reachable vertices.",
+        "passageId": "erickson-6.5",
+        "quote": "Finally, the strong component of v is the intersection reach(v) ∩ reach^{−1}(v)."
+      },
+      {
+        "stem": "A directed graph G has 6 vertices, and its strong component graph scc(G) also has 6 vertices. What can you conclude about G?",
+        "answer": "G is a dag, since every vertex is its own strong component.",
+        "distractors": [
+          {
+            "text": "G is strongly connected, since every vertex is kept in scc(G).",
+            "misconception": "Confuses the two extremes, thinking more components means more strongly connected.",
+            "about": "strong-components"
+          },
+          {
+            "text": "G has no edges, since no vertices were merged together.",
+            "misconception": "Believes single-vertex strong components mean the vertices have no edges between them at all.",
+            "about": "strong-components"
+          },
+          {
+            "text": "G has a cycle through all six vertices, so none were merged.",
+            "misconception": "Believes vertices on a common cycle stay in separate components instead of being contracted together.",
+            "about": "paths-cycles-reachability"
+          }
+        ],
+        "reason": "scc(G) contracts each strong component to one vertex, so 6 vertices means 6 single-vertex components. That happens exactly when G is a dag, and G can still have edges.",
+        "passageId": "erickson-6.5",
+        "quote": "G is a dag if and only if every strong component of G consists of a single vertex."
+      }
+    ],
+    "points": [
+      {
+        "text": "Two vertices are strongly connected when each one can reach the other by a directed path.",
+        "passageId": "erickson-6.5",
+        "quote": "Two vertices u and v are strongly connected if u can reach v and v can reach u."
+      },
+      {
+        "text": "Strong connectivity is an equivalence relation, and its classes, the strong components, are the maximal strongly connected subgraphs.",
+        "passageId": "erickson-6.5",
+        "quote": "Equivalently, a strong component of G is a maximal strongly connected subgraph of G."
+      },
+      {
+        "text": "Contracting each strong component to one vertex gives the strong component graph, which is always a dag.",
+        "passageId": "erickson-6.5",
+        "quote": "It’s not hard to prove (hint, hint) that scc(G) is always a dag."
+      },
+      {
+        "text": "A vertex's strong component is the set of vertices it can reach intersected with the set of vertices that can reach it.",
+        "passageId": "erickson-6.5",
+        "quote": "Finally, the strong component of v is the intersection reach(v) ∩ reach^{−1}(v)."
+      }
+    ]
+  }
+}

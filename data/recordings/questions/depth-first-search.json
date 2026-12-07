@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "depth-first-search",
+  "requestSha256": "62e71919d95136760709e3e5d1f32af0fda2dfd911346783026d61f79712c739",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbySXALx6XffBhNXmES",
+  "recordedAt": "2026-12-07T15:30:11+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2902,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2902,
+        "model": null,
+        "output_tokens": 3027,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3027,
+    "output_tokens_details": {
+      "thinking_tokens": 1148
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "During depth-first search, vertex j is being processed. While scanning j's adjacency list, the algorithm finds the edge (j,i), and i is currently grey. What can it conclude?",
+        "answer": "The DFS tree has a path from i to j, so with edge (j,i) the graph has a cycle.",
+        "distractors": [
+          {
+            "text": "Vertex i has not been seen yet, so DFS now makes a recursive call to visit i.",
+            "misconception": "Believes grey marks a vertex that has not been seen yet, which is what white means.",
+            "about": "depth-first-search"
+          },
+          {
+            "text": "Vertex i is already finished, so the edge (j,i) is skipped and shows no cycle.",
+            "misconception": "Believes grey marks a finished vertex, which is what black means.",
+            "about": "depth-first-search"
+          },
+          {
+            "text": "Vertex i lies on another branch of the tree, so (j,i) joins two separate subtrees.",
+            "misconception": "Believes a grey vertex can be outside the current chain of recursive calls, when grey means i is still being visited.",
+            "about": "depth-first-search"
+          }
+        ],
+        "reason": "Grey means i is still being visited, so j was reached from i through the DFS tree. The edge (j,i) then closes that tree path into a cycle.",
+        "passageId": "ods-12.3.2",
+        "quote": "Then, by the above property, j will be coloured grey and the edge (j,i) will be considered by the algorithm while i is still grey."
+      },
+      {
+        "stem": "A graph with n vertices and m edges is stored using AdjacencyLists. Which bound describes the running time of a full depth-first search from a vertex r?",
+        "answer": "O(n+m), because each vertex is handled once and each adjacency list is scanned once.",
+        "distractors": [
+          {
+            "text": "O(n^2), because each vertex must check all n possible neighbours for an edge.",
+            "misconception": "Believes adjacency lists must test every possible vertex pair, as an adjacency matrix does, instead of listing only actual out-neighbours.",
+            "about": "adjacency-lists"
+          },
+          {
+            "text": "O(nm), because scanning one vertex's adjacency list can take m steps each time.",
+            "misconception": "Believes each per-vertex scan costs the full edge count, not seeing that the list lengths sum to m over all vertices.",
+            "about": "adjacency-lists"
+          },
+          {
+            "text": "O(m), because the edge count always dominates, so the n term can be dropped.",
+            "misconception": "Believes Big-Oh lets you drop the n term even though m can be much smaller than n, for example in a graph with few edges.",
+            "about": "big-oh-notation"
+          }
+        ],
+        "reason": "Theorem 12.4 states that with AdjacencyLists, both dfs and dfs2 run in O(n+m) time, the same as breadth-first search.",
+        "passageId": "ods-12.3.2",
+        "quote": "When given as input a Graph, g, that is implemented using the AdjacencyLists data structure, the dfs(g,r) and dfs2(g,r) algorithms each run in O(n+m) time."
+      },
+      {
+        "stem": "The passage replaces recursive DFS with a version, dfs2, that uses an explicit stack s. What is the main reason for this change?",
+        "answer": "Deep recursion on large graphs can overflow the recursion stack and crash.",
+        "distractors": [
+          {
+            "text": "The explicit stack lowers the running time below the O(n+m) of recursive DFS.",
+            "misconception": "Believes dfs2 is asymptotically faster than dfs, although both run in O(n+m).",
+            "about": "big-oh-notation"
+          },
+          {
+            "text": "The explicit stack hands back vertices oldest first, so they come out in discovery order.",
+            "misconception": "Believes a stack removes the oldest element first (FIFO), when it removes the most recently added (LIFO).",
+            "about": "stack"
+          },
+          {
+            "text": "Recursive DFS revisits black vertices, so it can loop forever on graphs with cycles.",
+            "misconception": "Believes recursive DFS calls itself on non-white vertices, when it recurses only on white ones.",
+            "about": "depth-first-search"
+          }
+        ],
+        "reason": "Recursive DFS can nest one call per vertex along a long path, and on large graphs this overflows the system stack. An explicit stack avoids that problem without changing the running time.",
+        "passageId": "ods-12.3.2",
+        "quote": "Indeed, the code given above will fail for many large graphs by causing a stack overflow."
+      }
+    ],
+    "points": [
+      {
+        "text": "Each vertex has a colour: white if it has not been seen, grey while it is being visited, and black once it is finished.",
+        "passageId": "ods-12.3.2",
+        "quote": "each vertex, i, is assigned a colour, c[i]: white if we have never seen the vertex before, grey if we are currently visiting that vertex, and black if we are done visiting that vertex."
+      },
+      {
+        "text": "To visit a vertex, DFS colours it grey, recursively visits each white neighbour in its adjacency list, and then colours it black.",
+        "passageId": "ods-12.3.2",
+        "quote": "Next, we scan i's adjacency list and recursively visit any white vertex we find in this list."
+      },
+      {
+        "text": "On a graph stored as adjacency lists, DFS runs in O(n+m) time, whether it uses recursion or an explicit stack.",
+        "passageId": "ods-12.3.2",
+        "quote": "When given as input a Graph, g, that is implemented using the AdjacencyLists data structure, the dfs(g,r) and dfs2(g,r) algorithms each run in O(n+m) time."
+      },
+      {
+        "text": "If a path of white vertices leads from i to j when i turns grey, then j is fully finished before i is; this property is what lets DFS detect cycles.",
+        "passageId": "ods-12.3.2",
+        "quote": "Then j will be coloured first grey then black before i is coloured black."
+      }
+    ]
+  }
+}

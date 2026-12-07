@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "linked-list-tradeoffs",
+  "requestSha256": "f5884c2c0bd3f60c12d2dd3cefd9ce13223a6c7720e14ab2e8c48730cefbc09f",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbhjNVEsTD4o2XMn7pH",
+  "recordedAt": "2026-12-07T15:26:33+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 1922,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 1922,
+        "model": null,
+        "output_tokens": 2233,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2233,
+    "output_tokens_details": {
+      "thinking_tokens": 743
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A linked list holds n items, and a program calls get(i) for an index i near the middle. Roughly how much work does this call take?",
+        "answer": "Work proportional to i, since it must step through the nodes one at a time to reach position i",
+        "distractors": [
+          {
+            "text": "Constant work, since each node's index lets the list jump straight to position i",
+            "misconception": "Believes linked-list nodes can be reached directly by index, the way array slots can.",
+            "about": "linked-list-tradeoffs"
+          },
+          {
+            "text": "Constant work, since the List interface requires get(i) to run in constant time",
+            "misconception": "Believes the List interface fixes the running time of its operations, not just what they do.",
+            "about": "list-interface"
+          },
+          {
+            "text": "Work proportional to n − i, since the items after position i must shift over",
+            "misconception": "Believes reading an element shifts the later elements, mixing up get(i) with array insertion and deletion.",
+            "about": "backing-array"
+          }
+        ],
+        "reason": "A linked list has no backing array to index into. To reach the ith element it follows links from node to node, so the cost grows with i.",
+        "passageId": "ods-3",
+        "quote": "Instead, we have to walk through the list, one element at a time, until we reach the ith element."
+      },
+      {
+        "stem": "A program holds a reference to a node u near the middle of a linked list of one million items. It inserts a new node right after u. What does this insertion cost?",
+        "answer": "Constant time, because only the links next to u change, wherever u sits",
+        "distractors": [
+          {
+            "text": "Time proportional to the items after u, because each must shift one place",
+            "misconception": "Believes a linked-list insertion moves later elements, as an array-based list must.",
+            "about": "backing-array"
+          },
+          {
+            "text": "Constant time only if u is near the front or back, otherwise far longer",
+            "misconception": "Believes linked lists give constant-time updates only at the ends, as in Stack, Queue, and Deque use.",
+            "about": "linked-list-tradeoffs"
+          },
+          {
+            "text": "Time proportional to the list size, because the storage must be reallocated",
+            "misconception": "Believes a linked list grows by copying into a bigger block, as an array-based list does.",
+            "about": "backing-array"
+          }
+        ],
+        "reason": "With a reference to u already in hand, inserting a neighbor only rewires a few pointers. Nothing shifts and nothing is reallocated, so the cost is constant at any position.",
+        "passageId": "ods-3",
+        "quote": "Given a reference to any list node u, we can delete u or insert a node adjacent to u in constant time."
+      },
+      {
+        "stem": "An application keeps a list that rarely changes, but it constantly reads and overwrites items at arbitrary positions using get(i) and set(i,x). Which implementation fits best?",
+        "answer": "An array-based list, since a linked list must walk node by node to reach each index",
+        "distractors": [
+          {
+            "text": "A linked list, since its pointers let it reach any position in a single step",
+            "misconception": "Believes pointers give a linked list direct access to any position, not just to neighboring nodes.",
+            "about": "linked-list-tradeoffs"
+          },
+          {
+            "text": "Either one, since both implement the List interface and so cost the same",
+            "misconception": "Believes structures that implement the same interface must have the same operation costs.",
+            "about": "list-interface"
+          },
+          {
+            "text": "A linked list, since an array-based get(i) must shift elements to find the item",
+            "misconception": "Believes indexed access in an array-based list needs shifting, when the backing array gives constant-time access.",
+            "about": "backing-array"
+          }
+        ],
+        "reason": "This workload is dominated by indexed access. Array-based lists do get(i) and set(i,x) in constant time, while linked lists lose that ability and must walk through the list.",
+        "passageId": "ods-3",
+        "quote": "The primary disadvantage is that we lose the ability to access any element using get(i) or set(i,x) in constant time."
+      }
+    ],
+    "points": [
+      {
+        "text": "A linked list stores its items in separate nodes joined into a sequence by references (pointers), not in a single array.",
+        "passageId": "ods-3",
+        "quote": "Using references (pointers), the nodes are linked together into a sequence."
+      },
+      {
+        "text": "Compared with array-based lists, linked lists give up constant-time get(i) and set(i,x), because reaching position i means walking the list one node at a time.",
+        "passageId": "ods-3",
+        "quote": "Instead, we have to walk through the list, one element at a time, until we reach the ith element."
+      },
+      {
+        "text": "Given a reference to a node, a linked list can delete that node or insert a neighbor in constant time, and this holds anywhere in the list, not only at the ends.",
+        "passageId": "ods-3",
+        "quote": "This is true no matter where u is in the list."
+      }
+    ]
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "whatever-first-search",
+  "requestSha256": "fc7a6d0e9aca0fdab22bed7fe8835bf21c0834dca44fb193ad921493239a63b0",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnc2obGdSQhyWJakiUZE",
+  "recordedAt": "2026-12-07T15:30:58+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3489,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3489,
+        "model": null,
+        "output_tokens": 3182,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3182,
+    "output_tokens_details": {
+      "thinking_tokens": 1349
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "In the generic WhateverFirstSearch(s), the stack used by IterativeDFS is replaced by a different kind of bag, for example one that removes items in first-in, first-out order. The graph is undirected. What changes?",
+        "answer": "The order in which vertices are taken out and marked changes, but the set of marked vertices is still exactly the vertices reachable from s.",
+        "distractors": [
+          {
+            "text": "The set of marked vertices changes, because a non-stack bag can skip some vertices reachable from s.",
+            "misconception": "Believes the kind of bag affects which vertices get reached, rather than only the order they are visited in.",
+            "about": "whatever-first-search"
+          },
+          {
+            "text": "Nothing changes, because every bag hands back its items in the same order a stack would.",
+            "misconception": "Believes all bags behave like a stack, so the choice of bag never changes which search results.",
+            "about": "whatever-first-search"
+          },
+          {
+            "text": "The search now marks only vertices that are neighbours of s, because it no longer goes deep along paths.",
+            "misconception": "Believes only depth-first search follows paths of length more than one, so reachability depends on the search going deep.",
+            "about": "paths-cycles-reachability"
+          }
+        ],
+        "reason": "Lemma 5.1 holds for any bag: the algorithm marks every vertex reachable from s and nothing else. The bag type only decides the order in which candidates come out, and that order decides which specific search results.",
+        "passageId": "erickson-5.5",
+        "quote": "I claim that WhateverFirstSearch marks every node reachable from s and nothing else."
+      },
+      {
+        "stem": "WhateverFirstSearch(s) runs on an undirected graph stored as an adjacency list. The component containing s has 10 vertices and 15 edges. What is the maximum number of times the line 'take (p, v) from the bag' can run?",
+        "answer": "At most 31 times",
+        "distractors": [
+          {
+            "text": "At most 16 times",
+            "misconception": "Believes each edge is put into the bag only once, not once from each endpoint.",
+            "about": "whatever-first-search"
+          },
+          {
+            "text": "At most 10 times",
+            "misconception": "Believes each vertex enters the bag only once, so removals are bounded by the number of vertices.",
+            "about": "whatever-first-search"
+          },
+          {
+            "text": "At most 30 times",
+            "misconception": "Forgets that the start vertex s is also put into the bag once, in addition to the two insertions per edge.",
+            "about": "whatever-first-search"
+          }
+        ],
+        "reason": "Each edge is put into the bag twice, once as (u, v) and once as (v, u), which gives 2E = 30 insertions, plus the initial insertion of s. Nothing can be taken out more times than it was put in, so the bound is 2E + 1 = 31.",
+        "passageId": "erickson-5.5",
+        "quote": "Finally, we can’t take more things out of the bag than we put in, so line (⋆) is executed at most 2E + 1 times."
+      },
+      {
+        "stem": "In WhateverFirstSearch on an undirected graph, vertex w (not s) has degree 4, and all of its neighbours are reachable from s. How many times can w be put into the bag, and how many times is it marked?",
+        "answer": "It can be put in up to 4 times, but it is marked only once.",
+        "distractors": [
+          {
+            "text": "It is put in exactly once and marked once, since marked vertices are never put in the bag.",
+            "misconception": "Believes the algorithm checks the mark before inserting, rather than when a vertex is taken out of the bag.",
+            "about": "whatever-first-search"
+          },
+          {
+            "text": "It can be put in up to 8 times, since each of its 4 edges goes into the bag twice.",
+            "misconception": "Believes both pairs (u, w) and (w, u) count as putting w into the bag, not just the pair that ends at w.",
+            "about": "whatever-first-search"
+          },
+          {
+            "text": "It can be put in up to 4 times, and it is marked each time it is taken out.",
+            "misconception": "Believes marking happens on every removal from the bag, ignoring the 'if v is unmarked' check.",
+            "about": "iterative-dfs"
+          }
+        ],
+        "reason": "When each neighbour u is marked, the pair (u, w) is put into the bag, so w can enter the bag once per neighbour. The 'if v is unmarked' check ensures that w is marked only the first time it is taken out.",
+        "passageId": "erickson-5.5",
+        "quote": "The algorithm clearly marks each vertex in G at most once."
+      }
+    ],
+    "points": [
+      {
+        "text": "The bag is any container you can put items into and later take items out of, and the kind of bag chosen decides which specific search you get, with a stack giving depth-first search.",
+        "passageId": "erickson-5.5",
+        "quote": "The only important properties of a “bag” are that we can put stuff into it and then later take stuff back out."
+      },
+      {
+        "text": "Whatever bag is used, the search marks exactly the vertices reachable from s, and each of them only once.",
+        "passageId": "erickson-5.5",
+        "quote": "Lemma 5.1. WhateverFirstSearch(s) marks every vertex reachable from s and only those vertices."
+      },
+      {
+        "text": "Recording which vertex put each vertex into the bag gives parent edges, and these form a spanning tree of the component containing s.",
+        "passageId": "erickson-5.5",
+        "quote": "We conclude that the parent edges form a tree."
+      },
+      {
+        "text": "Each edge goes into the bag twice, so with an adjacency list the running time is O(V + ET), where T is the cost of one bag insertion or deletion.",
+        "passageId": "erickson-5.5",
+        "quote": "Thus, assuming the underlying graph G is stored in a standard adjacency list, WhateverFirstSearch runs in O(V + ET) time."
+      }
+    ]
+  }
+}

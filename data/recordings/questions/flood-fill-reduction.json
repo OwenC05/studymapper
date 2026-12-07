@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "flood-fill-reduction",
+  "requestSha256": "447e042d29e323f402e49c958539552f978d7d6807b25010ecdf653f43367f9d",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnc6H1rpg5WMtqSXK4wJ",
+  "recordedAt": "2026-12-07T15:31:45+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2934,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2934,
+        "model": null,
+        "output_tokens": 3278,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3278,
+    "output_tokens_details": {
+      "thinking_tokens": 1317
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "To reduce flood fill on a pixel map to a graph problem, each pixel becomes a vertex. Which edge set makes the target connected region exactly the component that contains the starting pixel (i, j)?",
+        "answer": "An edge joins two pixels that are horizontal or vertical neighbours and share the same colour",
+        "distractors": [
+          {
+            "text": "An edge joins two pixels that are horizontal or vertical neighbours, whatever their colours",
+            "misconception": "Believes colour is checked only during the search, so the edges need not depend on colour.",
+            "about": "flood-fill-reduction"
+          },
+          {
+            "text": "An edge joins any two pixels that have the same colour, wherever they are in the map",
+            "misconception": "Believes a region is all pixels of one colour, not a connected set of adjacent same-colour pixels.",
+            "about": "connected-components"
+          },
+          {
+            "text": "An edge joins two same-colour pixels that touch horizontally, vertically, or diagonally",
+            "misconception": "Believes diagonal neighbours count as adjacent in the region definition.",
+            "about": "flood-fill-reduction"
+          }
+        ],
+        "reason": "Edges join only adjacent pixels of the same colour. As a result, the pixels connected to (i, j) by paths are exactly its connected region, which is the component that the reachability search marks.",
+        "passageId": "erickson-5.7",
+        "quote": "We define an undirected graph G = (V, E), whose vertices are the individual pixels, and whose edges connect neighboring pixels with the same color."
+      },
+      {
+        "stem": "Flood fill is run on a 1000 × 1000 pixel map. The search reads the pixel map directly as an adjacency list, and the clicked pixel lies in a region of 50 pixels. Under the more careful analysis, what is the running time proportional to?",
+        "answer": "About 50, the number of pixels in the clicked region",
+        "distractors": [
+          {
+            "text": "About 10^6, the number of pixels in the whole map",
+            "misconception": "Believes whatever-first search must process every vertex of G, not only the ones reachable from s.",
+            "about": "wfs-running-time"
+          },
+          {
+            "text": "About 10^12, the square of the number of pixels",
+            "misconception": "Believes the implicit pixel graph acts like an adjacency matrix with V^2 cost, not an adjacency list.",
+            "about": "implicit-graph-representation"
+          },
+          {
+            "text": "The number of map pixels that have the region's colour",
+            "misconception": "Believes the search reaches every same-coloured pixel, even ones outside the region's component.",
+            "about": "connected-components"
+          }
+        ],
+        "reason": "The search touches only the component that contains (i, j). Each pixel there has O(1) same-colour neighbours, so the work is proportional to the region's size, not to n^2.",
+        "passageId": "erickson-5.7",
+        "quote": "More careful analysis implies that the running time is proportional to the number of pixels in the region being filled—equivalently, the number of vertices in component of G containing vertex (i, j)—which could be considerably smaller than O(n^2)."
+      },
+      {
+        "stem": "A flood-fill implementation uses whatever-first search with a stack as its bag. A programmer changes the bag to a queue. What happens to the set of pixels that get recoloured?",
+        "answer": "It is unchanged, because any bag marks exactly the vertices reachable from the start",
+        "distractors": [
+          {
+            "text": "It grows, because a queue can spill into same-coloured pixels outside the region",
+            "misconception": "Believes the type of bag decides which vertices get marked, not only the order they are marked in.",
+            "about": "whatever-first-search"
+          },
+          {
+            "text": "It shrinks, because only a stack-based search reaches every pixel in the region",
+            "misconception": "Believes only depth-first order is guaranteed to mark every reachable vertex.",
+            "about": "wfs-parent-spanning-tree"
+          },
+          {
+            "text": "It depends on the region's shape, so the reduction must be proved again for each bag",
+            "misconception": "Believes the reduction relies on how the search works inside, not just on its specification.",
+            "about": "flood-fill-reduction"
+          }
+        ],
+        "reason": "The reduction uses whatever-first search as a black box and relies only on its specification: mark every vertex reachable from s. That holds for any bag, so the same region gets recoloured.",
+        "passageId": "erickson-5.7",
+        "quote": "How whatever-first search works is utterly irrelevant here; all that matters is its specification: Given a graph G and a starting vertex s, mark every vertex in G that is reachable from s."
+      }
+    ],
+    "points": [
+      {
+        "text": "Flood fill becomes reachability by making each pixel a vertex and joining adjacent same-colour pixels, so each connected region is one component of the graph.",
+        "passageId": "erickson-5.7",
+        "quote": "Each connected region in the pixel map is a component of G; thus, the flood-fill problem reduces to a reachability problem in G."
+      },
+      {
+        "text": "Whatever-first search is run from the clicked pixel as a black-box reachability routine, with one change: each pixel is recoloured as soon as it is marked.",
+        "passageId": "erickson-5.7",
+        "quote": "We can solve this reachability problem using whatever-first search in G, starting at the given pixel (i, j), with one minor modification; whenever we mark a vertex, we immediately change its color."
+      },
+      {
+        "text": "An n × n map gives a graph with n^2 vertices and at most 2n^2 edges, so the fill takes O(n^2) time, and a closer analysis shows it is proportional to the size of the region.",
+        "passageId": "erickson-5.7",
+        "quote": "For an n × n pixel map, the graph G has n^2 vertices and at most 2n^2 edges, so whatever-first search runs in O(V + E) = O(n^2) time."
+      },
+      {
+        "text": "The graph never has to be built: the pixel map itself can serve as an adjacency list, and pixel colours can replace separate mark bits.",
+        "passageId": "erickson-5.7",
+        "quote": "Instead, we can use the pixel map directly as though it were a standard adjacency list, because we can list the same-color neighbors of any pixel in O(1) time each."
+      }
+    ]
+  }
+}

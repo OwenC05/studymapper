@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "dfs-bfs-spanning-tree-shapes",
+  "requestSha256": "6caef4da09e3df4de2cad3c1a855f837e40107fb743d7b979bd6e7c5ea3fba4c",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnc4D5ftRfkU8QcC9hen",
+  "recordedAt": "2026-12-07T15:31:15+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3359,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3359,
+        "model": null,
+        "output_tokens": 3089,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3089,
+    "output_tokens_details": {
+      "thinking_tokens": 1116
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "You run whatever-first search from vertex s on an unweighted, connected graph. You want the parent edges to form a tree in which the tree path from s to every vertex uses as few edges as possible. Which bag should you use?",
+        "answer": "A FIFO queue, because the breadth-first parent tree contains shortest paths from s",
+        "distractors": [
+          {
+            "text": "A stack, because the depth-first parent tree heads straight to each vertex",
+            "misconception": "Believes the long, deep paths of a depth-first spanning tree are shortest paths from s.",
+            "about": "dfs-bfs-spanning-tree-shapes"
+          },
+          {
+            "text": "Any bag at all, because every parent tree from s holds shortest paths",
+            "misconception": "Believes that being a spanning tree of the component guarantees shortest paths, whatever bag is used.",
+            "about": "wfs-parent-spanning-tree"
+          },
+          {
+            "text": "A priority queue keyed on edge weight, because it builds a minimum tree",
+            "misconception": "Believes a minimum spanning tree built with edge weights as priorities also gives shortest paths from s.",
+            "about": "whatever-first-search"
+          }
+        ],
+        "reason": "When the bag is a queue, the result is breadth-first search, and its parent edges form a tree containing a shortest path from s to every vertex in the component. A depth-first tree has no such guarantee.",
+        "passageId": "erickson-5.6",
+        "quote": "In this case, the breadth-first spanning tree formed by the parent edges contains shortest paths from the start vertex s to every other vertex in its component; we will consider shortest paths in detail in Chapter 8."
+      },
+      {
+        "stem": "A graph is stored as adjacency lists. You switch the bag in whatever-first search from a stack to a FIFO queue. How does the running time compare?",
+        "answer": "Both run in O(V + E), since each bag operation takes O(1) time",
+        "distractors": [
+          {
+            "text": "The queue version runs in O(V + E log E), since dequeuing costs O(log E)",
+            "misconception": "Believes removing from a FIFO queue costs logarithmic time, as it does for a priority queue.",
+            "about": "fifo-queue"
+          },
+          {
+            "text": "Both run in O(V^2 + E), since every vertex must check every other one",
+            "misconception": "Applies the adjacency-matrix bound to a graph stored as adjacency lists.",
+            "about": "wfs-running-time"
+          },
+          {
+            "text": "The stack version runs in O(V + E) and the queue version in O(V·E)",
+            "misconception": "Believes breadth-first search reprocesses whole levels repeatedly, so it is slower than depth-first search.",
+            "about": "dfs-bfs-spanning-tree-shapes"
+          }
+        ],
+        "reason": "Stacks and queues both support insertion and deletion in O(1) time. With T = O(1), the O(V + ET) bound gives O(V + E) for both searches.",
+        "passageId": "erickson-5.6",
+        "quote": "Queues support insertions (push) and deletions (pull) in O(1) time each, so the algorithm runs in O(V + E) time."
+      },
+      {
+        "stem": "Starting at the center vertex of a large grid graph, you run whatever-first search once with a stack and once with a queue. Which description typically fits the two parent trees?",
+        "answer": "The stack tree is long and skinny; the queue tree is short and bushy",
+        "distractors": [
+          {
+            "text": "The stack tree is short and bushy; the queue tree is long and skinny",
+            "misconception": "Mixes up LIFO and FIFO, believing a stack takes out the oldest item first.",
+            "about": "stack"
+          },
+          {
+            "text": "The two trees are the same, since the component has one spanning tree",
+            "misconception": "Believes the parent edges always form one fixed spanning tree of the component, whatever bag is used.",
+            "about": "wfs-parent-spanning-tree"
+          },
+          {
+            "text": "Both trees are long and skinny, since search follows one neighbor at a time",
+            "misconception": "Believes every graph search goes deep like recursive DFS, so the kind of bag does not change the search.",
+            "about": "whatever-first-search"
+          }
+        ],
+        "reason": "A stack produces depth-first search, which tends to follow long chains and so builds a long, skinny tree. A queue produces breadth-first search, which spreads out level by level from s and so builds a short, bushy tree.",
+        "passageId": "erickson-5.6",
+        "quote": "The exact shape of the tree depends on the start vertex and on the order that neighbors are visited inside the for loop (†), but in general, depth-first spanning trees are long and skinny."
+      }
+    ],
+    "points": [
+      {
+        "text": "Using a stack as the bag gives depth-first search, and its parent edges form a depth-first spanning tree that is generally long and skinny.",
+        "passageId": "erickson-5.6",
+        "quote": "The exact shape of the tree depends on the start vertex and on the order that neighbors are visited inside the for loop (†), but in general, depth-first spanning trees are long and skinny."
+      },
+      {
+        "text": "Using a queue as the bag gives breadth-first search, and its spanning tree contains shortest paths from s to every vertex in the component.",
+        "passageId": "erickson-5.6",
+        "quote": "In this case, the breadth-first spanning tree formed by the parent edges contains shortest paths from the start vertex s to every other vertex in its component; we will consider shortest paths in detail in Chapter 8."
+      },
+      {
+        "text": "Breadth-first spanning trees are generally short and bushy, though the exact shape of either kind of tree depends on the start vertex and the order neighbors are visited.",
+        "passageId": "erickson-5.6",
+        "quote": "Again, the exact shape of a breadth-first spanning tree depends on the start vertex and on the order that neighbors are visited in the for loop (†), but in general, breadth-first spanning trees are short and bushy."
+      },
+      {
+        "text": "Both versions run in O(V + E) time, because stack and queue operations each take O(1) time.",
+        "passageId": "erickson-5.6",
+        "quote": "Stacks support insertions (push) and deletions (pop) in O(1) time each, so the algorithm runs in O(V + E) time."
+      }
+    ]
+  }
+}

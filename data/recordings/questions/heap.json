@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "heap",
+  "requestSha256": "f323b51e77e6d4e89c954c5d8af56a5e4accf71a8aa33bda2fde7a70e8051d4f",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnbq3zNAgUSaANETJoZu",
+  "recordedAt": "2026-12-07T15:28:13+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 1957,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 1957,
+        "model": null,
+        "output_tokens": 2670,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2670,
+    "output_tokens_details": {
+      "thinking_tokens": 1082
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A classmate says: \"Since a heap implements a priority queue, its elements must be arranged as strictly as in a binary search tree.\" Based on the chapter, what is the best response?",
+        "answer": "No. A heap is a loosely organized binary tree, a 'disorganized pile', and it needs far less order than a binary search tree.",
+        "distractors": [
+          {
+            "text": "Yes. A heap is a binary search tree that is used whenever a priority queue is required.",
+            "misconception": "Believes a heap is just a binary search tree, organized just as strictly.",
+            "about": "heap"
+          },
+          {
+            "text": "No. A priority queue removes elements in insertion order, so its heap needs no ordering at all.",
+            "misconception": "Believes a priority queue removes elements first-in-first-out instead of smallest first.",
+            "about": "priority-queue"
+          },
+          {
+            "text": "No. A heap is a flat array rather than a tree, so the idea of tree organization does not apply.",
+            "misconception": "Believes a heap is not a binary tree because one implementation stores it in an array.",
+            "about": "binary-tree"
+          }
+        ],
+        "reason": "The chapter calls a heap a 'disorganized pile' and contrasts it with binary search trees, which are highly organized. A priority queue does not need a full ordering.",
+        "passageId": "ods-10",
+        "quote": "This is in contrast to binary search trees that can be thought of as a highly organized pile."
+      },
+      {
+        "stem": "A program often needs to combine two priority queues, so that one queue takes in all the elements of the other. Which of the chapter's heap implementations fits this need best?",
+        "answer": "The heap built on flexible binary trees, because it supports a meld(h) operation.",
+        "distractors": [
+          {
+            "text": "The array-based heap, because being the fastest it also gives the best way to combine two queues.",
+            "misconception": "Believes the fast array-based heap also offers the meld operation.",
+            "about": "heap"
+          },
+          {
+            "text": "A binary search tree, because only a highly organized tree can take in another queue's elements.",
+            "misconception": "Believes merging requires the strict ordering of a binary search tree, not a heap.",
+            "about": "heap"
+          },
+          {
+            "text": "Neither heap, because a priority queue can only ever hold one fixed collection of elements.",
+            "misconception": "Believes a priority queue cannot absorb the elements of another priority queue.",
+            "about": "priority-queue"
+          }
+        ],
+        "reason": "The chapter says the second implementation, based on more flexible binary trees, supports meld(h), which absorbs the elements of a second priority queue h.",
+        "passageId": "ods-10",
+        "quote": "It supports a meld(h) operation that allows the priority queue to absorb the elements of a second priority queue h."
+      },
+      {
+        "stem": "The first heap implementation in the chapter keeps its elements in an array. What structure does that array actually represent?",
+        "answer": "A complete binary tree, simulated with array positions instead of explicit node links.",
+        "distractors": [
+          {
+            "text": "A fully sorted list, so that the smallest element is always at the front of the array.",
+            "misconception": "Believes a heap keeps all of its elements in sorted order.",
+            "about": "heap"
+          },
+          {
+            "text": "A tree in which each array slot may stand for a node with up to three children.",
+            "misconception": "Believes nodes in a binary tree can have three children because the vertex degree can be three.",
+            "about": "binary-tree"
+          },
+          {
+            "text": "A first-in-first-out queue, so that elements leave the array in the order they arrived.",
+            "misconception": "Believes a priority queue removes elements in arrival order, not smallest first.",
+            "about": "priority-queue"
+          }
+        ],
+        "reason": "The chapter says the array-based heap uses the array to simulate a complete binary tree. This very fast representation is also the basis of heapsort.",
+        "passageId": "ods-10",
+        "quote": "The first heap implementation uses an array to simulate a complete binary tree."
+      }
+    ],
+    "points": [
+      {
+        "text": "A heap is a special kind of binary tree used to implement a priority queue.",
+        "passageId": "ods-10",
+        "quote": "In this chapter, we discuss two implementations of the extremely useful priority Queue data structure."
+      },
+      {
+        "text": "A heap is only loosely organized, a 'disorganized pile', unlike a binary search tree, which is highly organized.",
+        "passageId": "ods-10",
+        "quote": "This is in contrast to binary search trees that can be thought of as a highly organized pile."
+      },
+      {
+        "text": "One heap uses an array to simulate a complete binary tree; it is very fast and is the basis of heapsort.",
+        "passageId": "ods-10",
+        "quote": "This very fast implementation is the basis of one of the fastest known sorting algorithms, namely heapsort (see Section 11.1.3)."
+      },
+      {
+        "text": "A second heap, built on more flexible binary trees, can meld, absorbing all the elements of another priority queue.",
+        "passageId": "ods-10",
+        "quote": "It supports a meld(h) operation that allows the priority queue to absorb the elements of a second priority queue h."
+      }
+    ]
+  }
+}

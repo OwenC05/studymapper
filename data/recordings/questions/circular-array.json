@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "circular-array",
+  "requestSha256": "c48e9623168b5a6d612b3902dc524ffa268bc2e884f94a4dab66452f5addcf43",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbgdTWMZxqTtxaDX5Mc",
+  "recordedAt": "2026-12-07T15:26:24+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2961,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2961,
+        "model": null,
+        "output_tokens": 2861,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2861,
+    "output_tokens_details": {
+      "thinking_tokens": 1177
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "An ArrayQueue has a backing array a with length(a) = 6, j = 4, and n = 3. The array is not full. Where does add(x) store x?",
+        "answer": "In a[1], because (4 + 3) mod 6 = 1",
+        "distractors": [
+          {
+            "text": "In a[7], the position just after the last element",
+            "misconception": "Believes indices past length(a)-1 are used directly, without wrapping around to the start.",
+            "about": "circular-array"
+          },
+          {
+            "text": "In a[0], because index 6 wraps around to 0",
+            "misconception": "Believes the new element goes at (j+n-1) mod length(a), the slot of the current last element, instead of at (j+n) mod length(a).",
+            "about": "circular-array"
+          },
+          {
+            "text": "Nowhere until a is resized past index 6",
+            "misconception": "Believes an array-based structure must reallocate once it reaches the physical end of its array, even when free slots remain at the front.",
+            "about": "backing-array"
+          }
+        ],
+        "reason": "The new element goes at (j+n) mod length(a) = 7 mod 6 = 1, which wraps past the end to a free slot near the start of the array.",
+        "passageId": "ods-2.3",
+        "quote": "Next, we store x in a[(j+n) mod length(a)] and increment n."
+      },
+      {
+        "stem": "Using an ArrayStack as a FIFO queue makes one of the operations cost time proportional to n. Why does an ArrayQueue's remove() take O(1) time, ignoring resize?",
+        "answer": "It advances the front index j modulo length(a), so no elements move",
+        "distractors": [
+          {
+            "text": "It shifts the remaining elements left using fast modular arithmetic",
+            "misconception": "Believes removing from the front still requires shifting elements and that mod only makes the shifting faster.",
+            "about": "backing-array"
+          },
+          {
+            "text": "It keeps the front element at a[0], so removal is always at index 0",
+            "misconception": "Believes the queue's head must stay at a fixed index 0, not at a moving index j.",
+            "about": "circular-array"
+          },
+          {
+            "text": "Its backing array never has to grow or shrink during operations",
+            "misconception": "Believes a circular array removes the need to reallocate, when ArrayQueue still calls resize().",
+            "about": "backing-array"
+          }
+        ],
+        "reason": "remove() reads a[j] and sets j=(j+1) mod length(a). The front moves forward instead of the elements shifting, so the work is constant.",
+        "passageId": "ods-2.3",
+        "quote": "Next, we decrement n and increment j (modulo length(a)) by setting j=(j+1) mod length(a)."
+      },
+      {
+        "stem": "When an ArrayQueue resizes, why can't it just copy a[i] into b[i] for every i and keep j unchanged?",
+        "answer": "Wrapped elements at low indices would no longer follow the ones near the end",
+        "distractors": [
+          {
+            "text": "It could, and resetting j to 0 is done only to save memory",
+            "misconception": "Believes an element's position (j+k) mod length(a) stays the same when length(a) changes.",
+            "about": "circular-array"
+          },
+          {
+            "text": "Copying a[i] to b[i] would need O(n^2) time for shifting",
+            "misconception": "Believes copying an array into a new array requires shifting elements, so it costs more than linear time.",
+            "about": "backing-array"
+          },
+          {
+            "text": "Queue elements must be stored in b sorted by their values",
+            "misconception": "Believes the circular array keeps elements ordered by value rather than in insertion order.",
+            "about": "circular-array"
+          }
+        ],
+        "reason": "Positions depend on length(a). After the length changes, elements that had wrapped to the start of a would sit in the wrong places in b. So resize copies the elements in queue order into b[0],...,b[n-1] and sets j=0.",
+        "passageId": "ods-2.3",
+        "quote": "This treats the array a like a circular array in which array indices larger than length(a)-1 ``wrap around'' to the beginning of the array."
+      }
+    ],
+    "points": [
+      {
+        "text": "Taking an index mod the array length always gives a valid position from 0 to length(a)-1, which lets a finite array act like an infinite one.",
+        "passageId": "ods-2.3",
+        "quote": "Modular arithmetic is useful for simulating an infinite array, since i mod length(a) always gives a value in the range 0,...,length(a)-1."
+      },
+      {
+        "text": "The queue's elements sit at positions j, j+1, ..., j+n-1, each taken mod the array length, so indices past the end wrap around to the start.",
+        "passageId": "ods-2.3",
+        "quote": "This treats the array a like a circular array in which array indices larger than length(a)-1 ``wrap around'' to the beginning of the array."
+      },
+      {
+        "text": "Adding writes to slot (j+n) mod length(a), and removing advances j by one mod length(a), so neither operation shifts elements.",
+        "passageId": "ods-2.3",
+        "quote": "Next, we store x in a[(j+n) mod length(a)] and increment n."
+      },
+      {
+        "text": "Ignoring resizing, add and remove each take constant time.",
+        "passageId": "ods-2.3.1",
+        "quote": "Ignoring the cost of calls to resize(), an ArrayQueue supports the operations add(x) and remove() in O(1) time per operation."
+      }
+    ]
+  }
+}

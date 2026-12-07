@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "bellman-ford",
+  "requestSha256": "bd78b41308e487662ae81a72a83c4b7f52fe3c365ea9941c5112099152d5cac7",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncHb9psB6JEi81QWbHz",
+  "recordedAt": "2026-12-07T15:34:20+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4467,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 4467,
+        "model": null,
+        "output_tokens": 3533,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3533,
+    "output_tokens_details": {
+      "thinking_tokens": 1563
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "In a weighted directed graph, the shortest walk from s to v that uses at most 3 edges has length 7. After exactly 3 iterations of the main loop of Bellman-Ford, which statement about dist(v) is guaranteed?",
+        "answer": "dist(v) is at most 7, and it may already be smaller",
+        "distractors": [
+          {
+            "text": "dist(v) is exactly 7, no larger and no smaller",
+            "misconception": "Believes that after i passes dist(v) equals the best walk with at most i edges, so it cannot already be smaller because of a longer walk found in the same pass.",
+            "about": "bellman-ford"
+          },
+          {
+            "text": "dist(v) is at least 7, since only 3-edge walks are known",
+            "misconception": "Believes that after i passes the algorithm can only have discovered walks of at most i edges, so dist(v) cannot fall below that bound.",
+            "about": "bellman-ford"
+          },
+          {
+            "text": "dist(v) may still be infinite if the edges were scanned in a bad order",
+            "misconception": "Believes that the order of edges within a pass can stop the per-pass guarantee from holding.",
+            "about": "bellman-ford"
+          }
+        ],
+        "reason": "Lemma 8.6 only gives an upper bound, dist(v) ≤ dist_{≤i}(v), and it holds for any edge order. dist(v) can drop further within a pass, so it may already be below 7.",
+        "passageId": "erickson-8.7",
+        "quote": "Lemma 8.6. For every vertex v and non-negative integer i, after i iterations of the main loop of BellmanFord, we have dist(v) ≤ dist_{≤i}(v)."
+      },
+      {
+        "stem": "A graph has 6 vertices. Bellman-Ford runs its 5 passes, and in the final check the edge x→y is still tense. What can you conclude?",
+        "answer": "The graph has a negative cycle that the algorithm can reach",
+        "distractors": [
+          {
+            "text": "The graph has a negative edge, though not necessarily a cycle",
+            "misconception": "Believes that negative edges alone can keep edges tense forever, confusing negative edges with negative cycles.",
+            "about": "negative-cycles"
+          },
+          {
+            "text": "A sixth pass is needed, since a path here can have 6 edges",
+            "misconception": "Believes a simple path in a graph with 6 vertices can have 6 edges, rather than at most V−1 = 5.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "The edge order was unlucky, and one more pass would finish",
+            "misconception": "Believes a bad edge order within passes can require more than V−1 passes even when there is no negative cycle.",
+            "about": "bellman-ford"
+          }
+        ],
+        "reason": "Without negative cycles, every shortest walk is a simple path with at most V−1 = 5 edges, so all distances are correct after 5 passes and no edge is tense. A tense edge after that means there must be a negative cycle.",
+        "passageId": "erickson-8.7",
+        "quote": "Said differently, if any edge is still tense after V − 1 iterations, then the input graph must contain a negative cycle!"
+      },
+      {
+        "stem": "You run the concrete version of Bellman-Ford (V−1 passes followed by one final check) on a graph with V vertices and E edges, where a negative cycle is reachable from s. What is its running time?",
+        "answer": "O(VE), since V−1 passes each check all E edges",
+        "distractors": [
+          {
+            "text": "O(V+E), since each edge is relaxed only once overall",
+            "misconception": "Believes Bellman-Ford handles each edge once, as breadth-first search does, instead of once in every pass.",
+            "about": "bellman-ford"
+          },
+          {
+            "text": "It may never halt, because the cycle keeps edges tense",
+            "misconception": "Believes Bellman-Ford inherits Ford's generic algorithm's failure to halt on negative cycles, ignoring the fixed count of V−1 passes.",
+            "about": "ford-generic-sssp"
+          },
+          {
+            "text": "O(E log V), since a priority queue picks each next edge",
+            "misconception": "Believes Bellman-Ford chooses edges with a priority queue the way Dijkstra's algorithm does.",
+            "about": "bellman-ford"
+          }
+        ],
+        "reason": "The algorithm runs a fixed V−1 passes, and each pass costs O(E), so the total is O(VE). The fixed count means it halts even when a negative cycle is present.",
+        "passageId": "erickson-8.7",
+        "quote": "Each iteration of the inner loop trivially requires O(E) time, so the overall algorithm runs in O(VE) time."
+      }
+    ],
+    "points": [
+      {
+        "text": "Bellman-Ford works in passes, and in each pass it checks every edge and relaxes each one that is tense.",
+        "passageId": "erickson-8.7",
+        "quote": "Bellman-Ford: Relax ALL the tense edges, then recurse."
+      },
+      {
+        "text": "After i passes, each dist(v) is at most the length of the shortest walk from s to v that uses at most i edges.",
+        "passageId": "erickson-8.7",
+        "quote": "Lemma 8.6. For every vertex v and non-negative integer i, after i iterations of the main loop of BellmanFord, we have dist(v) ≤ dist_{≤i}(v)."
+      },
+      {
+        "text": "Without negative cycles, shortest walks are simple paths with at most V−1 edges, so V−1 passes are enough, and an edge that is still tense afterward signals a negative cycle.",
+        "passageId": "erickson-8.7",
+        "quote": "If the input graph has no negative cycles, the shortest walk from s to any other vertex is a simple path with at most V − 1 edges; it follows that Bellman-Ford halts with the correct shortest-path distances after at most V −1 iterations."
+      },
+      {
+        "text": "Each pass costs O(E), so the whole algorithm runs in O(VE) time, even when the graph has negative edges or negative cycles.",
+        "passageId": "erickson-8.7",
+        "quote": "Thus, Bellman-Ford is always efficient, even if the graph has negative edges, and in fact even if the graph has negative cycles."
+      }
+    ]
+  }
+}

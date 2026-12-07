@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "dllist",
+  "requestSha256": "2e70d3dd3d3eb557b5d08c49ee1deb30f93bf474230cd2911a9d7225befd839e",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbjT5WNm6wtMdpVcrza",
+  "recordedAt": "2026-12-07T15:26:58+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2116,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2116,
+        "model": null,
+        "output_tokens": 2659,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2659,
+    "output_tokens_details": {
+      "thinking_tokens": 1032
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A DLList holds n = 1000 elements. Roughly how many node-to-node steps does get(990) need to locate its node?",
+        "answer": "About 10, by starting at dummy.prev and walking backward",
+        "distractors": [
+          {
+            "text": "About 990, by starting at dummy.next and walking forward",
+            "misconception": "Believes a linked list can only be traversed forward from the head, as in an SLList.",
+            "about": "sllist"
+          },
+          {
+            "text": "About 1000, since Big-Oh reduces min{i,n-i} to just n",
+            "misconception": "Believes Big-Oh lets you replace min{i,n-i} by n, so it describes the exact step count for every index.",
+            "about": "big-oh-notation"
+          },
+          {
+            "text": "About 1, since the List interface makes get(i) constant time",
+            "misconception": "Believes the List interface fixes get(i) at constant cost no matter how it is implemented.",
+            "about": "list-interface"
+          }
+        ],
+        "reason": "A DLList can be walked in either direction, so it starts from the closer end. Index 990 is only n - i = 10 positions from the tail, which makes the cost O(1+min{i,n-i}).",
+        "passageId": "ods-3.2",
+        "quote": "Finding the node with a particular index in a DLList is easy; we can either start at the head of the list (dummy.next) and work forward, or start at the tail of the list (dummy.prev) and work backward."
+      },
+      {
+        "stem": "Why does the DLList implementation add a dummy node to the list?",
+        "answer": "So every node has a next and a prev, removing the special cases",
+        "distractors": [
+          {
+            "text": "So the first element is stored there, replacing the head pointer",
+            "misconception": "Believes the dummy node holds the list's first data value.",
+            "about": "dllist"
+          },
+          {
+            "text": "So head and tail share one reference, which reduces memory use",
+            "misconception": "Believes the dummy node exists mainly to save space, not to remove special cases.",
+            "about": "dllist"
+          },
+          {
+            "text": "So the count n is stored there, which lets size() run quickly",
+            "misconception": "Believes the dummy node's job is to hold bookkeeping data such as the size.",
+            "about": "dllist"
+          }
+        ],
+        "reason": "The dummy node holds no data. It is a placeholder that makes the list a cycle, so no node is special, and empty-list or end-of-list cases need no extra handling.",
+        "passageId": "ods-3.2",
+        "quote": "This is a node that does not contain any data, but acts as a placeholder so that there are no special nodes; every node has both a next and a prev, with dummy acting as the node that follows the last node in the list and that precedes the first node in the list."
+      },
+      {
+        "stem": "A DLList with a dummy node contains a,b,c,d,e in that order. What are dummy.prev and e.next?",
+        "answer": "dummy.prev is the node e, and e.next is the dummy node",
+        "distractors": [
+          {
+            "text": "dummy.prev is the node e, and e.next is null, as in an SLList",
+            "misconception": "Believes the last node's next reference is null, as it is in an SLList.",
+            "about": "sllist"
+          },
+          {
+            "text": "dummy.prev is null, and e.next is the dummy node instead",
+            "misconception": "Believes the dummy only comes before the first node and does not link back to the last node.",
+            "about": "dllist"
+          },
+          {
+            "text": "dummy.prev is the node a, and e.next is the node a as well",
+            "misconception": "Believes the dummy's prev points to the first node and that the last node links straight back to the first.",
+            "about": "dllist"
+          }
+        ],
+        "reason": "The dummy follows the last node and precedes the first, so the nodes form a cycle. That makes e.next the dummy and dummy.prev the last node, e.",
+        "passageId": "ods-3.2",
+        "quote": "In this way, the nodes of the list are (doubly-)linked into a cycle, as illustrated in Figure 3.2."
+      }
+    ],
+    "points": [
+      {
+        "text": "Each node in a DLList has a reference to the node after it (next) and to the node before it (prev).",
+        "passageId": "ods-3.2",
+        "quote": "A DLList (doubly-linked list) is very similar to an SLList except that each node u in a DLList has references to both the node u.next that follows it and the node u.prev that precedes it."
+      },
+      {
+        "text": "A dummy node that holds no data links the last node back to the first, forming a cycle so that no node needs special handling.",
+        "passageId": "ods-3.2",
+        "quote": "Perhaps the cleanest way to take care of all these special cases in a DLList is to introduce a dummy node."
+      },
+      {
+        "text": "The ith node is found by walking from whichever end is closer, which takes O(1+min{i,n-i}) time.",
+        "passageId": "ods-3.2",
+        "quote": "This allows us to reach the ith node in O(1+ min {i,n-i}) time:"
+      },
+      {
+        "text": "get(i) and set(i,x) cost about as much as finding the ith node, because that search dominates their running time.",
+        "passageId": "ods-3.2",
+        "quote": "The running time of these operations is dominated by the time it takes to find the ith node, and is therefore O(1+ min {i,n-i})."
+      }
+    ]
+  }
+}

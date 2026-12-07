@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "bfs-shortest-paths",
+  "requestSha256": "e5f4343f27ed7dbb5aec23c9335e9117f1720f9cd909fdeceba9c36498ebd47e",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbxNiSHNamqdaZjYkWV",
+  "recordedAt": "2026-12-07T15:30:02+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2803,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2803,
+        "model": null,
+        "output_tokens": 3390,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3390,
+    "output_tokens_details": {
+      "thinking_tokens": 1641
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A BFS from vertex 0 records discovering parents in p. Afterwards p[5] = 3, p[3] = 1 and p[1] = 0. Which of these is a shortest path from 0 to 5?",
+        "answer": "0 → 1 → 3 → 5",
+        "distractors": [
+          {
+            "text": "5 → 3 → 1 → 0",
+            "misconception": "Believes following p from j gives the path in forward order from r to j, not the reversal.",
+            "about": "bfs-shortest-paths"
+          },
+          {
+            "text": "0 → 3 → 5",
+            "misconception": "Believes p[j] is adjacent to r, so a path is just r, then p[j], then j.",
+            "about": "bfs-shortest-paths"
+          },
+          {
+            "text": "0 → 1 → 3",
+            "misconception": "Believes the path ends at p[j], the last vertex found by following p, rather than at j itself.",
+            "about": "bfs-shortest-paths"
+          }
+        ],
+        "reason": "Following p from 5 gives 5, 3, 1, 0. That chain is the reversal of a shortest path, so the path from 0 is 0, 1, 3, 5.",
+        "passageId": "ods-12.3.1",
+        "quote": "Repeating this, by taking p[p[j], p[p[p[j]]], and so on we can reconstruct the (reversal of) a shortest path from r to j."
+      },
+      {
+        "stem": "In the shortest-path variant of BFS, p[j] is set to i once, when j is first added to q, and is never changed afterwards. Why does this first choice of parent give a shortest path?",
+        "answer": "Vertices leave q in increasing distance order, so j's first discoverer is the closest possible parent.",
+        "distractors": [
+          {
+            "text": "Any neighbour of j on a path from r gives a shortest path, so it does not matter which one.",
+            "misconception": "Believes any in-neighbour of j that r can reach is an equally good parent on a shortest path.",
+            "about": "bfs-shortest-paths"
+          },
+          {
+            "text": "The queue removes the most recently added vertex first, so the newest discoverer is closest.",
+            "misconception": "Believes the queue removes the most recently added element first (LIFO) instead of first-in, first-out.",
+            "about": "fifo-queue"
+          },
+          {
+            "text": "The seen array ensures every vertex has only one incoming edge, so j has just one parent.",
+            "misconception": "Believes the seen array changes the graph's edges, when it only stops a vertex from being enqueued twice.",
+            "about": "breadth-first-search"
+          }
+        ],
+        "reason": "BFS adds vertices to q in increasing order of distance from r. So the first vertex i to discover j lies on a shortest route to j, and p[j] = i is the second-last vertex of a shortest path.",
+        "passageId": "ods-12.3.1",
+        "quote": "In this way, p[j] becomes the second last node on a shortest path from r to j."
+      },
+      {
+        "stem": "After running the shortest-path version of bfs(g,r), some vertex j was never added to q, so p[j] was never set. What does this tell you about j?",
+        "answer": "There is no directed path from r to j at all.",
+        "distractors": [
+          {
+            "text": "j is reachable from r, but only by a path that contains a cycle.",
+            "misconception": "Believes BFS cannot reach vertices whose only paths from r pass through a cycle.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "j is reachable from r, but j was skipped because it was already seen.",
+            "misconception": "Believes the seen array can stop a vertex from ever being enqueued, rather than only from being enqueued twice.",
+            "about": "breadth-first-search"
+          },
+          {
+            "text": "j is reachable from r, but only through vertices whose p was already set.",
+            "misconception": "Believes that once a vertex's parent is recorded, paths through that vertex are no longer explored.",
+            "about": "bfs-shortest-paths"
+          }
+        ],
+        "reason": "bfs(g,r) eventually enqueues every vertex that has a directed path from r. A vertex that is never added to q must therefore be unreachable from r.",
+        "passageId": "ods-12.3.1",
+        "quote": "Thus, the bfs(g,r) method visits vertices in increasing order of distance from r and vertices that cannot be reached from r are never visited at all."
+      }
+    ],
+    "points": [
+      {
+        "text": "BFS puts vertices into its queue in increasing order of distance from the start vertex r, which is why it can find shortest paths.",
+        "passageId": "ods-12.3.1",
+        "quote": "Moreover, the vertices at distance 0 from r (r itself) will enter q before the vertices at distance 1, which will enter q before the vertices at distance 2, and so on."
+      },
+      {
+        "text": "When a vertex j is first added to the queue while processing vertex i, we record p[j] = i in an extra array of length n.",
+        "passageId": "ods-12.3.1",
+        "quote": "When a new vertex j is added to q, we set p[j]←i."
+      },
+      {
+        "text": "The recorded parent p[j] is the second-last vertex on a shortest path from r to j.",
+        "passageId": "ods-12.3.1",
+        "quote": "In this way, p[j] becomes the second last node on a shortest path from r to j."
+      },
+      {
+        "text": "Following p from j back to r gives a shortest path in reverse order.",
+        "passageId": "ods-12.3.1",
+        "quote": "Repeating this, by taking p[p[j], p[p[p[j]]], and so on we can reconstruct the (reversal of) a shortest path from r to j."
+      }
+    ]
+  }
+}

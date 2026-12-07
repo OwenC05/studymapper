@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "fifo-queue",
+  "requestSha256": "6d2b992071ede3abe3e4ceae83ad9618e4dfdd4a6088d722b27194533fe7d3d4",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbcEPa4DPSnfHiZDYon",
+  "recordedAt": "2026-12-07T15:25:35+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2377,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2377,
+        "model": null,
+        "output_tokens": 4285,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 4285,
+    "output_tokens_details": {
+      "thinking_tokens": 2691
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A FIFO Queue starts empty. The calls add(5), add(8), add(3), remove(), add(9), remove() are made in that order. Which values do the two remove() calls return, in order?",
+        "answer": "5, then 8",
+        "distractors": [
+          {
+            "text": "3, then 9",
+            "misconception": "Believes a Queue's remove() takes the most recently added element, as a LIFO Stack does.",
+            "about": "fifo-queue"
+          },
+          {
+            "text": "3, then 5",
+            "misconception": "Believes a FIFO Queue removes the smallest element first, as a priority Queue does.",
+            "about": "fifo-queue"
+          },
+          {
+            "text": "5, then 5",
+            "misconception": "Believes remove() returns the front element without taking it out of the Queue.",
+            "about": "fifo-queue"
+          }
+        ],
+        "reason": "A FIFO Queue removes items in the order they were added. 5 was added first, so it comes out first. After that, 8 is the oldest element still in the Queue, ahead of 3 and 9.",
+        "passageId": "ods-1.2.1",
+        "quote": "A FIFO (first-in-first-out) Queue, which is illustrated in Figure 1.1, removes items in the same order they were added, much in the same way a queue (or line-up) works when checking out at a cash register in a grocery store."
+      },
+      {
+        "stem": "You have a Deque with operations add_first(x), remove_first(), add_last(x), and remove_last(). You want to use it to provide a FIFO Queue. Which choice of operations works?",
+        "answer": "Use add_last(x) for add(x) and remove_first() for remove()",
+        "distractors": [
+          {
+            "text": "Use add_first(x) for add(x) and remove_first() for remove()",
+            "misconception": "Believes that adding and removing at the same end gives first-in-first-out order, when it actually gives Stack (LIFO) order.",
+            "about": "fifo-queue"
+          },
+          {
+            "text": "Use add_last(x) for add(x) and remove_last() for remove()",
+            "misconception": "Believes that removing from the end where elements were just added returns the oldest element.",
+            "about": "fifo-queue"
+          },
+          {
+            "text": "Neither; a Deque's operations cannot give FIFO order",
+            "misconception": "Believes an interface can only be provided by a structure built specifically for it, not by another structure's operations.",
+            "about": "interface-vs-implementation"
+          }
+        ],
+        "reason": "Adding at the back and removing from the front means the oldest element is always the one removed. That is exactly the FIFO discipline.",
+        "passageId": "ods-1.2.1",
+        "quote": "It is worth noting that a Stack can be implemented using only add_first(x) and remove_first() while a FIFO Queue can be implemented using add_last(x) and remove_first()."
+      },
+      {
+        "stem": "Two programmers each write a FIFO Queue. One stores the elements in an array and the other in a linked list. Both receive the same sequence of add(x) and remove() calls. What can you say about the values their remove() calls return?",
+        "answer": "Both return the same values in the same order",
+        "distractors": [
+          {
+            "text": "The values may differ, since each design picks its own",
+            "misconception": "Believes the internal representation decides which element remove() returns, rather than the interface's specified behavior.",
+            "about": "interface-vs-implementation"
+          },
+          {
+            "text": "Same values, but the order is not specified",
+            "misconception": "Believes that because remove() takes no argument, which element it returns is left unspecified.",
+            "about": "fifo-queue"
+          },
+          {
+            "text": "Same order only if elements were added sorted",
+            "misconception": "Believes a FIFO Queue's removal order depends on the element values, as in a priority Queue.",
+            "about": "fifo-queue"
+          }
+        ],
+        "reason": "remove() takes no argument; the queueing discipline decides which element comes out. FIFO fixes that choice as the oldest element, so every correct implementation returns the same sequence of values.",
+        "passageId": "ods-1.2.1",
+        "quote": "The Queue's queueing discipline decides which element should be removed."
+      }
+    ],
+    "points": [
+      {
+        "text": "A FIFO Queue gives elements back in exactly the order they were put in, like a checkout line.",
+        "passageId": "ods-1.2.1",
+        "quote": "A FIFO (first-in-first-out) Queue, which is illustrated in Figure 1.1, removes items in the same order they were added, much in the same way a queue (or line-up) works when checking out at a cash register in a grocery store."
+      },
+      {
+        "text": "remove() takes no argument; the queueing discipline, here first-in-first-out, decides which element comes out.",
+        "passageId": "ods-1.2.1",
+        "quote": "Notice that the remove() operation takes no argument."
+      },
+      {
+        "text": "The add(x) and remove() operations of a FIFO Queue are also known as enqueue(x) and dequeue().",
+        "passageId": "ods-1.2.1",
+        "quote": "In other texts, the add(x) and remove() operations on a FIFO Queue are often called enqueue(x) and dequeue(), respectively."
+      }
+    ]
+  }
+}

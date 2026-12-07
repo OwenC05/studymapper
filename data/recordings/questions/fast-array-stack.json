@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "fast-array-stack",
+  "requestSha256": "d19720226748031c8754e83a4410c0857ab31546d7d8dc6d0d762e9a32514427",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbgWRqUou6V5nPdAhM2",
+  "recordedAt": "2026-12-07T15:26:17+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2025,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2025,
+        "model": null,
+        "output_tokens": 2635,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2635,
+    "output_tokens_details": {
+      "thinking_tokens": 930
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A FastArrayStack holds n elements and implements add(i,x) with System.arraycopy instead of a for loop to shift elements. What is the running time of add(i,x), ignoring resizing?",
+        "answer": "O(1+n-i), the same as ArrayStack, with a smaller constant factor",
+        "distractors": [
+          {
+            "text": "O(1), since a block copy moves all the elements in one step",
+            "misconception": "believes a library block-copy function moves any number of elements in constant time",
+            "about": "fast-array-stack"
+          },
+          {
+            "text": "O(1+i), since the elements before index i must be shifted",
+            "misconception": "believes add(i,x) shifts the elements before position i rather than the ones after it",
+            "about": "array-stack"
+          },
+          {
+            "text": "O((1+n-i)/3), since the copy runs up to three times faster",
+            "misconception": "believes a constant-factor speedup changes the Big-Oh bound",
+            "about": "big-oh-notation"
+          }
+        ],
+        "reason": "The block-copy function still has to move the n-i elements after position i. It does this faster in practice, but the asymptotic cost of add(i,x) stays O(1+n-i).",
+        "passageId": "ods-2.2",
+        "quote": "Although using these functions does not asymptotically decrease the running times, it can still be a worthwhile optimization."
+      },
+      {
+        "stem": "Which parts of ArrayStack's work does FastArrayStack speed up by using block-copy functions such as memmove or System.arraycopy?",
+        "answer": "The shifting in add(i,x) and remove(i), and the copying in resize()",
+        "distractors": [
+          {
+            "text": "The element lookups done by get(i) and set(i,x) in the array",
+            "misconception": "believes get and set loop over elements, when they access a[i] directly in O(1)",
+            "about": "array-stack"
+          },
+          {
+            "text": "Only the copying in resize(), since add and remove never move data",
+            "misconception": "believes add(i,x) and remove(i) do not shift elements in the backing array",
+            "about": "array-stack"
+          },
+          {
+            "text": "Only the shifting in add(i,x) and remove(i), not resize()",
+            "misconception": "believes resize() only allocates a new array and does not copy the elements over",
+            "about": "array-resize"
+          }
+        ],
+        "reason": "The data movement in ArrayStack is the shifting done by add(i,x) and remove(i) and the copying done by resize(). These are the loops that block-copy functions replace.",
+        "passageId": "ods-2.2",
+        "quote": "Much of the work done by an ArrayStack involves shifting (by add(i,x) and remove(i)) and copying (by resize()) of data."
+      },
+      {
+        "stem": "A student benchmarks a FastArrayStack against a for-loop ArrayStack and finds it about 2.5 times faster on a mix of operations. Which conclusion is justified?",
+        "answer": "The gain is a constant factor, so the asymptotic running times are unchanged",
+        "distractors": [
+          {
+            "text": "The operations have moved into a lower Big-Oh complexity class",
+            "misconception": "believes a constant-factor speedup lowers the Big-Oh class of an operation",
+            "about": "big-oh-notation"
+          },
+          {
+            "text": "The speedup will keep growing as the number of elements n grows",
+            "misconception": "believes block copying gives an advantage that grows with input size instead of a constant factor",
+            "about": "fast-array-stack"
+          },
+          {
+            "text": "The same 2.5 times speedup will hold in every language and machine",
+            "misconception": "believes the measured speedup is fixed and does not depend on the environment or the mix of operations",
+            "about": "fast-array-stack"
+          }
+        ],
+        "reason": "Block-copy functions do the same amount of data movement faster, which gives a constant-factor speedup. The size of that speedup depends on the operations and the environment, and the Big-Oh bounds stay the same.",
+        "passageId": "ods-2.2",
+        "quote": "In our C++ and Java implementations, the use of fast array copying functions resulted in speedups of a factor between 2 and 3, depending on the types of operations performed."
+      }
+    ],
+    "points": [
+      {
+        "text": "FastArrayStack replaces the for loops that shift and copy data with built-in functions that move blocks of data efficiently, such as memmove, std::copy, or System.arraycopy.",
+        "passageId": "ods-2.2",
+        "quote": "It turns out that many programming environments have specific functions that are very efficient at copying and moving blocks of data."
+      },
+      {
+        "text": "These library functions are highly optimized and may use special machine instructions, so they copy faster than a hand-written loop.",
+        "passageId": "ods-2.2",
+        "quote": "These functions are usually highly optimized and may even use special machine instructions that can do this copying much faster than we could by using a for loop."
+      },
+      {
+        "text": "The optimization does not change the asymptotic (Big-Oh) running times, but it can still be worth doing.",
+        "passageId": "ods-2.2",
+        "quote": "Although using these functions does not asymptotically decrease the running times, it can still be a worthwhile optimization."
+      },
+      {
+        "text": "In practice the speedup is a constant factor of about 2 to 3, and it varies with the operations performed and the environment.",
+        "passageId": "ods-2.2",
+        "quote": "In our C++ and Java implementations, the use of fast array copying functions resulted in speedups of a factor between 2 and 3, depending on the types of operations performed."
+      }
+    ]
+  }
+}

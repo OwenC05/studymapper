@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "binary-tree",
+  "requestSha256": "84060a4c560981c990bf00726c716973525d7eacd066b4db50769966d119efae",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnbm7PPt34tXhjWWSBeG",
+  "recordedAt": "2026-12-07T15:27:14+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2120,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2120,
+        "model": null,
+        "output_tokens": 2121,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2121,
+    "output_tokens_details": {
+      "thinking_tokens": 782
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "In a rooted binary tree, a non-root node u is adjacent to exactly three other nodes. What does this tell you about u?",
+        "answer": "u has a parent, a left child and a right child",
+        "distractors": [
+          {
+            "text": "u has three children and no parent",
+            "misconception": "believes a node's degree counts only its children, not its parent",
+            "about": "binary-tree"
+          },
+          {
+            "text": "u must be the root of the tree",
+            "misconception": "believes the root is the node allowed the largest degree, when it actually has degree at most two",
+            "about": "binary-tree"
+          },
+          {
+            "text": "u must lie on a cycle in the tree",
+            "misconception": "believes a degree-three vertex implies a cycle, even though binary trees are acyclic",
+            "about": "binary-tree"
+          }
+        ],
+        "reason": "Every non-root node has exactly one neighbour that is its parent, and the rest are children. With degree three and at most two children, u must have a parent plus both a left and a right child.",
+        "passageId": "ods-6",
+        "quote": "Mathematically, a binary tree is a connected, undirected, finite graph with no cycles, and no vertex of degree greater than three."
+      },
+      {
+        "stem": "A binary tree with 12 real nodes is augmented with external nodes, so every missing left or right child is filled by an external node. How many external nodes are added?",
+        "answer": "13",
+        "distractors": [
+          {
+            "text": "24",
+            "misconception": "believes every real node gets two external nodes, even nodes that already have children",
+            "about": "binary-tree"
+          },
+          {
+            "text": "12",
+            "misconception": "believes each real node contributes exactly one external node",
+            "about": "binary-tree"
+          },
+          {
+            "text": "11",
+            "misconception": "confuses the number of external nodes with the number of edges, n-1",
+            "about": "binary-tree"
+          }
+        ],
+        "reason": "A binary tree with n ≥ 1 real nodes always has n+1 external nodes, so 12 real nodes give 13 external nodes.",
+        "passageId": "ods-6",
+        "quote": "It is easy to verify, by induction, that a binary tree with n≥1 real nodes has n+1 external nodes."
+      },
+      {
+        "stem": "Root r has left child a and right child b. Node a has a left child c, and c has a right child d. There are no other nodes. What are the depth and the height of node a?",
+        "answer": "Depth 1, height 2",
+        "distractors": [
+          {
+            "text": "Depth 2, height 1",
+            "misconception": "swaps the definitions of depth (distance up to the root) and height (longest path down)",
+            "about": "binary-tree"
+          },
+          {
+            "text": "Depth 1, height 3",
+            "misconception": "believes a node's height equals the height of the whole tree",
+            "about": "binary-tree"
+          },
+          {
+            "text": "Depth 2, height 3",
+            "misconception": "measures path length by counting nodes instead of edges",
+            "about": "binary-tree"
+          }
+        ],
+        "reason": "The path from a up to r has one edge, so a's depth is 1. The longest path from a down to a descendant is a–c–d, which has two edges, so a's height is 2.",
+        "passageId": "ods-6",
+        "quote": "The height of a node, u, is the length of the longest path from u to one of its descendants."
+      }
+    ],
+    "points": [
+      {
+        "text": "A binary tree is a connected graph with no cycles in which no vertex has more than three neighbours.",
+        "passageId": "ods-6",
+        "quote": "Mathematically, a binary tree is a connected, undirected, finite graph with no cycles, and no vertex of degree greater than three."
+      },
+      {
+        "text": "In a rooted binary tree, a node's parent is the next node on its path to the root, and its other neighbours are its children.",
+        "passageId": "ods-6",
+        "quote": "For every node, u≠r, the second node on the path from u to r is called the parent of u."
+      },
+      {
+        "text": "Binary trees are usually ordered, so a node's two possible children are distinguished as left and right.",
+        "passageId": "ods-6",
+        "quote": "Most of the binary trees we are interested in are ordered, so we distinguish between the left child and right child of u."
+      },
+      {
+        "text": "A node's depth is the length of its path up to the root, and a leaf is a node with no children.",
+        "passageId": "ods-6",
+        "quote": "The depth of a node, u, in a binary tree is the length of the path from u to the root of the tree."
+      }
+    ]
+  }
+}

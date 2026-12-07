@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "paths-cycles-reachability",
+  "requestSha256": "56fc64b51c94017219139c2f193a726984f7b2a935cf1bfd1638ea873e53f2ea",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbuLwSyUksJdH7WUH9L",
+  "recordedAt": "2026-12-07T15:29:18+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2559,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2559,
+        "model": null,
+        "output_tokens": 3540,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3540,
+    "output_tokens_details": {
+      "thinking_tokens": 1900
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A directed graph has edges E = {(0,1), (1,2), (2,3), (3,1)}. Under the textbook's definition, which vertex sequence is a cycle?",
+        "answer": "1, 2, 3",
+        "distractors": [
+          {
+            "text": "1, 2, 3, 1",
+            "misconception": "Believes a cycle must list its starting vertex again at the end, rather than needing only an edge from the last vertex back to the first.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "0, 1, 2, 3",
+            "misconception": "Believes any path that runs into a loop counts as a cycle, even with no edge from its last vertex back to its first.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "3, 2, 1",
+            "misconception": "Believes an edge can be traversed in either direction, so (2,3) also lets you go from 3 to 2.",
+            "about": "directed-graph"
+          }
+        ],
+        "reason": "1,2,3 is a path because (1,2) and (2,3) are in E, and it is a cycle because the edge (3,1) from its last vertex back to its first is in E.",
+        "passageId": "ods-12",
+        "quote": "A path v_0,...,v_k is a cycle if, additionally, the edge (v_k,v_0) is in E."
+      },
+      {
+        "stem": "A directed graph has edges E = {(0,1), (1,2), (2,3), (4,3)}. Which statement about reachability is true?",
+        "answer": "3 is reachable from 0, but 0 is not reachable from 3.",
+        "distractors": [
+          {
+            "text": "3 is reachable from 0, so 0 is reachable from 3.",
+            "misconception": "Believes edges work both ways, so reachability must be symmetric.",
+            "about": "directed-graph"
+          },
+          {
+            "text": "3 is not reachable from 0, since (0,3) is not an edge.",
+            "misconception": "Believes a vertex is reachable only if a single edge leads straight to it.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "4 is reachable from 0, since both have paths to 3.",
+            "misconception": "Believes two vertices that lead to a common vertex can reach each other.",
+            "about": "paths-cycles-reachability"
+          }
+        ],
+        "reason": "The path 0,1,2,3 uses edges in E, so 3 is reachable from 0. Vertex 3 has no outgoing edges, so no path leads from 3 back to 0.",
+        "passageId": "ods-12",
+        "quote": "If there is a path from some vertex v_i to some vertex v_j then we say that v_j is reachable from v_i."
+      },
+      {
+        "stem": "A directed graph has edges E = {(0,1), (1,2), (2,0), (0,3)}. How should the vertex sequence 0, 1, 2, 0, 3 be classified?",
+        "answer": "It is a path, but not a simple path, because 0 repeats.",
+        "distractors": [
+          {
+            "text": "It is not a path, because a path may not revisit a vertex.",
+            "misconception": "Believes every path must be simple, so repeating a vertex disqualifies it.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "It is a simple path, because no edge is used more than once.",
+            "misconception": "Believes 'simple' means no repeated edges rather than no repeated vertices.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "It is a cycle, because it returns to its first vertex 0.",
+            "misconception": "Believes revisiting the start in the middle makes a cycle, ignoring the need for an edge from the last vertex to the first.",
+            "about": "paths-cycles-reachability"
+          }
+        ],
+        "reason": "Every consecutive pair (0,1), (1,2), (2,0), (0,3) is an edge in E, so the sequence is a path. Vertex 0 appears twice, so the path is not simple.",
+        "passageId": "ods-12",
+        "quote": "A path (or cycle) is simple if all of its vertices are unique."
+      }
+    ],
+    "points": [
+      {
+        "text": "A path is a sequence of vertices in which each consecutive pair is an edge of the graph, directed from the earlier vertex to the later one.",
+        "passageId": "ods-12",
+        "quote": "A path in G is a sequence of vertices v_0,...,v_k such that, for every i∈{1,...,k}, the edge (v_{i-1},v_i) is in E."
+      },
+      {
+        "text": "A path is a cycle when there is also an edge from its last vertex back to its first vertex.",
+        "passageId": "ods-12",
+        "quote": "A path v_0,...,v_k is a cycle if, additionally, the edge (v_k,v_0) is in E."
+      },
+      {
+        "text": "A path or cycle is simple only if no vertex appears in it more than once.",
+        "passageId": "ods-12",
+        "quote": "A path (or cycle) is simple if all of its vertices are unique."
+      },
+      {
+        "text": "One vertex is reachable from another when some path leads from the second to the first, and because edges are directed this need not hold in reverse.",
+        "passageId": "ods-12",
+        "quote": "If there is a path from some vertex v_i to some vertex v_j then we say that v_j is reachable from v_i."
+      }
+    ]
+  }
+}

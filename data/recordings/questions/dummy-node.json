@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "dummy-node",
+  "requestSha256": "845f03ea99c08828f4a5d2582fd7c21ddd1cb0f083c296f6e659e92303460898",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbjvL72QFNbTg72XyCM",
+  "recordedAt": "2026-12-07T15:27:02+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 1966,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 1966,
+        "model": null,
+        "output_tokens": 2449,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2449,
+    "output_tokens_details": {
+      "thinking_tokens": 937
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A DLList that uses a dummy node holds the elements a, b, c, d, e in that order. Which node does e.next refer to?",
+        "answer": "The dummy node, which comes after the last node",
+        "distractors": [
+          {
+            "text": "Nothing (null), since e is the final node",
+            "misconception": "Believes the list's ends still have null references even with a dummy node.",
+            "about": "dummy-node"
+          },
+          {
+            "text": "Node a, which wraps around as the first node",
+            "misconception": "Believes the cycle joins the last node directly to the first node, with no dummy in between.",
+            "about": "dummy-node"
+          },
+          {
+            "text": "Node d, which is the node right beside e",
+            "misconception": "Confuses a node's next reference with its prev reference.",
+            "about": "dllist"
+          }
+        ],
+        "reason": "The dummy node is placed after the last node and before the first, so the last node's next reference points to the dummy.",
+        "passageId": "ods-3.2",
+        "quote": "This is a node that does not contain any data, but acts as a placeholder so that there are no special nodes; every node has both a next and a prev, with dummy acting as the node that follows the last node in the list and that precedes the first node in the list."
+      },
+      {
+        "stem": "What is the main reason for adding a dummy node to a DLList implementation?",
+        "answer": "Every node gets a next and a prev, which removes special cases at the ends",
+        "distractors": [
+          {
+            "text": "It stores the list's size, so size() needs no traversal",
+            "misconception": "Believes the dummy node holds data or bookkeeping values.",
+            "about": "dummy-node"
+          },
+          {
+            "text": "It indexes the nodes, so get(i) runs in O(1) time",
+            "misconception": "Believes the dummy node gives constant-time access to any index.",
+            "about": "dummy-node"
+          },
+          {
+            "text": "It saves memory, since nodes no longer need prev fields",
+            "misconception": "Believes a DLList can drop prev references and still work as a doubly-linked list.",
+            "about": "dllist"
+          }
+        ],
+        "reason": "The dummy node is a data-less placeholder that leaves no special nodes, so updates at the head, at the tail, or on an empty list need no extra cases.",
+        "passageId": "ods-3.2",
+        "quote": "Perhaps the cleanest way to take care of all these special cases in a DLList is to introduce a dummy node."
+      },
+      {
+        "stem": "A DLList with a dummy node holds n elements. What is the best way to reach the node at index i = n-2?",
+        "answer": "Start at dummy.prev and step backward about one node",
+        "distractors": [
+          {
+            "text": "Start at dummy.next and step forward about n-2 nodes",
+            "misconception": "Believes a DLList can only be traversed forward from the head, as in an SLList.",
+            "about": "dllist"
+          },
+          {
+            "text": "Ask the dummy for index n-2 and jump there directly",
+            "misconception": "Believes the dummy node keeps an index of node positions.",
+            "about": "dummy-node"
+          },
+          {
+            "text": "Start at the dummy as index 0 and step forward n-2 times",
+            "misconception": "Believes the dummy node is itself a list element at index 0.",
+            "about": "dummy-node"
+          }
+        ],
+        "reason": "dummy.prev is the tail of the list, so a node near the end is reached by walking backward from it, which costs O(1+min{i,n-i}).",
+        "passageId": "ods-3.2",
+        "quote": "This allows us to reach the ith node in O(1+ min {i,n-i}) time:"
+      }
+    ],
+    "points": [
+      {
+        "text": "The dummy node holds no data and serves only as a placeholder, so every real node has both a next and a prev.",
+        "passageId": "ods-3.2",
+        "quote": "This is a node that does not contain any data, but acts as a placeholder so that there are no special nodes; every node has both a next and a prev, with dummy acting as the node that follows the last node in the list and that precedes the first node in the list."
+      },
+      {
+        "text": "With the dummy in place, the nodes are linked into a cycle: the dummy comes after the last node and before the first.",
+        "passageId": "ods-3.2",
+        "quote": "In this way, the nodes of the list are (doubly-)linked into a cycle, as illustrated in Figure 3.2."
+      },
+      {
+        "text": "The dummy node removes the special cases at the ends of a DLList, such as updating the head and tail or working with an empty list.",
+        "passageId": "ods-3.2",
+        "quote": "Perhaps the cleanest way to take care of all these special cases in a DLList is to introduce a dummy node."
+      },
+      {
+        "text": "dummy.next is the head and dummy.prev is the tail, so a search can begin at either end.",
+        "passageId": "ods-3.2",
+        "quote": "we can either start at the head of the list (dummy.next) and work forward, or start at the tail of the list (dummy.prev) and work backward."
+      }
+    ]
+  }
+}

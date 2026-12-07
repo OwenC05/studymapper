@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "iterative-dfs",
+  "requestSha256": "c2e1876a3c93f889b574c74b15defdac2765b522c242c124be231392a584a742",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbyVFd6p9ayDj2jUPmM",
+  "recordedAt": "2026-12-07T15:30:08+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2917,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2917,
+        "model": null,
+        "output_tokens": 2737,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2737,
+    "output_tokens_details": {
+      "thinking_tokens": 873
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A programmer's recursive DFS works on small graphs but crashes on a graph with millions of vertices. According to the passage, why does rewriting it to use an explicit stack s fix the problem?",
+        "answer": "Deep recursion overflows the call stack, and an explicit stack avoids relying on that call stack.",
+        "distractors": [
+          {
+            "text": "An explicit stack reduces the running time from O(n·m) to O(n+m).",
+            "misconception": "Believes the iterative version is asymptotically faster than the recursive one, when both run in O(n+m).",
+            "about": "iterative-dfs"
+          },
+          {
+            "text": "An explicit stack lets the search skip vertices that are coloured grey.",
+            "misconception": "Believes the change is about which vertices get visited rather than about avoiding call-stack overflow.",
+            "about": "iterative-dfs"
+          },
+          {
+            "text": "An explicit stack processes the oldest added vertex first, which keeps the search shallow.",
+            "misconception": "Believes a stack removes the earliest-added element first, as a FIFO queue does.",
+            "about": "stack"
+          }
+        ],
+        "reason": "The passage says the recursive code fails on many large graphs because it causes a stack overflow. Replacing the recursion stack with an explicit stack removes that dependence on the call stack.",
+        "passageId": "ods-12.3.2",
+        "quote": "Indeed, the code given above will fail for many large graphs by causing a stack overflow."
+      },
+      {
+        "stem": "In dfs2, vertex 2 is popped from the explicit stack and processed, and its adjacency list is [5, 7]. What happens to the stack at this step?",
+        "answer": "2 is coloured grey and replaced on the stack by 5 and 7, and one of them is visited next.",
+        "distractors": [
+          {
+            "text": "2 is coloured grey and 5 and 7 go to the back, behind every vertex already waiting.",
+            "misconception": "Believes new elements are added at the far end and removed last, as in a FIFO queue, so this would be breadth-first order.",
+            "about": "stack"
+          },
+          {
+            "text": "2 stays on the stack under 5 and 7 until both of them have been fully finished.",
+            "misconception": "Believes the explicit stack keeps the current vertex in place the way a recursion frame does, rather than replacing it.",
+            "about": "iterative-dfs"
+          },
+          {
+            "text": "2 is coloured black at once, and only its first white neighbour, 5, is pushed.",
+            "misconception": "Believes processing a vertex finishes it immediately and pushes one neighbour at a time, as in a recursive call.",
+            "about": "iterative-dfs"
+          }
+        ],
+        "reason": "The passage says that when vertex i is processed it is coloured grey and replaced on the stack by its adjacent vertices. One of those vertices is visited in the next iteration.",
+        "passageId": "ods-12.3.2",
+        "quote": "In the preceding code, when the next vertex, i, is processed, i is coloured grey and then replaced, on the stack, with its adjacent vertices."
+      },
+      {
+        "stem": "A graph with n vertices and m edges is stored as AdjacencyLists. What is the running time of the iterative dfs2(g,r)?",
+        "answer": "O(n+m), the same as recursive dfs and as bfs",
+        "distractors": [
+          {
+            "text": "O(n²), because each vertex's neighbours must be checked against all n vertices",
+            "misconception": "Believes adjacency lists force a scan over all n vertices for each vertex, as an adjacency matrix does.",
+            "about": "adjacency-lists"
+          },
+          {
+            "text": "O((n+m) log n), since each push and pop on the stack costs O(log n)",
+            "misconception": "Believes stack push and pop take logarithmic rather than constant time.",
+            "about": "stack"
+          },
+          {
+            "text": "O(n), since each vertex is coloured grey at most once",
+            "misconception": "Believes the cost of scanning adjacency lists and pushing neighbours can be ignored, so the edges add nothing.",
+            "about": "iterative-dfs"
+          }
+        ],
+        "reason": "Theorem 12.4 says that on AdjacencyLists both dfs and dfs2 run in O(n+m) time. So the explicit stack does not change the cost.",
+        "passageId": "ods-12.3.2",
+        "quote": "When given as input a Graph, g, that is implemented using the AdjacencyLists data structure, the dfs(g,r) and dfs2(g,r) algorithms each run in O(n+m) time."
+      }
+    ],
+    "points": [
+      {
+        "text": "The recursive DFS can fail with a stack overflow on large graphs, so the recursion stack is replaced by an explicit stack.",
+        "passageId": "ods-12.3.2",
+        "quote": "An alternative implementation is to replace the recursion stack with an explicit stack, s."
+      },
+      {
+        "text": "When a vertex is processed in the iterative version, it is coloured grey and replaced on the stack by its adjacent vertices, one of which is visited next.",
+        "passageId": "ods-12.3.2",
+        "quote": "In the preceding code, when the next vertex, i, is processed, i is coloured grey and then replaced, on the stack, with its adjacent vertices."
+      },
+      {
+        "text": "The iterative DFS still runs in O(n+m) time on adjacency lists, the same as the recursive version.",
+        "passageId": "ods-12.3.2",
+        "quote": "When given as input a Graph, g, that is implemented using the AdjacencyLists data structure, the dfs(g,r) and dfs2(g,r) algorithms each run in O(n+m) time."
+      },
+      {
+        "text": "In the iterative version, a vertex's parent in the DFS tree is the vertex it replaced on the stack.",
+        "passageId": "ods-12.3.2",
+        "quote": "(In the case of dfs2(g,r) algorithm, i is one of the nodes that replaced i' on the stack.)"
+      }
+    ]
+  }
+}

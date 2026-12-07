@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "array-resize",
+  "requestSha256": "d1bb94eac46a86ea578b4bfa8c6deed6dc532462287d38410db6be0b1a9c7759",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbfL3jEQqXP2oT2Raht",
+  "recordedAt": "2026-12-07T15:25:59+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2702,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2702,
+        "model": null,
+        "output_tokens": 2237,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2237,
+    "output_tokens_details": {
+      "thinking_tokens": 769
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "An ArrayStack holds n = 5 elements in a backing array of length 15. A remove(i) call notices that length(a) ≥ 3n and calls resize(). What is length(a) right after the resize?",
+        "answer": "10, twice the number of elements stored",
+        "distractors": [
+          {
+            "text": "5, exactly the number of elements stored",
+            "misconception": "believes resize() shrinks the array to fit the elements exactly, with no spare room",
+            "about": "array-resize"
+          },
+          {
+            "text": "7, about half of the old array length",
+            "misconception": "believes shrinking halves the current array length instead of setting it from n",
+            "about": "array-resize"
+          },
+          {
+            "text": "30, twice the old array length",
+            "misconception": "believes resize() always doubles the current array length, even when it is called to shrink",
+            "about": "array-resize"
+          }
+        ],
+        "reason": "resize() always allocates a new array of size 2n, using the current element count. With n = 5, the new length is 10.",
+        "passageId": "ods-2.1.2",
+        "quote": "Thus, after a call to resize(), length(a)=2n."
+      },
+      {
+        "stem": "Consider a single call to resize() on an ArrayStack currently holding n elements. What is the running time of that one call?",
+        "answer": "O(n), since all n elements are copied into the new array",
+        "distractors": [
+          {
+            "text": "O(1), since the amortized cost is constant per operation",
+            "misconception": "believes the amortized O(1) bound limits the cost of each individual resize call",
+            "about": "array-resize"
+          },
+          {
+            "text": "O(n²), since each element is shifted one position at a time",
+            "misconception": "believes copying into a new array needs repeated shifting, as middle insertions do",
+            "about": "backing-array"
+          },
+          {
+            "text": "O(log n), since the array size only doubles",
+            "misconception": "believes doubling the size makes the copying work logarithmic in n",
+            "about": "big-oh-notation"
+          }
+        ],
+        "reason": "resize() allocates an array of size 2n and copies the n elements into it, so one call takes time proportional to n.",
+        "passageId": "ods-2.1.2",
+        "quote": "This takes O(n) time."
+      },
+      {
+        "stem": "Starting from an empty ArrayStack, any m add/remove calls spend only O(m) total time inside resize(). What fact about resize() makes this total bound hold?",
+        "answer": "At least n/2−1 add/remove calls occur between consecutive resizes",
+        "distractors": [
+          {
+            "text": "resize() only copies the elements after index i",
+            "misconception": "believes resize() moves only the shifted suffix, as add(i,x) and remove(i) do",
+            "about": "array-stack"
+          },
+          {
+            "text": "resize() is called at most once in any sequence",
+            "misconception": "believes the array is resized only once, so resizing cost is a single one-time charge",
+            "about": "array-resize"
+          },
+          {
+            "text": "Allocating the new array b takes only constant time",
+            "misconception": "believes the cost of resize() comes from allocation alone and ignores the O(n) copying",
+            "about": "array-resize"
+          }
+        ],
+        "reason": "Each resize costs O(n_i), but at least n_i/2−1 operations happen before it. Summed over all resizes, the copying work is O(m + r) = O(m).",
+        "passageId": "ods-2.1.2",
+        "quote": "We will show that any time resize() is called, the number of calls to add or remove since the last call to resize() is at least n/2-1."
+      }
+    ],
+    "points": [
+      {
+        "text": "resize() allocates a new array whose size is twice the number of stored elements, copies the elements into it, and then uses it as the backing array.",
+        "passageId": "ods-2.1.2",
+        "quote": "The resize() method is fairly straightforward; it allocates a new array b whose size is 2n and copies the n elements of a into the first n positions in b, and then sets a to b."
+      },
+      {
+        "text": "One resize costs O(n) time, because every element has to be copied.",
+        "passageId": "ods-2.1.2",
+        "quote": "This takes O(n) time."
+      },
+      {
+        "text": "resize() is triggered by add when the array is full, and by remove when the array length is at least three times the number of elements.",
+        "passageId": "ods-2.1.2",
+        "quote": "The second case occurs when resize() is being called by remove(i) because length(a)≥3n=3n_i."
+      },
+      {
+        "text": "Over any sequence of m add/remove calls starting from empty, the total time spent resizing is only O(m).",
+        "passageId": "ods-2.1.2",
+        "quote": "Lemma 2.1 If an empty ArrayStack is created and any sequence of m≥1 calls to add(i,x) and remove(i) are performed, then the total time spent during all calls to resize() is O(m)."
+      }
+    ]
+  }
+}

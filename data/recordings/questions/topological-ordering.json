@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "topological-ordering",
+  "requestSha256": "4a6399172c42491175b8e75f1f6d046469550c57b844d336a837f66afeed596d",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnc8z9SFNkswt8JZ66r4",
+  "recordedAt": "2026-12-07T15:32:34+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3185,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3185,
+        "model": null,
+        "output_tokens": 4497,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 4497,
+    "output_tokens_details": {
+      "thinking_tokens": 2773
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A dag has edges a→b, a→c, b→d, c→d. A depth-first search starts at a and always explores neighbours in alphabetical order. Which vertex ordering does the reversed-postorder method from the passage produce?",
+        "answer": "a, c, b, d",
+        "distractors": [
+          {
+            "text": "d, b, c, a",
+            "misconception": "Believes the postordering itself, not its reversal, is a topological ordering.",
+            "about": "topological-ordering"
+          },
+          {
+            "text": "a, b, d, c",
+            "misconception": "Believes the order of starting times (preorder) is a topological ordering.",
+            "about": "preorder-postorder"
+          },
+          {
+            "text": "c, d, b, a",
+            "misconception": "Believes reversing the order of starting times rather than finishing times gives a topological ordering.",
+            "about": "preorder-postorder"
+          }
+        ],
+        "reason": "The finishing order is d, b, c, a, so reversing it gives a, c, b, d. In this order every edge points left to right, because u.post > v.post for every edge u→v in a dag.",
+        "passageId": "erickson-6.3",
+        "quote": "It follows that every directed acyclic graph G has a topological ordering; in particular, the reversal of any postordering of G is a topological ordering of G."
+      },
+      {
+        "stem": "A directed graph has edges a→b, b→c, c→a, c→d. Does it have a topological ordering?",
+        "answer": "No; the cycle a→b→c→a forces some edge to point backward.",
+        "distractors": [
+          {
+            "text": "Yes; a, b, c, d lists every vertex exactly once.",
+            "misconception": "Believes any total order of the vertices counts, without requiring every edge to point forward.",
+            "about": "topological-ordering"
+          },
+          {
+            "text": "Yes; d is a sink, so placing it last makes it valid.",
+            "misconception": "Believes having a sink is enough for a topological ordering to exist, even with a cycle present.",
+            "about": "topological-ordering"
+          },
+          {
+            "text": "Yes, if the depth-first search starts at vertex d first.",
+            "misconception": "Believes whether a cycle is detected, and so whether an ordering exists, depends on where DFS starts.",
+            "about": "depth-first-search"
+          }
+        ],
+        "reason": "Whatever the order, the rightmost vertex of the cycle a, b, c has an edge pointing left. So no total order can have every edge going forward.",
+        "passageId": "erickson-6.3",
+        "quote": "A topological ordering is clearly impossible if the graph G has a directed cycle—the rightmost vertex of the cycle would have an edge pointing to the left!"
+      },
+      {
+        "stem": "You need to call Process(v) on every vertex of a dag G in forward topological order, without storing the order in an array. Which approach does the passage support?",
+        "answer": "Run postorder-processing DFS on rev(G), calling Process at each finish.",
+        "distractors": [
+          {
+            "text": "Run DFS on G, calling Process when each vertex is first marked.",
+            "misconception": "Believes preorder (starting-time) processing visits vertices in topological order.",
+            "about": "preorder-postorder"
+          },
+          {
+            "text": "Run postorder-processing DFS on G, calling Process at each finish.",
+            "misconception": "Believes finishing order on G is forward topological order rather than reverse.",
+            "about": "topological-ordering"
+          },
+          {
+            "text": "Run postorder DFS on rev(G) after checking rev(G) for new cycles.",
+            "misconception": "Believes reversing the edges of a dag can create a directed cycle.",
+            "about": "dag"
+          }
+        ],
+        "reason": "Postorder processing visits a dag in reverse topological order. Every topological ordering of rev(G) is the reversal of one for G, so postorder on rev(G) gives forward topological order for G. Reversing a dag yields another dag, so no cycle check is needed.",
+        "passageId": "erickson-6.3",
+        "quote": "Every source in G is a sink in rev(G) and vice versa; it follows inductively that every topological ordering of rev(G) is the reversal of a topological ordering of G."
+      }
+    ],
+    "points": [
+      {
+        "text": "A topological ordering lists all vertices so that for every edge u→v, u comes before v, meaning all edges point left to right.",
+        "passageId": "erickson-6.3",
+        "quote": "A topological ordering of a directed graph G is a total order ≺ on the vertices such that u ≺ v for every edge u→v."
+      },
+      {
+        "text": "A graph with a directed cycle cannot have a topological ordering, because some edge of the cycle would have to point backward.",
+        "passageId": "erickson-6.3",
+        "quote": "A topological ordering is clearly impossible if the graph G has a directed cycle—the rightmost vertex of the cycle would have an edge pointing to the left!"
+      },
+      {
+        "text": "In a dag, every edge goes from a vertex that finishes later to one that finishes earlier, so reversing any DFS postorder gives a topological ordering in O(V + E) time.",
+        "passageId": "erickson-6.3",
+        "quote": "Equivalently, if G is acyclic, then u.post > v.post for every edge u→v."
+      },
+      {
+        "text": "To process a dag in reverse topological order, you only need to process each vertex when its depth-first search call finishes.",
+        "passageId": "erickson-6.3",
+        "quote": "If we want to process a directed acyclic graph in reverse topological order, it suffices to process each vertex at the end of its recursive depth-first search."
+      }
+    ]
+  }
+}

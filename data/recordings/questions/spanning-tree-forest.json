@@ -1,0 +1,133 @@
+{
+  "job": "questions",
+  "key": "spanning-tree-forest",
+  "requestSha256": "677d88e0afb5074cf7c17534fd9dd0d64d45b4c21f05df101c7611bc3d699007",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbzssvyJKsf6QYXhVh6",
+  "recordedAt": "2026-12-07T15:30:28+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 2982,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 2982,
+        "model": null,
+        "output_tokens": 2767,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 2767,
+    "output_tokens_details": {
+      "thinking_tokens": 1268
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "An undirected graph G has vertices a, b, c, d, e and edges ab, bc, ca, de. Which of the following is a spanning forest of G?",
+        "answer": "The tree with edges ab, bc together with the tree with edge de",
+        "distractors": [
+          {
+            "text": "The subgraph with edges ab, bc, ca together with the tree with edge de",
+            "misconception": "Believes a spanning forest may keep every edge of a component, even edges that form a cycle.",
+            "about": "spanning-tree-forest"
+          },
+          {
+            "text": "The single tree with edges ab, bc, covering the largest component",
+            "misconception": "Believes a spanning forest only needs to span one component, not every component.",
+            "about": "spanning-tree-forest"
+          },
+          {
+            "text": "The single tree with edges ab, bc, de plus a new edge cd",
+            "misconception": "Believes a spanning tree can always be built by adding edges that are not in the graph.",
+            "about": "spanning-tree-forest"
+          }
+        ],
+        "reason": "G has two components, {a,b,c} and {d,e}. A spanning forest has one acyclic, connected tree per component, so it uses two of the triangle's edges and the edge de.",
+        "passageId": "erickson-5.2",
+        "quote": "A spanning forest of G is a collection of spanning trees, one for each component of G."
+      },
+      {
+        "stem": "You are told only that an undirected graph G has a spanning tree T. What does this guarantee about G itself?",
+        "answer": "Every vertex of G is reachable from every other vertex of G",
+        "distractors": [
+          {
+            "text": "G itself contains no cycles, since T contains no cycles",
+            "misconception": "Believes the acyclic property of a spanning tree carries over to the whole graph.",
+            "about": "spanning-tree-forest"
+          },
+          {
+            "text": "Every pair of vertices in G is joined by exactly one path",
+            "misconception": "Believes the unique-path property of the tree also holds in the larger graph G.",
+            "about": "paths-cycles-reachability"
+          },
+          {
+            "text": "Some vertices of G may be unreachable, since T may skip them",
+            "misconception": "Believes a spanning tree does not need to contain every vertex of the graph.",
+            "about": "spanning-tree-forest"
+          }
+        ],
+        "reason": "T contains every vertex, is connected, and uses only edges of G. So every pair of vertices is joined by a path in G, which means G is connected. G may still have extra edges that form cycles.",
+        "passageId": "erickson-5.2",
+        "quote": "A graph has a spanning tree if and only if it is connected."
+      },
+      {
+        "stem": "An undirected graph G has vertices 1 through 6 and edges 12, 23, 45. Vertex 6 has no edges. Which statement about G is correct?",
+        "answer": "G has no spanning tree; its spanning forest has three trees",
+        "distractors": [
+          {
+            "text": "G has a spanning tree consisting of edges 12, 23, and 45",
+            "misconception": "Believes a spanning tree only has to be acyclic and touch the vertices, not be connected.",
+            "about": "spanning-tree-forest"
+          },
+          {
+            "text": "G has no spanning tree; its spanning forest has two trees",
+            "misconception": "Believes an isolated vertex with no edges does not count as a component.",
+            "about": "connected-components"
+          },
+          {
+            "text": "G has no spanning tree; its spanning forest has six trees",
+            "misconception": "Believes each tree in a spanning forest may be a lone vertex rather than spanning its whole component.",
+            "about": "spanning-tree-forest"
+          }
+        ],
+        "reason": "G is disconnected, so it has no spanning tree. Its components are {1,2,3}, {4,5}, and {6}, so the spanning forest has one tree for each of these three components.",
+        "passageId": "erickson-5.2",
+        "quote": "Every undirected graph consists of one or more components, which are its maximal connected subgraphs; two vertices are in the same component if and only if there is a path between them."
+      }
+    ],
+    "points": [
+      {
+        "text": "A spanning tree is a subgraph of G that is a tree (connected and acyclic) and includes every vertex of G.",
+        "passageId": "erickson-5.2",
+        "quote": "A spanning tree of an undirected graph G is a subgraph that is a tree and contains every vertex of G."
+      },
+      {
+        "text": "A graph has a spanning tree exactly when it is connected, so a disconnected graph has none.",
+        "passageId": "erickson-5.2",
+        "quote": "A graph has a spanning tree if and only if it is connected."
+      },
+      {
+        "text": "For a graph that may be disconnected, a spanning forest takes one spanning tree for each component.",
+        "passageId": "erickson-5.2",
+        "quote": "A spanning forest of G is a collection of spanning trees, one for each component of G."
+      }
+    ]
+  }
+}

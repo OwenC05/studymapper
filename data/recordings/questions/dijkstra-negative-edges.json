@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "dijkstra-negative-edges",
+  "requestSha256": "0958cbd4173edeb1ed68dad0d78a8bbf90fdb654361ea9970d341cf299c2880e",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChncHU99Wz2RXsiMYyqPj",
+  "recordedAt": "2026-12-07T15:34:17+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3669,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3669,
+        "model": null,
+        "output_tokens": 3512,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3512,
+    "output_tokens_details": {
+      "thinking_tokens": 1501
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "The general Dijkstra algorithm inserts a vertex into the priority queue whenever its distance first drops from infinity, and uses DecreaseKey after that. It is run on a directed graph that has some negative-weight edges but no negative cycles. What happens?",
+        "answer": "It returns correct shortest-path distances, but some vertices may be extracted and some edges relaxed more than once.",
+        "distractors": [
+          {
+            "text": "It returns correct shortest-path distances, and each vertex is extracted exactly once, as with nonnegative weights.",
+            "misconception": "Believes the extract-each-vertex-once property holds no matter what sign the edge weights have.",
+            "about": "dijkstra-nonnegative-correctness"
+          },
+          {
+            "text": "It may return wrong distances, because a vertex's distance is treated as final once it is extracted.",
+            "misconception": "Believes the general Dijkstra fails on negative edges just as NonnegativeDijkstra does.",
+            "about": "dijkstra-negative-edges"
+          },
+          {
+            "text": "It reports that no shortest paths exist, because any negative edge makes path lengths unbounded below.",
+            "misconception": "Believes a single negative edge has the same effect as a negative cycle.",
+            "about": "negative-cycles"
+          }
+        ],
+        "reason": "With negative edges, a vertex's distance can drop after it has been extracted. The general version then puts it back in the queue, so it may be extracted several times and still ends with correct distances.",
+        "passageId": "erickson-8.6-2",
+        "quote": "The same vertex can be Extracted multiple times; the same edge can be relaxed multiple times; and distances might not be discovered in increasing order."
+      },
+      {
+        "stem": "NonnegativeDijkstra inserts every vertex into the priority queue once, during initialization, and in its main loop it only calls DecreaseKey. Why can this version give wrong shortest-path distances on a graph with negative edges?",
+        "answer": "If a vertex's distance drops after it was extracted, it is never put back in the queue, so its out-edges are not relaxed again.",
+        "distractors": [
+          {
+            "text": "Relaxing a negative edge raises dist(v), and DecreaseKey cannot move a vertex's key upward in the queue.",
+            "misconception": "Believes relaxing a tense edge can increase a tentative distance.",
+            "about": "tense-edge-relaxation"
+          },
+          {
+            "text": "The priority queue cannot hold negative keys, so ExtractMin returns the wrong vertex once keys go negative.",
+            "misconception": "Believes a priority queue only works correctly with nonnegative priorities.",
+            "about": "priority-queue"
+          },
+          {
+            "text": "It keeps re-extracting vertices whose distances keep falling, so it never finishes and returns no answer.",
+            "misconception": "Believes NonnegativeDijkstra fails by not terminating instead of by returning wrong distances.",
+            "about": "dijkstra-negative-edges"
+          }
+        ],
+        "reason": "NonnegativeDijkstra puts each vertex in the queue only once. A later improvement to the distance of an already-extracted vertex is therefore never passed on to its successors, and those distances can stay wrong.",
+        "passageId": "erickson-8.6-2",
+        "quote": "However, NonnegativeDijkstra does not correctly compute shortest paths in graphs with negative edges."
+      },
+      {
+        "stem": "The general Dijkstra algorithm runs on graphs that may contain negative edges but have no negative cycles. What is its worst-case running time on such graphs?",
+        "answer": "Exponential in the number of vertices, though in practice it is usually fast even with negative edges.",
+        "distractors": [
+          {
+            "text": "O(E log V) with a binary heap, because each edge is still relaxed at most once.",
+            "misconception": "Believes the relax-each-edge-once bound for nonnegative weights still holds when edges are negative.",
+            "about": "dijkstra-nonnegative-correctness"
+          },
+          {
+            "text": "Unbounded, because the algorithm can loop forever as soon as any edge weight is negative.",
+            "misconception": "Believes negative edges alone, without a negative cycle, can cause endless improvement.",
+            "about": "negative-cycles"
+          },
+          {
+            "text": "O(V^2 log V), because each vertex can be re-extracted at most once for every other vertex.",
+            "misconception": "Believes the number of times a vertex is re-extracted is bounded by a polynomial.",
+            "about": "dijkstra-negative-edges"
+          }
+        ],
+        "reason": "There are families of graphs with negative edges that force Θ(2^{V/2}) or even Θ(2^V) relaxations. Even so, the algorithm is usually fast in practice.",
+        "passageId": "erickson-8.6-2",
+        "quote": "For graphs without negative cycles, but no other restrictions on edge weights, the worst-case running time of Dijkstra is actually exponential."
+      }
+    ],
+    "points": [
+      {
+        "text": "NonnegativeDijkstra, which inserts every vertex once at the start, can return wrong shortest-path distances when the graph has negative edges.",
+        "passageId": "erickson-8.6-2",
+        "quote": "However, NonnegativeDijkstra does not correctly compute shortest paths in graphs with negative edges."
+      },
+      {
+        "text": "With negative edges, the general Dijkstra may extract the same vertex and relax the same edge several times, and distances are not necessarily found in increasing order.",
+        "passageId": "erickson-8.6-2",
+        "quote": "The same vertex can be Extracted multiple times; the same edge can be relaxed multiple times; and distances might not be discovered in increasing order."
+      },
+      {
+        "text": "The general Dijkstra stays correct on graphs without negative cycles but can take exponential time in the worst case, although it is usually fast in practice.",
+        "passageId": "erickson-8.6-2",
+        "quote": "In practice, however, Dijkstra’s algorithm is usually fast even for graphs with negative edges."
+      },
+      {
+        "text": "NonnegativeDijkstra gains no speed over the general version even when all edge weights are positive, so the general version is the better choice.",
+        "passageId": "erickson-8.6-2",
+        "quote": "Moreover, even when all edge weights are positive, NonnegativeDijkstra is no faster than Dijkstra (either in theory or in practice)."
+      }
+    ]
+  }
+}

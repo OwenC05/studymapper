@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "widest-paths",
+  "requestSha256": "86ff164c12457d2f72e752e76c9bf60e2650200b7fc4dc5d39c88615ae554bad",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011Chnc53JaVDxfTEc7QP5tK",
+  "recordedAt": "2026-12-07T15:31:36+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3117,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3117,
+        "model": null,
+        "output_tokens": 3588,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3588,
+    "output_tokens_details": {
+      "thinking_tokens": 1852
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "A path s→a→b→t has edge weights w(s→a) = 6, w(a→b) = 2 and w(b→t) = 8. What is the width of this path?",
+        "answer": "2",
+        "distractors": [
+          {
+            "text": "16",
+            "misconception": "Believes a path's width is the sum of its edge weights, the same as its length.",
+            "about": "dijkstras-algorithm"
+          },
+          {
+            "text": "8",
+            "misconception": "Believes a path's width is the largest edge weight on it, since 'widest' suggests a maximum.",
+            "about": "widest-paths"
+          },
+          {
+            "text": "3",
+            "misconception": "Believes a path's size is measured by how many edges it contains rather than by its weights.",
+            "about": "paths-cycles-reachability"
+          }
+        ],
+        "reason": "Width is the minimum edge weight on the path. Here that is min{6, 2, 8} = 2, because the weight-2 edge is the bottleneck.",
+        "passageId": "erickson-5.6",
+        "quote": "Finally, define the width of a path to be the minimum weight of any edge in the path."
+      },
+      {
+        "stem": "In the widest-path variant of best-first search, width(s) is initialized to ∞ instead of 0. Why is ∞ the right starting value?",
+        "answer": "So min{width(s), w(s→v)} is just w(s→v), since nothing limits a path before it leaves s.",
+        "distractors": [
+          {
+            "text": "Because ∞ plays the role dist(s) = 0 plays, and widths then grow by adding edge weights.",
+            "misconception": "Believes widths are accumulated by adding edge weights, as distances are in Dijkstra's algorithm.",
+            "about": "dijkstras-algorithm"
+          },
+          {
+            "text": "So width(s) caps every later width at ∞, making all reachable vertices equally wide.",
+            "misconception": "Believes taking the min with ∞ yields ∞, so the initial value carries forward unchanged.",
+            "about": "widest-paths"
+          },
+          {
+            "text": "Because s can only reach itself through a cycle, and a cycle's width is unbounded.",
+            "misconception": "Believes a vertex is reachable from itself only through a cycle, not through the trivial path.",
+            "about": "paths-cycles-reachability"
+          }
+        ],
+        "reason": "The update takes the minimum of the parent's width and the new edge weight. Starting at ∞ makes the width of a vertex adjacent to s equal to that single edge's weight, which is the correct width of a one-edge path.",
+        "passageId": "erickson-5.6",
+        "quote": "Initially we set width(s) = ∞."
+      },
+      {
+        "stem": "A server s sends data to clients over network links, and each link has a bandwidth. A single route can carry only as much data as its slowest link allows. Which computation finds, for each client, the route from s with the most usable bandwidth?",
+        "answer": "Widest paths from s, where a route's value is the minimum link bandwidth",
+        "distractors": [
+          {
+            "text": "Shortest paths from s, where a route's value is the sum of link bandwidths",
+            "misconception": "Believes the best route is found by minimizing the total of the edge weights, as in Dijkstra's algorithm.",
+            "about": "dijkstras-algorithm"
+          },
+          {
+            "text": "A minimum spanning tree built by using each link's bandwidth as its priority",
+            "misconception": "Believes using edge weights alone as priorities in best-first search finds the best single route.",
+            "about": "best-first-search"
+          },
+          {
+            "text": "A breadth-first spanning tree from s, which gives routes with the fewest links",
+            "misconception": "Believes the route with the fewest hops is automatically the one with the most capacity.",
+            "about": "paths-cycles-reachability"
+          }
+        ],
+        "reason": "A route's capacity is limited by its smallest edge weight, and that is exactly the width of a path. Widest (bottleneck) paths therefore maximize this value for every reachable vertex.",
+        "passageId": "erickson-5.6",
+        "quote": "A simple modification of “Dijkstra’s” best-first search algorithm computes widest paths from s to every other reachable vertex; widest paths are also called bottleneck shortest paths."
+      }
+    ],
+    "points": [
+      {
+        "text": "The width of a path is the smallest edge weight along it, so the weakest edge is the bottleneck.",
+        "passageId": "erickson-5.6",
+        "quote": "Finally, define the width of a path to be the minimum weight of any edge in the path."
+      },
+      {
+        "text": "Widest paths come from a small change to Dijkstra-style best-first search: when v gets parent p, width(v) is set to the smaller of width(p) and the weight of the edge from p to v.",
+        "passageId": "erickson-5.6",
+        "quote": "For every other vertex v, when we set parent(v) ← p, we also set width(v) ← min{width(p), w(p→v)}, and when we insert the edge v→w into the priority queue, we use the priority min{width(v), w(v→w)}."
+      },
+      {
+        "text": "The start vertex begins with infinite width, because a path that has not used any edge has no bottleneck yet.",
+        "passageId": "erickson-5.6",
+        "quote": "Initially we set width(s) = ∞."
+      },
+      {
+        "text": "Widest paths are also called bottleneck shortest paths, and they are used in algorithms that compute maximum flows.",
+        "passageId": "erickson-5.6",
+        "quote": "Widest paths are useful in algorithms for computing maximum flows, which (you guessed it) we’ll consider in Chapter 10."
+      }
+    ]
+  }
+}

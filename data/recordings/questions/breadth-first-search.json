@@ -1,0 +1,138 @@
+{
+  "job": "questions",
+  "key": "breadth-first-search",
+  "requestSha256": "184b366d16715def22774fa8a618ce545aec041fe4417766e0b39965547d301d",
+  "model": "claude-opus-5-5",
+  "answeredBy": "claude-opus-5-5",
+  "effort": "high",
+  "requestId": "req_011ChnbwpDLJBXdKm6UjuHCs",
+  "recordedAt": "2026-12-07T15:29:51+00:00",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 3051,
+    "iterations": [
+      {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 3051,
+        "model": null,
+        "output_tokens": 3296,
+        "type": "message"
+      }
+    ],
+    "output_tokens": 3296,
+    "output_tokens_details": {
+      "thinking_tokens": 1427
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "output": {
+    "questions": [
+      {
+        "stem": "The breadth-first traversal of a binary tree needed no extra bookkeeping, but breadth-first search on a graph adds a boolean array called seen. Why does the graph version need it?",
+        "answer": "A graph vertex can be reached along several paths or cycles, so without seen it could be added to q more than once.",
+        "distractors": [
+          {
+            "text": "The queue might remove vertices out of the order they were added, so seen is used to restore that order.",
+            "misconception": "Believes a queue may not remove elements in the order they were added.",
+            "about": "fifo-queue"
+          },
+          {
+            "text": "Graph vertices can have more than two out-neighbours, so seen records which of those neighbours have been tried.",
+            "misconception": "Believes the only difference from trees is that a vertex can have more than two children.",
+            "about": "breadth-first-search"
+          },
+          {
+            "text": "Without seen, vertices unreachable from the start would also be visited, which wastes time.",
+            "misconception": "Believes the seen array is what keeps BFS from visiting vertices that have no path from the start.",
+            "about": "paths-cycles-reachability"
+          }
+        ],
+        "reason": "Unlike tree nodes, a graph vertex may be discovered through several different edges. The seen array makes sure each vertex is enqueued only once.",
+        "passageId": "ods-12.3.1",
+        "quote": "The only major difference between the breadth-first-search algorithm for graphs and the one for trees is that the algorithm for graphs has to ensure that it does not add the same vertex to q more than once."
+      },
+      {
+        "stem": "A graph with n vertices and m edges is stored as adjacency lists. Which statement correctly describes the running time of bfs(g,r)?",
+        "answer": "O(n+m), since each vertex enters q at most once and each adjacency list is scanned at most once.",
+        "distractors": [
+          {
+            "text": "O(n·m), since every edge of the graph is examined again each time a vertex is removed from q.",
+            "misconception": "Believes every edge is re-examined for each dequeued vertex, instead of each list being scanned only once.",
+            "about": "breadth-first-search"
+          },
+          {
+            "text": "O(n²), since finding the neighbours of each vertex requires checking all n vertices for an edge.",
+            "misconception": "Believes finding neighbours with adjacency lists means testing every vertex, as with a matrix.",
+            "about": "adjacency-lists"
+          },
+          {
+            "text": "O(m), since the edge count always dominates, so the n term can be dropped in every graph.",
+            "misconception": "Believes O(n+m) always simplifies to O(m), even though m can be much smaller than n.",
+            "about": "big-oh-notation"
+          }
+        ],
+        "reason": "The seen array limits queue work to O(n) in total. Each adjacency list is processed once, which gives O(m) edge work, so the total is O(n+m).",
+        "passageId": "ods-12.3.1",
+        "quote": "Therefore, the entire algorithm runs in O(n+m) time."
+      },
+      {
+        "stem": "A directed graph has the edges 0→1, 0→2, 1→3, 2→3, 3→4 and 5→0. We call bfs(g,0). Which statement is true?",
+        "answer": "Vertex 4 enters q after vertices 1, 2 and 3, and vertex 5 never enters q at all.",
+        "distractors": [
+          {
+            "text": "Vertex 5 enters q right after 1 and 2, because the edge 5→0 connects it to the start.",
+            "misconception": "Believes a directed edge can be followed backward from its target to its source.",
+            "about": "directed-graph"
+          },
+          {
+            "text": "Vertex 3 enters q twice, once through vertex 1 and once more through vertex 2.",
+            "misconception": "Believes BFS enqueues a vertex again each time a new edge reaches it.",
+            "about": "breadth-first-search"
+          },
+          {
+            "text": "Vertex 4 may enter q before vertex 2, because the search follows 1's list down to 3 and then 4.",
+            "misconception": "Believes the queue processes the most recently added vertex first, as a stack does.",
+            "about": "fifo-queue"
+          }
+        ],
+        "reason": "BFS enqueues vertices in increasing order of distance from 0: 1 and 2 are at distance 1, 3 at distance 2 and 4 at distance 3. Vertex 5 has no directed path from 0, so it is never visited.",
+        "passageId": "ods-12.3.1",
+        "quote": "Thus, the bfs(g,r) method visits vertices in increasing order of distance from r and vertices that cannot be reached from r are never visited at all."
+      }
+    ],
+    "points": [
+      {
+        "text": "BFS starts with a queue containing only the start vertex, then repeatedly removes a vertex and adds its neighbours that have never been in the queue before.",
+        "passageId": "ods-12.3.1",
+        "quote": "It then repeatedly extracts an element from q and adds its neighbours to q, provided that these neighbours have never been in q before."
+      },
+      {
+        "text": "A boolean seen array records which vertices have already been discovered, so that no vertex is added to the queue twice.",
+        "passageId": "ods-12.3.1",
+        "quote": "It does this by using an auxiliary boolean array, seen, that tracks which vertices have already been discovered."
+      },
+      {
+        "text": "With adjacency lists, BFS takes O(n+m) time, because each vertex is queued once and each edge is processed at most once.",
+        "passageId": "ods-12.3.1",
+        "quote": "When given as input a Graph, g, that is implemented using the AdjacencyLists data structure, the bfs(g,r) algorithm runs in O(n+m) time."
+      },
+      {
+        "text": "BFS visits vertices in order of their distance from the start, so recording each vertex's parent lets you reconstruct shortest paths.",
+        "passageId": "ods-12.3.1",
+        "quote": "In this way, p[j] becomes the second last node on a shortest path from r to j."
+      }
+    ]
+  }
+}
