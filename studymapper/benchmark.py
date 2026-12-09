@@ -18,9 +18,10 @@ The other runs: students with no gap, and students cut off before any answer abo
 (the right result is to decline); one link cut on the chain to the gap; and the trace reading a map
 that is not the one the students were made from.
 
-Three further cases were added after the main one came out level with counting each wrong option's
-misunderstanding: two gaps, wrong options with no label, and wrong options drawn at random. They use the
-same map, which the students are made from. See ``run_cases``.
+Three further cases were added after the main one's first run came out level with counting each wrong
+option's misunderstanding: two gaps, wrong options with no label, and wrong options drawn at random. They
+use the same map, which the students are made from. See ``run_cases``. The trace's rule was changed after
+that run too: its threshold, how right answers clear a concept, and its ranking.
 """
 
 from __future__ import annotations
@@ -185,7 +186,7 @@ def count_mistakes(course: Course, attempts: Rows, as_of: int, by_misunderstandi
 def blame_most_mistakes(course: Course, attempts: Rows, as_of: int, by_misunderstanding: bool) -> Optional[str]:
     """Baseline (a): the concept with the most wrong answers in the record up to ``as_of``.
 
-    A concept needs at least NEED wrong answers, as the trace does; a tie goes to the earlier concept in
+    A concept needs at least NEED wrong answers, the trace's ``$need``; a tie goes to the earlier concept in
     the course, then to the smaller id. With no such concept the baseline names nothing.
     """
     wrong = count_mistakes(course, attempts, as_of, by_misunderstanding)
@@ -244,7 +245,7 @@ def blame_by_search(searcher: Searcher, course: Course, attempt: Dict[str, Any],
 
     ``withRecord``, the fairer form: the concepts the ``k`` best-matching passages introduce, and the
     concept the question tests, are the candidates, and the one with the most wrong answers to its own
-    questions in the record up to ``as_of`` is blamed, if it has at least NEED (as the trace requires).
+    questions in the record up to ``as_of`` is blamed, if it has at least NEED (the trace's ``$need``).
     A tie goes to the earlier concept in the course, as in baseline (a). So it has what the trace has,
     the question's words, the concept asked and the record, except the links. ``candidates`` are the
     concepts it chose from.
@@ -312,10 +313,10 @@ def outcome(rows: Rows, gap: Optional[str]) -> Dict[str, Any]:
 
 # --- The cases where the walk should matter --------------------------------------------------------
 #
-# Added after the main case came out level: counting what each wrong option's misunderstanding is about
-# found as many planted gaps as the trace. Each case takes away something that count relies on. The map,
-# the questions, the trace and $need are the main case's, and so are the gap and last question of each
-# student.
+# Added after the main case's first run came out level: with the rule the trace had then, counting what
+# each wrong option's misunderstanding is about found as many planted gaps as the trace. Each case takes
+# away something that count relies on. The map, the questions, the trace and $need are the main case's, and
+# so are the gap and last question of each student.
 
 
 def plan_two_gaps(cmap: extract.ConceptMap, plan: Rows) -> Rows:
@@ -372,39 +373,56 @@ def without_labels(course: Course) -> Course:
 
 
 def evidence_counts(course: Course, attempts: Rows,
-                    as_of: int) -> Tuple[Dict[str, int], Dict[str, int], Dict[str, int]]:
+                    as_of: int) -> Tuple[Dict[str, int], Dict[str, int], Dict[str, int], Dict[str, int]]:
     """For each concept, what queries/trace.cypher counts up to ``as_of``: right and wrong answers to its
-    own questions, and wrong options on other questions that show a misunderstanding about it."""
+    own questions (its ``passes`` and ``fails``), wrong options on other questions that show a
+    misunderstanding about it (``hits``), and the right answers to its own questions given after the last
+    of those wrong answers and options (``since``)."""
     right: Dict[str, int] = defaultdict(int)
     wrong: Dict[str, int] = defaultdict(int)
     shown: Dict[str, int] = defaultdict(int)
+    passed: Dict[str, List[int]] = defaultdict(list)  # when each right answer was given
+    last_against: Dict[str, int] = defaultdict(int)  # 0 with nothing against, as the query has it
     for a in attempts:
         if a["atMs"] > as_of:
             continue
         tested = course.concept[a["question"]]
         if a["correct"]:
             right[tested] += 1
+            passed[tested].append(a["atMs"])
             continue
         wrong[tested] += 1
+        last_against[tested] = max(last_against[tested], a["atMs"])
         about = course.about.get(a["option"])
         if about is not None and about != tested:
             shown[about] += 1
-    return dict(right), dict(wrong), dict(shown)
+            last_against[about] = max(last_against[about], a["atMs"])
+    since = {c: sum(at > last_against[c] for at in times) for c, times in passed.items()}
+    return dict(right), dict(wrong), dict(shown), {c: k for c, k in since.items() if k}
+
+
+def suspects_by_evidence(course: Course, attempts: Rows, as_of: int) -> Dict[str, int]:
+    """The concepts queries/trace.cypher would call suspect on these answers, wherever the map puts them,
+    each with its score. As there: the score is the answers against a concept (``fails`` and ``hits``) less
+    its ``passes``; a concept with CLEAR or more right answers since the last one against it is cleared;
+    any other with a score of NEED or more is a suspect."""
+    right, wrong, shown, since = evidence_counts(course, attempts, as_of)
+    score = {c: wrong.get(c, 0) + shown.get(c, 0) - right.get(c, 0) for c in set(wrong) | set(shown)}
+    return {c: k for c, k in score.items() if since.get(c, 0) < CLEAR and k >= NEED}
 
 
 def blame_by_evidence(course: Course, attempts: Rows, as_of: int, asked: Optional[str] = None) -> Optional[str]:
-    """The trace's counts and rule with no link: every concept is a candidate.
+    """The trace's counts and its test for a suspect, with no link: every concept is a candidate.
 
-    As in the trace, a suspect has at least NEED answers against it and more against than for, and the
-    highest score (against less for) is blamed; a tie goes to the earlier concept in the course. With
-    ``asked``, the candidates are only the concepts the course introduces no later than that one: the
-    course's order standing in for the links.
+    The suspect with the highest score is blamed. The trace ranks its suspects by the score plus half of
+    ``downstream``, the answers on the concepts that need each one; that looks along links, so it is left
+    out here, and a tie goes to the earlier concept in the course, then to the smaller id. With ``asked``,
+    the candidates are only the concepts the course introduces no later than that one: the course's order
+    standing in for the links.
     """
-    right, wrong, shown = evidence_counts(course, attempts, as_of)
-    against = {c: wrong.get(c, 0) + shown.get(c, 0) for c in set(wrong) | set(shown)}
-    suspects = [c for c, k in against.items() if k >= NEED and k > right.get(c, 0)
-                and (asked is None or course.position[c] <= course.position[asked])]
-    return min(suspects, key=lambda c: (right.get(c, 0) - against[c], course.position[c], c), default=None)
+    score = suspects_by_evidence(course, attempts, as_of)
+    suspects = [c for c in score if asked is None or course.position[c] <= course.position[asked]]
+    return min(suspects, key=lambda c: (-score[c], course.position[c], c), default=None)
 
 
 def by_evidence(course: Course, record: Dict[str, Any]) -> Dict[str, Optional[str]]:
@@ -453,8 +471,9 @@ def accusations(rows: Rows) -> Dict[str, Any]:
             for key in METHODS if key in rows[0]}
 
 
-CASES_ABOUT = ("The main case (oneGap) beside three added after it came out level with counting each wrong option's "
-               "misunderstanding. All use the same map, which the students are made from. twoGaps: each student "
+CASES_ABOUT = ("The main case (oneGap) beside three added after its first run came out level with counting each wrong "
+               "option's misunderstanding; the trace's rule was changed after that run too. All use the same map, "
+               "which the students are made from. twoGaps: each student "
                "also has a gap that is not behind the last question; found means the one behind it is named. "
                "noLabels: the main case's students, with what each wrong option is about hidden from every method. "
                "randomOptions: wrong options drawn at random.")
@@ -855,7 +874,7 @@ def report(r: Dict[str, Any]) -> str:
                  f"traced on the full map: {_says(thin['traceReadsFullMap']['found'])}; "
                  f"on the thinner map they came from: {_says(thin['traceReadsThinnerMap']['found'])}.")
     cases = r["cases"]
-    lines += ["", "Cases added after the main case came out level with counting misunderstandings (same map):"]
+    lines += ["", "Cases added after the main case's first run came out level with counting misunderstandings (same map):"]
     for key, what in (("oneGap", "the main case, one gap"),
                       ("twoGaps", "two gaps, naming the one behind the question"),
                       ("noLabels", "one gap, no wrong option says what it is about"),

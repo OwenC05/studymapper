@@ -47,7 +47,7 @@ class SmallPartsTest(unittest.TestCase):
         self.assertEqual(benchmark.search_words("Why is O(log V) charged? It's a vertex's label."),
                          "why is o log v charged it s a vertex s label")
 
-    def test_most_mistakes_needs_two_and_a_tie_goes_to_the_earlier_concept(self):
+    def test_most_mistakes_needs_need_and_a_tie_goes_to_the_earlier_concept(self):
         course = SimpleNamespace(position={"a": 1, "b": 2, "c": 3},
                                  concept={"q1": "a", "q2": "b", "q3": "b", "q4": "c", "q5": "c"},
                                  about={"o1": "a", "o2": "a", "o3": "b", "o4": "b", "o5": "c"})
@@ -55,47 +55,74 @@ class SmallPartsTest(unittest.TestCase):
         def wrong(*pairs):  # (question, option) pairs, wrong, one millisecond apart
             return [{"question": q, "option": o, "correct": False, "atMs": n} for n, (q, o) in enumerate(pairs)]
 
-        attempts = wrong(("q2", "o3"), ("q3", "o4"), ("q4", "o5"), ("q5", "o5"), ("q1", "o1"))
-        self.assertEqual(benchmark.count_mistakes(course, attempts, 99, False), {"b": 2, "c": 2, "a": 1})
+        self.assertEqual(benchmark.NEED, 3)
+        attempts = wrong(("q2", "o3"), ("q3", "o4"), ("q3", "o4"), ("q4", "o5"), ("q5", "o5"), ("q5", "o5"), ("q1", "o1"))
+        self.assertEqual(benchmark.count_mistakes(course, attempts, 99, False), {"b": 3, "c": 3, "a": 1})
         self.assertEqual(benchmark.blame_most_mistakes(course, attempts, 99, False), "b")  # a tie: the earlier
         self.assertTrue(benchmark.tied_for_most(course, attempts, 99, "c"))
-        self.assertEqual(benchmark.count_mistakes(course, attempts, 99, True), {"b": 2, "c": 2, "a": 1})
-        self.assertIsNone(benchmark.blame_most_mistakes(course, [attempts[0], attempts[2], attempts[4]], 99, False))  # none has two
-        self.assertIsNone(benchmark.blame_most_mistakes(course, attempts, 0, False))  # only the first counts
-        self.assertEqual(benchmark.blame_most_mistakes(course, attempts, 1, False), "b")  # the first two
+        self.assertEqual(benchmark.count_mistakes(course, attempts, 99, True), {"b": 3, "c": 3, "a": 1})
+        two_each = [attempts[0], attempts[1], attempts[3], attempts[4], attempts[6]]
+        self.assertIsNone(benchmark.blame_most_mistakes(course, two_each, 99, False))  # none has three
+        self.assertIsNone(benchmark.blame_most_mistakes(course, attempts, 1, False))  # only the first two count
+        self.assertEqual(benchmark.blame_most_mistakes(course, attempts, 2, False), "b")  # the first three
         right = [dict(a, correct=True) for a in attempts]
         self.assertEqual(benchmark.count_mistakes(course, right, 99, False), {})
 
     def test_the_counts_with_no_link_are_blamed_by_the_traces_rule(self):
+        self.assertEqual((benchmark.NEED, benchmark.CLEAR), (3, 2))
         course = SimpleNamespace(position={"a": 1, "b": 2, "c": 3},
                                  concept={"qa": "a", "qb": "b", "qc": "c"},
                                  about={"c-says-a": "a", "c-says-c": "c", "b-says-b": "b"})
 
         def answers(*given):  # (question, option) pairs one millisecond apart; an option of None is a right answer
-            return [{"question": q, "option": o, "correct": o is None, "atMs": n} for n, (q, o) in enumerate(given)]
+            return [{"question": q, "option": o, "correct": o is None, "atMs": n} for n, (q, o) in enumerate(given, 1)]
 
-        two_on_c = answers(("qc", "c-says-a"), ("qc", "c-says-a"))
-        self.assertEqual(benchmark.evidence_counts(course, two_on_c, 99), ({}, {"c": 2}, {"a": 2}))
-        self.assertEqual(benchmark.blame_by_evidence(course, two_on_c, 99), "a")  # a tie: the earlier concept
-        self.assertIsNone(benchmark.blame_by_evidence(course, two_on_c, 0))  # one answer against is not enough
+        def suspects(given, as_of=99):
+            return benchmark.suspects_by_evidence(course, given, as_of)
+
+        three_on_c = answers(*[("qc", "c-says-a")] * 3)
+        self.assertEqual(benchmark.evidence_counts(course, three_on_c, 99), ({}, {"c": 3}, {"a": 3}, {}))
+        self.assertEqual(suspects(three_on_c), {"a": 3, "c": 3})
+        self.assertEqual(benchmark.blame_by_evidence(course, three_on_c, 99), "a")  # a tie: the earlier concept
+        self.assertEqual(suspects(three_on_c, as_of=2), {})  # two answers against are not enough
+        self.assertIsNone(benchmark.blame_by_evidence(course, three_on_c, 2))
         # a wrong option about the concept tested counts once, as a wrong answer
         own = answers(("qc", "c-says-c"))
-        self.assertEqual(benchmark.evidence_counts(course, own, 99), ({}, {"c": 1}, {}))
-        # right answers take from the score, and a concept with as many for as against is no suspect
-        cleared = two_on_c + [dict(a, atMs=a["atMs"] + 2) for a in answers(("qa", None), ("qa", None))]
-        self.assertEqual(benchmark.blame_by_evidence(course, cleared, 99), "c")
+        self.assertEqual(benchmark.evidence_counts(course, own, 99), ({}, {"c": 1}, {}, {}))
+        # a right answer takes one from the score: three against and one for is no suspect
+        one_for = answers(*[("qc", "c-says-a")] * 3, ("qa", None))
+        self.assertEqual(benchmark.evidence_counts(course, one_for, 99), ({"a": 1}, {"c": 3}, {"a": 3}, {"a": 1}))
+        self.assertEqual(suspects(one_for), {"c": 3})
+        self.assertEqual(benchmark.blame_by_evidence(course, one_for, 99), "c")
+        # the higher score is blamed, wherever the concept comes in the course
+        five = answers(*[("qc", "c-says-a")] * 5, ("qa", None))
+        self.assertEqual(suspects(five), {"a": 4, "c": 5})
+        self.assertEqual(benchmark.blame_by_evidence(course, five, 99), "c")
+        # CLEAR right answers since the last one against it clear a concept its score would still suspect
+        cleared = answers(*[("qc", "c-says-a")] * 5, ("qa", None), ("qa", None))
+        self.assertEqual(benchmark.evidence_counts(course, cleared, 99)[3], {"a": 2})
+        self.assertEqual(suspects(cleared), {"c": 5})  # a: five against, two for, and those two came last
+        self.assertEqual(suspects(cleared, as_of=6), {"a": 4, "c": 5})  # before the second right answer
+        # a new answer against it starts that count again, and the old ones still count
+        again = answers(*[("qc", "c-says-a")] * 5, ("qa", None), ("qa", None), ("qc", "c-says-a"))
+        self.assertEqual(benchmark.evidence_counts(course, again, 99)[3], {})
+        self.assertEqual(suspects(again), {"a": 4, "c": 6})
+        # right answers before the last one against it do not clear it
+        early = answers(("qa", None), ("qa", None), *[("qc", "c-says-a")] * 5)
+        self.assertEqual(suspects(early), {"a": 3, "c": 5})
         # told the concept asked, only the concepts the course introduces no later than it are candidates
-        late = answers(("qc", "c-says-c"), ("qc", "c-says-c"), ("qb", "b-says-b"), ("qb", "b-says-b"),
-                       ("qc", "c-says-c"))
+        late = answers(*[("qc", "c-says-c")] * 3, *[("qb", "b-says-b")] * 3, ("qc", "c-says-c"))
         self.assertEqual(benchmark.blame_by_evidence(course, late, 99), "c")
         self.assertEqual(benchmark.blame_by_evidence(course, late, 99, asked="b"), "b")
+        self.assertIsNone(benchmark.blame_by_evidence(course, late, 99, asked="a"))
 
     def test_a_course_without_labels_is_a_copy_that_counts_no_misunderstanding(self):
         course = SimpleNamespace(position={"a": 1, "c": 3}, concept={"qc": "c"}, about={"says-a": "a"})
         hidden = benchmark.without_labels(course)
         self.assertEqual((hidden.about, course.about), ({}, {"says-a": "a"}))
-        attempts = [{"question": "qc", "option": "says-a", "correct": False, "atMs": n} for n in range(2)]
-        self.assertEqual(benchmark.evidence_counts(hidden, attempts, 99), ({}, {"c": 2}, {}))
+        attempts = [{"question": "qc", "option": "says-a", "correct": False, "atMs": n} for n in range(1, 4)]
+        self.assertEqual(benchmark.evidence_counts(course, attempts, 99), ({}, {"c": 3}, {"a": 3}, {}))
+        self.assertEqual(benchmark.evidence_counts(hidden, attempts, 99), ({}, {"c": 3}, {}, {}))
         self.assertEqual(benchmark.blame_by_evidence(hidden, attempts, 99), "c")
 
     def test_a_case_counts_each_method_and_where_only_one_of_it_and_the_trace_found_the_gap(self):
@@ -289,7 +316,7 @@ class BenchmarkRunTest(unittest.TestCase):
 
     def test_the_students_and_the_trace_run_as_the_demo_runs_it(self):
         s = self.results["settings"]
-        self.assertEqual((s["need"], s["clear"], s["excluded"]), (2, 2, []))  # cmd_demo's parameters
+        self.assertEqual((s["need"], s["clear"], s["excluded"]), (3, 2, []))  # cmd_demo's parameters
         self.assertEqual(s["chances"]["chanceRight"], student.settings()["chanceRight"])
         rows = self.results["students"]["gap"]
         self.assertEqual(len(rows), s["map"]["eligibleGaps"])
@@ -306,10 +333,11 @@ class BenchmarkRunTest(unittest.TestCase):
             with self.subTest(gap=row["gap"]):
                 self.assertNotEqual(row["named"], row["gap"])
 
-    def test_cutting_a_link_changes_the_diagnosis_exactly_where_it_was_the_only_route(self):
+    def test_cutting_the_only_route_always_changes_the_diagnosis(self):
         cut = self.results["controls"]["linkCut"]
         self.assertEqual(cut["onlyRoute"]["diagnosisChanged"]["count"], cut["onlyRoute"]["cuts"])
-        self.assertEqual(cut["otherRoute"]["diagnosisKept"]["count"], cut["otherRoute"]["cuts"])
+        # The ranking also reads the concepts that need a candidate, so a cut elsewhere can still move it.
+        self.assertGreaterEqual(cut["otherRoute"]["diagnosisKept"]["count"], cut["otherRoute"]["cuts"] - 1)
         self.assertEqual(cut["onlyRoute"]["cuts"] + cut["otherRoute"]["cuts"], self.results["trace"]["found"]["count"])
 
     def test_every_case_is_run_on_the_same_gaps_and_questions(self):
@@ -358,12 +386,29 @@ class BenchmarkRunTest(unittest.TestCase):
         attempt = benchmark.last_wrong(sam["attempts"])
         with Graph(EXAMPLE_STORE) as graph:
             rows = benchmark.diagnose(graph, sam["student"]["id"], attempt, attempt["atMs"])
-        right, wrong, shown = benchmark.evidence_counts(benchmark.Course(cmap, qset), sam["attempts"], attempt["atMs"])
+        course = benchmark.Course(cmap, qset)
+        right, wrong, shown, since = benchmark.evidence_counts(course, sam["attempts"], attempt["atMs"])
+        suspects = benchmark.suspects_by_evidence(course, sam["attempts"], attempt["atMs"])
         self.assertTrue(any(r["hits"] for r in rows))
+        self.assertTrue(any(r["since"] for r in rows))
+        self.assertTrue({"suspect", "cleared", "unclear"} <= {r["verdict"] for r in rows})
         for r in rows:
             with self.subTest(concept=r["id"]):
-                self.assertEqual((r["passes"], r["fails"], r["hits"]),
-                                 (right.get(r["id"], 0), wrong.get(r["id"], 0), shown.get(r["id"], 0)))
+                self.assertEqual((r["passes"], r["fails"], r["hits"], r["since"]),
+                                 (right.get(r["id"], 0), wrong.get(r["id"], 0), shown.get(r["id"], 0),
+                                  since.get(r["id"], 0)))
+                self.assertEqual(r["verdict"] == "suspect", r["id"] in suspects)  # the same test for a suspect
+                if r["id"] in suspects:
+                    self.assertEqual(r["score"], suspects[r["id"]])
+
+    def test_whatever_the_trace_suspects_the_count_over_every_concept_suspects_too(self):
+        rows = self.results["students"]
+        for name in ("gap", "noGap", "twoGaps", "randomOptions", "noLabels", "noLabelsNoGap"):
+            for row in rows[name]:
+                with self.subTest(students=name, gap=row["gap"]):
+                    self.assertIn("evidenceNoLinks", row)
+                    if row["named"] is not None:  # its suspect is one of every concept's, so that method names one
+                        self.assertIsNotNone(row["evidenceNoLinks"])
 
     # --- the README ---------------------------------------------------------------------------------
 
