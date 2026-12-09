@@ -6,8 +6,9 @@
 //
 // <site dir> is what `python -m studymapper build-site` made; it is served on 127.0.0.1. A URL, such as
 // https://owenc05.github.io/studymapper/, checks the published page instead. <page answers json> is what
-// page_answers.py printed. Once Relate has rebuilt the store in the tab, every page query is run by name
-// with the Python run's parameters and its rows compared; the trace must name the gap the script planted;
+// page_answers.py printed. Once Relate has rebuilt the store in the tab, the page must have counted its copy
+// and found Python's totals; every page query is run by name with the Python run's parameters and its rows
+// compared; the trace must name the gap the script planted;
 // the map, how it was made and the console must draw; and an answer given in the study section must be
 // written into the tab's store and read back by the page's own query. Exits 1 on any difference, page
 // error or timeout.
@@ -69,9 +70,22 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
       await page.goto(base);
       await page.waitForFunction(() => window.__studymapper && (window.__studymapper.ready || window.__studymapper.error),
         null, { timeout: 120000 });
-      const state = await page.evaluate(() => ({ error: window.__studymapper.error, engine: window.__studymapper.engine }));
+      const state = await page.evaluate(() => ({ error: window.__studymapper.error, engine: window.__studymapper.engine,
+        checked: window.__studymapper.checked }));
       console.log(`${label} ${browser.version()}: ${state.error ? "Relate did not start" : `ready in ${Date.now() - t0} ms, engine ${state.engine}`}`);
       if (state.error) { fail(state.error); continue; }
+
+      // The page counts its copy of the store as it loads it: its totals must be Python's, and it must say so.
+      const total = (name) => expected.results[name].reduce((sum, row) => sum + row.count, 0);
+      const said = `checked: ${total("labels").toLocaleString("en-GB")} nodes and ${total("types").toLocaleString("en-GB")} relationships, as built`;
+      const line = await page.textContent("#engine");
+      const c = state.checked;
+      if (c && c.nodes === total("labels") && c.relationships === total("types") && line.includes(said)) {
+        console.log(`    ${said}, in ${Math.round(c.ms)} ms`);
+        if (c.first.length) console.log(`    NOTE: a first copy differed and was rebuilt: ${c.first.join("; ")}`);
+      } else {
+        fail(`the tab's copy was not checked: ${JSON.stringify(c)}; the page says: ${line}`);
+      }
 
       const names = Object.keys(expected.results);
       let same = 0;

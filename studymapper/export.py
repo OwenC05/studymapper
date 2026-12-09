@@ -2,8 +2,10 @@
 
 Relate's browser build keeps a store in memory and cannot open a directory store, so the page rebuilds
 the example from an export: the schema's statements, then every node and relationship, written by
-generic statements in batches. A test replays the export into an in-memory Relate and checks that the
-page's queries give the same answers as the committed store; CI checks the browser build against Python.
+generic statements in batches. The export also carries what the store holds, counted here; the page
+counts the same in its copy and shows no answers from a copy that differs. A test replays the export
+into an in-memory Relate and checks that the page's queries give the same answers as the committed
+store; CI checks the browser build against Python.
 """
 
 from __future__ import annotations
@@ -20,6 +22,15 @@ from studymapper.graph import QUERY_DIR, SCHEMA_FILE, Graph, split_statements
 from studymapper.web.server import DATA_FILES, STATIC_DIR
 
 BATCH = 2000
+# What the page counts in its copy once it has rebuilt it, to compare with the same counts of the store.
+# Each query answers rows of {name, count}.
+CHECKS = {
+    "nodes": "MATCH (n) RETURN labels(n)[0] AS name, count(*) AS count",
+    "relationships": "MATCH (a)-[r]->(b) RETURN labels(a)[0] + ' ' + type(r) + ' ' + labels(b)[0] AS name, "
+                     "count(*) AS count",
+    "links": "MATCH ()-[r:REQUIRES]->() RETURN 'REQUIRES ' + r.status AS name, count(*) AS count",
+    "rules": "SHOW CONSTRAINTS YIELD name RETURN 'rules' AS name, count(*) AS count",
+}
 
 
 def _chunks(rows: List[Any], size: int = BATCH) -> List[List[Any]]:
@@ -27,8 +38,12 @@ def _chunks(rows: List[Any], size: int = BATCH) -> List[List[Any]]:
 
 
 def export_store(store: Path) -> Dict[str, Any]:
-    """Every statement, with its parameters, that rebuilds ``store`` in an empty Relate, in order."""
+    """Every statement, with its parameters, that rebuilds ``store`` in an empty Relate, in order, and
+    what the rebuilt store should hold. A statement that writes data returns ``made``, how many rows it
+    wrote: a row whose MATCH finds nothing is dropped without an error."""
     with Graph(store, read_only=True) as graph:
+        checks = [{"what": what, "q": q, "counts": {row["name"]: row["count"] for row in graph.run(q)}}
+                  for what, q in CHECKS.items()]
         nodes = graph.run("MATCH (n) RETURN labels(n) AS labels, properties(n) AS props")
         links = graph.run("MATCH (a)-[r]->(b) RETURN labels(a) AS fromLabels, a.id AS fromId, type(r) AS type, "
                           "properties(r) AS props, labels(b) AS toLabels, b.id AS toId")
@@ -43,8 +58,9 @@ def export_store(store: Path) -> Dict[str, Any]:
     for label in sorted(by_label):
         rows = sorted(by_label[label], key=lambda p: p["id"])
         keys = sorted({k for p in rows for k in p})
-        statement = f"UNWIND $rows AS r CREATE (:{label} {{{', '.join(f'{k}: r.{k}' for k in keys)}}})"
-        steps += [{"q": statement, "p": {"rows": chunk}} for chunk in _chunks(rows)]
+        statement = (f"UNWIND $rows AS r CREATE (:{label} {{{', '.join(f'{k}: r.{k}' for k in keys)}}}) "
+                     "RETURN count(*) AS made")
+        steps += [{"q": statement, "p": {"rows": chunk}, "of": label} for chunk in _chunks(rows)]
 
     by_type: Dict[Tuple[str, str, str], List[Dict[str, Any]]] = defaultdict(list)
     for link in links:
@@ -55,11 +71,11 @@ def export_store(store: Path) -> Dict[str, Any]:
         keys = sorted({k for r in rows for k in r["p"]})
         props = f" {{{', '.join(f'{k}: r.p.{k}' for k in keys)}}}" if keys else ""
         statement = (f"UNWIND $rows AS r MATCH (a:{source} {{id: r.a}}), (b:{target} {{id: r.b}}) "
-                     f"CREATE (a)-[:{kind}{props}]->(b)")
-        steps += [{"q": statement, "p": {"rows": chunk}} for chunk in _chunks(rows)]
+                     f"CREATE (a)-[:{kind}{props}]->(b) RETURN count(*) AS made")
+        steps += [{"q": statement, "p": {"rows": chunk}, "of": kind} for chunk in _chunks(rows)]
     return {"about": "The example store, as statements that rebuild it in an empty Relate. Made by "
-                     "`python -m studymapper export` from store/example; do not edit.",
-            "relate": relate.__version__, "counts": counts, "steps": steps}
+                     "`python -m studymapper build-site` from store/example; do not edit.",
+            "relate": relate.__version__, "counts": counts, "checks": checks, "steps": steps}
 
 
 def replay(export: Dict[str, Any]) -> Any:

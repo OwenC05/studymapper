@@ -1,7 +1,7 @@
 // The page: start Relate, load what every section needs, then start each section as it comes near the
 // screen (or as its address is opened), so the first screen is not kept waiting by the last.
 import { app, fetchJSON, run, put, h, $, msText, reducedMotion } from "./util.js";
-import { startEngine } from "./engine.js";
+import { startEngine, CopyError } from "./engine.js";
 import * as trace from "./trace.js";
 import * as study from "./study.js";
 import * as explore from "./explore.js";
@@ -36,7 +36,10 @@ function failed(name, error) {
 function engineLine() {
   const e = app.engine;
   if (e.kind === "wasm") {
-    return h`No model runs in it. Relate ${e.relate}, compiled to WebAssembly, rebuilt the store in this tab from ${e.steps} statements in ${msText(e.loadMs)} ms, and every panel on this page is a query on it.`;
+    const n = (x) => x.toLocaleString("en-GB");
+    const c = e.checked;
+    const again = c.first.length ? "; a first copy differed and was thrown away" : "";
+    return h`No model runs in it. Relate ${e.relate}, compiled to WebAssembly, rebuilt the store in this tab from ${e.steps} statements in ${msText(e.loadMs)} ms (checked: ${n(c.nodes)} nodes and ${n(c.relationships)} relationships, as built${again}), and every panel on this page is a query on it.`;
   }
   return h`No model runs in it. Relate ${e.relate} is embedded in the Python process that serves this page, with <code>${e.store}</code> open read-only, and every panel on this page is a query on it.`;
 }
@@ -109,8 +112,14 @@ async function main() {
   } catch (error) {
     console.error(error);
     status.classList.add("failed");
-    put(status, h`Relate could not start here: ${error.message || error}. The same page runs on your own computer with <code>uv run <span class="sm-nw">--locked</span> python -m studymapper serve</code>.`);
-    for (const w of document.querySelectorAll(".sm-wait")) w.textContent = "Relate could not start in this tab.";
+    const wrongCopy = error instanceof CopyError;
+    const here = h`The same page runs on your own computer with <code>uv run <span class="sm-nw">--locked</span> python -m studymapper serve</code>.`;
+    put(status, wrongCopy
+      ? h`This tab's copy of the store does not match the one it was built from, twice over (${error.message}), so the page shows no answers from it. Reload to try again. ${here}`
+      : h`Relate could not start here: ${error.message || error}. ${here}`);
+    for (const w of document.querySelectorAll(".sm-wait")) {
+      w.textContent = wrongCopy ? "Not shown: this tab's copy of the store did not match." : "Relate could not start in this tab.";
+    }
     window.__studymapper = { error: String((error && error.message) || error) };
     return;
   }
@@ -118,7 +127,7 @@ async function main() {
   facts();
   ready = true;
   // For the browser check in CI: run any of the page's queries here, by name.
-  window.__studymapper = { ready: true, engine: app.engine.kind, run: async (name, params) => (await run(name, params)).rows };
+  window.__studymapper = { ready: true, engine: app.engine.kind, checked: app.engine.checked, run: async (name, params) => (await run(name, params)).rows };
   ensure("trace");
   watch();
 }
