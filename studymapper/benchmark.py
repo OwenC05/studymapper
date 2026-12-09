@@ -17,6 +17,10 @@ passages with the words of the last wrong question. See ``blame_most_mistakes`` 
 The other runs: students with no gap, and students cut off before any answer about their gap exists
 (the right result is to decline); one link cut on the chain to the gap; and the trace reading a map
 that is not the one the students were made from.
+
+Three further cases were added after the main one came out level with counting each wrong option's
+misunderstanding: two gaps, wrong options with no label, and wrong options drawn at random. They use the
+same map, which the students are made from. See ``run_cases``.
 """
 
 from __future__ import annotations
@@ -306,6 +310,208 @@ def outcome(rows: Rows, gap: Optional[str]) -> Dict[str, Any]:
     return row
 
 
+# --- The cases where the walk should matter --------------------------------------------------------
+#
+# Added after the main case came out level: counting what each wrong option's misunderstanding is about
+# found as many planted gaps as the trace. Each case takes away something that count relies on. The map,
+# the questions, the trace and $need are the main case's, and so are the gap and last question of each
+# student.
+
+
+def plan_two_gaps(cmap: extract.ConceptMap, plan: Rows) -> Rows:
+    """The main case's students again, each with a second gap that is not behind the last question.
+
+    The second gap is drawn from the concepts the main case plants gaps on, leaving out the first, the
+    concepts that need the first, and every concept the question's concept needs, directly or through
+    others. So one gap is behind the question, and the trace, which only looks back from the question,
+    never considers the other: that is what the links are for here.
+    """
+    after = {e["gap"]: student.steps_to(cmap, e["gap"]) for e in plan}  # a gap to the concepts that need it
+    out: Rows = []
+    for entry in plan:
+        others = [g for g in after if g not in after[entry["gap"]] and entry["concept"] not in after[g]]
+        out.append({**entry, "otherGap": rng_for("second-gap", entry["gap"]).choice(others)})
+    return out
+
+
+def invent_two_gaps(cmap: extract.ConceptMap, qset: questions.QuestionSet, spec: Dict[str, Any],
+                    other: str) -> Dict[str, Any]:
+    """Sam's script, with a second gap on ``other``.
+
+    All the script knows about the gap comes from ``student.steps_to``: how many links each concept is
+    after it. For this one call that gives each concept's distance after the nearer of the two gaps, so
+    both gaps and the concepts after them are answered as a single gap's would be.
+    """
+    own = student.steps_to
+    nearer = own(cmap, spec["gap"])
+    for concept, distance in own(cmap, other).items():
+        nearer[concept] = min(distance, nearer.get(concept, distance))
+    student.steps_to = lambda *_: nearer
+    try:
+        return student.invent(cmap, qset, spec)
+    finally:
+        student.steps_to = own
+
+
+def random_options_spec(entry: Dict[str, Any]) -> Dict[str, Any]:
+    """The main case's student, except that every wrong option is drawn at random from the question's wrong
+    ones, so no choice leans towards the gap."""
+    spec = student_spec(entry, "randomOptions")
+    spec["chanceGapOption"] = 0.0
+    return spec
+
+
+HIDE_LABELS = "MATCH (:Misconception)-[r:ABOUT]->(:Concept) DELETE r"  # run on the copies of the store only
+
+
+def without_labels(course: Course) -> Course:
+    """The course as the baselines see it when no wrong option says what it is about."""
+    hidden = copy.copy(course)
+    hidden.about = {}
+    return hidden
+
+
+def evidence_counts(course: Course, attempts: Rows,
+                    as_of: int) -> Tuple[Dict[str, int], Dict[str, int], Dict[str, int]]:
+    """For each concept, what queries/trace.cypher counts up to ``as_of``: right and wrong answers to its
+    own questions, and wrong options on other questions that show a misunderstanding about it."""
+    right: Dict[str, int] = defaultdict(int)
+    wrong: Dict[str, int] = defaultdict(int)
+    shown: Dict[str, int] = defaultdict(int)
+    for a in attempts:
+        if a["atMs"] > as_of:
+            continue
+        tested = course.concept[a["question"]]
+        if a["correct"]:
+            right[tested] += 1
+            continue
+        wrong[tested] += 1
+        about = course.about.get(a["option"])
+        if about is not None and about != tested:
+            shown[about] += 1
+    return dict(right), dict(wrong), dict(shown)
+
+
+def blame_by_evidence(course: Course, attempts: Rows, as_of: int, asked: Optional[str] = None) -> Optional[str]:
+    """The trace's counts and rule with no link: every concept is a candidate.
+
+    As in the trace, a suspect has at least NEED answers against it and more against than for, and the
+    highest score (against less for) is blamed; a tie goes to the earlier concept in the course. With
+    ``asked``, the candidates are only the concepts the course introduces no later than that one: the
+    course's order standing in for the links.
+    """
+    right, wrong, shown = evidence_counts(course, attempts, as_of)
+    against = {c: wrong.get(c, 0) + shown.get(c, 0) for c in set(wrong) | set(shown)}
+    suspects = [c for c, k in against.items() if k >= NEED and k > right.get(c, 0)
+                and (asked is None or course.position[c] <= course.position[asked])]
+    return min(suspects, key=lambda c: (right.get(c, 0) - against[c], course.position[c], c), default=None)
+
+
+def by_evidence(course: Course, record: Dict[str, Any]) -> Dict[str, Optional[str]]:
+    """``blame_by_evidence`` at a student's last wrong answer, both ways."""
+    attempts, attempt = record["attempts"], last_wrong(record["attempts"])
+    return {"evidenceNoLinks": blame_by_evidence(course, attempts, attempt["atMs"]),
+            "evidenceEarlier": blame_by_evidence(course, attempts, attempt["atMs"],
+                                                 course.concept[attempt["question"]])}
+
+
+METHODS = {  # the trace's row key, then every method that reads no link, as the report names them
+    "named": "the trace",
+    "mostMistakes": "most wrong answers",
+    "mostMistakesByMisunderstanding": "count of misunderstandings",
+    "searchTop": "top passage",
+    "searchWithRecord": "text search with the record",
+    "evidenceNoLinks": "the trace's counts over every concept",
+    "evidenceEarlier": "the same, no later in the course than the question",
+}
+
+
+def case_figures(rows: Rows) -> Dict[str, Any]:
+    """For each method a case ran: how often it named the planted gap behind the question, how often it
+    named nothing and, with two gaps, how often it named the other one.
+
+    Every method sees the same students, so each is also set against the trace student by student:
+    ``onlyTrace`` is how often the trace found the gap and the method did not, ``onlyThis`` the reverse.
+    """
+    n = len(rows)
+    out: Dict[str, Any] = {}
+    for key in (k for k in METHODS if k in rows[0]):
+        figures = {"found": figure(sum(r[key] == r["gap"] for r in rows), n),
+                   "declined": figure(sum(r[key] is None for r in rows), n)}
+        if "otherGap" in rows[0]:
+            figures["namedOtherGap"] = figure(sum(r[key] == r["otherGap"] for r in rows), n)
+        if key != "named":
+            figures["onlyTrace"] = figure(sum(r["named"] == r["gap"] != r[key] for r in rows), n)
+            figures["onlyThis"] = figure(sum(r[key] == r["gap"] != r["named"] for r in rows), n)
+        out["trace" if key == "named" else key] = figures
+    return out
+
+
+def accusations(rows: Rows) -> Dict[str, Any]:
+    """For students with no gap: how often each method named a concept all the same."""
+    return {"trace" if key == "named" else key: figure(sum(r[key] is not None for r in rows), len(rows))
+            for key in METHODS if key in rows[0]}
+
+
+CASES_ABOUT = ("The main case (oneGap) beside three added after it came out level with counting each wrong option's "
+               "misunderstanding. All use the same map, which the students are made from. twoGaps: each student "
+               "also has a gap that is not behind the last question; found means the one behind it is named. "
+               "noLabels: the main case's students, with what each wrong option is about hidden from every method. "
+               "randomOptions: wrong options drawn at random.")
+
+
+def run_cases(shards: "Shards", searcher: Searcher, course: Course, cmap: extract.ConceptMap,
+              qset: questions.QuestionSet, plan: Rows, cohorts: Dict[str, List[Tuple[Dict[str, Any], Dict[str, Any]]]],
+              students: Rows, no_gap: Rows) -> Tuple[Dict[str, Any], Dict[str, Rows]]:
+    """The figures of the cases, and a row for each student of the three added ones.
+
+    The main case's rows (``students``, ``no_gap``) are given the two methods that count with no link. The
+    new students are written into the shards, and the labels are then deleted from every copy, so this
+    runs after everything that needs them.
+    """
+    for rows, label in ((students, "gap"), (no_gap, "noGap")):
+        for row, (_, record) in zip(rows, cohorts[label]):
+            row.update(by_evidence(course, record))
+
+    two = plan_two_gaps(cmap, plan)
+    cohorts["twoGaps"] = [(e, invent_two_gaps(cmap, qset, student_spec(e, "twoGaps"), e["otherGap"])) for e in two]
+    cohorts["randomOptions"] = [(e, student.invent(cmap, qset, random_options_spec(e))) for e in plan]
+    for label in ("twoGaps", "randomOptions"):
+        for _, record in cohorts[label]:
+            shards.add(record)
+
+    def rows_for(label: str, known: Course) -> Rows:
+        """The trace and the baselines on a cohort, each at its last wrong answer, knowing what ``known`` holds."""
+        out: Rows = []
+        for entry, record in cohorts[label]:
+            who, attempts = record["student"]["id"], record["attempts"]
+            attempt = last_wrong(attempts)
+            traced = diagnose(shards.where[who], who, attempt, attempt["atMs"])
+            search = blame_by_search(searcher, known, attempt, attempts, attempt["atMs"])
+            row = {k: entry[k] for k in ("gap", "otherGap", "distance", "question", "concept") if k in entry}
+            row.update(answers=len(attempts), **outcome(traced, None if label == "noGap" else entry["gap"]),
+                       mostMistakes=blame_most_mistakes(known, attempts, attempt["atMs"], False))
+            if known.about:  # with no labels there is nothing for this count to read
+                row["mostMistakesByMisunderstanding"] = blame_most_mistakes(known, attempts, attempt["atMs"], True)
+            row.update(searchTop=search["top"], searchWithRecord=search["withRecord"], **by_evidence(known, record))
+            out.append(row)
+        return out
+
+    new = {label: rows_for(label, course) for label in ("twoGaps", "randomOptions")}
+    for graph in shards.graphs:
+        graph.run(HIDE_LABELS)
+    new["noLabels"] = rows_for("gap", without_labels(course))
+    new["noLabelsNoGap"] = rows_for("noGap", without_labels(course))
+
+    cases: Dict[str, Any] = {"about": CASES_ABOUT}
+    for name, rows in (("oneGap", students), ("twoGaps", new["twoGaps"]), ("noLabels", new["noLabels"]),
+                       ("randomOptions", new["randomOptions"])):
+        cases[name] = {"students": len(rows), "methods": case_figures(rows)}
+    cases["oneGap"]["noGap"] = accusations(no_gap)
+    cases["noLabels"]["noGap"] = accusations(new["noLabelsNoGap"])
+    return cases, new
+
+
 # --- The whole benchmark --------------------------------------------------------------------------
 
 
@@ -543,6 +749,9 @@ def run(work: Path = BENCHMARK_DIR) -> Dict[str, Any]:
                 copy_of_store.run(flip, {"from": a, "to": b, "status": "rejected"})
         results["controls"]["otherMap"]["rejectedPutBack"] = {"links": len(rejected), **back}
 
+        # 4. The cases where the walk should matter. Last: it deletes the labels from the copies.
+        results["cases"], case_rows = run_cases(shards, searcher, course, cmap, qset, plan, cohorts, students, no_gap)
+
     settings = {
         "seed": SEED, "distances": list(DISTANCES), "need": NEED, "clear": CLEAR, "excluded": [],
         "chances": {k: base[k] for k in ("chanceRight", "chanceGapOption", "questionsPerConcept", "daysBetweenSessions")},
@@ -552,7 +761,7 @@ def run(work: Path = BENCHMARK_DIR) -> Dict[str, Any]:
                 "eligibleGaps": len(plan)},
     }
     return {"about": ABOUT, "settings": settings, **results,
-            "students": {"gap": students, "noGap": no_gap, "cutOff": cut_off, "linkCut": cuts}}
+            "students": {"gap": students, "noGap": no_gap, "cutOff": cut_off, "linkCut": cuts, **case_rows}}
 
 
 ABOUT = ("How often the trace (queries/trace.cypher) names a gap that a script planted, against two methods that "
@@ -645,4 +854,22 @@ def report(r: Dict[str, Any]) -> str:
     lines.append(f"  Students made from a map with {thin['linksSetAside']} links set aside ({thin['students']} students), "
                  f"traced on the full map: {_says(thin['traceReadsFullMap']['found'])}; "
                  f"on the thinner map they came from: {_says(thin['traceReadsThinnerMap']['found'])}.")
+    cases = r["cases"]
+    lines += ["", "Cases added after the main case came out level with counting misunderstandings (same map):"]
+    for key, what in (("oneGap", "the main case, one gap"),
+                      ("twoGaps", "two gaps, naming the one behind the question"),
+                      ("noLabels", "one gap, no wrong option says what it is about"),
+                      ("randomOptions", "one gap, wrong options drawn at random")):
+        case = cases[key]
+        lines.append(f"  {what[0].upper()}{what[1:]} ({case['students']} students):")
+        for method, figures in case["methods"].items():
+            more = ""
+            if "namedOtherGap" in figures:
+                more += f"; the other gap {figures['namedOtherGap']['count']}"
+            if "noGap" in case:
+                more += f"; accused with no gap {case['noGap'][method]['count']}"
+            if method != "trace":
+                more += (f"; only the trace found {figures['onlyTrace']['count']}, "
+                         f"only this {figures['onlyThis']['count']}")
+            lines.append(f"      {METHODS['named' if method == 'trace' else method]}: {_says(figures['found'])}{more}")
     return "\n".join(lines)
