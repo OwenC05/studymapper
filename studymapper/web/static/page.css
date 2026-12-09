@@ -208,6 +208,9 @@
 .sm-chain { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
 .sm-chain .link-line b { font-weight: 500; }
 .sm-chain .link-line .kind { color: var(--p-muted); }
+/* whether a check has looked at the link: an unchecked one is the one marked out, with a broken edge */
+.sm-chain .link-check { width: fit-content; max-width: 100%; margin-top: 4px; padding: 2px 9px; border: 1px solid var(--sm-line-2); border-radius: 9px; font-size: 13px; color: var(--p-muted); }
+.sm-chain .link-check--extracted { border-style: dashed; border-color: var(--p-muted); color: var(--p-ink); }
 .sm-chain .sm-btn { margin-top: 8px; }
 .sm-record { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .sm-record li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; font-size: 14px; }
