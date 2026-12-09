@@ -89,6 +89,75 @@ python -m studymapper serve
 - Rebuild the store from `data/` (no key): `uv run --locked python -m studymapper build-example`
 - Ask the model again for the concepts, the prerequisite links and the other relations (needs Python 3.10 or later and `ant auth login`, or a key in `.env`; see `.env.example`): `uv run --locked --group live python -m studymapper extract`. It reuses every recorded answer whose prompt has not changed.
 
+## Ask it from a coding agent (MCP)
+Relate's own command line can serve the committed store over MCP (the Model Context Protocol), so a coding agent can ask the graph questions in Cypher with none of this repository's code in between. Opened with `--read-only`, the server lists two tools, `read_cypher` and `get_schema`; it has no write tool, and a write sent to `read_cypher` is refused.
+
+Install `relate` 1.5.0, the version of `relate-db` in `uv.lock` that wrote the store. Relate's own `install.sh` fetches the latest release, so these steps pin 1.5.0 and make the same three checks before anything runs: the signature on the release's `SHA256SUMS` against Relate's release signing key (fingerprint `SHA256:BfnIA0YD0h+ldihdq8V1k/xFY91lm8mRCuVS21+3kzA`), the release named inside that signed list, and the binary's SHA-256. Run them from the root of the clone. The download goes into `work/relate-cli/download/` and the command into `work/relate-cli/`, which git ignores; nothing is installed system-wide and `PATH` is left alone.
+
+```sh
+(
+  set -e
+  BIN=relate
+  case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64)  ASSET=relate-linux-amd64 ;;
+    Linux-aarch64) ASSET=relate-linux-arm64 ;;
+    Darwin-arm64)  ASSET=relate-darwin-arm64 ;;
+    Darwin-x86_64) ASSET=relate-darwin-amd64 ;;
+    MINGW*|MSYS*)  ASSET=relate-windows-amd64.exe; BIN=relate.exe ;;  # Git Bash on Windows
+    *) echo "no relate build for this system"; exit 1 ;;
+  esac
+  BASE=https://github.com/relatedb/relate/releases/download/v1.5.0
+  mkdir -p work/relate-cli/download && cd work/relate-cli/download
+  curl -sSfLO "$BASE/$ASSET" -O "$BASE/SHA256SUMS" -O "$BASE/SHA256SUMS.sig"
+  echo 'relate-release ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHgv/GHY5mtv/HopH/J/T7KrTT7eOVFEG2ueT4iRKwbK relate-release' > allowed_signers
+  ssh-keygen -Y verify -f allowed_signers -I relate-release -n relate-release -s SHA256SUMS.sig < SHA256SUMS
+  [ "$(head -n 1 SHA256SUMS)" = "# relate-release-version: v1.5.0" ] || { echo "SHA256SUMS is not for v1.5.0"; exit 1; }
+  SUM=sha256sum; command -v sha256sum > /dev/null || SUM="shasum -a 256"
+  grep "  $ASSET\$" SHA256SUMS | $SUM -c -
+  chmod +x "$ASSET" && mv "$ASSET" "../$BIN"
+)
+work/relate-cli/relate --version
+```
+
+The last line prints `Relate v1.5.0`. If a check fails, the block stops before the binary is made runnable; delete `work/relate-cli/download/` and install nothing.
+
+Serve the store, read-only:
+
+```sh
+work/relate-cli/relate serve --mcp stdio --database store/example --read-only
+```
+
+An MCP host starts that itself and talks to it on standard input and output; run by hand, it waits for input until you close stdin. `python -I tools/check_mcp.py` does what a host does, with the standard library only: it starts the server, shakes hands (`initialize`, then `tools/list`), asks the three questions below through `read_cypher` and compares each answer with `store/example/graph.json` counted without the server, tries writes and expects each refused (`write_cypher` is `unknown tool 'write_cypher'`; a `CREATE`, `SET`, `DELETE` or `CREATE INDEX` sent to `read_cypher` is `Only MATCH queries are allowed for read-query`), and then checks that every file of the store is byte for byte what it was and that `git status --porcelain store/` is empty. Relate's command line sends one anonymous usage event when a run ends; `DO_NOT_TRACK=1` turns it off, and the check sets it.
+
+**Claude Code.** From the root of the clone:
+
+```sh
+claude mcp add relate -- "$PWD/work/relate-cli/relate" serve --mcp stdio --database "$PWD/store/example" --read-only
+```
+
+The `--` separates Claude Code's own options from the server's command, as [Claude Code's MCP page](https://code.claude.com/docs/en/mcp) shows. The server is added in local scope, private to you in this project; `--scope project` writes a `.mcp.json` instead, which Claude Code asks you to approve. `claude mcp list` shows it, and `/mcp` in a session shows its tools. The paths are absolute because a host may start the server in another folder. On Windows, write them as `C:/...` paths and end the first with `relate.exe`.
+
+**Other MCP clients.** Claude Desktop, Cursor and others that read an `mcpServers` entry take the same command (Relate's [Connect over MCP](https://relatedb.ai/docs/guides/agents/connect-over-mcp/) lists each host's file):
+
+```json
+{
+  "mcpServers": {
+    "relate": {
+      "command": "/absolute/path/to/studymapper/work/relate-cli/relate",
+      "args": ["serve", "--mcp", "stdio", "--database", "/absolute/path/to/studymapper/store/example", "--read-only"]
+    }
+  }
+}
+```
+
+Three questions to ask the agent, and what the example store answers (`tools/check_mcp.py` runs all three):
+
+1. *How big is the map?* The agent reads the schema with `get_schema`, then counts. The store holds 117 concepts, 366 prerequisite links in use and 7 rejected, 241 other relations, 88 passing mentions, 73 passages, 351 questions and the 257 answers of Sam. These are the figures `python -m studymapper demo` prints, and they equal what `graph.json` holds.
+2. *What does Dijkstra's running time with a binary heap rest on, two links back, and what are the book's words?* Twelve two-link paths, through three concepts it needs directly. Through BinaryHeap: Resizing the backing array, Big-Oh notation, Eytzinger's method, Heap property and Priority Queue. Through Dijkstra's correctness with non-negative edges: Dijkstra's algorithm, Priority Queue and Tense edges and relaxation. Through Dijkstra's algorithm: Best-first search, Paths, cycles, and reachability, Priority Queue and Whatever-first search correctness and parent tree. Each link carries its quote: for the heap property, "if we implement the underlying priority queue using a standard binary heap, which supports each operation in O(log V) time, Dijkstra runs in O(E log V) time." (Erickson, 8.6) from the question's concept to the binary heap, and "At this point, all that remains is to ensure that we maintain the heap property." (Morin, 10.1) from the binary heap to the heap property. Whether those links are right is a separate question: see [Checking the map](#checking-the-map), which is a model's check, not a person's.
+3. *Where does Sam's last wrong answer trace back to?* The agent can run `studymapper/queries/trace.cypher` as it stands, with the student `sam`, the attempt `sam-a257` and the time of that answer, no links cut, and 2 for both `need` and `clear`. The first row is the heap property, two links back through the binary heap, with 2 wrong and 1 right answer to its own questions and 7 wrong options elsewhere that show a misunderstanding of it: a suspect. It is the gap the script made Sam with; the query is not told.
+
+Checked by hand on Windows 11 (x64) with Python 3.11 and Relate 1.5.0, where `tools/check_mcp.py` passes. `.github/workflows/ci.yml` follows the steps above and runs the same check on Ubuntu and macOS (Apple silicon) on every push.
+
 ## Where the data lives
 - `store/example/`: the Relate store, in directory mode. `graph.json` holds the graph and `.relate/schema/schema.cypher` the rules Relate enforces on it; both are readable text.
 - `data/sources/`: the course text, cut into modules and passages by `tools/fetch_sources.py` from the books' published pages (see [ATTRIBUTION.md](ATTRIBUTION.md)).

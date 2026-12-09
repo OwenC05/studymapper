@@ -64,6 +64,49 @@ jobs:
           python -m studymapper demo
           python -m unittest -v
 
+  mcp:
+    name: Relate's own MCP server, read-only, ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    env:
+      # Relate's command line sends one anonymous usage event when a run ends; none from here.
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install relate 1.5.0, checked against Relate's signing key (the README's steps, word for word)
+        run: |
+          (
+            set -e
+            BIN=relate
+            case "$(uname -s)-$(uname -m)" in
+              Linux-x86_64)  ASSET=relate-linux-amd64 ;;
+              Linux-aarch64) ASSET=relate-linux-arm64 ;;
+              Darwin-arm64)  ASSET=relate-darwin-arm64 ;;
+              Darwin-x86_64) ASSET=relate-darwin-amd64 ;;
+              MINGW*|MSYS*)  ASSET=relate-windows-amd64.exe; BIN=relate.exe ;;  # Git Bash on Windows
+              *) echo "no relate build for this system"; exit 1 ;;
+            esac
+            BASE=https://github.com/relatedb/relate/releases/download/v1.5.0
+            mkdir -p work/relate-cli/download && cd work/relate-cli/download
+            curl -sSfLO "$BASE/$ASSET" -O "$BASE/SHA256SUMS" -O "$BASE/SHA256SUMS.sig"
+            echo 'relate-release ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHgv/GHY5mtv/HopH/J/T7KrTT7eOVFEG2ueT4iRKwbK relate-release' > allowed_signers
+            ssh-keygen -Y verify -f allowed_signers -I relate-release -n relate-release -s SHA256SUMS.sig < SHA256SUMS
+            [ "$(head -n 1 SHA256SUMS)" = "# relate-release-version: v1.5.0" ] || { echo "SHA256SUMS is not for v1.5.0"; exit 1; }
+            SUM=sha256sum; command -v sha256sum > /dev/null || SUM="shasum -a 256"
+            grep "  $ASSET\$" SHA256SUMS | $SUM -c -
+            chmod +x "$ASSET" && mv "$ASSET" "../$BIN"
+          )
+          work/relate-cli/relate --version
+      - name: Serve the committed store read-only, ask it, try writes, and check the store is unchanged
+        run: python3 -I tools/check_mcp.py
+      - name: Nothing in the clone changed, the committed store included
+        run: |
+          git status --porcelain
+          test -z "$(git status --porcelain)"
+
   browser-build:
     name: Relate's browser build and the page, in WebKit (Safari's engine)
     runs-on: macos-latest
