@@ -9,9 +9,6 @@ CREATE CONSTRAINT `concept_id` FOR (n:`Concept`) REQUIRE (n.`id`) IS KEY;
 CREATE CONSTRAINT `contrasts_with_passage` FOR ()-[r:`CONTRASTS_WITH`]-() REQUIRE (r.`passageId`) IS NOT NULL;
 CREATE CONSTRAINT `contrasts_with_quote` FOR ()-[r:`CONTRASTS_WITH`]-() REQUIRE (r.`quote`) IS NOT NULL;
 CREATE CONSTRAINT `course_id` FOR (n:`Course`) REQUIRE (n.`id`) IS KEY;
-CREATE CONSTRAINT `diagnosis_at_integer` FOR (n:`Diagnosis`) REQUIRE (n.`atMs`) IS :: INTEGER;
-CREATE CONSTRAINT `diagnosis_at_present` FOR (n:`Diagnosis`) REQUIRE (n.`atMs`) IS NOT NULL;
-CREATE CONSTRAINT `diagnosis_id` FOR (n:`Diagnosis`) REQUIRE (n.`id`) IS KEY;
 CREATE CONSTRAINT `example_of_passage` FOR ()-[r:`EXAMPLE_OF`]-() REQUIRE (r.`passageId`) IS NOT NULL;
 CREATE CONSTRAINT `example_of_quote` FOR ()-[r:`EXAMPLE_OF`]-() REQUIRE (r.`quote`) IS NOT NULL;
 CREATE CONSTRAINT `has_point_passage` FOR ()-[r:`HAS_POINT`]-() REQUIRE (r.`passageId`) IS NOT NULL;
@@ -28,7 +25,6 @@ CREATE CONSTRAINT `part_of_passage` FOR ()-[r:`PART_OF`]-() REQUIRE (r.`passageI
 CREATE CONSTRAINT `part_of_quote` FOR ()-[r:`PART_OF`]-() REQUIRE (r.`quote`) IS NOT NULL;
 CREATE CONSTRAINT `passage_id` FOR (n:`Passage`) REQUIRE (n.`id`) IS KEY;
 CREATE CONSTRAINT `point_id` FOR (n:`Point`) REQUIRE (n.`id`) IS KEY;
-CREATE CONSTRAINT `preference_id` FOR (n:`Preference`) REQUIRE (n.`id`) IS KEY;
 CREATE CONSTRAINT `question_id` FOR (n:`Question`) REQUIRE (n.`id`) IS KEY;
 CREATE CONSTRAINT `related_to_passage` FOR ()-[r:`RELATED_TO`]-() REQUIRE (r.`passageId`) IS NOT NULL;
 CREATE CONSTRAINT `related_to_phrase` FOR ()-[r:`RELATED_TO`]-() REQUIRE (r.`phrase`) IS NOT NULL;
@@ -38,5 +34,4 @@ CREATE CONSTRAINT `requires_passage` FOR ()-[r:`REQUIRES`]-() REQUIRE (r.`passag
 CREATE CONSTRAINT `requires_quote` FOR ()-[r:`REQUIRES`]-() REQUIRE (r.`quote`) IS NOT NULL;
 CREATE CONSTRAINT `requires_status` FOR ()-[r:`REQUIRES`]-() REQUIRE (r.`status`) IS NOT NULL;
 CREATE CONSTRAINT `session_id` FOR (n:`Session`) REQUIRE (n.`id`) IS KEY;
-CREATE CONSTRAINT `source_id` FOR (n:`Source`) REQUIRE (n.`id`) IS KEY;
 CREATE CONSTRAINT `student_id` FOR (n:`Student`) REQUIRE (n.`id`) IS KEY;

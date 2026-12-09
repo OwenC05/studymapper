@@ -13,15 +13,10 @@ CREATE CONSTRAINT misconception_id IF NOT EXISTS FOR (n:Misconception) REQUIRE n
 CREATE CONSTRAINT student_id IF NOT EXISTS FOR (n:Student) REQUIRE n.id IS NODE KEY;
 CREATE CONSTRAINT session_id IF NOT EXISTS FOR (n:Session) REQUIRE n.id IS NODE KEY;
 CREATE CONSTRAINT attempt_id IF NOT EXISTS FOR (n:Attempt) REQUIRE n.id IS NODE KEY;
-CREATE CONSTRAINT preference_id IF NOT EXISTS FOR (n:Preference) REQUIRE n.id IS NODE KEY;
-CREATE CONSTRAINT diagnosis_id IF NOT EXISTS FOR (n:Diagnosis) REQUIRE n.id IS NODE KEY;
-CREATE CONSTRAINT source_id IF NOT EXISTS FOR (n:Source) REQUIRE n.id IS NODE KEY;
 
-// Times are whole milliseconds, and every answer and every diagnosis has one.
+// Times are whole milliseconds, and every answer has one.
 CREATE CONSTRAINT attempt_at_integer IF NOT EXISTS FOR (n:Attempt) REQUIRE n.atMs IS :: INTEGER;
 CREATE CONSTRAINT attempt_at_present IF NOT EXISTS FOR (n:Attempt) REQUIRE n.atMs IS NOT NULL;
-CREATE CONSTRAINT diagnosis_at_integer IF NOT EXISTS FOR (n:Diagnosis) REQUIRE n.atMs IS :: INTEGER;
-CREATE CONSTRAINT diagnosis_at_present IF NOT EXISTS FOR (n:Diagnosis) REQUIRE n.atMs IS NOT NULL;
 
 // A prerequisite link always says what kind it is, whether it is in use,
 // and which words in which passage it rests on. So does a concept's point.
