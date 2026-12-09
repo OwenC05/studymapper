@@ -4,14 +4,23 @@ its rules, and is byte-for-byte the same afterwards."""
 import hashlib
 import json
 import math
+import re
+import threading
 import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 
+import relate
+
 from studymapper.build import EXAMPLE_STORE
+from studymapper.export import export_store
 from studymapper.extract import CONTESTING, RELATION_TYPES, REVIEW_FILES, verdicts
-from studymapper.graph import Graph
+from studymapper.graph import SCHEMA_FILE, Graph
 from studymapper.ingest import find_quote
 from studymapper.model import REPO_DIR
+from studymapper.web.server import make_handler
 
 
 RECALL_FILE = REPO_DIR / "data" / "review" / "recall-1.json"
@@ -57,6 +66,17 @@ class ExampleStoreTest(unittest.TestCase):
             self.assertIn(name, names)
         indexes = {r["name"] for r in self.graph.run("SHOW INDEXES YIELD name RETURN name")}
         self.assertIn("passage_text", indexes)
+
+    def test_the_store_has_the_schema_files_rules_and_no_others(self):
+        stated = set(re.findall(r"^CREATE CONSTRAINT (\w+)", SCHEMA_FILE.read_text(encoding="utf-8"), re.M))
+        self.assertEqual({r["name"] for r in self.graph.run("SHOW CONSTRAINTS YIELD name RETURN name")}, stated)
+
+    def test_every_rule_is_on_something_the_store_holds(self):
+        held = {("NODE", r["name"]) for r in self.graph.run("MATCH (n) UNWIND labels(n) AS l RETURN DISTINCT l AS name")}
+        held |= {("RELATIONSHIP", r["name"])
+                 for r in self.graph.run("MATCH ()-[r]->() RETURN DISTINCT type(r) AS name")}
+        rules = self.graph.run("SHOW CONSTRAINTS YIELD entityType, labelsOrTypes RETURN entityType, labelsOrTypes")
+        self.assertEqual(sorted({(r["entityType"], r["labelsOrTypes"][0]) for r in rules} - held), [])
 
     def test_every_quote_is_in_the_passage_it_names(self):
         texts = {r["id"]: r["text"] for r in self.graph.run("MATCH (p:Passage) RETURN p.id AS id, p.text AS text")}
@@ -207,6 +227,69 @@ class ExampleStoreTest(unittest.TestCase):
             self.assertIn(claim, readme)
         if "reachedBefore" in result:
             self.assertIn(f"the first prompt's map reached {result['reachedBefore']}", readme)
+
+
+class BrowserCopyCheckTest(unittest.TestCase):
+    """The counts the page compares its copy of the store with: engine.js does in the tab what is done here."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.export = export_store(EXAMPLE_STORE)
+
+    def test_the_export_says_what_the_store_holds(self):
+        counts = {c["what"]: c["counts"] for c in self.export["checks"]}
+        self.assertEqual(set(counts), {"nodes", "relationships", "links", "rules"})
+        with Graph(EXAMPLE_STORE, read_only=True) as graph:
+            self.assertEqual(sum(counts["nodes"].values()), graph.run("MATCH (n) RETURN count(n) AS n")[0]["n"])
+            self.assertEqual(sum(counts["relationships"].values()),
+                             graph.run("MATCH ()-[r]->() RETURN count(r) AS n")[0]["n"])
+            held = graph.run_named("counts")[0]
+            self.assertEqual(counts["links"], {"REQUIRES active": held["activeLinks"],
+                                               "REQUIRES rejected": held["rejectedLinks"]})
+            self.assertEqual(counts["rules"], {"rules": len(graph.run_named("constraints"))})
+
+    def test_a_replayed_copy_holds_just_that_and_each_statement_writes_all_its_rows(self):
+        conn = relate.connect(":memory:")
+        try:
+            for step in self.export["steps"]:
+                cursor = conn.execute(step["q"], step.get("p"))
+                if "p" in step:
+                    self.assertEqual(cursor.fetchall()[0].to_dict()["made"], len(step["p"]["rows"]), step["of"])
+            for check in self.export["checks"]:
+                with self.subTest(check=check["what"]):
+                    rows = [row.to_dict() for row in conn.execute(check["q"]).fetchall()]
+                    self.assertEqual({r["name"]: r["count"] for r in rows}, check["counts"])
+        finally:
+            conn.close()
+
+    def test_a_link_whose_ends_are_missing_is_dropped_without_an_error(self):
+        # Why each data statement returns what it made: MATCH finds nothing, and nothing is raised.
+        step = next(s for s in self.export["steps"] if s.get("of") == "REQUIRES")
+        conn = relate.connect(":memory:")
+        try:
+            cursor = conn.execute(step["q"], {"rows": step["p"]["rows"][:2]})
+            self.assertEqual(cursor.fetchall()[0].to_dict()["made"], 0)
+        finally:
+            conn.close()
+
+
+class ServerRequestTest(unittest.TestCase):
+    def test_a_request_of_the_wrong_shape_gets_a_400_and_a_message(self):
+        with Graph(EXAMPLE_STORE, read_only=True) as graph:
+            server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(graph, "store/example"))
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                url = f"http://127.0.0.1:{server.server_address[1]}/api/run"
+                for body in ([1], None, "RETURN 1", 1, {"cypher": "RETURN 1", "params": [1]}, {"name": 5}):
+                    with self.subTest(body=body):
+                        request = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"))
+                        with self.assertRaises(urllib.error.HTTPError) as caught:
+                            urllib.request.urlopen(request, timeout=30)
+                        self.assertEqual(caught.exception.code, 400)
+                        self.assertIn("error", json.loads(caught.exception.read()))
+            finally:
+                server.shutdown()
+                server.server_close()
 
 
 class ReadOnlyOpenTest(unittest.TestCase):
