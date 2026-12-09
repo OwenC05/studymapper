@@ -314,6 +314,18 @@
 .sm-go { padding: 0; font-weight: 500; color: var(--p-accent) !important; text-decoration: underline !important; text-underline-offset: 3px; text-decoration-color: color-mix(in oklab, var(--p-accent) 35%, transparent) !important; text-align: left; }
 @media (hover: hover) and (pointer: fine) { .sm-go:hover { text-decoration-color: currentColor !important; } }
 .sm-inline { line-height: 1.7; }
+/* on a touch screen the map detail's small links take a thumb: a clear ::after lays each hit box at least 33px tall
+   past the words, and the lines open so that no two boxes meet. "Needed by" becomes a column like "It needs": in a
+   line of commas, a long name that wraps reaches up into the line above. Nothing moves under a mouse */
+@media (pointer: coarse) {
+  #m-detail .sm-go, #m-detail details > summary { position: relative; }
+  #m-detail .sm-go::after, #m-detail details > summary::after { content: ""; position: absolute; inset: -9px -3px; }
+  #m-detail .sm-inline { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; margin-top: 0; line-height: 1.4; }
+  #m-detail .sm-inline .sm-sep { display: none; }
+  #m-detail .sm-tally { line-height: 2.7; }
+  #m-detail .sm-links { gap: 22px; }
+  #m-detail .sm-links details { margin-top: 20px; }
+}
 .sm-legend--map:empty { display: none; }
 .sm-legend__ready { display: block !important; flex-basis: 100%; color: var(--p-ink); }
 .sm-swatch { width: 18px; height: 12px; border-radius: 6px; border: 1px solid #c9ccd3; flex: none; }

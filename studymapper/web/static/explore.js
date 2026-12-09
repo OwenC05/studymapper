@@ -246,7 +246,7 @@ async function renderDetail(id) {
       : h`<p class="muted">Nothing earlier in the course: chains of needs end here.</p>`}
     ${rejected.length ? h`<p class="muted">The check judged ${rejected.length === 1 ? "one more link" : `${rejected.length} more links`} wrong, kept in the store and not followed: ${rejected.map((r) => r.name).join(", ")}.</p>` : ""}
     <h4>Needed by <span class="count">(${neededBy.length})</span></h4>
-    ${neededBy.length ? h`<p class="sm-inline">${neededBy.map((r, i) => h`${i ? ", " : ""}<button type="button" class="sm-go" data-go="${r.id}">${r.name}</button>`)}</p>`
+    ${neededBy.length ? h`<p class="sm-inline">${neededBy.map((r, i) => h`${i ? h`<span class="sm-sep">, </span>` : ""}<button type="button" class="sm-go" data-go="${r.id}">${r.name}</button>`)}</p>`
       : h`<p class="muted">Nothing later in the course.</p>`}
     ${c.relatesTo.length || c.relatedFrom.length ? h`<h4>Other relations</h4><ul class="sm-links">${c.relatesTo.map((r) => relationLine(c, r, true))}${c.relatedFrom.map((r) => relationLine(c, r, false))}</ul>` : ""}
     ${c.points.length ? h`<h4>Key points</h4><ul class="sm-bullets">${c.points.map((p) => h`<li>${p.text}</li>`)}</ul>` : ""}
