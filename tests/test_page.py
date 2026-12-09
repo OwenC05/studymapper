@@ -4,6 +4,7 @@ the local server. All of it on the committed store, offline."""
 import contextlib
 import io
 import json
+import re
 import threading
 import unittest
 import urllib.error
@@ -15,7 +16,7 @@ from studymapper.build import EXAMPLE_STORE, SOURCES_DIR
 from studymapper.export import export_store, replay
 from studymapper.graph import QUERY_DIR, Graph, query_text
 from studymapper.ingest import read_course
-from studymapper.web.server import make_handler
+from studymapper.web.server import STATIC_DIR, make_handler
 
 SAM = student.settings()
 # The queries the page runs (the write_ ones build the store).
@@ -78,6 +79,86 @@ class TraceTest(unittest.TestCase):
         made = [{k: a[k] for k in ("id", "session", "question", "option", "correct", "atMs")}
                 for a in sorted(record["attempts"], key=lambda a: a["atMs"])]
         self.assertEqual(stored, made)
+
+
+def page_statement(name):
+    """One of study.js's write statements, as the page sends it."""
+    literal = r'"(?:[^"\\]|\\.)*"'
+    found = re.search(rf"const {name} = ((?:{literal}[\s+]*)+);", (STATIC_DIR / "study.js").read_text(encoding="utf-8"))
+    assert found, f"study.js has no {name}"
+    return "".join(json.loads(part) for part in re.findall(literal, found.group(1)))
+
+
+class StudyWritesTest(unittest.TestCase):
+    """What the study section writes into the tab's store, run on a copy of the store as the browser holds it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.export = export_store(EXAMPLE_STORE)
+
+    def setUp(self):
+        self.conn = replay(self.export)
+        self.addCleanup(self.conn.close)
+        last = self.rows(query_text("answers"), {"student": SAM["id"]})
+        self.last_wrong = next(a["attempt"] for a in last if not a["correct"])
+        self.later = last[0]["atMs"] + 1000
+        self.rows(page_statement("WRITE_SESSION"), {"student": SAM["id"], "session": "visit", "startMs": self.later})
+
+    def rows(self, cypher, params=None):
+        return [row.to_dict() for row in self.conn.execute(cypher, params).fetchall()]
+
+    def read(self):
+        params = {"student": SAM["id"], "attempt": self.last_wrong, "asOf": self.later + 60000, "excluded": [],
+                  "need": 2, "clear": 2, "concept": SAM["gap"]}
+        return {name: self.rows(query_text(name), params)
+                for name in ("trace", "mastery", "ready_next", "answers", "evidence")}
+
+    def test_an_answer_is_counted_by_the_trace(self):
+        before = next(r for r in self.read()["trace"] if r["id"] == SAM["gap"])
+        right = self.rows("MATCH (q:Question)-[:TESTS]->(:Concept {id: $c}), (q)-[:HAS_OPTION]->(o:Option {correct: true}) "
+                          "RETURN q.id AS question, o.id AS option ORDER BY question LIMIT 1", {"c": SAM["gap"]})[0]
+        self.rows(page_statement("WRITE_ATTEMPT"),
+                  {"session": "visit", "id": "visit-1", "atMs": self.later, "correct": True, **right})
+        after = self.read()
+        self.assertEqual(after["answers"][0]["attempt"], "visit-1")
+        now = next(r for r in after["trace"] if r["id"] == SAM["gap"])
+        self.assertEqual((now["passes"], now["fails"], now["hits"]), (before["passes"] + 1, before["fails"], before["hits"]))
+
+    def test_an_explanation_is_kept_on_its_session_and_concept_and_nothing_counts_it(self):
+        before = self.read()
+        write = page_statement("WRITE_EXPLANATION")
+        # with two points ticked, and with none: the node and its two links are written either way
+        for number, covered in ((1, [1, 3]), (2, [])):
+            self.rows(write, {"session": "visit", "concept": SAM["gap"], "id": f"visit-{number}", "atMs": self.later,
+                              "text": "No value is smaller than its parent's.", "covered": covered})
+        kept = self.rows(
+            "MATCH (:Student {id: $s})-[:HAD]->(se:Session)-[:WROTE]->(e:Explanation)-[:EXPLAINS]->(c:Concept) "
+            "RETURN e.id AS id, se.id AS session, c.id AS concept, e.text AS text, "
+            "COLLECT { MATCH (e)-[:COVERS]->(p:Point)<-[:HAS_POINT]-(c) RETURN p.position ORDER BY p.position } AS covered "
+            "ORDER BY id", {"s": SAM["id"]})
+        self.assertEqual([(k["id"], k["session"], k["concept"], k["covered"]) for k in kept],
+                         [("visit-1", "visit", SAM["gap"], [1, 3]), ("visit-2", "visit", SAM["gap"], [])])
+        self.assertEqual(kept[0]["text"], "No value is smaller than its parent's.")
+        self.assertEqual(self.read(), before)
+
+
+class LinkCheckTest(unittest.TestCase):
+    def test_each_links_origin_is_what_the_checks_record(self):
+        # The trace labels each link by its origin: `reviewed` ones a check judged, `extracted` ones none drew.
+        found = extract.verdicts()
+        with Graph(EXAMPLE_STORE, read_only=True) as graph:
+            links = graph.run("MATCH (a:Concept)-[r:REQUIRES]->(b:Concept) "
+                              "RETURN a.id AS a, b.id AS b, r.origin AS origin, r.status AS status")
+        for link in links:
+            verdict = found.get((link["a"], link["b"]))
+            expected = ("extracted", "active") if verdict is None else (
+                "reviewed", "rejected" if verdict == "wrong" else "active")
+            self.assertEqual((link["origin"], link["status"]), expected, (link["a"], link["b"]))
+        self.assertEqual({link["origin"] for link in links}, {"extracted", "reviewed"})
+        # and the page says the checks were models': so must every file they are recorded in
+        for path in extract.REVIEW_FILES:
+            self.assertIn("a model's check and not a person's",
+                          json.loads(path.read_text(encoding="utf-8"))["checkedBy"])
 
 
 class DemoTest(unittest.TestCase):
@@ -145,6 +226,11 @@ class ServerTest(unittest.TestCase):
         config = json.loads(self.get("/config.json")[1])
         self.assertEqual((config["engine"], config["readOnly"]), ("python", True))
         self.assertEqual(self.get("/queries/trace.cypher")[1].decode("utf-8"), query_text("trace"))
+        # the sentences the reviews found untrue stay gone
+        self.assertIn(b"Each with a quote from the book", page)
+        for untrue in (b"sentence that shows it", b"What a judge asks", b"earliest concept"):
+            self.assertNotIn(untrue, page)
+        self.assertNotIn(b"every query on the page counts it", self.get("/study.js")[1])
 
     def test_runs_a_named_query_and_typed_cypher(self):
         answer = self.post({"name": "counts"})
