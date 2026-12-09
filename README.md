@@ -120,7 +120,7 @@ Install `relate` 1.5.0, the version of `relate-db` in `uv.lock` that wrote the s
     Linux-aarch64) ASSET=relate-linux-arm64 ;;
     Darwin-arm64)  ASSET=relate-darwin-arm64 ;;
     Darwin-x86_64) ASSET=relate-darwin-amd64 ;;
-    MINGW*|MSYS*)  ASSET=relate-windows-amd64.exe; BIN=relate.exe ;;  # Git Bash on Windows
+    MINGW*|MSYS*)  ASSET=relate-windows-amd64.exe; BIN=relate.exe ;;
     *) echo "no relate build for this system"; exit 1 ;;
   esac
   BASE=https://github.com/relatedb/relate/releases/download/v1.5.0
@@ -130,7 +130,7 @@ Install `relate` 1.5.0, the version of `relate-db` in `uv.lock` that wrote the s
   ssh-keygen -Y verify -f allowed_signers -I relate-release -n relate-release -s SHA256SUMS.sig < SHA256SUMS
   [ "$(head -n 1 SHA256SUMS)" = "# relate-release-version: v1.5.0" ] || { echo "SHA256SUMS is not for v1.5.0"; exit 1; }
   SUM=sha256sum; command -v sha256sum > /dev/null || SUM="shasum -a 256"
-  grep "  $ASSET\$" SHA256SUMS | $SUM -c -
+  grep "  $ASSET\$" SHA256SUMS | eval "$SUM -c -"
   chmod +x "$ASSET" && mv "$ASSET" "../$BIN"
 )
 work/relate-cli/relate --version
