@@ -208,6 +208,9 @@
 .sm-chain { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
 .sm-chain .link-line b { font-weight: 500; }
 .sm-chain .link-line .kind { color: var(--p-muted); }
+/* whether a check has looked at the link: an unchecked one is the one marked out, with a broken edge */
+.sm-chain .link-check { width: fit-content; max-width: 100%; margin-top: 4px; padding: 2px 9px; border: 1px solid var(--sm-line-2); border-radius: 9px; font-size: 13px; color: var(--p-muted); }
+.sm-chain .link-check--extracted { border-style: dashed; border-color: var(--p-muted); color: var(--p-ink); }
 .sm-chain .sm-btn { margin-top: 8px; }
 .sm-record { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .sm-record li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; font-size: 14px; }
@@ -286,11 +289,19 @@
 .sm-points label { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 12px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--sm-line); cursor: pointer; font-size: 14.5px; }
 .sm-points input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--p-accent); }
 .sm-next { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.sm-compare { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 860px; }
+/* a button here can carry a concept's whole name, so it may take two lines rather than run past the pane */
+.sm-next .sm-btn { white-space: normal; height: auto; min-height: 34px; padding-block: 7px; text-align: center; }
+.sm-own, .sm-change { max-width: 70ch; }
+.sm-stage__body > .sm-field-label { display: block; margin-bottom: -8px; }   /* the label sits close over its box */
+.sm-feedback--held { box-shadow: inset 0 0 0 1px var(--sm-line-2); background: #ffffff; }
+#s-feedback > * + * { margin-top: 12px; }
+.sm-compare { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; max-width: 960px; }
+@media (max-width: 1279px) { .sm-compare { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .sm-compare > div { padding: 14px 16px; border-radius: 12px; background: var(--sm-fill); }
 .sm-compare dt { font-size: 13px; color: var(--p-muted); }
 .sm-compare dd { margin: 4px 0 0; font: var(--display-weight) 22px/1.2 var(--font-display); letter-spacing: -0.015em; }
 .sm-compare dd small { display: block; margin-top: 4px; font: 400 13px/1.4 var(--font-text); color: var(--p-muted); letter-spacing: 0; }
+.sm-compare dd.is-names { font-size: 16px; line-height: 1.35; }   /* three concepts' names, not one figure */
 .sm-ready { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
 .sm-ready li { padding: 5px 12px; border-radius: 999px; background: #ffffff; box-shadow: inset 0 0 0 1px var(--sm-line-2); font-size: 13.5px; }
 
@@ -548,7 +559,10 @@ button.sm-go { background: none; }
   .sm-study { grid-template-rows: auto 500px; }
   .sm-stage { padding: 18px 16px 24px; }
   .sm-stage .stem { font-size: 19px; }
-  .sm-compare { grid-template-columns: minmax(0, 1fr); }
+  .sm-compare { gap: 8px; }
+  .sm-compare > div { padding: 10px 12px; }
+  .sm-compare dd { font-size: 18px; overflow-wrap: anywhere; }
+  .sm-compare dd.is-names { font-size: 14px; }
   .sm-map { grid-template-rows: auto 440px 260px; }
   .sm-console { grid-template-rows: 180px 440px; }
   .sm-made-steps > li { grid-column: 1 / -1; padding: 14px 16px; }

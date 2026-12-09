@@ -318,6 +318,10 @@ function light(animate) {
 
 // ----- the evidence -----
 
+// What the store records of each link on the chain: `reviewed` is one the checks in data/review/ drew and
+// judged (a link judged wrong is not followed, so it is never here), `extracted` is one no check drew.
+const CHECKED = { reviewed: "Judged right in a check by Claude models, not by a person", extracted: "Not yet checked" };
+
 async function renderEvidence() {
   const node = $("t-evidence");
   const r = T.rows.find((x) => x.id === T.selected);
@@ -326,11 +330,12 @@ async function renderEvidence() {
   if (T.selected !== r.id) return;
   const sam = app.sam.name;
   put(node, h`<h3>${r.name}</h3>
-    <p class="chip v-${r.verdict}">${VERDICT[r.verdict][0]}: ${r.passes} for, ${r.fails + r.hits} against</p>
+    <p class="chip v-${r.verdict}">${VERDICT[r.verdict][0]}: ${r.passes} for, ${r.fails + r.hits} against${r.since > 0 && r.fails + r.hits > 0 ? `; ${r.since} right since the last one against` : ""}</p>
     ${r.hops === 0 ? h`<h4>The concept the question tests</h4>` : h`
       <h4>How the trace got here</h4>
       <ol class="sm-chain">${r.links.map((l) => h`<li>
         <p class="link-line"><b>${conceptName(l.from)}</b> needs <b>${conceptName(l.to)}</b> <span class="kind">(${KIND[l.kind] || l.kind})</span></p>
+        ${CHECKED[l.origin] ? h`<p class="link-check link-check--${l.origin}">${CHECKED[l.origin]}</p>` : ""}
         ${quote(l.quote, l.passageId)}
         <button type="button" class="sm-btn sm-btn--quiet" data-cut="${l.from}>${l.to}">Trace again without this link</button></li>`)}</ol>`}
     <h4>What ${sam}'s answers say about it</h4>
