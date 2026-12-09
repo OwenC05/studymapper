@@ -9,7 +9,7 @@ Maps what a student has shown they understand, then relates each wrong answer to
 Sam is an invented student. From the top of the page:
 
 - Sam's last wrong answer **traced back** to the heap property, with the quotes, the evidence and the query. Cut a link and it runs again.
-- **Answer as Sam**, read the passage, answer again and trace again ([screenshot](docs/study-loop.png)). On the published page your answers go into the tab's copy of the store: this section and the map count them, the trace at the top does not, and a reload clears them.
+- **Answer as Sam, then trace again.** The study loop ([screenshot](docs/study-loop.png)). Answer a question on the concept the trace suspects, read the passage that introduces it, explain it back, answer a second question, and run the trace again; it then goes on to what the trace suspects now. A wrong first answer is not given the right one until you have answered again, or ask. Each answer is written into the tab's copy of the store with the same graph pattern as `write_student.cypher` and `write_attempts.cypher`, and your explanation as an `Explanation` node that no query of the page counts. The study section and the map count the new answers; the trace at the top stays on Sam's 257 scripted answers. A reload starts again. Under `serve` the store is read-only, and the page says that nothing is written.
 - The **map** of 117 concepts, how it was made and checked, and a **Cypher console** on the same store.
 
 ## Setup and run
@@ -109,7 +109,7 @@ The relationships that matter: a concept requires concepts, a question tests one
 - Why this mode: a clone carries the whole graph, with no server or account, and a changed fact shows up in a diff. The demo opens it read-only; the tests and CI check that no byte changes.
 - What the graph models: Course, Module and Passage. A Passage INTRODUCES a Concept and MENTIONS others. A Concept REQUIRES an earlier one (with quote, passage, origin and status), HAS_POINT its key points, and has seven further relation types, written by one query through Relate's dynamic types (`CREATE (a)-[:$(r.type) {...}]->(b)`). A Question TESTS a Concept and HAS_OPTION four Options; a wrong Option SHOWS a Misconception that is ABOUT a Concept. A Student HAD Sessions that INCLUDE Attempts; an Attempt ANSWERS a Question and CHOSE an Option. Constraints refuse a node without an id, a link, relation or key point without its quote or passage, and an attempt without a whole-number time. A full-text index covers the passages.
 - The trace: one read query. An `ALL SHORTEST` quantified path, `COUNT {}` subqueries over the student's answers, and a `CASE` that gives each concept reached a verdict.
-- In the browser: `@relate/relate-wasm` 1.5.0, no server. `build-site` exports the store as write statements, the page replays them into memory, and CI checks in WebKit that the page's queries give the Python client's exact rows.
+- In the browser: `@relate/relate-wasm` 1.5.0, no server. `build-site` exports the store as 69 write statements, with the store's own counts; the page replays them into a store in memory, in about a second, and counts what it got. If the counts differ it rebuilds once, and if they still differ it shows an error instead of answers. Every query then runs in the tab, the study loop's writes included, and CI checks in WebKit that the page's queries give the Python client's exact rows.
 - Version: 1.5.0 throughout. Run by hand on 9 December with `relate-db` 1.6.0 (released the day before), the demo printed the same trace, the unit tests passed and the store was unchanged.
 
 ## Why a graph, and why embedded
@@ -143,7 +143,8 @@ In the latest sample 74 of the 80 links were judged right (92%), though for 24 o
 - With no gap planted, the trace still names one for 43 of 53 students.
 - The same misunderstanding is not merged across questions: each of the 1,053 wrong options has its own.
 - The trace slows as one store holds more students, because its counts pass through every student's answers.
-- "Explain it back" is marked by you against the key points, and nothing stores it.
+- "Explain it back" is marked by you against the key points, and no query of the page counts it.
+- The study loop's second question comes minutes after reading, so a concept can be ruled out on fresh memory. Two right answers can be luck, and there is no delayed re-check.
 
 ## Ask it from a coding agent (MCP)
 Relate's command line serves the store over MCP (the Model Context Protocol), with none of this repository's code between. With `--read-only` it offers `read_cypher` and `get_schema`, and refuses writes.
@@ -204,7 +205,7 @@ Checked by hand on Windows 11 (Git Bash) and Ubuntu 26.04 (WSL 2), not on a Mac;
 - `data/sources/`: the course text, cut into passages.
 - `data/recordings/`: the 358 model answers the store was built from, 241 for the map and 117 for the questions. `build-example` replays them.
 - `data/review/`, `data/benchmark/results.json`, `data/student/sam.json`: the link checks, the benchmark's figures and Sam's settings.
-- `studymapper/queries/`: the named queries, one Cypher file each, the trace and the `write_` ones that build the store among them. The demo's course listing (`cli.py`), some console examples (`console.js`) and the study loop's two writes (`study.js`) are written where they run.
+- `studymapper/queries/`: the named queries, one Cypher file each, the trace and the `write_` ones that build the store among them. The demo's course listing (`cli.py`), some console examples (`console.js`) and the study loop's writes (`study.js`) are written where they run.
 - `studymapper/web/static/`: the page, in HTML, CSS and JavaScript with no build step.
 
 ## AI use
