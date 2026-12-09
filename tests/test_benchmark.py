@@ -14,6 +14,7 @@ from types import SimpleNamespace
 
 from studymapper import benchmark, extract, questions, student
 from studymapper.build import EXAMPLE_STORE, SOURCES_DIR, WORK_DIR
+from studymapper.graph import Graph
 from studymapper.ingest import read_course
 from studymapper.model import REPO_DIR
 from tests.test_store import fingerprint, wilson
@@ -64,6 +65,52 @@ class SmallPartsTest(unittest.TestCase):
         self.assertEqual(benchmark.blame_most_mistakes(course, attempts, 1, False), "b")  # the first two
         right = [dict(a, correct=True) for a in attempts]
         self.assertEqual(benchmark.count_mistakes(course, right, 99, False), {})
+
+    def test_the_counts_with_no_link_are_blamed_by_the_traces_rule(self):
+        course = SimpleNamespace(position={"a": 1, "b": 2, "c": 3},
+                                 concept={"qa": "a", "qb": "b", "qc": "c"},
+                                 about={"c-says-a": "a", "c-says-c": "c", "b-says-b": "b"})
+
+        def answers(*given):  # (question, option) pairs one millisecond apart; an option of None is a right answer
+            return [{"question": q, "option": o, "correct": o is None, "atMs": n} for n, (q, o) in enumerate(given)]
+
+        two_on_c = answers(("qc", "c-says-a"), ("qc", "c-says-a"))
+        self.assertEqual(benchmark.evidence_counts(course, two_on_c, 99), ({}, {"c": 2}, {"a": 2}))
+        self.assertEqual(benchmark.blame_by_evidence(course, two_on_c, 99), "a")  # a tie: the earlier concept
+        self.assertIsNone(benchmark.blame_by_evidence(course, two_on_c, 0))  # one answer against is not enough
+        # a wrong option about the concept tested counts once, as a wrong answer
+        own = answers(("qc", "c-says-c"))
+        self.assertEqual(benchmark.evidence_counts(course, own, 99), ({}, {"c": 1}, {}))
+        # right answers take from the score, and a concept with as many for as against is no suspect
+        cleared = two_on_c + [dict(a, atMs=a["atMs"] + 2) for a in answers(("qa", None), ("qa", None))]
+        self.assertEqual(benchmark.blame_by_evidence(course, cleared, 99), "c")
+        # told the concept asked, only the concepts the course introduces no later than it are candidates
+        late = answers(("qc", "c-says-c"), ("qc", "c-says-c"), ("qb", "b-says-b"), ("qb", "b-says-b"),
+                       ("qc", "c-says-c"))
+        self.assertEqual(benchmark.blame_by_evidence(course, late, 99), "c")
+        self.assertEqual(benchmark.blame_by_evidence(course, late, 99, asked="b"), "b")
+
+    def test_a_course_without_labels_is_a_copy_that_counts_no_misunderstanding(self):
+        course = SimpleNamespace(position={"a": 1, "c": 3}, concept={"qc": "c"}, about={"says-a": "a"})
+        hidden = benchmark.without_labels(course)
+        self.assertEqual((hidden.about, course.about), ({}, {"says-a": "a"}))
+        attempts = [{"question": "qc", "option": "says-a", "correct": False, "atMs": n} for n in range(2)]
+        self.assertEqual(benchmark.evidence_counts(hidden, attempts, 99), ({}, {"c": 2}, {}))
+        self.assertEqual(benchmark.blame_by_evidence(hidden, attempts, 99), "c")
+
+    def test_a_case_counts_each_method_and_where_only_one_of_it_and_the_trace_found_the_gap(self):
+        def row(named, count):
+            return {"gap": "a", "otherGap": "b", "named": named, "mostMistakes": count}
+
+        got = benchmark.case_figures([row("a", "a"), row("a", "b"), row("a", None), row("c", "a")])
+        self.assertEqual(set(got), {"trace", "mostMistakes"})
+        self.assertEqual({k: v["count"] for k, v in got["trace"].items()},
+                         {"found": 3, "declined": 0, "namedOtherGap": 0})
+        self.assertEqual({k: v["count"] for k, v in got["mostMistakes"].items()},
+                         {"found": 2, "declined": 1, "namedOtherGap": 1, "onlyTrace": 2, "onlyThis": 1})
+        self.assertEqual(got["mostMistakes"]["onlyTrace"], benchmark.figure(2, 4))
+        one_gap = benchmark.case_figures([{"gap": "a", "named": "a", "mostMistakes": "a"}])
+        self.assertNotIn("namedOtherGap", one_gap["trace"])
 
     def test_reachable_follows_links_up_to_four_and_skips_the_ones_left_out(self):
         links = {"a": ["b"], "b": ["c"], "c": ["d"], "d": ["e"], "e": ["f"], "x": ["y", "d"]}
@@ -134,6 +181,61 @@ class MapTest(unittest.TestCase):
         self.assertEqual(len([l for l in thin.links if l.status == "active"]), len(active) - len(gone))
         self.assertEqual(len([l for l in self.cmap.links if l.status == "active"]), len(active))  # the map is not changed
         self.assertTrue(set(gone) <= {f"{a}>{b}" for a, b in active})
+
+    def test_a_second_gap_is_never_behind_the_last_question(self):
+        plan = benchmark.plan_students(self.cmap, self.qset)
+        two = benchmark.plan_two_gaps(self.cmap, plan)
+        self.assertEqual(two, benchmark.plan_two_gaps(self.cmap, plan))  # drawn from the seed
+        self.assertEqual([{k: v for k, v in e.items() if k != "otherGap"} for e in two], plan)  # the same students
+        self.assertGreater(len({e["otherGap"] for e in two}), 20)  # not one concept for everybody
+        gaps = {e["gap"] for e in plan}
+        for entry in two:
+            with self.subTest(gap=entry["gap"]):
+                first = student.steps_to(self.cmap, entry["gap"])
+                other = student.steps_to(self.cmap, entry["otherGap"])
+                self.assertIn(entry["otherGap"], gaps - {entry["gap"]})  # a concept gaps are planted on
+                self.assertNotIn(entry["concept"], other)  # the question's concept does not need it
+                self.assertNotIn(entry["otherGap"], first)  # and neither gap needs the other
+                self.assertNotIn(entry["gap"], other)
+
+    def test_a_two_gap_student_is_sams_script_with_both_gaps(self):
+        entry = benchmark.plan_two_gaps(self.cmap, benchmark.plan_students(self.cmap, self.qset))[0]
+        spec = benchmark.student_spec(entry, "twoGaps")
+        original = student.steps_to
+        record = benchmark.invent_two_gaps(self.cmap, self.qset, spec, entry["otherGap"])
+        self.assertIs(student.steps_to, original)  # put back afterwards
+        self.assertEqual(record, benchmark.invent_two_gaps(self.cmap, self.qset, spec, entry["otherGap"]))
+        # a second gap on the first one changes nothing: the script itself is Sam's
+        self.assertEqual(benchmark.invent_two_gaps(self.cmap, self.qset, spec, entry["gap"]),
+                         student.invent(self.cmap, self.qset, spec))
+        last = record["attempts"][-1]
+        self.assertEqual((last["question"], last["correct"]), (entry["question"], False))
+        # the review asks the third question of both gaps
+        third = {q.concept: q.id for q in self.qset.questions if q.position == 3}
+        review = {a["question"] for a in record["attempts"] if a["session"] == last["session"]}
+        self.assertTrue({third[entry["gap"]], third[entry["otherGap"]]} <= review)
+
+    def test_two_gap_students_get_the_second_gap_wrong_far_more_often(self):
+        tested = {q.id: q.concept for q in self.qset.questions}
+        plan = benchmark.plan_two_gaps(self.cmap, benchmark.plan_students(self.cmap, self.qset))
+
+        def right_on_other(invented):
+            marks = [a["correct"] for entry, record in zip(plan, invented)
+                     for a in record["attempts"] if tested[a["question"]] == entry["otherGap"]]
+            return sum(marks) / len(marks)
+
+        one = [student.invent(self.cmap, self.qset, benchmark.student_spec(e, "gap")) for e in plan]
+        two = [benchmark.invent_two_gaps(self.cmap, self.qset, benchmark.student_spec(e, "twoGaps"), e["otherGap"])
+               for e in plan]
+        self.assertGreater(right_on_other(one), 0.75)  # 88% by the script
+        self.assertLess(right_on_other(two), 0.40)  # 25% by the script
+
+    def test_random_wrong_options_change_only_how_a_wrong_option_is_chosen(self):
+        entry = benchmark.plan_students(self.cmap, self.qset)[0]
+        usual, drawn = benchmark.student_spec(entry, "gap"), benchmark.random_options_spec(entry)
+        self.assertEqual(drawn["chanceGapOption"], 0.0)
+        differ = {k for k in usual if usual[k] != drawn[k]}
+        self.assertEqual(differ, {"id", "name", "chanceGapOption"})
 
 
 class BenchmarkRunTest(unittest.TestCase):
@@ -209,6 +311,59 @@ class BenchmarkRunTest(unittest.TestCase):
         self.assertEqual(cut["onlyRoute"]["diagnosisChanged"]["count"], cut["onlyRoute"]["cuts"])
         self.assertEqual(cut["otherRoute"]["diagnosisKept"]["count"], cut["otherRoute"]["cuts"])
         self.assertEqual(cut["onlyRoute"]["cuts"] + cut["otherRoute"]["cuts"], self.results["trace"]["found"]["count"])
+
+    def test_every_case_is_run_on_the_same_gaps_and_questions(self):
+        cases, rows = self.results["cases"], self.results["students"]
+        for name in ("twoGaps", "noLabels", "randomOptions"):
+            with self.subTest(case=name):
+                self.assertEqual([(r["gap"], r["question"]) for r in rows[name]],
+                                 [(r["gap"], r["question"]) for r in rows["gap"]])
+                self.assertEqual(cases[name]["students"], len(rows[name]))
+        self.assertEqual([r["answers"] for r in rows["noLabels"]], [r["answers"] for r in rows["gap"]])
+        one = cases["oneGap"]["methods"]  # the main case, with the two methods added to it
+        self.assertEqual(one["trace"]["found"], self.results["headline"])
+        for method in ("mostMistakes", "mostMistakesByMisunderstanding", "searchTop", "searchWithRecord"):
+            self.assertEqual(one[method]["found"], self.results["baselines"][method])
+        for name, case in cases.items():
+            if name == "about":
+                continue
+            for method, figures in case["methods"].items():
+                with self.subTest(case=name, method=method):
+                    key = "named" if method == "trace" else method
+                    of = rows["gap" if name == "oneGap" else name]
+                    self.assertEqual(figures["found"]["count"], sum(r[key] == r["gap"] for r in of))
+                    self.assertEqual(figures["declined"]["count"], sum(r[key] is None for r in of))
+
+    def test_with_the_labels_hidden_no_method_counts_a_misunderstanding(self):
+        cases, rows = self.results["cases"], self.results["students"]
+        self.assertTrue(any(r["namedEvidence"][2] for r in rows["gap"] if r["named"]))  # with labels, some count
+        for name in ("noLabels", "noLabelsNoGap"):
+            for row in rows[name]:
+                for key in ("namedEvidence", "gapEvidence"):
+                    if row.get(key):
+                        self.assertEqual(row[key][2], 0, (name, row["gap"], key))
+                self.assertNotIn("mostMistakesByMisunderstanding", row)
+        self.assertNotIn("mostMistakesByMisunderstanding", cases["noLabels"]["methods"])
+
+    def test_the_trace_cannot_name_the_second_gap(self):
+        two = self.results["cases"]["twoGaps"]["methods"]
+        self.assertEqual(two["trace"]["namedOtherGap"]["count"], 0)  # it is not behind the question
+        self.assertGreater(two["mostMistakes"]["namedOtherGap"]["count"], 0)  # but its wrong answers are there
+
+    def test_the_counts_with_no_link_are_the_counts_the_trace_makes(self):
+        course_data = read_course(SOURCES_DIR)
+        cmap = extract.build_map(course_data, client=None, log=lambda *_: None)
+        qset = questions.build_questions(course_data, cmap, client=None, log=lambda *_: None)
+        sam = student.invent(cmap, qset)  # Sam, as store/example holds Sam
+        attempt = benchmark.last_wrong(sam["attempts"])
+        with Graph(EXAMPLE_STORE) as graph:
+            rows = benchmark.diagnose(graph, sam["student"]["id"], attempt, attempt["atMs"])
+        right, wrong, shown = benchmark.evidence_counts(benchmark.Course(cmap, qset), sam["attempts"], attempt["atMs"])
+        self.assertTrue(any(r["hits"] for r in rows))
+        for r in rows:
+            with self.subTest(concept=r["id"]):
+                self.assertEqual((r["passes"], r["fails"], r["hits"]),
+                                 (right.get(r["id"], 0), wrong.get(r["id"], 0), shown.get(r["id"], 0)))
 
     # --- the README ---------------------------------------------------------------------------------
 
