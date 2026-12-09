@@ -253,6 +253,29 @@ def cmd_review_sample(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_benchmark(args: argparse.Namespace) -> int:
+    from studymapper import benchmark
+
+    results = benchmark.run(Path(args.work))
+    print(benchmark.report(results))
+    print()
+    text = benchmark.to_json(results)
+    if args.write:
+        benchmark.RESULTS_FILE.parent.mkdir(parents=True, exist_ok=True)
+        with open(benchmark.RESULTS_FILE, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+        print(f"Wrote {_shown(benchmark.RESULTS_FILE)}.")
+        return 0
+    kept = benchmark.RESULTS_FILE.read_text(encoding="utf-8") if benchmark.RESULTS_FILE.is_file() else None
+    if kept == text:
+        print(f"This run gives exactly the figures in {_shown(benchmark.RESULTS_FILE)}.")
+        return 0
+    print(f"This run differs from {_shown(benchmark.RESULTS_FILE)}"
+          if kept is not None else f"There is no {_shown(benchmark.RESULTS_FILE)} yet"
+          ". Run again with --write to put these figures there.")
+    return 1
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     # Passages hold mathematical symbols; print them even where the console's default encoding cannot.
     for stream in (sys.stdout, sys.stderr):
@@ -298,6 +321,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     review.add_argument("--seed", type=int, default=20261207,
                         help="the draw (default: 20261207, the second check; the first used 20261206)")
     review.set_defaults(func=cmd_review_sample)
+
+    bench = commands.add_parser(
+        "benchmark", help="how often the trace finds a planted gap, against two methods that do not use the links (no key)")
+    bench.add_argument("--work", default=str(REPO_DIR / "work" / "benchmark"),
+                       help="where to build the copies of the store the students go into (default: work/benchmark)")
+    bench.add_argument("--write", action="store_true", help="write the figures to data/benchmark/results.json "
+                       "(without it, check that a full run gives the figures already there)")
+    bench.set_defaults(func=cmd_benchmark)
 
     args = parser.parse_args(argv)
     return args.func(args)

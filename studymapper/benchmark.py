@@ -1,0 +1,645 @@
+"""How often the trace names a planted gap, against two methods that never walk the prerequisite links.
+
+``python -m studymapper benchmark`` runs it. There is no model, no key and no network, and every run
+gives the same figures: each choice below is drawn from a seeded generator.
+
+The students. For each concept of the map with a question two or three links after it, one invented
+student is made with ``student.invent`` (the script that made Sam): the gap is planted on that concept,
+the answers keep the chances in data/student/sam.json, and the last answer is a scripted wrong one to
+a question two or three links after the gap. All the students are written into one copy of
+store/example under work/benchmark/, and the trace runs on each exactly as ``python -m studymapper
+demo`` runs it: the same ``$need`` and ``$clear``, nothing excluded, and the time of the last answer as
+``$asOf``. A student counts as found when the first suspect is the planted gap.
+
+The baselines never read a REQUIRES link: the concept with the most wrong answers, and a search of the
+passages with the words of the last wrong question. See ``blame_most_mistakes`` and ``blame_by_search``.
+
+The other runs: students with no gap, and students cut off before any answer about their gap exists
+(the right result is to decline); one link cut on the chain to the gap; and the trace reading a map
+that is not the one the students were made from.
+"""
+
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+import random
+import re
+import shutil
+import sys
+from collections import defaultdict, deque
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+
+from studymapper import extract, questions, student
+from studymapper.build import EXAMPLE_STORE, SOURCES_DIR, WORK_DIR, load_student
+from studymapper.graph import Graph
+from studymapper.ingest import read_course
+
+REPO_DIR = Path(__file__).resolve().parent.parent
+RESULTS_FILE = REPO_DIR / "data" / "benchmark" / "results.json"
+BENCHMARK_DIR = WORK_DIR / "benchmark"
+
+SEED = 20261211  # every draw below is made from this and a name, so a change to one draw leaves the others alone
+DISTANCES = (2, 3)  # the last question is this many links after the gap
+NEED, CLEAR = 2, 2  # the trace's $need and $clear, the demo's values
+SEARCH_PASSAGES = 10  # how many of the best-matching passages the text search with the record looks at
+REMOVED = 0.10  # the share of links left out of the map in the runs on another map
+REMOVAL_DRAWS = 5  # how many such random draws
+TRACE_REACH = 4  # the trace follows at most this many links back (trace.cypher)
+SEARCH_SENSITIVITY = (5, 10, 20, 40)  # the same baseline with other numbers of passages, to show the choice of 10 is not what limits it
+SHARD_SIZE = 20  # students to a copy of the store
+
+Rows = List[Dict[str, Any]]
+
+
+def wilson(k: int, n: int) -> List[float]:
+    """The Wilson interval of tools/review.py (95%, rounded to three places), the one the link checks use."""
+    module = sys.modules.get("studymapper_review_tool")
+    if module is None:
+        spec = importlib.util.spec_from_file_location("studymapper_review_tool", REPO_DIR / "tools" / "review.py")
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        sys.modules["studymapper_review_tool"] = module
+        spec.loader.exec_module(module)
+    return module.wilson(k, n)
+
+
+def figure(k: int, n: int) -> Dict[str, Any]:
+    """A count out of ``n`` with its 95% Wilson interval."""
+    return {"count": k, "of": n, "wilson95": [low + 0.0 for low in wilson(k, n)] if n else None}  # + 0.0: no -0.0
+
+
+def percent(k: int, n: int) -> str:
+    """'62%' as the README gives it: Python's round, which takes a tie to the even number."""
+    return f"{round(100 * k / n)}%"
+
+
+def rng_for(*name: Any) -> random.Random:
+    """A generator for one named draw; a string seed gives the same stream on every machine."""
+    return random.Random(":".join(str(part) for part in (SEED, *name)))
+
+
+# --- The students ---------------------------------------------------------------------------------
+
+
+def plan_students(cmap: extract.ConceptMap, qset: questions.QuestionSet) -> Rows:
+    """For each concept that has a question two or three links after it, the student to make for it.
+
+    The last question is drawn from the questions on those concepts, the concept first and then one of
+    its questions, so each concept after the gap is as likely as any other. Gaps run in course order.
+    """
+    by_concept: Dict[str, List[str]] = defaultdict(list)
+    for question in qset.questions:
+        by_concept[question.concept].append(question.id)
+    out: Rows = []
+    for concept in sorted(cmap.concepts, key=lambda c: c.position):
+        steps = student.steps_to(cmap, concept.id)
+        after = sorted(c for c, d in steps.items() if d in DISTANCES and by_concept.get(c))
+        if not after:
+            continue
+        draw = rng_for("student", concept.id)
+        asked = draw.choice(after)
+        out.append({"gap": concept.id, "distance": steps[asked], "concept": asked,
+                    "question": draw.choice(sorted(by_concept[asked])), "seed": draw.randrange(2 ** 31)})
+    return out
+
+
+def student_spec(entry: Dict[str, Any], prefix: str, with_gap: bool = True) -> Dict[str, Any]:
+    """Sam's settings with this student's id, seed, gap and last question.
+
+    A student with no gap keeps the gap concept only to shape the last session (the questions on it and
+    on the concepts after it are asked, as for the others); every chance of a right answer is the 'known'
+    one, and no wrong answer is drawn towards the gap.
+    """
+    spec = copy.deepcopy(student.settings())
+    spec.update({"id": f"{prefix}-{entry['gap']}", "name": f"{prefix} {entry['gap']}", "seed": entry["seed"],
+                 "gap": entry["gap"],
+                 "about": "Invented for the benchmark (studymapper/benchmark.py): a script wrote every answer."})
+    spec["review"]["lastQuestion"] = entry["question"]
+    if not with_gap:
+        known = spec["chanceRight"]["known"]
+        spec["chanceRight"] = {"known": known, "gap": known, "afterGap": [known] * len(spec["chanceRight"]["afterGap"])}
+        spec["chanceGapOption"] = 0.0
+    return spec
+
+
+def thinner(cmap: extract.ConceptMap, share: float, draw: str) -> Tuple[extract.ConceptMap, List[str]]:
+    """The map with a random share of its links in use set aside, and those links as 'from>to' (the
+    form the trace's ``$excluded`` takes)."""
+    active = sorted((l.source, l.target) for l in cmap.links if l.status == "active")
+    gone = rng_for(draw).sample(active, round(share * len(active)))
+    pairs = set(gone)
+    thin = copy.deepcopy(cmap)
+    for link in thin.links:
+        if (link.source, link.target) in pairs:
+            link.status = "rejected"
+    return thin, sorted(f"{a}>{b}" for a, b in gone)
+
+
+# --- The trace and the baselines ------------------------------------------------------------------
+
+
+def diagnose(graph: Graph, who: str, attempt: Dict[str, Any], as_of: int, excluded: Sequence[str] = ()) -> Rows:
+    """queries/trace.cypher, with the parameters cmd_demo gives it."""
+    return graph.run_named("trace", {"student": who, "attempt": attempt["id"], "asOf": as_of,
+                                     "excluded": list(excluded), "need": NEED, "clear": CLEAR})
+
+
+def first_suspect(rows: Rows) -> Optional[Dict[str, Any]]:
+    """The diagnosis: the first suspect, or None when no concept has enough answers against it."""
+    return rows[0] if rows and rows[0]["verdict"] == "suspect" else None
+
+
+class Course:
+    """What the baselines may use: the concepts in course order, each question's concept, and what each
+    wrong option says it is about. Not a single REQUIRES link."""
+
+    def __init__(self, cmap: extract.ConceptMap, qset: questions.QuestionSet) -> None:
+        self.position = {c.id: c.position for c in cmap.concepts}
+        self.concept = {q.id: q.concept for q in qset.questions}
+        self.stem = {q.id: q.stem for q in qset.questions}
+        self.about = {o.id: o.about for q in qset.questions for o in q.options if not o.correct}
+
+
+def count_mistakes(course: Course, attempts: Rows, as_of: int, by_misunderstanding: bool) -> Dict[str, int]:
+    """The wrong answers in the record up to ``as_of``, counted against a concept each.
+
+    Plain: a wrong answer counts against the concept its question tests. By misunderstanding: it counts
+    against the concept its chosen option's misunderstanding is about (that label can name a concept
+    earlier than the one tested, and the question writer was limited to the concepts the map links the
+    tested one to when it chose it, so this form leans on the map, though it never walks a link).
+    """
+    wrong: Dict[str, int] = defaultdict(int)
+    for a in attempts:
+        if a["atMs"] <= as_of and not a["correct"]:
+            wrong[course.about[a["option"]] if by_misunderstanding else course.concept[a["question"]]] += 1
+    return wrong
+
+
+def blame_most_mistakes(course: Course, attempts: Rows, as_of: int, by_misunderstanding: bool) -> Optional[str]:
+    """Baseline (a): the concept with the most wrong answers in the record up to ``as_of``.
+
+    A concept needs at least NEED wrong answers, as the trace does; a tie goes to the earlier concept in
+    the course, then to the smaller id. With no such concept the baseline names nothing.
+    """
+    wrong = count_mistakes(course, attempts, as_of, by_misunderstanding)
+    ranked = sorted(wrong, key=lambda c: (-wrong[c], course.position[c], c))
+    return ranked[0] if ranked and wrong[ranked[0]] >= NEED else None
+
+
+def tied_for_most(course: Course, attempts: Rows, as_of: int, concept: str) -> bool:
+    """Whether ``concept`` shares the highest count of plain wrong answers with another concept, so that
+    baseline (a)'s tie rule, not the counts, decides between them."""
+    wrong = count_mistakes(course, attempts, as_of, False)
+    top = max(wrong.values(), default=0)
+    return wrong.get(concept, 0) == top and sum(v == top for v in wrong.values()) > 1
+
+
+SEARCH = ("CALL db.index.fulltext.queryNodes('passage_text', $words) YIELD node, score "
+          "RETURN node.id AS id, score ORDER BY score DESC, id LIMIT $k")
+INTRODUCES = "MATCH (p:Passage)-[:INTRODUCES]->(c:Concept) RETURN p.id AS passage, c.id AS concept"
+SEARCH_DEPTH = max(SEARCH_SENSITIVITY) + 5  # passages fetched for a stem; the baselines read the first ``k``
+
+
+def search_words(stem: str) -> str:
+    """The stem as the index takes it: lower-case words and numbers (it refuses brackets and quotes)."""
+    return " ".join(re.findall(r"[a-z0-9]+", stem.lower()))
+
+
+class Searcher:
+    """Relate's full-text index on the passages (``passage_text``), searched with the words of a question's stem.
+
+    The ids of the best-matching passages, best first. Scores are rounded to six places before ties go
+    to the smaller id, so no machine's last digit reorders two passages. Each stem is searched once.
+    """
+
+    def __init__(self, graph: Graph) -> None:
+        self.graph = graph
+        self.cache: Dict[str, List[str]] = {}
+        self.introduces: Dict[str, List[str]] = defaultdict(list)  # a passage to the concepts it introduces
+        for r in graph.run(INTRODUCES):
+            self.introduces[r["passage"]].append(r["concept"])
+
+    def best(self, stem: str, k: int) -> List[str]:
+        if stem not in self.cache:
+            rows = self.graph.run(SEARCH, {"words": search_words(stem), "k": SEARCH_DEPTH})
+            self.cache[stem] = [r["id"] for r in sorted(rows, key=lambda r: (-round(r["score"], 6), r["id"]))]
+        return self.cache[stem][:k]
+
+
+def blame_by_search(searcher: Searcher, course: Course, attempt: Dict[str, Any], attempts: Rows, as_of: int,
+                    k: int = SEARCH_PASSAGES) -> Dict[str, Any]:
+    """Baseline (b), the text search, in two forms. Both search the passages with the words of the stem
+    of the last wrong question, and neither reads a REQUIRES link.
+
+    ``top``: the concept the best-matching passage introduces; a passage that introduces several gives
+    the earliest in the course. ``topAny`` lists all of them, for the run that credits the passage with
+    every concept it introduces.
+
+    ``withRecord``, the fairer form: the concepts the ``k`` best-matching passages introduce, and the
+    concept the question tests, are the candidates, and the one with the most wrong answers to its own
+    questions in the record up to ``as_of`` is blamed, if it has at least NEED (as the trace requires).
+    A tie goes to the earlier concept in the course, as in baseline (a). So it has what the trace has,
+    the question's words, the concept asked and the record, except the links. ``candidates`` are the
+    concepts it chose from.
+    """
+    asked = course.concept[attempt["question"]]
+    found = searcher.best(course.stem[attempt["question"]], k)
+    top = sorted(searcher.introduces.get(found[0], []), key=lambda c: course.position[c]) if found else []
+    candidates = {asked} | {c for passage in found for c in searcher.introduces.get(passage, [])}
+    wrong: Dict[str, int] = defaultdict(int)
+    for a in attempts:
+        if a["atMs"] <= as_of and not a["correct"]:
+            wrong[course.concept[a["question"]]] += 1
+    ranked = sorted(candidates, key=lambda c: (-wrong[c], course.position[c], c))
+    return {"top": top[0] if top else None, "topAny": top, "candidates": candidates,
+            "withRecord": ranked[0] if wrong[ranked[0]] >= NEED else None}
+
+
+# --- One student ----------------------------------------------------------------------------------
+
+
+def evidence_start(course: Course, attempts: Rows, concept: str) -> Optional[int]:
+    """When the first answer that counts for or against ``concept`` was given, as the trace counts them:
+    an answer to one of its own questions, or a wrong option on another question that shows a
+    misunderstanding about it."""
+    times = [a["atMs"] for a in attempts
+             if course.concept[a["question"]] == concept
+             or (not a["correct"] and course.about[a["option"]] == concept)]
+    return min(times) if times else None
+
+
+def reachable(links: Dict[str, List[str]], start: str, goal: str, out: Set[str]) -> bool:
+    """Whether ``goal`` is within TRACE_REACH links of ``start`` along ``links`` (a concept to the ones it
+    requires), leaving out the links in ``out`` as 'from>to'."""
+    seen, queue = {start}, deque([(start, 0)])
+    while queue:
+        here, depth = queue.popleft()
+        if here == goal:
+            return True
+        if depth == TRACE_REACH:
+            continue
+        for there in links.get(here, []):
+            if there not in seen and f"{here}>{there}" not in out:
+                seen.add(there)
+                queue.append((there, depth + 1))
+    return False
+
+
+def last_wrong(attempts: Rows) -> Dict[str, Any]:
+    """The last answer that was wrong, which the demo and the benchmark trace from."""
+    return next(a for a in reversed(attempts) if not a["correct"])
+
+
+def outcome(rows: Rows, gap: Optional[str]) -> Dict[str, Any]:
+    """What the trace said: the concept named (or None), how many links back it is, and, for the gap, its place."""
+    top = first_suspect(rows)
+    row = {"named": top["id"] if top else None, "hops": top["hops"] if top else None,
+           "namedEvidence": [top["passes"], top["fails"], top["hits"]] if top else None}
+    if gap is not None:
+        mine = next((n for n, r in enumerate(rows) if r["id"] == gap), None)
+        row["gapRank"] = None if mine is None else mine + 1
+        row["gapVerdict"] = None if mine is None else rows[mine]["verdict"]
+        row["gapEvidence"] = None if mine is None else [rows[mine]["passes"], rows[mine]["fails"], rows[mine]["hits"]]
+    return row
+
+
+# --- The whole benchmark --------------------------------------------------------------------------
+
+
+class Shards:
+    """The students, spread over several copies of store/example under work/.
+
+    The trace counts a concept's answers by walking from the concept to every attempt on its questions
+    and only then keeping the student's own, so one trace takes longer the more students a store holds.
+    A few students to a copy keeps a run short. Nothing is written to store/example: each copy is made
+    with ``shutil.copytree`` and the copy is what is opened for writing.
+    """
+
+    def __init__(self, work: Path, size: int = SHARD_SIZE) -> None:
+        work = work.resolve()
+        if WORK_DIR.resolve() not in work.parents:
+            raise SystemExit(f"Refusing to use {work}: the benchmark builds its stores under work/.")
+        if work.exists():
+            shutil.rmtree(work)
+        work.mkdir(parents=True)
+        self.work, self.size = work, size
+        self.graphs: List[Graph] = []
+        self.where: Dict[str, Graph] = {}
+        self._held = 0
+
+    def add(self, record: Dict[str, Any]) -> None:
+        """Write one student's record into the copy that has room."""
+        if not self.graphs or self._held >= self.size:
+            folder = self.work / f"store-{len(self.graphs) + 1:02d}"
+            shutil.copytree(EXAMPLE_STORE, folder)
+            self.graphs.append(Graph(folder, read_only=False))
+            self._held = 0
+        load_student(self.graphs[-1], record)
+        self.where[record["student"]["id"]] = self.graphs[-1]
+        self._held += 1
+
+    def close(self) -> None:
+        for graph in self.graphs:
+            graph.close()
+
+    def __enter__(self) -> "Shards":
+        return self
+
+    def __exit__(self, *exc: Any) -> None:
+        self.close()
+
+
+def run(work: Path = BENCHMARK_DIR) -> Dict[str, Any]:
+    """Run the whole benchmark and return its results, the dict that data/benchmark/results.json holds."""
+    course_data = read_course(SOURCES_DIR)
+    cmap = extract.build_map(course_data, client=None, log=lambda *_: None)
+    qset = questions.build_questions(course_data, cmap, client=None, log=lambda *_: None)
+    course = Course(cmap, qset)
+    base = student.settings()
+
+    plan = plan_students(cmap, qset)
+    thin_map, thin_excluded = thinner(cmap, REMOVED, "students-from-a-thinner-map")
+    thin_plan = plan_students(thin_map, qset)
+    active = sorted((l.source, l.target) for l in cmap.links if l.status == "active")
+    links: Dict[str, List[str]] = defaultdict(list)
+    for a, b in active:
+        links[a].append(b)
+
+    results: Dict[str, Any] = {}
+    with Shards(work) as shards:
+        # Write every student into a copy of the store, and keep each one's record.
+        cohorts: Dict[str, List[Tuple[Dict[str, Any], Dict[str, Any]]]] = {}
+        for label, source, entries, with_gap in (("gap", cmap, plan, True), ("noGap", cmap, plan, False),
+                                                 ("thinnerMap", thin_map, thin_plan, True)):
+            cohorts[label] = []
+            for entry in entries:
+                record = student.invent(source, qset, student_spec(entry, label, with_gap))
+                shards.add(record)
+                cohorts[label].append((entry, record))
+        searcher = Searcher(shards.graphs[0])  # the passages and their full-text index are the same in every copy
+
+        def trace_all(label: str, as_of=None, excluded: Sequence[str] = ()) -> List[Rows]:
+            """The trace for each student of a cohort, at ``as_of(entry, record)`` or the last answer's time."""
+            out = []
+            for entry, record in cohorts[label]:
+                attempt = last_wrong(record["attempts"])
+                when = attempt["atMs"] if as_of is None else as_of(entry, record)
+                out.append(diagnose(shards.where[record["student"]["id"]], record["student"]["id"], attempt,
+                                    when, excluded))
+            return out
+
+        def baseline_row(record: Dict[str, Any], when: int) -> Dict[str, Any]:
+            attempts, attempt = record["attempts"], last_wrong(record["attempts"])
+            by_search = blame_by_search(searcher, course, attempt, attempts, when)
+            return {"mostMistakes": blame_most_mistakes(course, attempts, when, False),
+                    "mostMistakesByMisunderstanding": blame_most_mistakes(course, attempts, when, True),
+                    "searchTop": by_search["top"], "searchTopAny": by_search["topAny"],
+                    "searchCandidates": by_search["candidates"], "searchWithRecord": by_search["withRecord"]}
+
+        # 1. The headline and the baselines, on the students with a gap.
+        gap_rows = trace_all("gap")
+        students: Rows = []
+        for (entry, record), rows in zip(cohorts["gap"], gap_rows):
+            base_row = baseline_row(record, last_wrong(record["attempts"])["atMs"])
+            attempt = last_wrong(record["attempts"])
+            by_k = {str(k): blame_by_search(searcher, course, attempt, record["attempts"], attempt["atMs"], k)
+                    ["withRecord"] for k in SEARCH_SENSITIVITY}
+            covers, held = entry["gap"] in base_row.pop("searchTopAny"), entry["gap"] in base_row.pop("searchCandidates")
+            tied = tied_for_most(course, record["attempts"], attempt["atMs"], entry["gap"])
+            students.append({"gap": entry["gap"], "distance": entry["distance"], "question": entry["question"],
+                             "concept": entry["concept"], "answers": len(record["attempts"]),
+                             **outcome(rows, entry["gap"]), **base_row, "searchTopAny": covers,
+                             "searchCandidatesHoldGap": held, "searchWithRecordByPassages": by_k,
+                             "gapTiedForMostMistakes": tied})
+
+        n = len(students)
+        found = sum(r["named"] == r["gap"] for r in students)
+        declined = sum(r["named"] is None for r in students)
+        results["headline"] = figure(found, n)
+        results["trace"] = {
+            "found": figure(found, n),
+            "declined": figure(declined, n),
+            "namedAnother": figure(n - found - declined, n),
+            "namedNearer": figure(sum(r["named"] not in (None, r["gap"]) and r["hops"] < r["distance"]
+                                      for r in students), n),
+            "namedFarther": figure(sum(r["named"] not in (None, r["gap"]) and r["hops"] > r["distance"]
+                                       for r in students), n),
+            "gapFirstOrSecond": figure(sum(r["gapRank"] is not None and r["gapRank"] <= 2 for r in students), n),
+            "byDistance": {str(d): figure(sum(r["named"] == r["gap"] for r in students if r["distance"] == d),
+                                          sum(r["distance"] == d for r in students)) for d in DISTANCES},
+        }
+        results["baselines"] = {
+            "mostMistakes": figure(sum(r["mostMistakes"] == r["gap"] for r in students), n),
+            "mostMistakesGapTied": figure(sum(r["gapTiedForMostMistakes"] for r in students), n),
+            "mostMistakesFoundOnATie": figure(sum(r["gapTiedForMostMistakes"] and r["mostMistakes"] == r["gap"]
+                                                  for r in students), n),
+            "mostMistakesByMisunderstanding": figure(sum(r["mostMistakesByMisunderstanding"] == r["gap"] for r in students), n),
+            "searchTop": figure(sum(r["searchTop"] == r["gap"] for r in students), n),
+            "searchTopAny": figure(sum(r["searchTopAny"] for r in students), n),
+            "searchWithRecord": figure(sum(r["searchWithRecord"] == r["gap"] for r in students), n),
+            "searchCandidatesHoldGap": figure(sum(r["searchCandidatesHoldGap"] for r in students), n),
+            "searchWithRecordByPassages": {
+                str(k): figure(sum(r["searchWithRecordByPassages"][str(k)] == r["gap"] for r in students), n)
+                for k in SEARCH_SENSITIVITY},
+        }
+
+        # 2. Cases where the right result is to decline.
+        def declines(rows: Rows) -> Dict[str, Any]:
+            m = len(rows)
+            return {"students": m,
+                    "trace": {"declined": figure(sum(r["named"] is None for r in rows), m),
+                              "accused": figure(sum(r["named"] is not None for r in rows), m)},
+                    "baselines": {k: {"declined": figure(sum(r[k] is None for r in rows), m),
+                                      "accused": figure(sum(r[k] is not None for r in rows), m)}
+                                  for k in ("mostMistakes", "mostMistakesByMisunderstanding", "searchTop", "searchWithRecord")}}
+
+        no_gap: Rows = []
+        for (entry, record), rows in zip(cohorts["noGap"], trace_all("noGap")):
+            base_row = baseline_row(record, last_wrong(record["attempts"])["atMs"])
+            for key in ("searchTopAny", "searchCandidates"):
+                base_row.pop(key)
+            no_gap.append({"gap": entry["gap"], "answers": len(record["attempts"]), **outcome(rows, None), **base_row})
+
+        def before_the_gap_shows(entry, record):
+            """One millisecond before the first answer that counts for or against the planted gap."""
+            first = evidence_start(course, record["attempts"], entry["gap"])
+            if first is None:
+                raise ValueError(f"{record['student']['id']} has no answer about its own gap")
+            return first - 1
+
+        cut_off: Rows = []
+        for (entry, record), rows in zip(cohorts["gap"], trace_all("gap", before_the_gap_shows)):
+            when = before_the_gap_shows(entry, record)
+            base_row = baseline_row(record, when)
+            for key in ("searchTopAny", "searchCandidates"):
+                base_row.pop(key)
+            cut_off.append({"gap": entry["gap"], "answers": sum(a["atMs"] <= when for a in record["attempts"]),
+                            **outcome(rows, entry["gap"]), **base_row})
+
+        results["declines"] = {"noGap": declines(no_gap), "cutOff": declines(cut_off)}
+        results["declines"]["cutOff"]["gapNamed"] = figure(sum(r["named"] == r["gap"] for r in cut_off), n)
+
+        # 3a. Cut one link on the chain from the last question's concept to the gap.
+        cuts: Rows = []
+        for (entry, record), rows, row in zip(cohorts["gap"], gap_rows, students):
+            if row["named"] != entry["gap"]:
+                continue
+            chain = next(r["chain"] for r in rows if r["id"] == entry["gap"])
+            pairs = [f"{a}>{b}" for a, b in zip(chain, chain[1:])]
+            cut = rng_for("cut", entry["gap"]).choice(pairs)
+            attempt = last_wrong(record["attempts"])
+            after = outcome(diagnose(shards.where[record["student"]["id"]], record["student"]["id"], attempt,
+                                     attempt["atMs"], [cut]), entry["gap"])
+            cuts.append({"gap": entry["gap"], "cut": cut, "chain": len(pairs),
+                         "otherRoute": reachable(links, entry["concept"], entry["gap"], {cut}),
+                         "named": after["named"], "hops": after["hops"]})
+        other = [c for c in cuts if c["otherRoute"]]
+        sole = [c for c in cuts if not c["otherRoute"]]
+        results["controls"] = {"linkCut": {
+            "students": len(cuts),
+            "diagnosisChanged": figure(sum(c["named"] != c["gap"] for c in cuts), len(cuts)),
+            "onlyRoute": {"cuts": len(sole),
+                          "diagnosisChanged": figure(sum(c["named"] != c["gap"] for c in sole), len(sole)),
+                          "declined": figure(sum(c["named"] is None for c in sole), len(sole)),
+                          "namedAnother": figure(sum(c["named"] not in (None, c["gap"]) for c in sole), len(sole))},
+            "otherRoute": {"cuts": len(other),
+                           "diagnosisKept": figure(sum(c["named"] == c["gap"] for c in other), len(other))},
+        }}
+
+        # 3b. The trace reads a map that is not the one the students came from.
+        def tally(rows_per_student: List[Rows], label: str) -> Dict[str, Any]:
+            gaps = [e["gap"] for e, _ in cohorts[label]]
+            named = [(first_suspect(r) or {}).get("id") for r in rows_per_student]
+            return {"found": figure(sum(a == g for a, g in zip(named, gaps)), len(gaps)),
+                    "declined": figure(sum(a is None for a in named), len(gaps))}
+
+        draws = []
+        for d in range(1, REMOVAL_DRAWS + 1):
+            _, gone = thinner(cmap, REMOVED, f"trace-reads-fewer-links-{d}")
+            draws.append({"draw": d, "removed": len(gone), **tally(trace_all("gap", None, gone), "gap")})
+        results["controls"]["otherMap"] = {
+            "removedFromTrace": {"share": REMOVED, "draws": draws},
+            "studentsFromThinnerMap": {
+                "students": len(cohorts["thinnerMap"]), "linksSetAside": len(thin_excluded),
+                "traceReadsFullMap": tally(trace_all("thinnerMap"), "thinnerMap"),
+                "traceReadsThinnerMap": tally(trace_all("thinnerMap", None, thin_excluded), "thinnerMap")},
+        }
+
+        # The links the checks rejected, put back in use for the trace (in this copy of the store only).
+        rejected = [(l.source, l.target) for l in cmap.links if l.status == "rejected"]
+        flip = "MATCH (a:Concept {id: $from})-[r:REQUIRES]->(b:Concept {id: $to}) SET r.status = $status"
+        for copy_of_store in shards.graphs:
+            for a, b in rejected:
+                copy_of_store.run(flip, {"from": a, "to": b, "status": "active"})
+        back = tally(trace_all("gap"), "gap")
+        for copy_of_store in shards.graphs:
+            for a, b in rejected:
+                copy_of_store.run(flip, {"from": a, "to": b, "status": "rejected"})
+        results["controls"]["otherMap"]["rejectedPutBack"] = {"links": len(rejected), **back}
+
+    settings = {
+        "seed": SEED, "distances": list(DISTANCES), "need": NEED, "clear": CLEAR, "excluded": [],
+        "chances": {k: base[k] for k in ("chanceRight", "chanceGapOption", "questionsPerConcept", "daysBetweenSessions")},
+        "review": {"stepsAfterGap": base["review"]["stepsAfterGap"]},
+        "searchPassages": SEARCH_PASSAGES, "removedShare": REMOVED, "removalDraws": REMOVAL_DRAWS,
+        "map": {"concepts": len(cmap.concepts), "linksInUse": len(active), "questions": len(qset.questions),
+                "eligibleGaps": len(plan)},
+    }
+    return {"about": ABOUT, "settings": settings, **results,
+            "students": {"gap": students, "noGap": no_gap, "cutOff": cut_off, "linkCut": cuts}}
+
+
+ABOUT = ("How often the trace (queries/trace.cypher) names a gap that a script planted, against two methods that "
+         "never read a prerequisite link. The students are invented by studymapper/student.py from the map the "
+         "trace reads, which flatters it. Made by `python -m studymapper benchmark --write`; every figure is a "
+         "count with a 95% Wilson interval.")
+
+
+def to_json(results: Dict[str, Any]) -> str:
+    """The results as text: the figures indented, each student's row on one line, the same bytes every run."""
+
+    def plain(v: Any) -> bool:
+        """A value that fits on a line: not a list of dicts, and not a dict holding anything but plain values."""
+        if isinstance(v, dict):
+            return all(not isinstance(x, dict) and not (isinstance(x, list) and x and isinstance(x[0], dict))
+                       for x in v.values())
+        return not (isinstance(v, list) and v and isinstance(v[0], dict))
+
+    def lay(v: Any, depth: int) -> str:
+        pad = "  " * depth
+        if plain(v) and isinstance(v, dict):
+            return json.dumps(v, ensure_ascii=False)
+        if isinstance(v, dict):
+            inner = ",\n".join(f"{pad}  {json.dumps(k)}: {lay(x, depth + 1)}" for k, x in v.items())
+            return "{\n" + inner + "\n" + pad + "}"
+        if isinstance(v, list) and v and isinstance(v[0], dict):
+            return "[\n" + ",\n".join(f"{pad}  {lay(x, depth + 1)}" for x in v) + "\n" + pad + "]"
+        return json.dumps(v, ensure_ascii=False)
+
+    return lay(results, 0) + "\n"
+
+
+def committed() -> Optional[Dict[str, Any]]:
+    return json.loads(RESULTS_FILE.read_text(encoding="utf-8")) if RESULTS_FILE.is_file() else None
+
+
+def _says(f: Dict[str, Any]) -> str:
+    """'35 of 53 (66%, 95% interval 53% to 77%)'"""
+    low, high = f["wilson95"] if f["wilson95"] else (0, 0)
+    return (f"{f['count']} of {f['of']} ({percent(f['count'], f['of'])}, 95% interval "
+            f"{round(100 * low)}% to {round(100 * high)}%)")
+
+
+def report(r: Dict[str, Any]) -> str:
+    """What the command prints: the headline, both baselines, the decline cases and the controls."""
+    t, b, d, c = r["trace"], r["baselines"], r["declines"], r["controls"]
+    n = t["found"]["of"]
+    lines = [
+        f"StudyMapper benchmark: how often the trace finds a planted gap ({n} invented students, seed {r['settings']['seed']})",
+        "",
+        f"The trace names the planted gap first for {_says(t['found'])}.",
+        f"  It named a concept nearer the question than the gap for {_says(t['namedNearer'])}, a farther one for "
+        f"{_says(t['namedFarther'])}, and declined for {_says(t['declined'])}.",
+        f"  Gap two links before the question: {_says(t['byDistance']['2'])}; three links: {_says(t['byDistance']['3'])}.",
+        "",
+        "Methods that never read a prerequisite link:",
+        f"  (a) the concept with the most wrong answers: {_says(b['mostMistakes'])}",
+        f"      the gap shared the most wrong answers with another concept for {_says(b['mostMistakesGapTied'])}; "
+        f"the tie rule (the earlier concept in the course) gave it to the gap for {b['mostMistakesFoundOnATie']['count']}",
+        f"      counting each wrong answer against what its option's misunderstanding is about: "
+        f"{_says(b['mostMistakesByMisunderstanding'])}",
+        f"  (b) the concept the best-matching passage introduces, for the last wrong question's words: {_says(b['searchTop'])}",
+        f"      crediting every concept that passage introduces: {_says(b['searchTopAny'])}",
+        f"      the {r['settings']['searchPassages']} best passages, then the most wrong answers among their concepts: "
+        f"{_says(b['searchWithRecord'])}",
+        "",
+        "Where the right result is to name no gap:",
+    ]
+    for key, what in (("noGap", "students with no gap"), ("cutOff", "students cut off before any answer about their gap")):
+        x = d[key]
+        lines.append(f"  {what} ({x['students']}): the trace declined {_says(x['trace']['declined'])} and "
+                     f"accused a concept {_says(x['trace']['accused'])}")
+        lines.append("      the baselines accused: " + "; ".join(
+            f"{name} {_says(x['baselines'][k]['accused'])}" for name, k in (
+                ("(a)", "mostMistakes"), ("(a, by misunderstanding)", "mostMistakesByMisunderstanding"),
+                ("(b, top passage)", "searchTop"), ("(b, with the record)", "searchWithRecord"))))
+    cut = c["linkCut"]
+    lines += ["", "Controls:",
+              f"  One link cut on the chain to the gap: the diagnosis changed for {_says(cut['diagnosisChanged'])}.",
+              f"    Where no other route of four links or fewer reached the gap: changed for "
+              f"{_says(cut['onlyRoute']['diagnosisChanged'])}; where one did: kept for {_says(c['linkCut']['otherRoute']['diagnosisKept'])}."]
+    other = c["otherMap"]
+    found = [x["found"]["count"] for x in other["removedFromTrace"]["draws"]]
+    lines.append(f"  The trace reads a map with {round(100 * other['removedFromTrace']['share'])}% of its links removed "
+                 f"(each of {len(found)} draws): found {', '.join(str(k) for k in found)} of {n}; the first draw "
+                 f"{_says(other['removedFromTrace']['draws'][0]['found'])}.")
+    put = other["rejectedPutBack"]
+    lines.append(f"  The {put['links']} links the review rejected put back in use: {_says(put['found'])}.")
+    thin = other["studentsFromThinnerMap"]
+    lines.append(f"  Students made from a map with {thin['linksSetAside']} links set aside ({thin['students']} students), "
+                 f"traced on the full map: {_says(thin['traceReadsFullMap']['found'])}; "
+                 f"on the thinner map they came from: {_says(thin['traceReadsThinnerMap']['found'])}.")
+    return "\n".join(lines)
