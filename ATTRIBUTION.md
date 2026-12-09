@@ -12,9 +12,9 @@ The example course in `data/sources/`, and the passages stored from it in `store
 
 ## Algorithms, by Jeff Erickson
 
-- 1st edition, June 2019. © Copyright 2019 Jeff Erickson. The book's page: https://jeffe.cs.illinois.edu/teaching/algorithms/ (or http://algorithms.wtf)
+- 1st edition, June 2019. © Copyright 2019 Jeff Erickson. The book's page: https://jeffe.cs.illinois.edu/teaching/algorithms/
 - Licence: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
-- From the book's page: "If you redistribute any of this material, please include a link back to this web page, either directly or through the mnemomic shortcut http://algorithms.wtf." The link is above, and in every module file taken from the book.
+- From the book's page: "If you redistribute any of this material, please include a link back to this web page". The direct link, https://jeffe.cs.illinois.edu/teaching/algorithms/, is above and in every module file taken from the book. The shortcut address the page also offers answered "not found" on 9 December 2026, so it is not used here.
 - Used: chapter 5 (Basic Graph Algorithms), sections 5.1 to 5.7; chapter 6 (Depth-First Search), its introduction and sections 6.1, 6.2, 6.3, 6.5 and 6.6, leaving out 6.4 (Memoization and Dynamic Programming); chapter 8 (Shortest Paths), its introduction and sections 8.1 to 8.7.
 
 ## What was changed
