@@ -1,15 +1,16 @@
 // The trace: Sam's last wrong answer, traced back along the prerequisite links to the concept Sam's own
 // answers point to. Every panel is a named query, and the trace is one of them, shown under the graph.
-import { app, run, h, put, $, day, msText, plural, Word, lowerFirst, KIND, quote, conceptName, cypherLines, paramsHTML,
+import { app, run, h, put, $, day, msText, plural, word, Word, lowerFirst, KIND, quote, conceptName, cypherLines, paramsHTML,
   openInConsole, whereShort, reducedMotion, zoomControls } from "./util.js";
 import { colours, FONT, makeGraph, lines } from "./graph.js";
 
 const T = { asOf: 0, excluded: [], rows: [], top: null, selected: null, question: null, run: null, cy: null, token: 0 };
+const NEED = 3, CLEAR = 2;   // the trace's $need and $clear, as run here and as the words below give them
 const VERDICT = {
-  suspect: ["Suspected", "at least two answers against, and more against than for"],
+  suspect: ["Suspected", `at least ${word(NEED)} more answers against it than for it`],
   unclear: ["Unclear", "some answers, not enough either way"],
   untested: ["No answers yet", "nothing Sam answered touches it"],
-  cleared: ["Ruled out", "two or more right answers, none against"],
+  cleared: ["Ruled out", `${word(CLEAR)} or more right answers since anything counted against it`],
 };
 const ORDER = ["suspect", "unclear", "untested", "cleared"];
 
@@ -55,7 +56,7 @@ export async function start() {
 }
 
 async function retrace(animate = false) {
-  const params = { student: app.sam.id, attempt: app.last.attempt, asOf: T.asOf, excluded: T.excluded, need: 2, clear: 2 };
+  const params = { student: app.sam.id, attempt: app.last.attempt, asOf: T.asOf, excluded: T.excluded, need: NEED, clear: CLEAR };
   try {
     T.run = await run("trace", params);
   } catch (error) {
@@ -112,7 +113,7 @@ function renderVerdict() {
   if (!top) {
     put(node, h`<p class="verdict-lead">Traced back from ${from}, ${sam.name}'s answers point to</p>
       <h3 class="verdict-name">Not enough answers to tell</h3>
-      <p class="verdict-why">No concept the trace reached has two or more answers against it and more against it than for it${T.asOf < app.asOf ? `, counting up to ${day(T.asOf)}` : ""}.</p>
+      <p class="verdict-why">No concept the trace reached counts as suspected${T.asOf < app.asOf ? `, counting up to ${day(T.asOf)}` : ""}: that takes ${word(NEED)} more answers against it than for it, and fewer than ${word(CLEAR)} right ones since the last against it.</p>
       ${found}`);
     return;
   }

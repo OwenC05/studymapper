@@ -50,7 +50,7 @@ function renderLog() {
 export async function start() {
   const sam = app.sam;
   S.writable = app.engine.kind === "wasm";
-  const params = { student: sam.id, attempt: app.last.attempt, asOf: app.asOf, excluded: [], need: 2, clear: 2 };
+  const params = { student: sam.id, attempt: app.last.attempt, asOf: app.asOf, excluded: [], need: 3, clear: 2 };
   const [trace, mastery, ready] = await Promise.all([
     run("trace", params), run("mastery", { student: sam.id, asOf: app.asOf }), run("ready_next", { student: sam.id, asOf: app.asOf }),
   ]);
@@ -278,7 +278,7 @@ async function retrace() {
   const sam = app.sam;
   put($("s-body"), h`<p class="sm-wait">Running the trace, the score and what is ready next…</p>`);
   const asOf = S.clock;
-  const params = { student: sam.id, attempt: app.last.attempt, asOf, excluded: [], need: 2, clear: 2 };
+  const params = { student: sam.id, attempt: app.last.attempt, asOf, excluded: [], need: 3, clear: 2 };
   const [trace, mastery, ready] = await Promise.all([
     run("trace", params), run("mastery", { student: sam.id, asOf }), run("ready_next", { student: sam.id, asOf }),
   ]);

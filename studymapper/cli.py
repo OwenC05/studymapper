@@ -88,7 +88,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
         if wrong:
             started = time.perf_counter()
             rows = graph.run_named("trace", {"student": sam["id"], "attempt": wrong[0]["id"],
-                                             "asOf": wrong[0]["atMs"], "excluded": [], "need": 2, "clear": 2})
+                                             "asOf": wrong[0]["atMs"], "excluded": [], "need": 3, "clear": 2})
             ms = (time.perf_counter() - started) * 1000
             passages = sorted({link["passageId"] for r in rows for link in r["links"]})
             cited = {p["id"]: p for p in graph.run(

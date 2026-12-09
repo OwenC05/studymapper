@@ -319,7 +319,7 @@ def run_checks(report: Report, server: Server, version: str, facts: dict) -> Non
     report.check("Sam has a last wrong answer", len(last) == 1)
     trace = server.read(TRACE_QUERY.read_text(encoding="utf-8"),
                         {"student": sam["id"], "attempt": last[0]["id"], "asOf": last[0]["atMs"],
-                         "excluded": [], "need": 2, "clear": 2})
+                         "excluded": [], "need": 3, "clear": 2})
     start = next((r for r in trace if r["hops"] == 0), {})
     top = trace[0] if trace else {}
     report.check(f"the trace starts at {ASKED}", start.get("id") == ASKED, str(start.get("id")))

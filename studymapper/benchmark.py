@@ -47,7 +47,7 @@ BENCHMARK_DIR = WORK_DIR / "benchmark"
 
 SEED = 20261211  # every draw below is made from this and a name, so a change to one draw leaves the others alone
 DISTANCES = (2, 3)  # the last question is this many links after the gap
-NEED, CLEAR = 2, 2  # the trace's $need and $clear, the demo's values
+NEED, CLEAR = 3, 2  # the trace's $need and $clear, the demo's values; the counts below need NEED wrong answers too
 SEARCH_PASSAGES = 10  # how many of the best-matching passages the text search with the record looks at
 REMOVED = 0.10  # the share of links left out of the map in the runs on another map
 REMOVAL_DRAWS = 5  # how many such random draws
