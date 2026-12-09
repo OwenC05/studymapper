@@ -1,29 +1,56 @@
-"""The README's MCP section, CI and tools/check_mcp.py stay in step: CI runs the README's install steps
-word for word, and both pin the release that uv.lock pins for relate-db."""
+"""What the README promises a reader who pastes from it, checked offline.
 
+The MCP section, CI and tools/check_mcp.py stay in step: CI runs the README's install steps word for
+word, and both pin the release that uv.lock pins for relate-db. No block meant to be pasted holds a
+comment (a stock Mac's zsh does not take one), every studymapper command runs through uv, the queries
+under "Ask the store yourself" give the rows printed under them, and the links lead somewhere.
+"""
+
+import json
 import re
 import textwrap
 import unittest
 
+from studymapper.build import EXAMPLE_STORE
+from studymapper.graph import Graph, query_text
 from studymapper.model import REPO_DIR
 
 README = REPO_DIR / "README.md"
 CI = REPO_DIR / ".github" / "workflows" / "ci.yml"
 LOCK = REPO_DIR / "uv.lock"
 SECTION = "## Ask it from a coding agent (MCP)"
+ASK = "## Ask the store yourself"
 
 
 def read(path) -> str:
     return path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
 
-def section_text() -> str:
-    return read(README).split(SECTION, 1)[1].split("\n## ", 1)[0]
+def documents():
+    return [README, *sorted((REPO_DIR / "docs").glob("*.md"))]
+
+
+def section_text(heading=SECTION) -> str:
+    return read(README).split(heading, 1)[1].split("\n## ", 1)[0]
 
 
 def install_block() -> str:
     """The first sh block of the README's MCP section: the pinned install steps."""
     return re.search(r"```sh\n(.*?)\n```", section_text(), re.S).group(1)
+
+
+def sh_blocks(text: str):
+    return re.findall(r"```sh\n(.*?)\n[ \t]*```", text, re.S)
+
+
+def anchor(heading: str) -> str:
+    """The anchor GitHub gives a heading."""
+    return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
+
+
+def sams_last_wrong_answer(graph: Graph):
+    return graph.run("MATCH (:Student {id: 'sam'})-[:HAD]->()-[:INCLUDES]->(a:Attempt {correct: false}) "
+                     "RETURN a.id AS id, a.atMs AS atMs ORDER BY a.atMs DESC LIMIT 1")[0]
 
 
 class McpDocsTest(unittest.TestCase):
@@ -47,8 +74,76 @@ class McpDocsTest(unittest.TestCase):
         self.assertIn("serve --mcp stdio --database store/example --read-only", section)
         for command in re.findall(r"^.*serve --mcp stdio.*$", section, re.M):
             self.assertIn("--read-only", command)
-        for args in re.findall(r'"args": \[(.*?)\]', section):
-            self.assertIn('"--read-only"', args)
+
+    def test_the_third_question_gives_the_answer_and_the_time_to_pass(self):
+        with Graph(EXAMPLE_STORE, read_only=True) as graph:
+            last = sams_last_wrong_answer(graph)
+        self.assertIn(f"`attempt` `{last['id']}`", section_text())
+        self.assertIn(f"`asOf` `{last['atMs']}`", section_text())
+
+
+class PasteTest(unittest.TestCase):
+    def test_setup_starts_within_the_first_forty_lines(self):
+        self.assertLess(read(README).split("\n").index("## Setup and run"), 40)
+
+    def test_no_block_to_paste_holds_a_comment(self):
+        # zsh, as a Mac ships it, reads a pasted `# ...` as arguments. A # inside quotes is fine.
+        for path in documents():
+            for block in sh_blocks(read(path)):
+                for line in block.split("\n"):
+                    with self.subTest(file=path.name, line=line.strip()[:60]):
+                        self.assertNotIn("#", re.sub(r"'[^']*'|\"[^\"]*\"", "", line))
+
+    def test_every_studymapper_command_runs_through_uv(self):
+        for path in documents():
+            text = read(path)
+            for block in sh_blocks(text):
+                if "pip install -r requirements.txt" in block:  # the fallback, inside its own environment
+                    text = text.replace(block, "")
+            for found in re.finditer(r"python3? -m studymapper", text):
+                with self.subTest(file=path.name, at=text[found.start():found.end() + 20]):
+                    self.assertRegex(text[:found.start()], r"uv run --locked (--group live )?$")
+
+    def test_the_queries_to_paste_give_the_rows_printed_under_them(self):
+        section = section_text(ASK)
+        shown = re.findall(r"```sh\n(.*?)\n```.*?```json\n(.*?)\n```", section, re.S)
+        self.assertEqual(len(shown), 3)
+        with Graph(EXAMPLE_STORE, read_only=True) as graph:
+            for command, output in shown:
+                with self.subTest(command=command[:80]):
+                    self.assertIn("--read-only", command)
+                    heredoc = re.search(r"<<'CYPHER'\n(.*)\nCYPHER", command, re.S)
+                    cypher = heredoc.group(1) if heredoc else query_text(
+                        re.search(r"< studymapper/queries/(\w+)\.cypher", command).group(1))
+                    params = {}
+                    for name, value in re.findall(r"--param '?(\w+)=([^'\s]*)'?", command):
+                        params[name] = json.loads(value) if re.match(r"[\d\[{]", value) else value
+                    rows = graph.run(cypher, params)
+                    printed = [json.loads(line) for line in output.split("\n")]
+                    self.assertEqual(rows[:len(printed)], printed)
+                    if "head -n 1" in command:
+                        self.assertIn(f"It returns the {len(rows)} concepts it reaches", section)
+                        last = sams_last_wrong_answer(graph)
+                        self.assertEqual((params["attempt"], params["asOf"]), (last["id"], last["atMs"]))
+                    else:
+                        self.assertEqual(len(rows), len(printed))
+
+    def test_the_pattern_shown_is_the_traces_own(self):
+        pattern = re.search(r"```cypher\n(.*?)\n```", section_text(ASK), re.S).group(1)
+        self.assertIn(" ".join(pattern.split()), " ".join(query_text("trace").split()))
+
+    def test_the_links_between_the_documents_lead_somewhere(self):
+        for path in documents():
+            for target in re.findall(r"\]\(([^)\s]+)\)", read(path)):
+                if target.startswith("http"):
+                    continue
+                with self.subTest(file=path.name, link=target):
+                    name, _, fragment = target.partition("#")
+                    there = (path.parent / name) if name else path
+                    self.assertTrue(there.exists())
+                    if fragment:
+                        headings = re.findall(r"^#{1,6} (.*)$", read(there), re.M)
+                        self.assertIn(fragment, [anchor(h) for h in headings])
 
 
 if __name__ == "__main__":

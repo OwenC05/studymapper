@@ -368,17 +368,51 @@ class BenchmarkRunTest(unittest.TestCase):
     # --- the README ---------------------------------------------------------------------------------
 
     def test_the_readme_section_is_where_it_should_be_and_the_link_check_is_still_a_models(self):
-        headings = [self.readme.index(h) for h in ("## The questions and the student",
-                                                   "## How well the trace finds a gap", "## Setup and run")]
+        headings = [self.readme.index(h) for h in ("## Setup and run", "## How well it finds a gap",
+                                                   "## Checking the map", "## Limitations")]
         self.assertEqual(headings, sorted(headings))
-        self.assertEqual(self.readme.count("## How well the trace finds a gap"), 1)
-        self.assertIn("These are models' checks, not a person's", self.readme)
+        self.assertEqual(self.readme.count("## How well it finds a gap"), 1)
+        self.assertIn("(docs/benchmark.md)", self.readme)  # where the method and the intervals are
+        for text in (self.readme, (REPO_DIR / "docs" / "checking-the-map.md").read_text(encoding="utf-8")):
+            self.assertIn("These are models' checks, not a person's", text)
 
-    def test_the_readme_quotes_what_the_benchmark_finds(self):
+    def test_the_readmes_table_and_sentences_are_what_the_benchmark_finds(self):
+        r = self.results
+        t, b, d = r["trace"], r["baselines"], r["declines"]
+
+        def of(f):
+            return f"{f['count']} of {f['of']}"
+
+        rows = [("The trace", of(t["found"]), of(t["gapFirstOrSecond"]), of(d["noGap"]["trace"]["accused"]),
+                 of(d["cutOff"]["trace"]["accused"]))]
+        for label, key in (("Count of misunderstandings", "mostMistakesByMisunderstanding"),
+                           ("Most wrong answers", "mostMistakes"),
+                           ("Text search, then the record", "searchWithRecord")):
+            rows.append((label, of(b[key]), "not measured", of(d["noGap"]["baselines"][key]["accused"]),
+                         of(d["cutOff"]["baselines"][key]["accused"])))
+        for row in rows:
+            with self.subTest(method=row[0]):
+                self.assertIn("| " + " | ".join(row) + " |", self.readme)
+
+        # What the figures must show for the sentences to be true.
+        count = "mostMistakesByMisunderstanding"
+        self.assertEqual(b[count]["count"], t["found"]["count"])  # "ties the count", "does as well"
+        accused = d["noGap"]["trace"]["accused"]["count"]
+        self.assertLess(accused, d["noGap"]["baselines"][count]["accused"]["count"])  # "accuses fewer"
+        self.assertGreater(2 * accused, d["noGap"]["students"])  # "still most of them"
+        for claim in (f"makes {r['settings']['map']['eligibleGaps']} invented students",
+                      f"finds the planted gap for {says(t['found'], 'students')}.",
+                      f"does as well ({of(t['found'])} each)",
+                      f"even reading the record afterwards, finds {of(b['searchWithRecord'])}.",
+                      f"the trace still names one for {of(d['noGap']['trace']['accused'])} students"):
+            with self.subTest(claim=claim):
+                self.assertIn(claim, self.readme)
+
+    def test_docs_benchmark_quotes_what_the_benchmark_finds(self):
         r, rows = self.results, self.results["students"]
         s, t, b, d, c = r["settings"], r["trace"], r["baselines"], r["declines"], r["controls"]
         n, found = t["found"]["of"], t["found"]["count"]
-        section = self.readme[self.readme.index("## How well the trace finds a gap"):self.readme.index("## Setup and run")]
+        section = (REPO_DIR / "docs" / "benchmark.md").read_text(encoding="utf-8")
         misses = [x for x in rows["gap"] if x["named"] != x["gap"]]
         thin, other = c["otherMap"]["studentsFromThinnerMap"], c["otherMap"]
         draws = [x["found"]["count"] for x in other["removedFromTrace"]["draws"]]
