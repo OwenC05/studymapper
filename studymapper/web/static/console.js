@@ -29,8 +29,13 @@ function examples() {
       params: {} },
     { title: "What the store holds", note: "labels.cypher, every kind of node", name: "labels", params: {} },
     { title: "The rules Relate keeps on the store", note: "constraints.cypher", name: "constraints", params: {} },
-    { title: "Try a write the rules refuse", note: app.engine.kind === "wasm" ? "a concept with no id" : "here the store is open read-only",
-      cypher: "CREATE (:Concept {name: 'A concept with no id'})", params: {} },
+    // In the tab the store takes writes, so a rule is what refuses one. `serve` opens it read-only, and there
+    // a write the rules allow is refused too (one that breaks a rule gets that rule's error first).
+    app.engine.kind === "wasm"
+      ? { title: "Try a write the rules refuse", note: "a concept with no id",
+          cypher: "CREATE (:Concept {name: 'A concept with no id'})", params: {} }
+      : { title: "Try a write on the read-only store", note: "one the rules allow, refused all the same",
+          cypher: "CREATE (:Concept {id: 'a-new-concept', name: 'A new concept'})", params: {} },
   ];
 }
 
