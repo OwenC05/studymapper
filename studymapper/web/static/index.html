@@ -288,11 +288,14 @@
       <div class="ui app sm-frame sm-console fill">
         <div class="app__pane sm-pane sm-examples" id="c-examples"></div>
         <div class="app__pane sm-pane sm-editor">
-          <label class="sm-field-label" for="c-cypher">Cypher</label>
+          <div class="sm-field-head">
+            <label class="sm-field-label" for="c-cypher">Cypher</label>
+            <details id="c-about" class="sm-about" hidden><summary>What this query does</summary><p></p></details>
+          </div>
           <textarea id="c-cypher" class="sm-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7" wrap="off"></textarea>
           <label class="sm-field-label" for="c-params">Parameters, as JSON</label>
-          <textarea id="c-params" class="sm-code sm-code--params" spellcheck="false" autocapitalize="off" autocomplete="off" rows="3">{}</textarea>
-          <p class="sm-runline"><button type="button" class="sm-btn" id="c-run">Run the query</button> <span class="sm-hint">or press Ctrl+Enter</span> <span id="c-note" class="sm-hint"></span></p>
+          <textarea id="c-params" class="sm-code sm-code--params" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2">{}</textarea>
+          <p class="sm-runline"><button type="button" class="sm-btn" id="c-run">Run the query</button> <button type="button" class="sm-btn sm-btn--quiet" id="c-copy">Copy the query</button> <span class="sm-hint">or Ctrl+Enter (⌘ Enter on a Mac)</span> <span id="c-note" class="sm-hint"></span></p>
           <div id="c-result" class="sm-result" aria-live="polite" tabindex="0" aria-label="The query's result"></div>
         </div>
       </div>
