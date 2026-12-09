@@ -122,8 +122,9 @@ class ExampleStoreTest(unittest.TestCase):
             "MATCH (c:Concept)-[:REQUIRES {status: 'active'}]->+(c) RETURN c.id AS id LIMIT 1")
         self.assertEqual(cycle, [])
 
-    def test_the_link_checks_add_up_in_the_files_the_store_and_the_readme(self):
+    def test_the_link_checks_add_up_in_the_files_the_store_the_readme_and_the_docs(self):
         readme = (REPO_DIR / "README.md").read_text(encoding="utf-8")
+        detail = (REPO_DIR / "docs" / "checking-the-map.md").read_text(encoding="utf-8")
         checks = [p for p in REVIEW_FILES if p.is_file()]
         self.assertTrue(checks)
         for path in checks:
@@ -147,7 +148,18 @@ class ExampleStoreTest(unittest.TestCase):
                 for claim in (f"Of the {n} {words}, {right} were judged right",
                               f"{round(100 * right / n)}%, with a 95% interval of {round(100 * low)}% to "
                               f"{round(100 * high)}%", f"{unanimous} of the {n} verdicts were unanimous"):
-                    self.assertIn(claim, readme, f"{path.name} {part}")
+                    self.assertIn(claim, detail, f"{path.name} {part}")
+
+        # What the README says of the latest sample, with how many of its right verdicts were in doubt.
+        latest = [l for l in json.loads(checks[-1].read_text(encoding="utf-8"))["links"]
+                  if l.get("set", "sample") == "sample"]
+        judged = [l for l in latest if l["verdict"] == "right"]
+        doubted = sum(bool(l["notSure"]) for l in judged)
+        self.assertIn(f"{len(judged)} of the {len(latest)} links were judged right "
+                      f"({round(100 * len(judged) / len(latest))}%), though for {doubted} of those {len(judged)} "
+                      f"at least one reviewer was not sure", readme)
+        self.assertIn(f"{doubted} of the {len(judged)} had at least one reviewer who did, and "
+                      f"{sum(len(l['notSure']) == len(l['votes']) for l in judged)} had all three", detail)
 
         # In the store, every link a check judged is marked reviewed, and rejected if its latest verdict is wrong.
         rows = self.graph.run("MATCH (a:Concept)-[r:REQUIRES]->(b:Concept) "
@@ -160,16 +172,16 @@ class ExampleStoreTest(unittest.TestCase):
             wrong = [(l["from"], l["to"]) for l in first if l["verdict"] == "wrong"]
             self.assertIn(f"it kept {sum(p in in_map for p in wrong)} of those {len(wrong)} wrong links and "
                           f"{sum(p in in_map for p in right)} of the {len(right)} right ones, and made {len(rows)} "
-                          f"links in all", readme)
+                          f"links in all", detail)
             # What the relations step calls each link of the latest sample, against that link's verdict.
             typed = {(r["a"], r["b"]): r["typedAs"] for r in self.graph.run(
                 "MATCH (a:Concept)-[r:REQUIRES]->(b:Concept) RETURN a.id AS a, b.id AS b, r.typedAs AS typedAs")}
             sample = [l for l in json.loads(checks[-1].read_text(encoding="utf-8"))["links"] if l["set"] == "sample"]
             flagged = [l for l in sample if typed[(l["from"], l["to"])] in CONTESTING]
             others = [l for l in sample if l not in flagged]
-            self.assertIn(f"of the {len(flagged)} sampled links it calls", readme)
+            self.assertIn(f"of the {len(flagged)} sampled links it calls", detail)
             self.assertIn(f"{sum(l['verdict'] == 'wrong' for l in flagged)} were judged wrong, against "
-                          f"{sum(l['verdict'] == 'wrong' for l in others)} of the other {len(others)}", readme)
+                          f"{sum(l['verdict'] == 'wrong' for l in others)} of the other {len(others)}", detail)
         found = {pair: v for pair, v in verdicts(checks).items() if pair in in_map}
         self.assertEqual({(r["a"], r["b"]) for r in rows if r["origin"] == "reviewed"}, set(found))
         self.assertEqual({(r["a"], r["b"]) for r in rows if r["status"] == "rejected"},
@@ -178,9 +190,10 @@ class ExampleStoreTest(unittest.TestCase):
                       f"the {sum(v == 'wrong' for v in found.values())} whose latest verdict is wrong",
                       f"The other {len(rows) - len(found)} links are unchecked"):
             self.assertIn(claim, readme)
+            self.assertIn(claim, detail)
 
     @unittest.skipUnless(RECALL_FILE.is_file(), "no recall check yet")
-    def test_the_recall_check_adds_up_in_the_file_the_store_and_the_readme(self):
+    def test_the_recall_check_adds_up_in_the_file_the_store_and_the_docs(self):
         record = json.loads(RECALL_FILE.read_text(encoding="utf-8"))
         totals = {"reference": 0, "linked": 0, "reached": 0}
         for row in record["concepts"]:
@@ -200,13 +213,13 @@ class ExampleStoreTest(unittest.TestCase):
                     totals[key] += len(row[key])
         result = record["result"]
         self.assertEqual({key: result[key] for key in totals}, totals)
-        readme = (REPO_DIR / "README.md").read_text(encoding="utf-8")
+        detail = (REPO_DIR / "docs" / "checking-the-map.md").read_text(encoding="utf-8")
         n = len(record["concepts"])
         for claim in (f"For {n} concepts drawn at random", f"agreed on {totals['reference']} such needs",
                       f"has a direct link for {totals['linked']} of them and reaches {totals['reached']}"):
-            self.assertIn(claim, readme)
+            self.assertIn(claim, detail)
         if "reachedBefore" in result:
-            self.assertIn(f"the first prompt's map reached {result['reachedBefore']}", readme)
+            self.assertIn(f"the first prompt's map reached {result['reachedBefore']}", detail)
 
 
 class ReadOnlyOpenTest(unittest.TestCase):
