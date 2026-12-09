@@ -1,0 +1,317 @@
+"""The benchmark: its students, its baselines, and every figure the README quotes, worked out again.
+
+One class runs the whole benchmark (about half a minute, offline, no key), compares it with
+data/benchmark/results.json byte for byte, and checks each figure the README section "How well the
+trace finds a gap" quotes against that run, the way tests/test_store.py checks the link checks.
+"""
+
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+from studymapper import benchmark, extract, questions, student
+from studymapper.build import EXAMPLE_STORE, SOURCES_DIR, WORK_DIR
+from studymapper.ingest import read_course
+from studymapper.model import REPO_DIR
+from tests.test_store import fingerprint, wilson
+
+README = REPO_DIR / "README.md"
+
+
+def says(f, noun=""):
+    """'35 of 53 (66%, 53% to 77%)', as the README writes a figure (Python's round, a tie to the even number)."""
+    low, high = f["wilson95"]
+    k, n = f["count"], f["of"]
+    return f"{k} of {n}{' ' + noun if noun else ''} ({round(100 * k / n)}%, {round(100 * low)}% to {round(100 * high)}%)"
+
+
+class SmallPartsTest(unittest.TestCase):
+    """The pieces that need no store."""
+
+    def test_a_figure_is_a_count_with_the_link_checks_wilson_interval(self):
+        for k, n in ((35, 53), (0, 53), (53, 53), (1, 2)):
+            f = benchmark.figure(k, n)
+            self.assertEqual(f, {"count": k, "of": n, "wilson95": wilson(k, n)})
+        self.assertNotIn("-0.0", json.dumps(benchmark.figure(0, 53)))
+
+    def test_a_tie_in_a_percentage_goes_to_the_even_number(self):
+        self.assertEqual(benchmark.percent(5, 8), "62%")  # 62.5
+        self.assertEqual(benchmark.percent(7, 8), "88%")  # 87.5
+        self.assertEqual(benchmark.percent(1, 8), "12%")  # 12.5
+
+    def test_search_words_are_the_stem_without_brackets_or_quotes(self):
+        self.assertEqual(benchmark.search_words("Why is O(log V) charged? It's a vertex's label."),
+                         "why is o log v charged it s a vertex s label")
+
+    def test_most_mistakes_needs_two_and_a_tie_goes_to_the_earlier_concept(self):
+        course = SimpleNamespace(position={"a": 1, "b": 2, "c": 3},
+                                 concept={"q1": "a", "q2": "b", "q3": "b", "q4": "c", "q5": "c"},
+                                 about={"o1": "a", "o2": "a", "o3": "b", "o4": "b", "o5": "c"})
+
+        def wrong(*pairs):  # (question, option) pairs, wrong, one millisecond apart
+            return [{"question": q, "option": o, "correct": False, "atMs": n} for n, (q, o) in enumerate(pairs)]
+
+        attempts = wrong(("q2", "o3"), ("q3", "o4"), ("q4", "o5"), ("q5", "o5"), ("q1", "o1"))
+        self.assertEqual(benchmark.count_mistakes(course, attempts, 99, False), {"b": 2, "c": 2, "a": 1})
+        self.assertEqual(benchmark.blame_most_mistakes(course, attempts, 99, False), "b")  # a tie: the earlier
+        self.assertTrue(benchmark.tied_for_most(course, attempts, 99, "c"))
+        self.assertEqual(benchmark.count_mistakes(course, attempts, 99, True), {"b": 2, "c": 2, "a": 1})
+        self.assertIsNone(benchmark.blame_most_mistakes(course, [attempts[0], attempts[2], attempts[4]], 99, False))  # none has two
+        self.assertIsNone(benchmark.blame_most_mistakes(course, attempts, 0, False))  # only the first counts
+        self.assertEqual(benchmark.blame_most_mistakes(course, attempts, 1, False), "b")  # the first two
+        right = [dict(a, correct=True) for a in attempts]
+        self.assertEqual(benchmark.count_mistakes(course, right, 99, False), {})
+
+    def test_reachable_follows_links_up_to_four_and_skips_the_ones_left_out(self):
+        links = {"a": ["b"], "b": ["c"], "c": ["d"], "d": ["e"], "e": ["f"], "x": ["y", "d"]}
+        self.assertTrue(benchmark.reachable(links, "a", "e", set()))  # four links
+        self.assertFalse(benchmark.reachable(links, "a", "f", set()))  # five
+        self.assertFalse(benchmark.reachable(links, "a", "e", {"c>d"}))
+        self.assertTrue(benchmark.reachable(links, "x", "e", {"x>y"}))  # another route
+        self.assertTrue(benchmark.reachable(links, "a", "a", set()))
+
+    def test_the_json_is_laid_out_the_same_way_each_time(self):
+        value = {"a": {"count": 1, "of": 2, "wilson95": [0.1, 0.2]}, "rows": [{"x": 1, "y": [1, 2], "z": {"k": "v"}}]}
+        text = benchmark.to_json(value)
+        self.assertEqual(json.loads(text), value)
+        self.assertEqual(text, '{\n  "a": {"count": 1, "of": 2, "wilson95": [0.1, 0.2]},\n'
+                               '  "rows": [\n    {"x": 1, "y": [1, 2], "z": {"k": "v"}}\n  ]\n}\n')
+
+
+class MapTest(unittest.TestCase):
+    """The students' plan and the thinner map, from the recorded map and questions."""
+
+    @classmethod
+    def setUpClass(cls):
+        course = read_course(SOURCES_DIR)
+        cls.cmap = extract.build_map(course, client=None, log=lambda *_: None)
+        cls.qset = questions.build_questions(course, cls.cmap, client=None, log=lambda *_: None)
+
+    def test_one_student_for_each_gap_with_a_question_two_or_three_links_after_it(self):
+        plan = benchmark.plan_students(self.cmap, self.qset)
+        self.assertEqual(plan, benchmark.plan_students(self.cmap, self.qset))  # the same every time
+        self.assertEqual(len({e["gap"] for e in plan}), len(plan))  # each on a different concept
+        self.assertGreater(len({e["seed"] for e in plan}), len(plan) - 2)  # each with a seed of its own
+        asked = {q.id: q.concept for q in self.qset.questions}
+        for entry in plan:
+            with self.subTest(gap=entry["gap"]):
+                steps = student.steps_to(self.cmap, entry["gap"])
+                self.assertIn(entry["distance"], benchmark.DISTANCES)
+                self.assertEqual(steps[entry["concept"]], entry["distance"])
+                self.assertEqual(asked[entry["question"]], entry["concept"])
+        # ...and no other concept has such a question after it
+        with_after = {c.id for c in self.cmap.concepts
+                      if any(d in benchmark.DISTANCES for d in student.steps_to(self.cmap, c.id).values())}
+        self.assertEqual({e["gap"] for e in plan}, with_after)
+
+    def test_a_student_with_no_gap_has_no_chance_to_miss_but_the_same_last_session(self):
+        entry = benchmark.plan_students(self.cmap, self.qset)[0]
+        gap, none = benchmark.student_spec(entry, "gap"), benchmark.student_spec(entry, "noGap", with_gap=False)
+        self.assertEqual(gap["chanceRight"], student.settings()["chanceRight"])  # Sam's chances
+        self.assertEqual(gap["chanceGapOption"], student.settings()["chanceGapOption"])
+        self.assertEqual(none["chanceRight"]["gap"], none["chanceRight"]["known"])
+        self.assertEqual(set(none["chanceRight"]["afterGap"]), {none["chanceRight"]["known"]})
+        self.assertEqual(none["chanceGapOption"], 0.0)
+        for key in ("seed", "gap", "review"):
+            self.assertEqual(gap[key], none[key])
+        self.assertNotEqual(gap["id"], none["id"])
+
+    def test_sams_own_settings_are_left_as_they_are(self):
+        before = student.settings()
+        benchmark.student_spec(benchmark.plan_students(self.cmap, self.qset)[0], "gap", with_gap=False)
+        self.assertEqual(student.settings(), before)
+
+    def test_the_thinner_map_sets_aside_a_tenth_of_the_links_in_use(self):
+        active = [(l.source, l.target) for l in self.cmap.links if l.status == "active"]
+        thin, gone = benchmark.thinner(self.cmap, benchmark.REMOVED, "test")
+        self.assertEqual(gone, benchmark.thinner(self.cmap, benchmark.REMOVED, "test")[1])  # seeded
+        self.assertNotEqual(gone, benchmark.thinner(self.cmap, benchmark.REMOVED, "another")[1])
+        self.assertEqual(len(gone), round(benchmark.REMOVED * len(active)))
+        self.assertEqual(len(set(gone)), len(gone))
+        self.assertEqual(len([l for l in thin.links if l.status == "active"]), len(active) - len(gone))
+        self.assertEqual(len([l for l in self.cmap.links if l.status == "active"]), len(active))  # the map is not changed
+        self.assertTrue(set(gone) <= {f"{a}>{b}" for a, b in active})
+
+
+class BenchmarkRunTest(unittest.TestCase):
+    """The whole run, against the committed results and the README."""
+
+    @classmethod
+    def setUpClass(cls):
+        WORK_DIR.mkdir(exist_ok=True)
+        cls.work = Path(tempfile.mkdtemp(prefix="benchmark-test-", dir=WORK_DIR))
+        cls.before = fingerprint(EXAMPLE_STORE)
+        cls.results = benchmark.run(cls.work)
+        cls.after = fingerprint(EXAMPLE_STORE)
+        cls.readme = README.read_text(encoding="utf-8")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.work, ignore_errors=True)
+
+    def test_the_example_store_is_left_as_it_was(self):
+        self.assertEqual(self.after, self.before)
+
+    def test_the_committed_results_are_what_a_full_run_gives(self):
+        self.assertTrue(benchmark.RESULTS_FILE.is_file(), "run `python -m studymapper benchmark --write`")
+        self.assertEqual(benchmark.to_json(self.results), benchmark.RESULTS_FILE.read_text(encoding="utf-8"))
+
+    def test_every_count_has_its_wilson_interval_and_the_outcomes_add_up(self):
+        def figures(value):
+            if isinstance(value, dict) and set(value) == {"count", "of", "wilson95"}:
+                yield value
+            elif isinstance(value, dict):
+                for item in value.values():
+                    yield from figures(item)
+            elif isinstance(value, list):
+                for item in value:
+                    yield from figures(item)
+
+        seen = list(figures({k: v for k, v in self.results.items() if k not in ("about", "settings", "students")}))
+        self.assertGreater(len(seen), 40)
+        for f in seen:
+            self.assertEqual(f, benchmark.figure(f["count"], f["of"]))
+            self.assertLessEqual(f["count"], f["of"])
+        t, d = self.results["trace"], self.results["declines"]
+        self.assertEqual(t["found"]["count"] + t["declined"]["count"] + t["namedAnother"]["count"], t["found"]["of"])
+        same_distance = sum(r["named"] not in (None, r["gap"]) and r["hops"] == r["distance"]
+                            for r in self.results["students"]["gap"])
+        self.assertEqual(t["namedNearer"]["count"] + t["namedFarther"]["count"] + same_distance,
+                         t["namedAnother"]["count"])
+        for run in d.values():
+            for who in [run["trace"], *run["baselines"].values()]:
+                self.assertEqual(who["declined"]["count"] + who["accused"]["count"], run["students"])
+
+    def test_the_students_and_the_trace_run_as_the_demo_runs_it(self):
+        s = self.results["settings"]
+        self.assertEqual((s["need"], s["clear"], s["excluded"]), (2, 2, []))  # cmd_demo's parameters
+        self.assertEqual(s["chances"]["chanceRight"], student.settings()["chanceRight"])
+        rows = self.results["students"]["gap"]
+        self.assertEqual(len(rows), s["map"]["eligibleGaps"])
+        self.assertEqual(len({r["gap"] for r in rows}), len(rows))
+        self.assertTrue(all(r["distance"] in benchmark.DISTANCES for r in rows))
+        for run in ("noGap", "cutOff"):
+            self.assertEqual([r["gap"] for r in self.results["students"][run]], [r["gap"] for r in rows])
+        self.assertEqual(self.results["headline"], self.results["trace"]["found"])
+        self.assertEqual(self.results["headline"]["count"], sum(r["named"] == r["gap"] for r in rows))
+
+    def test_a_student_cut_off_before_the_gap_shows_cannot_have_the_gap_named(self):
+        self.assertEqual(self.results["declines"]["cutOff"]["gapNamed"]["count"], 0)
+        for row in self.results["students"]["cutOff"]:
+            with self.subTest(gap=row["gap"]):
+                self.assertNotEqual(row["named"], row["gap"])
+
+    def test_cutting_a_link_changes_the_diagnosis_exactly_where_it_was_the_only_route(self):
+        cut = self.results["controls"]["linkCut"]
+        self.assertEqual(cut["onlyRoute"]["diagnosisChanged"]["count"], cut["onlyRoute"]["cuts"])
+        self.assertEqual(cut["otherRoute"]["diagnosisKept"]["count"], cut["otherRoute"]["cuts"])
+        self.assertEqual(cut["onlyRoute"]["cuts"] + cut["otherRoute"]["cuts"], self.results["trace"]["found"]["count"])
+
+    # --- the README ---------------------------------------------------------------------------------
+
+    def test_the_readme_section_is_where_it_should_be_and_the_link_check_is_still_a_models(self):
+        headings = [self.readme.index(h) for h in ("## The questions and the student",
+                                                   "## How well the trace finds a gap", "## Setup and run")]
+        self.assertEqual(headings, sorted(headings))
+        self.assertEqual(self.readme.count("## How well the trace finds a gap"), 1)
+        self.assertIn("These are models' checks, not a person's", self.readme)
+
+    def test_the_readme_quotes_what_the_benchmark_finds(self):
+        r, rows = self.results, self.results["students"]
+        s, t, b, d, c = r["settings"], r["trace"], r["baselines"], r["declines"], r["controls"]
+        n, found = t["found"]["of"], t["found"]["count"]
+        section = self.readme[self.readme.index("## How well the trace finds a gap"):self.readme.index("## Setup and run")]
+        misses = [x for x in rows["gap"] if x["named"] != x["gap"]]
+        thin, other = c["otherMap"]["studentsFromThinnerMap"], c["otherMap"]
+        draws = [x["found"]["count"] for x in other["removedFromTrace"]["draws"]]
+        queue = next(x for x in rows["gap"] if x["gap"] == "priority-queue")
+        asked = [x["answers"] for x in rows["cutOff"]]
+        order = ("mostMistakes", "mostMistakesByMisunderstanding", "searchTop", "searchWithRecord")
+        by = b["searchWithRecordByPassages"]
+        cut = c["linkCut"]
+
+        # What the figures must show for the sentences below to be true.
+        self.assertEqual(b["mostMistakesByMisunderstanding"]["count"], found)  # "as many as the trace"
+        self.assertEqual(other["rejectedPutBack"]["found"]["count"], found)  # "as before"
+        self.assertEqual(thin["traceReadsFullMap"]["found"], thin["traceReadsThinnerMap"]["found"])  # "the same"
+        self.assertEqual((queue["named"], queue["hops"]), ("dijkstras-algorithm", 1))
+        counts = [by[str(k)]["count"] for k in (5, 10, 20, 40)]
+        self.assertEqual(counts, sorted(counts))  # "the more passages it reads the closer it gets to (a)"
+        self.assertLessEqual(counts[-1], b["mostMistakes"]["count"])
+        for run in d.values():  # "the fairer text search is the most restrained"
+            accused = {k: run["baselines"][k]["accused"]["count"] for k in order}
+            self.assertEqual(min(accused, key=accused.get), "searchWithRecord")
+        self.assertEqual(s["searchPassages"], 10)
+        self.assertEqual(s["chances"]["chanceGapOption"], 0.75)  # "three times in four"
+        self.assertEqual(round(100 * s["chances"]["chanceRight"]["known"]), 88)
+        self.assertEqual(len(other["removedFromTrace"]["draws"]), 5)  # "in five draws"
+
+        claims = [
+            f"It makes {s['map']['eligibleGaps']} invented students",
+            f"(`$need` {s['need']}, `$clear` {s['clear']}, nothing excluded",
+            # the trace
+            f"**The trace finds the gap for {says(t['found'], 'students')}.**",
+            f"It never declined: {says(t['declined'])}.",
+            f"Of the {len(misses)} it missed, {t['namedNearer']['count']} got a concept nearer the question than the gap, "
+            f"{says(t['namedNearer'])}, and {t['namedFarther']['count']} a farther one, {says(t['namedFarther'])}.",
+            f"with {queue['namedEvidence'][1]} wrong answers to its own questions and {queue['namedEvidence'][2]} "
+            f"wrong options that show a misunderstanding of it, against the priority queue's "
+            f"{queue['gapEvidence'][0]} right answer, {queue['gapEvidence'][1]} wrong answers and "
+            f"{queue['gapEvidence'][2]} such options",
+            f"In {sum(x['gapVerdict'] != 'suspect' for x in misses)} of the {len(misses)} misses the gap was not even a suspect",
+            f"The gap was first or second of the concepts the trace ranked for {says(t['gapFirstOrSecond'])}.",
+            f"it was found for {says(t['byDistance']['2'])}",
+            f"with the gap three links before it for {says(t['byDistance']['3'])}",
+            # baseline (a)
+            f"It names the gap for {says(b['mostMistakes'], 'students')}.",
+            f"The gap shared the most wrong answers with another concept for {says(b['mostMistakesGapTied'])}, and the "
+            f"tie rule gave it to the gap for {b['mostMistakesFoundOnATie']['count']} of those",
+            f"finds {says(b['mostMistakesByMisunderstanding'])}, as many as the trace",
+            # baseline (b)
+            f"It names the gap for {says(b['searchTop'])}, and {says(b['searchTopAny'])} if the passage is credited",
+            f"introduces the concept the question tests for {says(b['searchTopIsAsked'])}",
+            f"takes the {s['searchPassages']} best passages",
+            f"It names the gap for {says(b['searchWithRecord'])}.",
+            f"is among the concepts it chooses from for {says(b['searchCandidatesHoldGap'])}",
+            f"with 20 passages it finds {says(by['20'])}, with 40 passages {says(by['40'])}",
+            # when the right result is no gap
+            f"({round(100 * s['chances']['chanceRight']['known'])}% right everywhere)",
+            f"it declined for {says(d['noGap']['trace']['declined'])} and accused a concept for "
+            f"{says(d['noGap']['trace']['accused'])}",
+            f"(after {min(asked)} to {max(asked)} answers), it declined for {says(d['cutOff']['trace']['declined'])} and "
+            f"accused a concept that is not the gap for {says(d['cutOff']['trace']['accused'])}",
+            "they accused " + ", ".join(
+                f"{says(d['noGap']['baselines'][k]['accused'])} for {what}" for k, what in zip(
+                    order, ("(a)", "(a) by misunderstanding", "the top passage, and", "the fairer text search")))
+            .replace(", and,", ", and") + "; for the cut-off students "
+            + ", ".join(says(d["cutOff"]["baselines"][k]["accused"]) for k in order[:3]) + " and "
+            + says(d["cutOff"]["baselines"][order[3]]["accused"]),
+            # the controls
+            f"For each of the {cut['students']} students the trace found",
+            f"The diagnosis changed for {says(cut['diagnosisChanged'])}: for all {says(cut['onlyRoute']['diagnosisChanged'])} "
+            f"where no other route of four links or fewer reached the gap ({cut['onlyRoute']['namedAnother']['count']} "
+            f"named another concept and {cut['onlyRoute']['declined']['count']} declined), and for none of the "
+            f"{cut['otherRoute']['cuts']} where one did, which kept the gap, {says(cut['otherRoute']['diagnosisKept'])}",
+            f"With {round(100 * other['removedFromTrace']['share'])}% of the links in use "
+            f"({other['removedFromTrace']['draws'][0]['removed']} of {s['map']['linksInUse']}), drawn at random, taken out "
+            f"of what the trace reads, in five draws, it found {', '.join(str(k) for k in draws[:-1])} and {draws[-1]} "
+            f"of {n}; the first draw {says(other['removedFromTrace']['draws'][0]['found'])}, against {found}",
+            f"With the {other['rejectedPutBack']['links']} links the review rejected put back in use it found "
+            f"{says(other['rejectedPutBack']['found'])}",
+            f"For students made from a map with {thin['linksSetAside']} links set aside ({thin['students']} students",
+            f"the trace on the full map found {says(thin['traceReadsFullMap']['found'])}, the same "
+            f"{says(thin['traceReadsThinnerMap']['found'])} as on the thinner map",
+            # the limits
+            f"so {round(100 * found / n)}% is what it does when the answers carry that signature",
+            f"the intervals count the {n} students",
+        ]
+        for claim in claims:
+            with self.subTest(claim=claim[:70]):
+                self.assertIn(claim, section)
+
+
+if __name__ == "__main__":
+    unittest.main()
