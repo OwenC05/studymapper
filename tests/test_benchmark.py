@@ -210,7 +210,7 @@ class BenchmarkRunTest(unittest.TestCase):
         self.assertEqual(cut["otherRoute"]["diagnosisKept"]["count"], cut["otherRoute"]["cuts"])
         self.assertEqual(cut["onlyRoute"]["cuts"] + cut["otherRoute"]["cuts"], self.results["trace"]["found"]["count"])
 
-    # --- the README and docs/benchmark.md -----------------------------------------------------------
+    # --- the README ---------------------------------------------------------------------------------
 
     def test_the_readme_section_is_where_it_should_be_and_the_link_check_is_still_a_models(self):
         headings = [self.readme.index(h) for h in ("## Setup and run", "## How well it finds a gap",
