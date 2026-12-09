@@ -363,8 +363,6 @@
 /* ---------------------------------------------------------------- the checks */
 .sm-checks { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
 .sm-checks > .sm-card { overflow: auto; }
-.sm-checks h3 { font-size: 22px; }
-.sm-checks .lede { margin-top: 8px; }
 .sm-table { width: 100%; margin-top: 14px; border-collapse: collapse; font-size: 14px; }
 .sm-table th { text-align: left; font-weight: 500; font-size: 13px; color: var(--muted); padding: 0 8px 8px 0; }
 .sm-table td { padding: 9px 8px 9px 0; border-top: 1px solid var(--line); vertical-align: middle; }
@@ -375,6 +373,18 @@
 .sm-bar--ink b { background: var(--p-ink); }
 .sm-bar--ink i { background: color-mix(in oklab, var(--p-ink) 14%, transparent); }
 .sm-note-line { margin-top: 14px !important; font-size: 14px; color: var(--muted); }
+/* the benchmark card holds two tables, so both cards set their rows closer */
+.sm-checks > .sm-card { padding: 16px 24px; }
+.sm-checks h3 { font-size: 20px; }
+.sm-checks .lede { margin-top: 6px; font-size: 14px; line-height: 1.45; }
+.sm-checks .sm-table { margin-top: 8px; font-size: 13.5px; line-height: 1.35; }
+.sm-checks .sm-table th { padding-bottom: 3px; }
+.sm-checks .sm-table td { padding-top: 4px; padding-bottom: 4px; }
+.sm-checks .sm-note-line { margin-top: 8px !important; font-size: 13px; line-height: 1.4; }
+.sm-verdict-line { margin-top: 8px !important; font-size: 14px; line-height: 1.4; font-weight: 500; }
+.sm-table--cases caption { padding: 2px 0 4px; text-align: left; font-size: 13.5px; }
+.sm-table--cases td.num { padding-right: 16px; font-weight: 500; }
+.sm-table--cases b { font-weight: 500; font-variant-numeric: tabular-nums; }
 
 /* ---------------------------------------------------------------- the console */
 .sm-examples { padding: 10px !important; background: var(--sm-fill); }
@@ -487,8 +497,10 @@ button.sm-go { background: none; }
 
 /* the checks: a band for the interval, a tick for the share, the band's words beside it */
 .sm-bar-cell { display: flex; align-items: center; gap: 10px; }
-.sm-bar-cell .sm-bar { flex: 1 1 auto; }
+.sm-bar-cell .sm-bar { flex: 1 1 auto; min-width: 56px; }
 .sm-band { min-width: 10.5ch; font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }   /* the bars end on one line */
+/* a narrow laptop's half card has no room beside the bar, so the interval goes under it */
+@media (min-width: 1024px) and (max-width: 1279px) { .sm-table .sm-band { min-width: 0; } .sm-table .sm-bar-cell { flex-wrap: wrap; row-gap: 2px; } }
 
 /* ---------------------------------------------------------------- reduced motion: nothing moves */
 @media (prefers-reduced-motion: reduce) {
@@ -545,15 +557,19 @@ button.sm-go { background: none; }
   .sm-trace .sm-verdict { padding: 16px 16px 20px; }
   .sm-trace .sm-cands { padding: 0 16px 20px; }
   /* the checks: each row's label and count on one line, its interval under them */
-  .sm-checks > .sm-card { max-height: none; overflow: visible; }
+  .sm-checks > .sm-card { max-height: none; overflow: visible; padding: 18px; }
   .sm-checks .sm-table, .sm-checks .sm-table tbody { display: block; }
   .sm-checks .sm-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .sm-checks .sm-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; padding: 10px 0; border-top: 1px solid var(--line); }
   .sm-checks .sm-table td { padding: 0; border: 0; }
-  .sm-checks .sm-table td.sm-bar-cell { grid-column: 1 / -1; }
+  .sm-checks .sm-table td:last-child { grid-column: 1 / -1; }
   .sm-checks .sm-band::before { content: "95% interval " / ""; }
   .sm-checks .sm-bar-cell { flex-wrap: wrap; row-gap: 4px; }
   .sm-checks .sm-bar { min-width: 96px; }
+  /* a case: its name and the trace's figure on one line, the best other method under them */
+  .sm-table--cases caption { display: block; }
+  .sm-table--cases td.num::before { content: "Trace " / ""; color: var(--muted); font-weight: 400; }
+  .sm-table--cases td:last-child::before { content: "Best other: " / ""; color: var(--muted); }
   #made-store { height: auto; }
   /* a thumb's targets: 44px tall, the rows of the trace's list and the map's controls */
   .cand { min-height: 44px; align-items: center; }
