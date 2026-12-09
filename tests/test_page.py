@@ -38,7 +38,7 @@ class TraceTest(unittest.TestCase):
 
     def trace(self, **changes):
         params = {"student": SAM["id"], "attempt": self.last["id"], "asOf": self.last["atMs"],
-                  "excluded": [], "need": 2, "clear": 2, **changes}
+                  "excluded": [], "need": 3, "clear": 2, **changes}
         return self.graph.run_named("trace", params)
 
     def test_the_demo_answer_is_the_scripted_wrong_one(self):
@@ -109,7 +109,7 @@ class StudyWritesTest(unittest.TestCase):
 
     def read(self):
         params = {"student": SAM["id"], "attempt": self.last_wrong, "asOf": self.later + 60000, "excluded": [],
-                  "need": 2, "clear": 2, "concept": SAM["gap"]}
+                  "need": 3, "clear": 2, "concept": SAM["gap"]}
         return {name: self.rows(query_text(name), params)
                 for name in ("trace", "mastery", "ready_next", "answers", "evidence")}
 
@@ -181,7 +181,7 @@ class ExportTest(unittest.TestCase):
             with Graph(EXAMPLE_STORE, read_only=True) as graph:
                 last = graph.run("MATCH (a:Attempt) RETURN a.id AS id, a.atMs AS atMs ORDER BY a.atMs DESC LIMIT 1")[0]
                 params = {"student": SAM["id"], "attempt": last["id"], "asOf": last["atMs"], "excluded": [],
-                          "need": 2, "clear": 2, "question": SAM["review"]["lastQuestion"],
+                          "need": 3, "clear": 2, "question": SAM["review"]["lastQuestion"],
                           "concept": SAM["gap"], "passage": "ods-10.1"}
                 for name in PAGE_QUERIES:
                     with self.subTest(query=name):

@@ -24,7 +24,7 @@ def main() -> None:
     with Graph(EXAMPLE_STORE, read_only=True) as graph:
         last = graph.run("MATCH (a:Attempt) RETURN a.id AS id, a.atMs AS atMs ORDER BY a.atMs DESC LIMIT 1")[0]
         params = {"student": sam["id"], "attempt": last["id"], "asOf": last["atMs"], "excluded": [],
-                  "need": 2, "clear": 2, "question": sam["review"]["lastQuestion"],
+                  "need": 3, "clear": 2, "question": sam["review"]["lastQuestion"],
                   "concept": sam["gap"], "passage": "ods-10.1"}
         results = {name: graph.run_named(name, params) for name in names}
         gap = graph.run("MATCH (c:Concept {id: $id}) RETURN c.name AS name", {"id": sam["gap"]})[0]["name"]
