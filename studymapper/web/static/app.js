@@ -109,7 +109,7 @@ async function main() {
   } catch (error) {
     console.error(error);
     status.classList.add("failed");
-    put(status, h`Relate could not start here: ${error.message || error}. The same page runs on your own computer with <code>uv run --locked python -m studymapper serve</code>.`);
+    put(status, h`Relate could not start here: ${error.message || error}. The same page runs on your own computer with <code>uv run <span class="sm-nw">--locked</span> python -m studymapper serve</code>.`);
     for (const w of document.querySelectorAll(".sm-wait")) w.textContent = "Relate could not start in this tab.";
     window.__studymapper = { error: String((error && error.message) || error) };
     return;

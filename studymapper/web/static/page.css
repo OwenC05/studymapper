@@ -6,6 +6,12 @@
 @font-face { font-family: "Onest"; src: url("fonts/onest-latin.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono-latin.woff2") format("woff2"); font-weight: 400 500; font-style: normal; font-display: swap; }
 
+/* left alone, <code> takes the browser's own monospace (Consolas, Menlo), so trace.cypher and every inline
+   name would miss the page's mono; inside a <pre> it keeps the block's size */
+:where(code, kbd, samp) { font-family: var(--font-mono); font-size: .92em; }
+:where(pre) :where(code) { font-size: inherit; }
+.sm-nw { white-space: nowrap; }   /* a command's --flag never splits at its own hyphens */
+
 :root {
   /* the motion curves (emil-design-eng): a strong ease-out for anything that answers a press, and an
      in-out for a graph moving on screen */
