@@ -6,7 +6,7 @@ function examples() {
   const sam = app.sam.name, student = app.sam.id, asOf = app.asOf;
   return [
     { title: `The trace of ${sam}'s last wrong answer`, note: "trace.cypher, the diagnosis", name: "trace",
-      params: { student, attempt: app.last.attempt, asOf, excluded: [], need: 2, clear: 2 } },
+      params: { student, attempt: app.last.attempt, asOf, excluded: [], need: 3, clear: 2 } },
     { title: `What ${sam}'s answers say about one concept`, note: "evidence.cypher", name: "evidence",
       params: { student, concept: "heap-property", asOf } },
     { title: `${sam}'s score on each concept`, note: "mastery.cypher, worked out as it reads the answers", name: "mastery",
