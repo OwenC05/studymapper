@@ -16,7 +16,7 @@ import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Dict, Optional, Type
+from typing import Any, Optional, Type
 from urllib.parse import urlparse
 
 import relate
@@ -98,12 +98,18 @@ def make_handler(graph: Graph, store_label: str) -> Type[BaseHTTPRequestHandler]
                 self._json({"error": "The request is too large."}, 413)
                 return
             try:
-                body: Dict[str, Any] = json.loads(self.rfile.read(length) or b"{}")
+                body: Any = json.loads(self.rfile.read(length) or b"{}")
             except ValueError:
                 self._json({"error": "The request is not JSON."}, 400)
                 return
+            if not isinstance(body, dict):
+                self._json({"error": 'The request must be a JSON object, such as {"cypher": "RETURN 1"}.'}, 400)
+                return
             params = body.get("params") or {}
             name: Optional[str] = body.get("name")
+            if not isinstance(params, dict) or not (name is None or isinstance(name, str)):
+                self._json({"error": '"params" must be a JSON object and "name" a string.'}, 400)
+                return
             if name is not None:
                 if not QUERY_NAME.match(name) or not (QUERY_DIR / f"{name}.cypher").is_file():
                     self._json({"error": f"No query named {name}."}, 404)
