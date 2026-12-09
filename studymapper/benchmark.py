@@ -407,11 +407,13 @@ def run(work: Path = BENCHMARK_DIR) -> Dict[str, Any]:
             attempt = last_wrong(record["attempts"])
             by_k = {str(k): blame_by_search(searcher, course, attempt, record["attempts"], attempt["atMs"], k)
                     ["withRecord"] for k in SEARCH_SENSITIVITY}
-            covers, held = entry["gap"] in base_row.pop("searchTopAny"), entry["gap"] in base_row.pop("searchCandidates")
+            top_any = base_row.pop("searchTopAny")
+            covers, held = entry["gap"] in top_any, entry["gap"] in base_row.pop("searchCandidates")
             tied = tied_for_most(course, record["attempts"], attempt["atMs"], entry["gap"])
             students.append({"gap": entry["gap"], "distance": entry["distance"], "question": entry["question"],
                              "concept": entry["concept"], "answers": len(record["attempts"]),
                              **outcome(rows, entry["gap"]), **base_row, "searchTopAny": covers,
+                             "searchTopIsAsked": entry["concept"] in top_any,
                              "searchCandidatesHoldGap": held, "searchWithRecordByPassages": by_k,
                              "gapTiedForMostMistakes": tied})
 
@@ -439,6 +441,7 @@ def run(work: Path = BENCHMARK_DIR) -> Dict[str, Any]:
             "mostMistakesByMisunderstanding": figure(sum(r["mostMistakesByMisunderstanding"] == r["gap"] for r in students), n),
             "searchTop": figure(sum(r["searchTop"] == r["gap"] for r in students), n),
             "searchTopAny": figure(sum(r["searchTopAny"] for r in students), n),
+            "searchTopIsAsked": figure(sum(r["searchTopIsAsked"] for r in students), n),
             "searchWithRecord": figure(sum(r["searchWithRecord"] == r["gap"] for r in students), n),
             "searchCandidatesHoldGap": figure(sum(r["searchCandidatesHoldGap"] for r in students), n),
             "searchWithRecordByPassages": {
@@ -575,8 +578,8 @@ def to_json(results: Dict[str, Any]) -> str:
         if isinstance(v, dict):
             inner = ",\n".join(f"{pad}  {json.dumps(k)}: {lay(x, depth + 1)}" for k, x in v.items())
             return "{\n" + inner + "\n" + pad + "}"
-        if isinstance(v, list) and v and isinstance(v[0], dict):
-            return "[\n" + ",\n".join(f"{pad}  {lay(x, depth + 1)}" for x in v) + "\n" + pad + "]"
+        if isinstance(v, list) and v and isinstance(v[0], dict):  # a row to a line
+            return "[\n" + ",\n".join(f"{pad}  {json.dumps(x, ensure_ascii=False)}" for x in v) + "\n" + pad + "]"
         return json.dumps(v, ensure_ascii=False)
 
     return lay(results, 0) + "\n"
