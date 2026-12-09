@@ -1,47 +1,51 @@
-// The second view: the whole map, one column per module in course order. Picking a concept lights what
-// it rests on and shows everything the store holds about it; Sam's answers can colour it instead.
-import { app, run, h, put, $, msText, KIND, quote, conceptName, BOOK, reducedMotion, openInConsole } from "./util.js";
-import { C, FONT, makeGraph } from "./graph.js";
+// The map: every concept, one column per module in course order. Picking a concept lights what it rests on
+// and shows everything the store holds about it; Sam's answers can colour it instead.
+import { app, run, h, put, $, msText, KIND, quote, conceptName, BOOK, reducedMotion, openInConsole, zoomControls } from "./util.js";
+import { colours, FONT, makeGraph } from "./graph.js";
 
-const M = { cy: null, selected: null, overlay: "modules", mastery: null, ready: null };
-const COL = 226, ROW = 54;
-const NEAR = { min: 0.8, max: 1.15 };  // the zoom when a concept is picked: near enough to read the labels
+const M = { cy: null, selected: null, overlay: "modules", mastery: null, ready: null, mods: [], restsOn: 0 };
+const COL = 226, ROW = 54, NODE_W = 184, MOD_W = NODE_W + 24;
+const ZOOM = { min: 0.72, max: 0.95 };   // near enough to read a label, never so near a column fills the pane
 const RELATION = {
   PART_OF: "is part of", KIND_OF: "is a kind of", EXAMPLE_OF: "is an example of", CONTRASTS_WITH: "contrasts with",
   ANALYSED_WITH: "is analysed with", LEADS_TO: "leads to", RELATED_TO: "is related to",
 };
 const SHOWN = 0.6, SHAKY = 0.35;  // mastery scores: shown, shaky, not shown
 
-const STYLE = [
-  { selector: "node.module", style: {
-    shape: "round-rectangle", "background-opacity": 0, "border-width": 0, padding: 12, label: "data(label)",
-    "font-family": FONT, "font-size": 14, "font-weight": 700, color: C.ink, "text-valign": "top", "text-halign": "center",
-    "text-wrap": "wrap", "text-max-width": 204, "text-margin-y": -6, "line-height": 1.25 } },
-  { selector: "node.concept", style: {
-    shape: "round-rectangle", width: 184, height: 42, "background-color": C.sheet, "border-width": 1,
-    "border-color": C.rule, label: "data(label)", "font-family": FONT, "font-size": 13, color: C.ink,
-    "text-wrap": "wrap", "text-max-width": 170, "text-valign": "center", "text-halign": "center", "min-zoomed-font-size": 7 } },
-  { selector: "edge", style: {
-    width: 1, "line-color": C.rule, opacity: 0.28, "curve-style": "bezier", "target-arrow-shape": "triangle",
-    "target-arrow-color": C.rule, "arrow-scale": 0.6 } },
-  { selector: "edge.within", style: {
-    "curve-style": "unbundled-bezier", "control-point-distances": "data(arc)", "control-point-weights": 0.5 } },
-  { selector: "edge.rejected", style: { "line-style": "dashed", "line-color": C.pen, "target-arrow-color": C.pen, opacity: 0.35 } },
-  { selector: "node.concept.m-shown", style: { "background-color": "#DCEFE3", "border-color": C.tick } },
-  { selector: "node.concept.m-shaky", style: { "background-color": "#FFF3BF", "border-color": "#C9A800" } },
-  { selector: "node.concept.m-weak", style: { "background-color": "#F7DCDF", "border-color": C.pen } },
-  { selector: "node.concept.m-none", style: { "border-style": "dashed", color: C.muted } },
-  { selector: ".faded", style: { opacity: 0.12 } },
-  { selector: "node.concept.far", style: { "border-color": C.ink } },
-  { selector: "edge.far", style: { opacity: 0.55, "line-color": C.ink, "target-arrow-color": C.ink } },
-  { selector: "node.concept.near", style: { "border-color": C.ink, "border-width": 1.5, "underlay-color": C.highlighter, "underlay-opacity": 1, "underlay-padding": 4 } },
-  { selector: "edge.lit", style: {
-    opacity: 1, width: 2, "line-color": C.ink, "target-arrow-color": C.ink, "underlay-color": C.highlighter,
-    "underlay-opacity": 1, "underlay-padding": 4, "z-index": 10 } },
-  { selector: "node.concept.dep", style: { "border-color": C.muted, "border-style": "dotted", "border-width": 1.5 } },
-  { selector: "edge.dep", style: { opacity: 0.7, "line-color": C.muted, "target-arrow-color": C.muted, "line-style": "dotted" } },
-  { selector: "node.concept.focus", style: { "background-color": C.ink, color: "#FFFFFF", "border-color": C.ink, "font-weight": 700 } },
-];
+function style() {
+  const c = colours();
+  return [
+    { selector: "node.module", style: {
+      shape: "round-rectangle", "background-opacity": 0, "border-width": 0, padding: 12, label: "data(label)",
+      "font-family": FONT, "font-size": 14, "font-weight": 500, color: c.ink, "text-valign": "top", "text-halign": "center",
+      "text-wrap": "wrap", "text-max-width": MOD_W - 8, "text-margin-y": -6, "line-height": 1.3 } },
+    { selector: "node.concept", style: {
+      shape: "round-rectangle", "corner-radius": 9, width: NODE_W, height: 42, "background-color": c.white, "border-width": 1,
+      "border-color": c.line, label: "data(label)", "font-family": FONT, "font-size": 13, color: c.ink, "line-height": 1.25,
+      "text-wrap": "wrap", "text-max-width": NODE_W - 16, "text-valign": "center", "text-halign": "center", "min-zoomed-font-size": 7 } },
+    { selector: "edge", style: {
+      width: 1, "line-color": c.line, opacity: 0.4, "curve-style": "bezier", "target-arrow-shape": "triangle",
+      "target-arrow-color": c.line, "arrow-scale": 0.6 } },
+    { selector: "edge.within", style: {
+      "curve-style": "unbundled-bezier", "control-point-distances": "data(arc)", "control-point-weights": 0.5 } },
+    { selector: "edge.rejected", style: { "line-style": "dashed", "line-color": c.muted, "target-arrow-color": c.muted, opacity: 0.35 } },
+    // Sam's answers: the same marks as the trace (suspected in the accent, ruled out in grey with a tick)
+    { selector: "node.concept.m-weak", style: { "background-color": c.tint2, color: c.accent, "font-weight": 500 } },
+    { selector: "node.concept.m-shaky", style: { "background-color": c.tint } },
+    { selector: "node.concept.m-shown", style: { "background-color": c.fill, "border-width": 0, color: c.muted } },
+    { selector: "node.concept.m-none", style: { "border-style": "dashed", color: c.mutedText } },
+    // a picked concept: what it needs directly, what those need in turn, and what needs it
+    { selector: ".faded", style: { opacity: 0.14 } },
+    { selector: "node.concept.far", style: { "border-color": c.accent, "border-width": 1 } },
+    { selector: "edge.far", style: { opacity: 0.6, "line-color": c.accent, "target-arrow-color": c.accent } },
+    { selector: "node.concept.near", style: { "border-color": c.accent, "border-width": 2 } },
+    { selector: "edge.lit", style: { opacity: 1, width: 2, "line-color": c.accent, "target-arrow-color": c.accent, "z-index": 10 } },
+    { selector: "node.concept.dep", style: { "border-color": c.muted, "border-style": "dotted", "border-width": 1.5 } },
+    { selector: "edge.dep", style: { opacity: 0.7, "line-color": c.muted, "target-arrow-color": c.muted, "line-style": "dotted" } },
+    { selector: "node.concept.focus", style: {
+      "background-color": c.ink, color: c.white, "border-color": c.ink, "border-width": 1, "border-style": "solid", "font-weight": 500 } },
+  ];
+}
 
 function modules() {
   const byId = new Map();
@@ -60,15 +64,15 @@ function moduleName(m) {
 }
 
 export async function start() {
-  const mods = modules();
+  M.mods = modules();
   const row = new Map();
   const els = [];
-  mods.forEach((m, col) => {
+  M.mods.forEach((m, col) => {
     const name = moduleName(m);
     els.push({ group: "nodes", data: { id: `module:${m.id}`, label: `${name.title}\n${name.source}` }, classes: "module" });
     m.concepts.forEach((c, i) => {
       row.set(c.id, i);
-      els.push({ group: "nodes", data: { id: c.id, label: c.name, parent: `module:${m.id}` }, position: { x: col * COL, y: i * ROW }, classes: "concept" });
+      els.push({ group: "nodes", data: { id: c.id, label: c.name, name: c.name, parent: `module:${m.id}` }, position: { x: col * COL, y: i * ROW }, classes: "concept" });
     });
   });
   const moduleOf = new Map(app.map.concepts.map((c) => [c.id, c.module]));
@@ -78,27 +82,79 @@ export async function start() {
     els.push({ group: "edges", data: { id: `${l.from}>${l.to}`, source: l.from, target: l.to, arc: 30 + 14 * span },
       classes: [l.status, within ? "within" : "across"].join(" ") });
   }
-  M.cy = makeGraph({ container: $("m-graph"), elements: els, style: STYLE, layout: { name: "preset", fit: true, padding: 30 } });
+  const container = $("m-graph");
+  M.cy = makeGraph({ container, elements: els, style: style(), layout: { name: "preset", fit: true, padding: 30 } });
   M.cy.on("tap", "node.concept", (e) => select(e.target.id()));
   M.cy.on("tap", (e) => { if (e.target === M.cy) clear(); });
-  renderIndex(mods);
+  M.cy.on("mouseover", "node.concept", () => { container.style.cursor = "pointer"; });
+  M.cy.on("mouseout", "node.concept", () => { container.style.cursor = ""; });
+  zoomControls(container.parentElement, M.cy, () => (M.selected ? frameSelected(true) : whole(true)));
+  new ResizeObserver(() => { M.cy.resize(); if (M.selected) frameSelected(false); else whole(false); }).observe(container);
+  put($("m-names"), app.map.concepts.map((c) => h`<option value="${c.name}"></option>`));
   wire();
-  renderOverlayNote();
-  // Open on the concept the trace points to, near enough to read; the whole map is a button away.
+  renderNote();
+  // Open on the concept the script planted as Sam's gap, near enough to read; the whole map is a button away.
   select(app.sam.gap, false);
 }
 
-export function shown() {
-  if (M.cy) { M.cy.resize(); if (!M.selected) M.cy.fit(undefined, 30); }
+// ----- framing: whole module columns, never half of one at an edge -----
+
+function frame(node, eles, animate) {
+  const cy = M.cy, w = cy.width(), pad = 22;
+  const ht = cy.height() - below();
+  const lastCol = M.mods.length - 1;
+  const colOf = (x) => Math.max(0, Math.min(lastCol, Math.round(x / COL)));
+  const cols = eles.nodes(".concept").map((n) => colOf(n.position().x));
+  const fc = colOf(node.position().x);
+  const fitting = (z) => Math.max(1, Math.floor(((w - 2 * pad) / z - MOD_W) / COL) + 1);
+  const most = fitting(ZOOM.min), least = fitting(ZOOM.max);
+  let c0 = Math.min(fc, ...cols), c1 = Math.max(fc, ...cols);
+  if (c1 - c0 + 1 > most) {
+    // the window of columns that keeps the picked one and holds the most of the rest
+    let best = null;
+    for (let s = Math.max(0, fc - most + 1); s <= Math.min(fc, lastCol - most + 1); s++) {
+      const n = cols.filter((c) => c >= s && c < s + most).length;
+      const off = Math.abs(s + (most - 1) / 2 - fc);
+      if (!best || n > best.n || (n === best.n && off < best.off)) best = { s, n, off };
+    }
+    if (best) { c0 = best.s; c1 = best.s + most - 1; }
+  }
+  while (c1 - c0 + 1 < least && (c0 > 0 || c1 < lastCol)) {
+    if (c1 < lastCol && (c0 === 0 || c1 - fc <= fc - c0)) c1 += 1; else c0 -= 1;
+  }
+  const zoom = Math.min(ZOOM.max, (w - 2 * pad) / ((c1 - c0) * COL + MOD_W));
+  const x = ((c0 + c1) / 2) * COL;
+  // up and down: what matters, with the module headings when it starts near the top, and the picked
+  // concept always in view
+  let bb = eles.boundingBox();
+  const heads = cy.nodes(".module").filter((m) => { const c = colOf(m.position().x); return c >= c0 && c <= c1; });
+  const nearTop = heads.nonempty() && bb.y1 < 4 * ROW;
+  if (nearTop) bb = eles.union(heads).boundingBox();
+  const half = (ht / 2 - pad) / zoom;
+  const p = node.position();
+  let y = bb.h > 2 * half && nearTop ? bb.y1 + half : bb.y1 + bb.h / 2;
+  y = Math.min(Math.max(y, p.y - half + 40), p.y + half - 40);
+  const to = { zoom, pan: { x: w / 2 - zoom * x, y: ht / 2 - zoom * y } };
+  if (animate && !reducedMotion()) cy.animate(to, { duration: 320, easing: "ease-in-out-cubic" }); else cy.viewport(to);
 }
 
-function renderIndex(mods) {
-  put($("m-names"), app.map.concepts.map((c) => h`<option value="${c.name}"></option>`));
-  put($("m-index"), mods.map((m) => {
-    const name = moduleName(m);
-    return h`<h4>${name.title} <span class="count">(${name.source})</span></h4>
-      <ul>${m.concepts.map((c) => h`<li><button type="button" data-go="${c.id}" aria-pressed="false">${c.name}</button></li>`)}</ul>`;
+// How much of the pane's foot the key and the zoom buttons cover, when they sit over the graph (on a phone
+// they sit under it, in the flow, and cover nothing).
+function below() {
+  const pane = $("m-graph").parentElement;
+  return Math.max(0, ...[".sm-legend", ".sm-zoom"].map((s) => {
+    const el = pane.querySelector(s);
+    return el && getComputedStyle(el).position === "absolute" ? el.offsetHeight + 12 : 0;
   }));
+}
+
+// The whole map, above the key and the zoom buttons.
+function whole(animate) {
+  const cy = M.cy, pad = 24, bb = cy.elements().boundingBox();
+  const w = cy.width(), ht = cy.height() - below();
+  const zoom = Math.min((w - 2 * pad) / bb.w, (ht - 2 * pad) / bb.h);
+  const to = { zoom, pan: { x: w / 2 - zoom * (bb.x1 + bb.w / 2), y: ht / 2 - zoom * (bb.y1 + bb.h / 2) } };
+  if (animate && !reducedMotion()) cy.animate(to, { duration: 300, easing: "ease-in-out-cubic" }); else cy.viewport(to);
 }
 
 function restsOn(node) {
@@ -119,23 +175,11 @@ function restsOn(node) {
   return { nodes, edges };
 }
 
-// Frame a picked concept with what it needs directly and what needs it, near enough to read the labels. If
-// they do not all fit at that distance, the picked concept stays in view and the frame leans towards the rest.
-function frame(node, eles, animate) {
-  const cy = M.cy, w = cy.width(), ht = cy.height(), pad = 40;
-  let bb = eles.boundingBox();
-  // Near the top of the map, take in the headings of the columns in view, so none is cut in half.
-  const heads = cy.nodes(".module").filter((m) => { const b = m.boundingBox(); return b.x2 > bb.x1 && b.x1 < bb.x2; });
-  if (heads.nonempty() && bb.y1 - heads.boundingBox().y2 < 3 * ROW) bb = eles.union(heads).boundingBox();
-  const fit = Math.min((w - 2 * pad) / bb.w, (ht - 2 * pad) / bb.h);
-  const zoom = Math.max(NEAR.min, Math.min(NEAR.max, fit));
-  const p = node.position();
-  const room = (half, size) => Math.max(0, half / zoom - size);
-  const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
-  const x = clamp(bb.x1 + bb.w / 2, p.x - room(w / 2 - pad, 100), p.x + room(w / 2 - pad, 100));
-  const y = clamp(bb.y1 + bb.h / 2, p.y - room(ht / 2 - pad, 30), p.y + room(ht / 2 - pad, 30));
-  const to = { zoom, pan: { x: w / 2 - zoom * x, y: ht / 2 - zoom * y } };
-  if (animate && !reducedMotion()) cy.animate(to, { duration: 450 }); else cy.viewport(to);
+function frameSelected(animate) {
+  const node = M.cy.getElementById(M.selected);
+  const direct = node.outgoers("edge.active");
+  const dependents = node.incomers("edge.active");
+  frame(node, node.union(direct.targets()).union(dependents.sources()), animate);
 }
 
 function select(id, animate = true) {
@@ -157,29 +201,30 @@ function select(id, animate = true) {
     const keep = node.union(all.nodes).union(all.edges).union(dependents).union(dependents.sources()).union(cy.nodes(".module"));
     cy.elements().not(keep).addClass("faded");
   });
-  frame(node, node.union(direct.targets()).union(dependents.sources()), animate);
-  for (const b of $("m-index").querySelectorAll("button[data-go]")) b.setAttribute("aria-pressed", String(b.dataset.go === id));
-  const n = all.nodes.length;
-  $("m-caption").textContent = `${conceptName(id)} rests on ${n} earlier ${n === 1 ? "concept" : "concepts"}. Highlighted, the ones it needs directly; outlined in ink, the ones those need in turn; dotted, the concepts that need it.`;
   $("m-whole").hidden = false;
+  M.restsOn = all.nodes.length;
+  renderNote();
+  frameSelected(animate);
   renderDetail(id);
 }
 
 function clear() {
   M.selected = null;
   M.cy.elements().removeClass("focus near far lit dep faded");
-  for (const b of $("m-index").querySelectorAll("button[data-go]")) b.setAttribute("aria-pressed", "false");
-  $("m-caption").textContent = `The whole map: ${app.map.concepts.length} concepts, a column for each module in course order. An arrow points from a concept to one it needs. Pick a concept to light up what it rests on.`;
   $("m-whole").hidden = true;
-  M.cy.animate({ fit: { eles: M.cy.elements(), padding: 30 } }, { duration: reducedMotion() ? 0 : 300 });
+  whole(true);
+  renderNote();
+  put($("m-detail"), h`<h3>The whole map</h3><p class="summary">${app.map.concepts.length} concepts, a column for each module in course order. An arrow points from a concept to one it needs. Pick one to light up what it rests on.</p>`);
 }
+
+// ----- the picked concept -----
 
 function relationLine(c, r, outgoing) {
   const verb = RELATION[r.type] || r.type.toLowerCase().replace(/_/g, " ");
-  const words = r.quote ? h`<details><summary class="muted">The words that show it</summary>${quote(r.quote, r.passageId)}</details>` : "";
+  const words = r.quote ? h`<details><summary>The words that show it</summary>${quote(r.quote, r.passageId)}</details>` : "";
   return outgoing
-    ? h`<li>${c.name} ${verb} <button type="button" class="quiet" data-go="${r.id}">${r.name}</button>${words}</li>`
-    : h`<li><button type="button" class="quiet" data-go="${r.id}">${r.name}</button> ${verb} ${c.name}${words}</li>`;
+    ? h`<li>${c.name} ${verb} <button type="button" class="sm-go" data-go="${r.id}">${r.name}</button>${words}</li>`
+    : h`<li><button type="button" class="sm-go" data-go="${r.id}">${r.name}</button> ${verb} ${c.name}${words}</li>`;
 }
 
 async function renderDetail(id) {
@@ -192,62 +237,76 @@ async function renderDetail(id) {
   const module = c.module.replace(/^\d+\.\s*/, "").replace(/\s*\(selected sections\)$/, "");
   put($("m-detail"), h`<h3>${c.name}</h3>
     <p class="summary">${c.summary}</p>
-    <p class="muted">Introduced in ${BOOK[c.book] || c.book}, ${module}, in these words:</p>
+    <p class="muted">Introduced in <i>${BOOK[c.book] || c.book}</i>, ${module}, in these words:</p>
     ${quote(c.quote, c.passageId)}
     <h4>It needs <span class="count">(${active.length})</span></h4>
-    ${active.length ? h`<ul class="links">${active.map((r) => h`<li>
-        <button type="button" class="quiet" data-go="${r.id}">${r.name}</button> <span class="muted">(${KIND[r.kind] || r.kind}${r.origin === "reviewed" ? "; checked and judged right" : ""})</span>
-        <details><summary class="muted">The words that show it</summary>${quote(r.quote, r.passageId)}</details></li>`)}</ul>`
+    ${active.length ? h`<ul class="sm-links">${active.map((r) => h`<li>
+        <button type="button" class="sm-go" data-go="${r.id}">${r.name}</button> <span class="muted-inline">(${KIND[r.kind] || r.kind}${r.origin === "reviewed" ? "; checked and judged right" : ""})</span>
+        <details><summary>The words that show it</summary>${quote(r.quote, r.passageId)}</details></li>`)}</ul>`
       : h`<p class="muted">Nothing earlier in the course: chains of needs end here.</p>`}
     ${rejected.length ? h`<p class="muted">The check judged ${rejected.length === 1 ? "one more link" : `${rejected.length} more links`} wrong, kept in the store and not followed: ${rejected.map((r) => r.name).join(", ")}.</p>` : ""}
     <h4>Needed by <span class="count">(${neededBy.length})</span></h4>
-    ${neededBy.length ? h`<p class="inline-list">${neededBy.map((r, i) => h`${i ? ", " : ""}<button type="button" class="quiet" data-go="${r.id}">${r.name}</button>`)}</p>`
+    ${neededBy.length ? h`<p class="sm-inline">${neededBy.map((r, i) => h`${i ? ", " : ""}<button type="button" class="sm-go" data-go="${r.id}">${r.name}</button>`)}</p>`
       : h`<p class="muted">Nothing later in the course.</p>`}
-    ${c.relatesTo.length || c.relatedFrom.length ? h`<h4>Other relations</h4><ul class="links">${c.relatesTo.map((r) => relationLine(c, r, true))}${c.relatedFrom.map((r) => relationLine(c, r, false))}</ul>` : ""}
-    ${c.points.length ? h`<h4>Key points</h4><ul class="points">${c.points.map((p) => h`<li>${p.text}</li>`)}</ul>` : ""}
-    ${c.questions.length ? h`<h4>Questions on it</h4><ol class="points">${c.questions.map((q) => h`<li>${q.stem}</li>`)}</ol>` : ""}
-    <p class="tallyline"><code>concept.cypher</code>, ${msText(res.ms)} ms. <button type="button" class="quiet" data-console="${id}">Open it in the console</button></p>`);
+    ${c.relatesTo.length || c.relatedFrom.length ? h`<h4>Other relations</h4><ul class="sm-links">${c.relatesTo.map((r) => relationLine(c, r, true))}${c.relatedFrom.map((r) => relationLine(c, r, false))}</ul>` : ""}
+    ${c.points.length ? h`<h4>Key points</h4><ul class="sm-bullets">${c.points.map((p) => h`<li>${p.text}</li>`)}</ul>` : ""}
+    ${c.questions.length ? h`<h4>Questions on it</h4><ol class="sm-bullets sm-bullets--num">${c.questions.map((q) => h`<li>${q.stem}</li>`)}</ol>` : ""}
+    <p class="sm-tally"><code>concept.cypher</code>, ${msText(res.ms)} ms. <button type="button" class="sm-go" data-console="${id}">Open it in the console</button></p>`);
+  $("m-detail").scrollTop = 0;
 }
+
+// ----- the key, and Sam's answers on the map -----
 
 async function overlay(kind) {
   M.overlay = kind;
   for (const b of document.querySelectorAll("[data-overlay]")) b.setAttribute("aria-pressed", String(b.dataset.overlay === kind));
   const concepts = M.cy.nodes(".concept");
-  concepts.removeClass("m-shown m-shaky m-weak m-none");
+  M.cy.batch(() => {
+    concepts.removeClass("m-shown m-shaky m-weak m-none");
+    concepts.forEach((n) => n.data("label", n.data("name")));
+  });
   if (kind === "sam") {
-    if (!M.mastery) {
-      const asOf = 8640000000000000;  // every answer
-      const [mastery, ready] = await Promise.all([run("mastery", { student: app.sam.id, asOf }), run("ready_next", { student: app.sam.id, asOf })]);
-      M.mastery = mastery;
-      M.ready = ready;
-    }
+    // every answer up to now, including any the study section wrote
+    const asOf = 8640000000000000;
+    const [mastery, ready] = await Promise.all([run("mastery", { student: app.sam.id, asOf }), run("ready_next", { student: app.sam.id, asOf })]);
+    M.mastery = mastery;
+    M.ready = ready;
     M.cy.batch(() => {
       for (const m of M.mastery.rows) {
         const cls = m.answered === 0 ? "m-none" : m.score >= SHOWN ? "m-shown" : m.score >= SHAKY ? "m-shaky" : "m-weak";
-        M.cy.getElementById(m.concept).addClass(cls);
+        const n = M.cy.getElementById(m.concept);
+        n.addClass(cls);
+        if (cls === "m-shown") n.data("label", `✓ ${n.data("name")}`);
       }
     });
   }
-  renderOverlayNote();
+  renderNote();
+  // the key changed height: frame again so nothing sits under it
+  if (M.selected) frameSelected(true);
 }
 
-function renderOverlayNote() {
+const key = (css, text) => h`<li><span class="sm-swatch" style="${css}" aria-hidden="true"></span>${text}</li>`;
+
+// One strip under the graph, as in the trace: what the marks mean, with Sam's answers the counts of each.
+function renderNote() {
+  const c = colours();
   if (M.overlay !== "sam" || !M.mastery) {
-    put($("m-overlay-note"), h`<p>Columns are the course's modules, in the order it teaches them.</p>`);
+    put($("m-overlay-note"), M.selected ? h`
+        ${key(`background:${c.ink};border-color:${c.ink}`, conceptName(M.selected))}
+        ${key(`border:2px solid ${c.accent}`, "What it needs")}
+        ${key(`border-color:${c.accent}`, `What those need in turn (${M.restsOn} in all)`)}
+        ${key(`border:1.5px dotted ${c.muted}`, "What needs it")}`
+      : h`<li>A column for each module, in the order the course teaches them</li>`);
     return;
   }
   const count = (f) => M.mastery.rows.filter(f).length;
-  const sam = app.sam.name;
-  put($("m-overlay-note"), h`<p>${sam}'s score on each concept moves 40% of the way to each new answer, right or wrong, worked out by <code>mastery.cypher</code> when it is read; nothing but the answers is stored.</p>
-    <div class="swatches">
-      <span class="swatch" style="background:#DCEFE3;border-color:${C.tick}"></span><span>shown, score ${SHOWN} or more (${count((m) => m.answered && m.score >= SHOWN)})</span>
-      <span class="swatch" style="background:#FFF3BF;border-color:#C9A800"></span><span>shaky (${count((m) => m.answered && m.score >= SHAKY && m.score < SHOWN)})</span>
-      <span class="swatch" style="background:#F7DCDF;border-color:${C.pen}"></span><span>not shown (${count((m) => m.answered && m.score < SHAKY)})</span>
-      <span class="swatch" style="border-style:dashed"></span><span>no answers (${count((m) => !m.answered)})</span>
-    </div>
-    <h4>Ready to learn next</h4>
-    <p class="muted">Not yet shown, while everything it needs is (its last two answers right): <code>ready_next.cypher</code>.</p>
-    <ul class="ready">${M.ready.rows.map((r) => h`<li><button type="button" class="quiet" data-go="${r.concept}">${r.name}</button></li>`)}</ul>`);
+  const ready = M.ready.rows;
+  put($("m-overlay-note"), h`
+    ${key(`background:${c.tint2};border-color:${c.line}`, `Not shown (${count((m) => m.answered && m.score < SHAKY)})`)}
+    ${key(`background:${c.tint};border-color:${c.line}`, `Shaky (${count((m) => m.answered && m.score >= SHAKY && m.score < SHOWN)})`)}
+    ${key(`background:${c.fill};border-color:${c.fill}`, `✓ Shown (${count((m) => m.answered && m.score >= SHOWN)})`)}
+    ${key("border-style:dashed", `No answers (${count((m) => !m.answered)})`)}
+    <li class="sm-legend__ready">Ready next: ${ready.length ? ready.slice(0, 3).map((r, i) => h`${i ? ", " : ""}<button type="button" class="sm-go" data-go="${r.concept}">${r.name}</button>`) : "nothing yet"}${ready.length > 3 ? `, and ${ready.length - 3} more` : ""}</li>`);
 }
 
 function wire() {
@@ -257,7 +316,6 @@ function wire() {
     const k = e.target.closest("[data-console]");
     if (k) openInConsole("concept", { concept: k.dataset.console });
   };
-  $("m-index").addEventListener("click", go);
   $("m-detail").addEventListener("click", go);
   $("m-overlay-note").addEventListener("click", go);
   for (const b of document.querySelectorAll("[data-overlay]")) b.addEventListener("click", () => overlay(b.dataset.overlay));

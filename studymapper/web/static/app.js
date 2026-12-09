@@ -1,58 +1,102 @@
-// The page: start Relate, load what every view needs, and show the view the address asks for.
-import { app, fetchJSON, run, put, h, $, msText } from "./util.js";
+// The page: start Relate, load what every section needs, then start each section as it comes near the
+// screen (or as its address is opened), so the first screen is not kept waiting by the last.
+import { app, fetchJSON, run, put, h, $, msText, reducedMotion } from "./util.js";
 import { startEngine } from "./engine.js";
 import * as trace from "./trace.js";
+import * as study from "./study.js";
 import * as explore from "./explore.js";
 import * as made from "./made.js";
+import * as checks from "./checks.js";
 import * as consoleView from "./console.js";
 
-const VIEWS = { trace, map: explore, made, query: consoleView };
+const SECTIONS = { trace, study, map: explore, made, checks, query: consoleView };
+const NEEDS_NO_ENGINE = new Set(["checks"]);   // reads data/ only
 const started = new Map();
 let ready = false;
 
-const viewName = () => { const v = location.hash.slice(1); return VIEWS[v] ? v : "trace"; };
-
-function show() {
-  const name = viewName();
-  for (const s of document.querySelectorAll("main > .view")) s.hidden = s.dataset.view !== name;
-  for (const a of document.querySelectorAll("nav a")) {
-    if (a.dataset.view === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-  }
-  if (!ready) return;
-  const view = VIEWS[name];
-  if (!started.has(name)) started.set(name, view.start().catch((error) => failed(name, error)));
-  else if (view.shown) view.shown();
+function ensure(name) {
+  const section = SECTIONS[name];
+  if (!section || started.has(name)) return started.get(name);
+  if (!ready && !NEEDS_NO_ENGINE.has(name)) return null;
+  const p = section.start().catch((error) => failed(name, error));
+  started.set(name, p);
+  return p;
 }
 
 function failed(name, error) {
   console.error(error);
-  const section = document.querySelector(`main > .view[data-view="${name}"]`);
   const box = document.createElement("p");
-  box.className = "waiting";
-  box.style.color = "var(--pen)";
-  box.style.padding = "1rem 1.5rem";
-  box.textContent = `This view could not load: ${error.message || error}`;
-  section.prepend(box);
+  box.className = "sm-failed";
+  box.setAttribute("role", "alert");
+  box.textContent = `This part of the page could not load: ${error && error.message ? error.message : error}`;
+  const where = document.querySelector(`#${name} .sm-frame`) || document.querySelector(`#${name} .sm-head`);
+  if (where) where.after(box);
 }
 
 function engineLine() {
   const e = app.engine;
   if (e.kind === "wasm") {
-    return h`<b>Relate ${e.relate}</b> is running in this tab, compiled to WebAssembly. It rebuilt the example store in memory from ${e.steps} statements in ${msText(e.loadMs)} ms, and every panel below is a query on it.`;
+    return h`No model runs in it. Relate ${e.relate}, compiled to WebAssembly, rebuilt the store in this tab from ${e.steps} statements in ${msText(e.loadMs)} ms, and every panel on this page is a query on it.`;
   }
-  return h`<b>Relate ${e.relate}</b> is embedded in the Python process that serves this page, with <code>${e.store}</code> open read-only, and every panel below is a query on it.`;
+  return h`No model runs in it. Relate ${e.relate} is embedded in the Python process that serves this page, with <code>${e.store}</code> open read-only, and every panel on this page is a query on it.`;
+}
+
+function facts() {
+  const e = app.engine;
+  $("f-relate").textContent = e.relate;
+  if (e.kind === "wasm") {
+    $("f-steps").textContent = String(e.steps);
+  } else {
+    $("f-relate").previousElementSibling.textContent = "Relate, embedded in Python";
+    $("f-steps").previousElementSibling.textContent = "The store, opened read-only";
+    $("f-steps").textContent = String(e.store).split(/[\\/]/).slice(-2).join("/");
+  }
 }
 
 async function fontsLoaded() {
   if (!document.fonts) return;
-  const loads = ['400 12px "Atkinson Hyperlegible Next"', '700 12px "Atkinson Hyperlegible Next"'].map((f) => document.fonts.load(f));
+  const loads = ['400 12px "Onest"', '500 12px "Onest"'].map((f) => document.fonts.load(f));
   await Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, 2000))]);
 }
 
+// Sam's answers as the script wrote them: the trace starts from the last wrong one and counts the answers
+// up to the last one; answers the study section adds later never move these.
+function baseline(rows) {
+  app.answers = rows;
+  app.last = rows.find((a) => !a.correct) || rows[0];
+  const ends = new Map();
+  for (const a of rows) {
+    const s = ends.get(a.session) || { id: a.session, end: 0, count: 0 };
+    s.end = Math.max(s.end, a.atMs);
+    s.count += 1;
+    ends.set(a.session, s);
+  }
+  app.sessions = [...ends.values()].sort((x, y) => x.end - y.end);
+  let n = 0;
+  for (const s of app.sessions) { n += s.count; s.upTo = n; }
+  app.asOf = app.sessions[app.sessions.length - 1].end;
+}
+
+function watch() {
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { ensure(e.target.id); io.unobserve(e.target); }
+  }, { rootMargin: "0px 0px 60% 0px" });
+  for (const id of Object.keys(SECTIONS)) if ($(id)) io.observe($(id));
+  const fromHash = () => ensure(location.hash.slice(1));
+  window.addEventListener("hashchange", fromHash);
+  fromHash();
+}
+
+// openInConsole() in util.js: the console loads the query, then comes into view.
+window.addEventListener("studymapper:open", async () => {
+  if (started.has("query")) consoleView.shown(); else await ensure("query");
+  $("query").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+  history.replaceState(null, "", "#query");
+});
+
 async function main() {
-  window.addEventListener("hashchange", show);
-  show();
   const status = $("engine");
+  ensure("checks");
   try {
     app.engine = await startEngine((text) => { status.textContent = text; });
     const [sam, passages, map] = await Promise.all([fetchJSON("data/sam.json"), run("passages"), run("map"), fontsLoaded()]);
@@ -61,18 +105,22 @@ async function main() {
     app.map = map.rows[0];
     for (const c of app.map.concepts) app.concepts.set(c.id, c);
     app.links = app.map.links;
+    baseline((await run("answers", { student: sam.id })).rows);
   } catch (error) {
     console.error(error);
     status.classList.add("failed");
     put(status, h`Relate could not start here: ${error.message || error}. The same page runs on your own computer with <code>uv run --locked python -m studymapper serve</code>.`);
-    window.__studymapper = { error: String(error && error.message || error) };
+    for (const w of document.querySelectorAll(".sm-wait")) w.textContent = "Relate could not start in this tab.";
+    window.__studymapper = { error: String((error && error.message) || error) };
     return;
   }
   put(status, engineLine());
+  facts();
   ready = true;
   // For the browser check in CI: run any of the page's queries here, by name.
   window.__studymapper = { ready: true, engine: app.engine.kind, run: async (name, params) => (await run(name, params)).rows };
-  show();
+  ensure("trace");
+  watch();
 }
 
 main();

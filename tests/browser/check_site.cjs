@@ -7,8 +7,10 @@
 // <site dir> is what `python -m studymapper build-site` made; it is served on 127.0.0.1. A URL, such as
 // https://owenc05.github.io/studymapper/, checks the published page instead. <page answers json> is what
 // page_answers.py printed. Once Relate has rebuilt the store in the tab, every page query is run by name
-// with the Python run's parameters and its rows compared; the first view must name the gap the script
-// planted; and the other three views must draw. Exits 1 on any difference, page error or timeout.
+// with the Python run's parameters and its rows compared; the trace must name the gap the script planted;
+// the map, how it was made and the console must draw; and an answer given in the study section must be
+// written into the tab's store and read back by the page's own query. Exits 1 on any difference, page
+// error or timeout.
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -93,6 +95,25 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         } catch (e) {
           fail(`#${view} did not draw ${selector}`);
         }
+      }
+
+      // The study section writes the answer as an Attempt of Sam's, in the tab's copy of the store.
+      await page.evaluate(() => { location.hash = "study"; });
+      try {
+        const student = expected.params.student;
+        await page.waitForSelector("#s-stage .sm-option", { timeout: 30000 });
+        const before = await page.evaluate((s) => window.__studymapper.run("answers", { student: s }), student);
+        await page.click("#s-stage .sm-option");
+        await page.waitForSelector("#s-log .sm-log__list li", { timeout: 30000 });
+        const after = await page.evaluate((s) => window.__studymapper.run("answers", { student: s }), student);
+        const newest = after[0] || {};
+        if (after.length === before.length + 1 && /^sam-visit-/.test(newest.attempt) && Number.isInteger(newest.atMs)) {
+          console.log(`    #study wrote an answer, and answers.cypher reads it back (${after.length} answers now)`);
+        } else {
+          fail(`#study: ${before.length} answers before, ${after.length} after; the newest is ${JSON.stringify(newest).slice(0, 200)}`);
+        }
+      } catch (e) {
+        fail(`#study did not write an answer: ${String((e && e.message) || e).split("\n")[0]}`);
       }
       if (notes.length) fail(notes.join("\n      "));
     } catch (e) {

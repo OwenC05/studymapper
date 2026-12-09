@@ -1,13 +1,10 @@
-// The first view: Sam's last wrong answer, traced back along the prerequisite links to the idea Sam's
-// own answers point to. Every panel is a named query, and the trace is one of them, shown under it.
-import { app, run, h, put, $, day, msText, plural, Word, lowerFirst, KIND, quote, conceptName, cypherHTML,
-  openInConsole, whereShort, reducedMotion } from "./util.js";
-import { C, FONT, TICK, makeGraph } from "./graph.js";
+// The trace: Sam's last wrong answer, traced back along the prerequisite links to the concept Sam's own
+// answers point to. Every panel is a named query, and the trace is one of them, shown under the graph.
+import { app, run, h, put, $, day, msText, plural, Word, lowerFirst, KIND, quote, conceptName, cypherLines, paramsHTML,
+  openInConsole, whereShort, reducedMotion, zoomControls } from "./util.js";
+import { colours, FONT, makeGraph, lines } from "./graph.js";
 
-const T = {
-  student: null, last: null, total: 0, sessions: [], asOf: 0, excluded: [],
-  rows: [], top: null, selected: null, question: null, run: null, cy: null, token: 0,
-};
+const T = { asOf: 0, excluded: [], rows: [], top: null, selected: null, question: null, run: null, cy: null, token: 0 };
 const VERDICT = {
   suspect: ["Suspected", "at least two answers against, and more against than for"],
   unclear: ["Unclear", "some answers, not enough either way"],
@@ -16,77 +13,59 @@ const VERDICT = {
 };
 const ORDER = ["suspect", "unclear", "untested", "cleared"];
 
-// Concepts the answers rule out are small ticked dots, named when lit, picked or pointed at; the others are
-// labelled boxes. That keeps the boxes large enough to read in the middle column.
-const DOT = 14, BOX = 136;
-const boxHeight = (name) => 14 + 16 * Math.ceil(name.length / 16);
-const STYLE = [
-  { selector: "node", style: {
-    shape: "round-rectangle", width: BOX, height: "data(h)", "background-color": C.sheet, "border-width": 1,
-    "border-color": C.rule, label: "data(label)", "font-family": FONT, "font-size": 13, color: C.ink,
-    "text-wrap": "wrap", "text-max-width": BOX - 12, "text-valign": "center", "text-halign": "center" } },
-  { selector: "node.unclear", style: { "border-color": C.ink } },
-  { selector: "node.untested", style: { "border-style": "dashed", color: C.muted } },
-  { selector: "node.cleared", style: {
-    shape: "ellipse", width: DOT, height: DOT, label: "", "background-color": C.sheet, "border-color": C.tick,
-    "border-width": 1.2, "background-image": TICK, "background-width": 10, "background-height": 10,
-    "background-fit": "none", "background-clip": "none" } },
-  { selector: "node.cleared.lit, node.cleared.focus, node.cleared.hover", style: {
-    label: "data(label)", "text-valign": "bottom", "text-halign": "center", "text-margin-y": 5, "font-size": 11.5,
-    color: C.ink, "text-max-width": 130, "text-background-color": C.sheet, "text-background-opacity": 0.9,
-    "text-background-padding": 2, "z-index": 20 } },
-  { selector: "node.suspect", style: { "border-color": C.pen, "border-width": 1.5 } },
-  { selector: "node.start", style: { "background-color": C.ink, "border-color": C.ink, color: "#FFFFFF", "font-weight": 700 } },
-  { selector: "node.lit", style: { "underlay-color": C.highlighter, "underlay-opacity": 1, "underlay-padding": 5 } },
-  { selector: "node.focus", style: { "border-width": 2.5, "border-color": C.ink } },
-  { selector: "node.cleared.focus", style: { "border-color": C.tick } },
-  { selector: "node.circled", style: { "outline-width": 2.5, "outline-color": C.pen, "outline-offset": 5, "outline-opacity": 1 } },
-  { selector: "edge", style: {
-    width: 1, "line-color": C.rule, "curve-style": "taxi", "taxi-direction": "downward", "taxi-turn": 16,
-    "taxi-turn-min-distance": 4, "target-arrow-shape": "triangle", "target-arrow-color": C.rule, "arrow-scale": 0.7 } },
-  { selector: "edge.lit", style: {
-    width: 2, "line-color": C.ink, "target-arrow-color": C.ink, "underlay-color": C.highlighter,
-    "underlay-opacity": 1, "underlay-padding": 5, "z-index": 10 } },
-];
+// The tree reads left to right, a column for each number of links back. Every concept is a labelled box,
+// as tall as its label needs: the label is measured in the page's own font before anything is placed.
+const W = 168, PAD_X = 10, PAD_Y = 7, FS = 12.5, LH = 1.3, GAP_X = 36, GAP_IN = 8, GAP_FAMILY = 18;
+const labelOf = (r) => (r.verdict === "cleared" ? `✓ ${r.name}` : r.name);
+const bold = (r) => r.hops === 0 || r.verdict === "suspect";
+const heightOf = (r) => Math.round(2 * PAD_Y + FS * LH * lines(labelOf(r), W - 2 * PAD_X, FS, bold(r) ? 500 : 400));
+
+function style() {
+  const c = colours();
+  return [
+    { selector: "node", style: {
+      shape: "round-rectangle", "corner-radius": 9, width: W, height: "data(h)", "background-color": c.white,
+      "border-width": 1, "border-color": c.line, label: "data(label)", "font-family": FONT, "font-size": FS,
+      "line-height": LH, color: c.ink, "text-wrap": "wrap", "text-max-width": W - 2 * PAD_X,
+      "text-valign": "center", "text-halign": "center" } },
+    { selector: "node.unclear", style: { "border-color": c.rule } },
+    { selector: "node.untested", style: { "border-style": "dashed", color: c.mutedText } },
+    { selector: "node.cleared", style: { "background-color": c.fill, "border-width": 0, color: c.muted } },
+    { selector: "node.suspect", style: {
+      "background-color": c.tint, "border-color": c.accent, "border-width": 1.5, color: c.accent, "font-weight": 500 } },
+    { selector: "node.lit", style: { "border-color": c.accent, "border-width": 1.5 } },
+    { selector: "node.start", style: { "background-color": c.ink, "border-color": c.ink, color: c.white, "font-weight": 500 } },
+    { selector: "node.top", style: { "background-color": c.accent, "border-color": c.accent, color: c.white } },
+    { selector: "node.focus", style: { "outline-width": 2, "outline-color": c.ink, "outline-offset": 3, "outline-opacity": 1 } },
+    { selector: "edge", style: {
+      width: 1.2, "line-color": c.line, "curve-style": "round-taxi", "taxi-direction": "rightward",
+      "taxi-turn": `${GAP_X / 2}px`, "taxi-turn-min-distance": 6, "taxi-radius": 6, "target-arrow-shape": "triangle",
+      "target-arrow-color": c.line, "arrow-scale": 0.7 } },
+    { selector: "edge.lit", style: { width: 2.5, "line-color": c.accent, "target-arrow-color": c.accent, "z-index": 10 } },
+  ];
+}
 
 export async function start() {
-  T.student = app.sam.id;
-  const answers = await run("answers", { student: T.student });
-  T.total = answers.rows.length;
-  T.last = answers.rows.find((a) => !a.correct) || answers.rows[0];
-  const ends = new Map();
-  for (const a of answers.rows) {
-    const s = ends.get(a.session) || { id: a.session, end: 0, count: 0 };
-    s.end = Math.max(s.end, a.atMs);
-    s.count += 1;
-    ends.set(a.session, s);
-  }
-  T.sessions = [...ends.values()].sort((x, y) => x.end - y.end);
-  let n = 0;
-  for (const s of T.sessions) { n += s.count; s.upTo = n; }
-  T.asOf = T.sessions[T.sessions.length - 1].end;
-  T.question = (await run("question", { question: T.last.question })).rows[0];
+  T.asOf = app.asOf;
+  T.question = (await run("question", { question: app.last.question })).rows[0];
   renderQuestion();
   renderControls();
   wire();
   await retrace(true);
 }
 
-export function shown() {
-  if (T.cy) { T.cy.resize(); frame(false); }
-}
-
 async function retrace(animate = false) {
-  const params = { student: T.student, attempt: T.last.attempt, asOf: T.asOf, excluded: T.excluded, need: 2, clear: 2 };
+  const params = { student: app.sam.id, attempt: app.last.attempt, asOf: T.asOf, excluded: T.excluded, need: 2, clear: 2 };
   try {
     T.run = await run("trace", params);
   } catch (error) {
-    put($("t-verdict"), h`<p class="waiting" style="color: var(--pen)">The trace did not run: ${error.message}</p>`);
+    put($("t-verdict"), h`<p class="sm-failed">The trace did not run: ${error.message}</p>`);
     return;
   }
   T.rows = T.run.rows;
   T.top = T.rows.find((r) => r.verdict === "suspect") || null;
   T.selected = (T.top || T.rows.find((r) => r.hops === 0) || T.rows[0] || {}).id || null;
+  $("f-ms").textContent = `${msText(T.run.ms)} ms`;
   renderVerdict();
   renderCandidates();
   renderCuts();
@@ -106,18 +85,21 @@ function select(id) {
 // ----- the answer, the verdict and the controls -----
 
 function renderQuestion() {
-  const q = T.question, a = T.last, sam = app.sam.name;
-  put($("t-lede"), h`${sam} is an invented student: a script wrote all ${T.total} of ${sam}'s answers. This is the last one ${sam} got wrong, on ${day(a.atMs)}, to a question on <b>${q.conceptName}</b>.`);
+  const q = T.question, a = app.last, sam = app.sam.name;
+  const chosen = q.options.find((o) => o.id === a.option);
+  const right = q.options.find((o) => o.correct);
+  const others = q.options.filter((o) => o !== chosen && o !== right);
+  // Kept short so the verdict under it is on screen: the right answer and the reasons are one click away.
   put($("t-question"), h`
-    <h2 class="stem">${q.stem}</h2>
-    <ol class="options">${q.options.map((o) => option(o, a))}</ol>
-    <details class="reason"><summary>Why the right answer is right</summary><p>${q.reason}</p>${q.quote ? quote(q.quote, q.passageId) : ""}</details>`);
-}
-
-function option(o, a) {
-  const chosen = o.id === a.option;
-  return h`<li class="${chosen ? "chosen" : ""} ${o.correct ? "right" : ""}">${o.text}${chosen ? h` <span class="tag tag-pen">${app.sam.name}'s answer</span>` : ""}${o.correct ? h` <span class="tag tag-tick">✓ the right answer</span>` : ""}
-    ${chosen && o.misconception ? h`<p class="belief">It is the answer of a student who ${lowerFirst(o.misconception).replace(/\.$/, "")}: a misunderstanding about <b>${o.aboutName}</b>.</p>` : ""}</li>`;
+    <p class="sm-label">${sam}'s last wrong answer, ${day(a.atMs)}</p>
+    <p class="stem">${q.stem}</p>
+    ${chosen ? h`<div class="sm-answer sm-answer--sam"><span class="mk" aria-hidden="true">✗</span><div><b>${sam} chose</b> ${chosen.text}
+      ${chosen.aboutName ? h`<p class="belief">A misunderstanding of ${chosen.aboutName}</p>` : ""}</div></div>` : ""}
+    <details class="sm-more"><summary>The right answer, and why</summary>
+      ${right ? h`<div class="sm-answer sm-answer--right"><span class="mk" aria-hidden="true">✓</span><div><b>Right</b> ${right.text}</div></div>` : ""}
+      <p>${q.reason}</p>${q.quote ? quote(q.quote, q.passageId) : ""}
+      ${chosen && chosen.misconception ? h`<p class="belief">${sam}'s choice is the answer of a student who ${lowerFirst(chosen.misconception).replace(/\.$/, "")}.</p>` : ""}
+      ${others.map((o) => h`<p class="belief">Also offered: ${o.text}</p>`)}</details>`);
 }
 
 function renderVerdict() {
@@ -125,53 +107,53 @@ function renderVerdict() {
   const start = T.rows.find((r) => r.hops === 0);
   const from = start ? start.name : "the question's concept";
   const top = T.top, sam = app.sam;
-  const found = h`<p class="verdict-found"><code>trace.cypher</code>, one read query, worked this out in ${msText(T.run.ms)} ms, ${whereShort()}, with no model. <button type="button" class="quiet" id="t-see">See the query</button></p>`;
+  const found = h`<p class="verdict-found"><code>trace.cypher</code>, <span class="sm-timing">${msText(T.run.ms)} ms</span>, ${whereShort()}</p>`;
   node.classList.toggle("none", !top);
   if (!top) {
-    put(node, h`<p class="verdict-lead">Following the prerequisite links back from ${from}:</p>
-      <h2 class="verdict-name">Not enough answers to tell</h2>
-      <p class="verdict-why">No concept the trace reached has at least two of ${sam.name}'s answers against it and more against it than for it${T.asOf < T.last.atMs ? `, counting the answers up to ${day(T.asOf)}` : ""}. The script planted one gap in ${sam.name}'s answers, ${conceptName(sam.gap)}.</p>
+    put(node, h`<p class="verdict-lead">Traced back from ${from}, ${sam.name}'s answers point to</p>
+      <h3 class="verdict-name">Not enough answers to tell</h3>
+      <p class="verdict-why">No concept the trace reached has two or more answers against it and more against it than for it${T.asOf < app.asOf ? `, counting up to ${day(T.asOf)}` : ""}.</p>
       ${found}`);
     return;
   }
-  const where = top.hops === 0 ? "It is the question's own concept." : `${Word(top.hops)} ${top.hops === 1 ? "link" : "links"} back.`;
+  const lead = top.hops === 0
+    ? `${sam.name}'s answers point to the question's own concept`
+    : `${Word(top.hops)} ${top.hops === 1 ? "link" : "links"} back, ${sam.name}'s answers point to`;
   const planted = top.id === sam.gap
-    ? h`<p class="verdict-check match"><span aria-hidden="true">✓</span> It is the gap the script planted in ${sam.name}'s answers. The trace is not told which concept that is.</p>`
-    : h`<p class="verdict-check nomatch">The script planted a different gap in ${sam.name}'s answers: ${conceptName(sam.gap)}.</p>`;
-  put(node, h`<p class="verdict-lead">Following the prerequisite links back from ${from}, ${sam.name}'s own answers point to</p>
-    <h2 class="verdict-name"><span>${top.name}</span></h2>
-    <p class="verdict-why">${where} Against it: ${plural(top.fails, "wrong answer")} to its own questions, and ${plural(top.hits, "wrong answer")} to other questions that ${top.hits === 1 ? "shows" : "show"} a misunderstanding of it. For it: ${plural(top.passes, "right answer")}.</p>
+    ? h`<p class="verdict-check"><span aria-hidden="true">✓</span><span>The gap the script planted. The trace is not told which it is.</span></p>`
+    : h`<p class="verdict-check nomatch"><span>The script planted a different gap: ${conceptName(sam.gap)}.</span></p>`;
+  put(node, h`<p class="verdict-lead">${lead}</p>
+    <h3 class="verdict-name">${top.name}</h3>
+    <p class="verdict-why">${Word(top.passes)} right ${top.passes === 1 ? "answer" : "answers"} for it, ${plural(top.fails + top.hits, "wrong answer")} against it.</p>
     ${planted}${found}`);
 }
 
 function asOfText(i) {
-  const s = T.sessions[i - 1];
-  return i === T.sessions.length
-    ? `the end: all ${T.total} answers, up to ${day(s.end)}`
-    : `the end of session ${i} of ${T.sessions.length}, ${day(s.end)}: ${s.upTo} answers`;
+  const s = app.sessions[i - 1], all = app.sessions[app.sessions.length - 1].upTo;
+  return i === app.sessions.length ? `${day(s.end)}, all ${all}` : `${day(s.end)}, ${s.upTo} of ${all}`;
 }
 
+// Over the graph, where its effect shows: drag back a session and the trace reruns on the answers to then.
 function renderControls() {
-  const n = T.sessions.length;
-  put($("t-controls"), h`
-    <div class="asof"><label for="t-asof">Count ${app.sam.name}'s answers up to</label>
-      <input id="t-asof" type="range" min="1" max="${n}" step="1" value="${n}">
-      <output id="t-asof-out" for="t-asof">${asOfText(n)}</output></div>`);
+  const n = app.sessions.length;
+  put($("t-controls"), h`<label for="t-asof">Count ${app.sam.name}'s answers up to</label>
+    <input id="t-asof" type="range" min="1" max="${n}" step="1" value="${n}" aria-describedby="t-asof-out">
+    <output id="t-asof-out" for="t-asof">${asOfText(n)}</output>`);
 }
 
 function renderCandidates() {
   const groups = ORDER.map((v) => [v, T.rows.filter((r) => r.verdict === v)]).filter(([, rs]) => rs.length);
   put($("t-candidates"), h`<h3>Every concept the trace reached <span class="count">(${T.rows.length})</span></h3>
     ${groups.map(([v, rs]) => h`<h4>${VERDICT[v][0]} <span class="note">${VERDICT[v][1]}</span></h4>
-      <ul class="cands">${rs.map((r) => h`<li><button type="button" class="cand v-${v}" data-id="${r.id}" aria-pressed="${String(r.id === T.selected)}">
-        <span class="name">${r.name}${r.hops === 0 ? " (the question's)" : ""}</span>
+      <ul>${rs.map((r) => h`<li><button type="button" class="cand" data-id="${r.id}" aria-pressed="${String(r.id === T.selected)}">
+        <span>${r.name}${r.hops === 0 ? " (the question's)" : ""}</span>
         <span class="tally">${r.passes} for, ${r.fails + r.hits} against</span></button></li>`)}</ul>`)}`);
 }
 
 function renderCuts() {
-  put($("t-cuts"), T.excluded.length ? h`Left out of this trace: ${T.excluded.map((c) => {
+  put($("t-cuts"), T.excluded.length ? h`${T.excluded.map((c) => {
     const [a, b] = c.split(">");
-    return h`<span class="cut">${conceptName(a)} needs ${conceptName(b)} (<button type="button" class="quiet" data-restore="${c}">put it back</button>)</span> `;
+    return h`<span class="cut">Left out: ${conceptName(a)} needs ${conceptName(b)} <button type="button" class="sm-go" data-restore="${c}">Put it back</button></span>`;
   })}` : "");
 }
 
@@ -182,8 +164,8 @@ function renderCuts() {
 function elements() {
   const ids = new Set(T.rows.map((r) => r.id));
   const nodes = T.rows.map((r) => ({
-    group: "nodes", data: { id: r.id, label: r.name, h: boxHeight(r.name) },
-    classes: [r.verdict, r.hops === 0 ? "start" : ""].join(" ").trim(),
+    group: "nodes", data: { id: r.id, label: labelOf(r), h: heightOf(r) },
+    classes: [r.verdict, r.hops === 0 ? "start" : "", T.top && r.id === T.top.id ? "top" : ""].join(" ").trim(),
   }));
   const edges = new Map();
   for (const r of T.rows) {
@@ -195,138 +177,143 @@ function elements() {
   return [...nodes, ...edges.values()];
 }
 
+// Columns by links back. In each column a concept's children sit together, in their parent's order,
+// suspects first; each family is placed as near its parent's height as the families above and below
+// allow (an isotonic fit: families keep their order and never overlap), so the column stays compact
+// and no two families' connectors share a stretch of line.
+const KEEP = { suspect: 0, unclear: 1, untested: 2, cleared: 3 };
+function layout() {
+  const rows = new Map(T.rows.map((r) => [r.id, r]));
+  const kids = new Map(T.rows.map((r) => [r.id, []]));
+  for (const r of T.rows) {
+    const p = r.chain.length > 1 ? r.chain[r.chain.length - 2] : null;
+    if (p && kids.has(p)) kids.get(p).push(r.id);
+  }
+  for (const list of kids.values()) {
+    list.sort((a, b) => {
+      const x = rows.get(a), y = rows.get(b);
+      return KEEP[x.verdict] - KEEP[y.verdict] || y.score - x.score || x.name.localeCompare(y.name);
+    });
+  }
+  const root = (T.rows.find((r) => r.hops === 0) || T.rows[0]).id;
+  const ht = new Map(T.rows.map((r) => [r.id, heightOf(r)]));
+  const pos = new Map([[root, { x: W / 2, y: 0 }]]);
+  let column = [root];
+  for (let d = 1; column.length; d++) {
+    const families = column.filter((p) => kids.get(p).length).map((p) => {
+      const ids = kids.get(p);
+      const size = ids.reduce((t, id) => t + ht.get(id), 0) + GAP_IN * (ids.length - 1);
+      return { ids, size, want: pos.get(p).y - size / 2, weight: ids.length };
+    });
+    // pool adjacent violators on the tops, each shifted by what the families above it take up
+    let before = 0;
+    const pools = [];
+    for (const f of families) {
+      f.shift = before;
+      before += f.size + GAP_FAMILY;
+      pools.push({ members: [f], sum: (f.want - f.shift) * f.weight, weight: f.weight });
+      while (pools.length > 1) {
+        const [a, b] = pools.slice(-2);
+        if (a.sum / a.weight <= b.sum / b.weight) break;
+        pools.splice(-2, 2, { members: [...a.members, ...b.members], sum: a.sum + b.sum, weight: a.weight + b.weight });
+      }
+    }
+    for (const pool of pools) {
+      const s = pool.sum / pool.weight;
+      for (const f of pool.members) {
+        let y = s + f.shift;
+        for (const id of f.ids) { pos.set(id, { x: d * (W + GAP_X) + W / 2, y: y + ht.get(id) / 2 }); y += ht.get(id) + GAP_IN; }
+      }
+    }
+    column = families.flatMap((f) => f.ids);
+  }
+  // anything the chains do not reach from the root (there should be none) goes under its column
+  for (const r of T.rows) {
+    if (pos.has(r.id)) continue;
+    const below = Math.max(0, ...[...pos.values()].map((p) => p.y)) + 60;
+    pos.set(r.id, { x: r.hops * (W + GAP_X) + W / 2, y: below });
+  }
+  return pos;
+}
+
 function draw(animate) {
   const els = elements();
   if (!T.cy) {
-    T.cy = makeGraph({ container: $("t-graph"), elements: els, style: STYLE, maxZoom: 1.3 });
+    const container = $("t-graph");
+    T.cy = makeGraph({ container, elements: els, style: style(), maxZoom: 1.4 });
     T.cy.on("tap", "node", (e) => select(e.target.id()));
-    T.cy.on("mouseover", "node", (e) => e.target.addClass("hover"));
-    T.cy.on("mouseout", "node", (e) => e.target.removeClass("hover"));
+    T.cy.on("mouseover", "node", () => { container.style.cursor = "pointer"; });
+    T.cy.on("mouseout", "node", () => { container.style.cursor = ""; });
+    zoomControls(container.parentElement, T.cy, () => frame(true, true));
+    new ResizeObserver(() => { T.cy.resize(); frame(false); }).observe(container);
   } else {
     T.cy.elements().remove();
     T.cy.add(els);
   }
-  const positions = tree();
+  const positions = layout();
   T.cy.layout({ name: "preset", positions: (node) => positions.get(node.id()), fit: false, animate: false }).run();
   frame(false);
   light(animate);
 }
 
-// The tree, drawn top down, one row for each number of links back. The chain to the first suspect runs
-// straight down the middle, and the other branches go either side of it, whichever side is narrower; under
-// any other concept, its branches are centred.
-const KEEP = { suspect: 0, unclear: 1, untested: 2, cleared: 3 };
-function tree() {
-  const rows = new Map(T.rows.map((r) => [r.id, r]));
-  const kids = new Map(T.rows.map((r) => [r.id, []]));
-  for (const r of T.rows) if (r.chain.length > 1) kids.get(r.chain[r.chain.length - 2]).push(r.id);
-  for (const list of kids.values()) list.sort((a, b) => KEEP[rows.get(a).verdict] - KEEP[rows.get(b).verdict] || a.localeCompare(b));
-  const root = (T.rows.find((r) => r.hops === 0) || T.rows[0]).id;
-  const spine = new Set(T.top ? T.top.chain : [root]);
-  const half = (id) => (rows.get(id).verdict === "cleared" ? DOT : BOX) / 2;
-  const dot = (id) => rows.get(id).verdict === "cleared" && kids.get(id).length === 0;
-  const gap = (a, b) => (dot(a) && dot(b) ? 6 : 16);
-
-  const ext = new Map(), sides = new Map();  // how far each subtree reaches left and right of its concept
-  const rowWidth = (ch) => ch.reduce((t, c, i) => t + ext.get(c)[0] + ext.get(c)[1] + (i ? gap(ch[i - 1], c) : 0), 0);
-  const measure = (id) => {
-    const ch = kids.get(id);
-    ch.forEach(measure);
-    const on = ch.find((c) => spine.has(c));
-    let l, r;
-    if (spine.has(id) && on) {
-      [l, r] = ext.get(on);
-      const left = [], right = [];
-      for (const c of ch) {
-        if (c === on) continue;
-        const w = ext.get(c)[0] + ext.get(c)[1] + 16;
-        if (l <= r) { left.push(c); l += w; } else { right.push(c); r += w; }
-      }
-      sides.set(id, { on, left, right });
-    } else {
-      l = r = rowWidth(ch) / 2;
-    }
-    ext.set(id, [Math.max(half(id), l), Math.max(half(id), r)]);
-  };
-  measure(root);
-
-  const depthH = [];
-  for (const r of T.rows) depthH[r.hops] = Math.max(depthH[r.hops] || 0, r.verdict === "cleared" ? DOT : boxHeight(r.name));
-  const depthY = [];
-  for (let d = 0, y = 0; d < depthH.length; d++) { depthY[d] = y + (depthH[d] || 0) / 2; y += (depthH[d] || 0) + 34; }
-
-  const pos = new Map();
-  const place = (id, x) => {
-    pos.set(id, { x, y: depthY[rows.get(id).hops] });
-    const ch = kids.get(id);
-    const s = sides.get(id);
-    if (s) {
-      place(s.on, x);
-      let [l, r] = ext.get(s.on);
-      for (const c of s.left) { const [cl, cr] = ext.get(c); place(c, x - l - 16 - cr); l += 16 + cl + cr; }
-      for (const c of s.right) { const [cl, cr] = ext.get(c); place(c, x + r + 16 + cl); r += 16 + cl + cr; }
-    } else if (ch.length) {
-      let at = x - rowWidth(ch) / 2;
-      ch.forEach((c, i) => {
-        if (i) at += gap(ch[i - 1], c);
-        const [cl, cr] = ext.get(c);
-        place(c, at + cl);
-        at += cl + cr;
-      });
-    }
-  };
-  place(root, 0);
-  return pos;
-}
-
-// Show the whole tree if its labels can be read at that size. If not, zoom in until they can, keep the chain to
-// the picked concept in view, and show as much of the rest as fits around it; the wheel zooms out.
+// Show the whole tree if its labels can be read at that size. If not, zoom in until they can, keep the chain
+// to the picked concept in view, and show as much of the rest as fits around it; a drag moves the rest in.
 const READABLE = 0.8;
-function frame(animate) {
+function frame(animate, whole = false) {
   const cy = T.cy;
   if (!cy || cy.elements().empty()) return;
-  const w = cy.width(), ht = cy.height(), pad = 22;
+  const w = cy.width(), ht = cy.height();
+  // keep clear of what sits over the graph: the time control on top, the key and the zoom buttons below
+  const pane = $("t-graph").parentElement;
+  const over = (sel) => {
+    const el = pane.querySelector(sel);
+    return el && getComputedStyle(el).position === "absolute" ? el.offsetHeight + 24 : 20;
+  };
+  const pad = { l: 20, r: 20, t: over(".sm-overlay-top"), b: Math.max(over(".sm-legend"), over(".sm-zoom")) };
+  const vw = w - pad.l - pad.r, vh = ht - pad.t - pad.b;
   const all = cy.elements().boundingBox();
-  const fit = Math.min((w - 2 * pad) / all.w, (ht - 2 * pad) / all.h);
+  const fit = Math.min(vw / all.w, vh / all.h);
   const row = T.rows.find((r) => r.id === T.selected);
-  let to;
-  if (fit >= READABLE || !row) {
-    const zoom = Math.min(fit, 1.15);
-    to = { zoom, pan: { x: w / 2 - zoom * (all.x1 + all.w / 2), y: ht / 2 - zoom * (all.y1 + all.h / 2) } };
+  let zoom, x, y;
+  if (whole || fit >= READABLE || !row) {
+    zoom = Math.min(fit, 1.1);
+    x = all.x1 + all.w / 2;
+    y = all.y1 + all.h / 2;
   } else {
-    const zoom = READABLE;
+    zoom = READABLE;
     const chain = cy.collection(row.chain.map((id) => cy.getElementById(id))).boundingBox();
     const keep = (center, lo, hi, half) => (hi - lo > 2 * half ? (lo + hi) / 2 : Math.min(Math.max(center, hi - half), lo + half));
-    const x = keep(all.x1 + all.w / 2, chain.x1, chain.x2, (w / 2 - pad) / zoom);
-    const y = keep(all.y1 + all.h / 2, chain.y1, chain.y2, (ht / 2 - pad) / zoom);
-    to = { zoom, pan: { x: w / 2 - zoom * x, y: ht / 2 - zoom * y } };
+    // a chain wider than the view (a phone) keeps its far end in view: the picked concept and the links into it
+    const half = vw / 2 / zoom;
+    x = chain.w > 2 * half ? chain.x2 - half : keep(all.x1 + all.w / 2, chain.x1, chain.x2, half);
+    y = keep(all.y1 + all.h / 2, chain.y1, chain.y2, vh / 2 / zoom);
   }
-  if (animate && !reducedMotion()) cy.animate(to, { duration: 350 }); else cy.viewport(to);
+  const to = { zoom, pan: { x: pad.l + vw / 2 - zoom * x, y: pad.t + vh / 2 - zoom * y } };
+  if (animate && !reducedMotion()) cy.animate(to, { duration: 300, easing: "ease-in-out-cubic" });
+  else cy.viewport(to);
 }
 
+// The chain to the picked concept, lit one link at a time the first time it is drawn.
 function light(animate) {
   const cy = T.cy;
   if (!cy) return;
   const token = ++T.token;
-  cy.elements().removeClass("lit focus circled");
+  cy.elements().removeClass("lit focus");
   const row = T.rows.find((r) => r.id === T.selected);
   if (!row) return;
-  const steps = [cy.getElementById(row.chain[0])];
+  const steps = [];
   row.links.forEach((l, i) => {
     steps.push(cy.getElementById(`${l.from}>${l.to}`));
     steps.push(cy.getElementById(row.chain[i + 1]));
   });
-  const finish = () => {
-    cy.getElementById(row.id).addClass("focus");
-    if (T.top) cy.getElementById(T.top.id).addClass("circled");
-  };
+  const finish = () => cy.getElementById(row.id).addClass("focus");
   if (!animate || reducedMotion()) {
     steps.forEach((e) => e.addClass("lit"));
     finish();
     return;
   }
-  steps.forEach((e, i) => setTimeout(() => { if (token === T.token) e.addClass("lit"); }, 160 * i + 200));
-  setTimeout(() => { if (token === T.token) finish(); }, 160 * steps.length + 360);
+  steps.forEach((e, i) => setTimeout(() => { if (token === T.token) e.addClass("lit"); }, 140 * i + 240));
+  setTimeout(() => { if (token === T.token) finish(); }, 140 * steps.length + 320);
 }
 
 // ----- the evidence -----
@@ -335,28 +322,28 @@ async function renderEvidence() {
   const node = $("t-evidence");
   const r = T.rows.find((x) => x.id === T.selected);
   if (!r) { put(node, ""); return; }
-  const ev = await run("evidence", { student: T.student, concept: r.id, asOf: T.asOf });
+  const ev = await run("evidence", { student: app.sam.id, concept: r.id, asOf: T.asOf });
   if (T.selected !== r.id) return;
   const sam = app.sam.name;
   put(node, h`<h3>${r.name}</h3>
     <p class="chip v-${r.verdict}">${VERDICT[r.verdict][0]}: ${r.passes} for, ${r.fails + r.hits} against</p>
-    ${r.hops === 0 ? h`<p>The concept the question tests.</p>` : h`
+    ${r.hops === 0 ? h`<h4>The concept the question tests</h4>` : h`
       <h4>How the trace got here</h4>
-      <ol class="chain">${r.links.map((l) => h`<li>
+      <ol class="sm-chain">${r.links.map((l) => h`<li>
         <p class="link-line"><b>${conceptName(l.from)}</b> needs <b>${conceptName(l.to)}</b> <span class="kind">(${KIND[l.kind] || l.kind})</span></p>
         ${quote(l.quote, l.passageId)}
-        <button type="button" class="quiet" data-cut="${l.from}>${l.to}">Trace again without this link</button></li>`)}</ol>`}
+        <button type="button" class="sm-btn sm-btn--quiet" data-cut="${l.from}>${l.to}">Trace again without this link</button></li>`)}</ol>`}
     <h4>What ${sam}'s answers say about it</h4>
-    ${ev.rows.length ? h`<ul class="record">${ev.rows.map(record)}</ul>`
-      : h`<p class="muted">None of ${sam}'s answers${T.asOf < T.last.atMs ? ` up to ${day(T.asOf)}` : ""} touch it.</p>`}
-    <p class="tallyline"><code>evidence.cypher</code> found these in ${msText(ev.ms)} ms.</p>`);
+    ${ev.rows.length ? h`<ul class="sm-record">${ev.rows.map(record)}</ul>`
+      : h`<p class="muted">None of ${sam}'s answers${T.asOf < app.asOf ? ` up to ${day(T.asOf)}` : ""} touch it.</p>`}
+    <p class="sm-tally"><code>evidence.cypher</code> found these in ${msText(ev.ms)} ms.</p>`);
 }
 
 function record(x) {
   const right = x.correct;
   const head = x.kind === "answer" ? `${day(x.atMs)}, a question on it` : `${day(x.atMs)}, a question on ${x.testsName}`;
-  return h`<li class="${right ? "for" : "against"}"><span class="mark" aria-label="${right ? "right" : "wrong"}">${right ? "✓" : "✗"}</span><div>
-    <p class="when">${head}</p><p class="q">${x.stem}</p>
+  return h`<li class="${right ? "for" : "against"}"><span class="mark" role="img" aria-label="${right ? "right" : "wrong"}">${right ? "✓" : "✗"}</span><div>
+    <p class="when">${head}</p><p>${x.stem}</p>
     ${right ? "" : h`<p class="chose">Chose: ${x.chose}</p>`}
     ${!right && x.kind === "elsewhere" && x.misconception ? h`<p class="belief">The answer of a student who ${lowerFirst(x.misconception)}</p>` : ""}</div></li>`;
 }
@@ -365,20 +352,11 @@ function record(x) {
 
 function renderQuery() {
   const r = T.run, sam = app.sam.name;
-  const embedded = app.engine.kind === "wasm"
-    ? "Relate is embedded, so the same store and the same queries run inside this browser tab, compiled to WebAssembly, with no server behind them."
-    : "Relate is embedded: the store is a folder in the repository, opened by this Python process with no server and no account.";
-  put($("t-query"), h`<div>
-      <h2>The diagnosis is one read query</h2>
-      <p><code>trace.cypher</code> ran in <span class="timing">${msText(r.ms)} ms</span>, ${whereShort()}, with no model involved. It starts at the concept the question tests, walks back along the prerequisite links in use, at most four, keeps one shortest chain to each concept it reaches, and counts ${sam}'s answers on each.</p>
-      <p class="actions"><button type="button" class="btn btn-ink" id="t-rerun">Run it again</button><button type="button" class="btn" id="t-open">Open it in the console</button></p>
-      <p class="muted">The panels beside it come from <code>question.cypher</code>, <code>evidence.cypher</code> and <code>answers.cypher</code>. The console has them all.</p>
-      <div class="why"><h3>Why a graph, and why Relate</h3>
-        <p>A diagnosis is a walk along links, filtered by one student's answers up to a moment: a path pattern with a few counts on it. ${embedded}</p>
-        <p>Relate's constraints refuse a prerequisite link stored without the book's words and the passage they come from, so every step of a trace can show its source.</p></div>
-    </div>
-    <div><pre class="cypher"><code>${cypherHTML(r.text)}</code></pre>
-      <p class="params-head">With these parameters</p><pre class="params"><code>${JSON.stringify(r.params)}</code></pre></div>`);
+  put($("t-query"), h`<h3>The query behind the trace</h3>
+    <p><code>trace.cypher</code> ran in <span class="sm-timing">${msText(r.ms)} ms</span>, ${whereShort()}. It walks back from the question's concept along the prerequisite links in use, at most four, keeps one shortest chain to each concept it reaches, and counts ${sam}'s answers on each.</p>
+    <p class="sm-actions"><button type="button" class="sm-btn" id="t-rerun">Run it again</button><button type="button" class="sm-btn sm-btn--quiet" id="t-open">Open it in the console</button></p>
+    <pre class="sm-cypher sm-cypher--wrap" tabindex="0" aria-label="trace.cypher"><code>${cypherLines(r.text)}</code></pre>
+    <p class="sm-params" aria-label="Its parameters">${paramsHTML(r.params)}</p>`);
 }
 
 function wire() {
@@ -398,13 +376,14 @@ function wire() {
     if (e.target.id === "t-asof") $("t-asof-out").textContent = asOfText(Number(e.target.value));
   });
   $("t-controls").addEventListener("change", (e) => {
-    if (e.target.id === "t-asof") { T.asOf = T.sessions[Number(e.target.value) - 1].end; retrace(); }
+    if (e.target.id !== "t-asof") return;
+    const i = Number(e.target.value);
+    $("t-asof-out").textContent = asOfText(i);  // a keyboard step fires change alone
+    T.asOf = app.sessions[i - 1].end;
+    retrace();
   });
   $("t-query").addEventListener("click", (e) => {
     if (e.target.id === "t-rerun") retrace();
     if (e.target.id === "t-open") openInConsole("trace", T.run.params);
-  });
-  $("t-verdict").addEventListener("click", (e) => {
-    if (e.target.id === "t-see") $("t-query").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
   });
 }

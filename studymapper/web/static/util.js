@@ -1,4 +1,4 @@
-// What the views share: the engine, the named queries in queries/, and small helpers that keep every
+// What the sections share: the engine, the named queries in queries/, and small helpers that keep every
 // string from the store escaped when it goes into the page.
 
 export const app = {
@@ -7,6 +7,11 @@ export const app = {
   passages: new Map(),    // passage id -> {heading, locator, book}
   concepts: new Map(),    // concept id -> {name, module, ...} from map.cypher
   links: [],              // every prerequisite link, from map.cypher
+  // Sam's scripted answers, read once as the page starts, before the study section can add any:
+  answers: [],            // newest first, from answers.cypher
+  last: null,             // the last wrong one: the answer the trace starts from
+  sessions: [],           // {id, end, count, upTo}, in order
+  asOf: 0,                // the time of Sam's last scripted answer
   pending: null,          // a query to open in the console: {name, params}
 };
 
@@ -27,16 +32,17 @@ export function queryText(name) {
   return texts.get(name);
 }
 
-// Run queries/<name>.cypher; the answer keeps the query's text and parameters, so a view can show them.
+// Run queries/<name>.cypher; the answer keeps the query's text and parameters, so a section can show them.
 export async function run(name, params = {}) {
   const text = await queryText(name);
   const answer = await app.engine.run(text, params);
   return { ...answer, name, text, params };
 }
 
+// Load a query into the console and bring the console into view (app.js does both).
 export function openInConsole(name, params) {
   app.pending = { name, params };
-  location.hash = "query";
+  window.dispatchEvent(new CustomEvent("studymapper:open", { detail: "query" }));
 }
 
 // ----- HTML -----
@@ -69,11 +75,24 @@ export function cypherHTML(text) {
     if (m[1]) html += `<span class="c-comment">${out(m[1])}</span>`;
     else if (m[2]) html += `<span class="c-string">${out(m[2])}</span>`;
     else if (m[3]) html += `<span class="c-param">${out(m[3])}</span>`;
-    else if (KEYWORDS.has(m[4]) ) html += `<span class="c-key">${m[4]}</span>`;
+    else if (KEYWORDS.has(m[4])) html += `<span class="c-key">${m[4]}</span>`;
     else html += out(m[4]);
     last = re.lastIndex;
   }
   return raw(html + out(text.slice(last)));
+}
+
+// The same, one block per line, each carrying its indent, so a long line wraps under its own start.
+export function cypherLines(text) {
+  return raw(text.split("\n").map((line) => {
+    const indent = line.length - line.trimStart().length;
+    return `<span class="ln" style="--i:${indent}">${cypherHTML(line.trimStart())[RAW]}</span>`;
+  }).join(""));
+}
+
+// A query's parameters as Cypher names them: $name and its value.
+export function paramsHTML(params) {
+  return h`${Object.entries(params).map(([k, v]) => h`<span class="p"><b>$${k}</b> ${JSON.stringify(v)}</span>`)}`;
 }
 
 // ----- words -----
@@ -90,15 +109,43 @@ export const KIND = { uses: "uses it", assumes: "assumes it is known" };
 export function conceptName(id) { const c = app.concepts.get(id); return c ? c.name : id; }
 export const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// Rounded as Python rounds (a tie goes to the even number), so the page quotes the README's figures:
+// 74 of 80 is 92.5%, shown as 92%.
+export const pct = (x) => {
+  const v = 100 * x, f = Math.floor(v);
+  return `${v - f === 0.5 && f % 2 === 0 ? f : Math.round(v)}%`;
+};
+
 // A quote from the course, with where it comes from.
 export function quote(text, passageId) {
   const p = app.passages.get(passageId);
   const where = p ? h`<i>${BOOK[p.book] || p.book}</i>, ${p.heading}` : passageId;
-  return h`<figure class="book"><blockquote><span class="said">${text}</span></blockquote>
+  return h`<figure class="sm-quote"><blockquote>${text}</blockquote>
     <figcaption>${p && p.locator ? h`<a href="${p.locator}" rel="noopener">${where}</a>` : where}</figcaption></figure>`;
 }
 
-// Where the queries run, in a sentence.
+// Where the queries run, in a few words.
 export function whereShort() {
   return app.engine.kind === "wasm" ? "by Relate in this tab" : "by Relate in the Python process that serves this page";
+}
+
+// The zoom buttons a graph pane carries: the wheel scrolls the page, never the graph.
+export function zoomControls(pane, cy, fit) {
+  const box = document.createElement("div");
+  box.className = "sm-zoom";
+  box.setAttribute("role", "group");
+  box.setAttribute("aria-label", "Zoom the graph");
+  box.innerHTML = `<button type="button" data-z="in" aria-label="Zoom in">+</button>`
+    + `<button type="button" data-z="out" aria-label="Zoom out">−</button>`
+    + `<button type="button" data-z="fit">Fit</button>`;
+  box.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-z]");
+    if (!b) return;
+    if (b.dataset.z === "fit") { fit(); return; }
+    const level = cy.zoom() * (b.dataset.z === "in" ? 1.25 : 0.8);
+    const at = { x: cy.width() / 2, y: cy.height() / 2 };
+    if (reducedMotion()) cy.zoom({ level, renderedPosition: at });
+    else cy.animate({ zoom: { level, renderedPosition: at } }, { duration: 180, easing: "ease-out-cubic" });
+  });
+  pane.appendChild(box);
 }

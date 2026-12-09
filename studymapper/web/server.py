@@ -25,12 +25,14 @@ from studymapper.graph import QUERY_DIR, Graph, query_text
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 REPO_DIR = Path(__file__).resolve().parent.parent.parent
-# Files outside web/static/ that the page reads: the invented student's settings and the link checks.
+# Files outside web/static/ that the page reads: the invented student's settings, the link checks and the
+# benchmark's figures.
 DATA_FILES = {
     "/data/sam.json": REPO_DIR / "data" / "student" / "sam.json",
     "/data/review/links-1.json": REPO_DIR / "data" / "review" / "links-1.json",
     "/data/review/links-2.json": REPO_DIR / "data" / "review" / "links-2.json",
     "/data/review/recall-1.json": REPO_DIR / "data" / "review" / "recall-1.json",
+    "/data/benchmark/results.json": REPO_DIR / "data" / "benchmark" / "results.json",
 }
 TYPES = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
