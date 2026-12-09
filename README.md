@@ -1,12 +1,14 @@
 # StudyMapper
 Study alongside an agent who relates: StudyMapper maps a course into a Relate graph of concepts and the prerequisites between them, so a wrong answer can be traced back to the earlier idea that is missing.
 
+**Try it in your browser: https://owenc05.github.io/studymapper/** (Relate runs in the tab, compiled to WebAssembly; nothing to install).
+
 > Status: in progress for the Relate by Neo4j hackathon (December 2026). The store holds the example course, cut into 73 passages; its concept map, with checks of the links (see [Checking the map](#checking-the-map)); 351 questions; and the 257 answers of an invented student. The trace back from a wrong answer works, in the page and in the demo. The study loop is being built.
 
 ## See it
 ![The trace view. On the left, Sam's wrong answer to a question on Dijkstra's running time with a binary heap. In the middle, the diagnosis, Heap property, two links back, above the concepts the trace reached. On the right, each link of the chain with the book's words, and the answers of Sam's that count.](docs/trace-view.png)
 
-`uv run --locked python -m studymapper serve` opens the page on your computer, with the store read-only (setup below). It has four views:
+The page is at https://owenc05.github.io/studymapper/. There, Relate runs in your browser, compiled to WebAssembly, on a copy of the committed store, so there is nothing to install. `uv run --locked python -m studymapper serve` opens the same page on your computer, run by the Python client on the store itself, read-only (setup below). It has four views:
 
 - **Trace a wrong answer.** Sam's last wrong answer, to a question on Dijkstra's running time with a binary heap, traced back along the prerequisite links to the concept Sam's own answers point to: the heap property, two links back. Beside it are the book's words for each link on the way and every answer of Sam's that counts. Cut a link, or count only the answers up to an earlier session, and the trace runs again.
 - **Explore the map.** All 117 concepts, a column for each module. Pick one to light up everything it rests on, or colour the map by Sam's answers.
@@ -27,7 +29,7 @@ The example course is graphs and the data structures under them, from two openly
 ## How it uses Relate
 - Mode: directory. `store/example/` is a Relate directory store with the JSON snapshot codec, committed whole and opened read-only by the demo and the page.
 - Why this mode: the store is part of the repository, so a clone carries the whole graph, and opening it needs no server and no account. The JSON codec keeps the graph readable, so a changed fact shows up in a diff. The demo opens the store read-only, so running it changes no file; the tests and CI check that byte for byte.
-- In the browser: the page also runs on Relate's WebAssembly build (`@relate/relate-wasm` 1.5.0), with no server behind it. `build-site` exports the store as 74 write statements; the page replays them into a store in memory, in about a second, and then runs every query in the tab. Locally, `serve` runs the same queries with the Python client on the committed store. CI checks in WebKit (Safari's engine) that all 14 of the page's queries give the Python client's exact rows.
+- In the browser: the page also runs on Relate's WebAssembly build (`@relate/relate-wasm` 1.5.0), with no server behind it; that is how it runs on GitHub Pages. `build-site` exports the store as 74 write statements; the page replays them into a store in memory, in about a second, and then runs every query in the tab. Locally, `serve` runs the same queries with the Python client on the committed store. CI checks in WebKit (Safari's engine) that all 14 of the page's queries give the Python client's exact rows.
 - What the graph models: Course, Module and Passage; a Passage INTRODUCES a Concept; a Concept REQUIRES an earlier Concept. Each REQUIRES link carries the verbatim quote and the passage that shows it, how the link was made, and whether it is in use. Concepts are also linked by PART_OF, KIND_OF, EXAMPLE_OF, CONTRASTS_WITH, ANALYSED_WITH, LEADS_TO and RELATED_TO (which keeps the text's own linking words), each stored in one direction only, and a Passage MENTIONS a concept it names in passing. A Question TESTS a Concept and HAS_OPTION four Options; each wrong Option SHOWS a Misconception that is ABOUT a Concept; a Concept HAS_POINT the key points an explanation of it should contain. A Student HAD Sessions that INCLUDE Attempts; an Attempt ANSWERS a Question and CHOSE an Option. Constraints in the store refuse a node without an id, a link, relation or key point without its quote or passage, and an attempt without a whole-number time. A full-text index covers the passages.
 - The trace back is one read query, `studymapper/queries/trace.cypher`. An `ALL SHORTEST` quantified path pattern walks back from the question's concept along the prerequisite links in use, up to four links, skipping any link the reader has cut. `COUNT {}` subqueries then count the student's answers about each concept reached, up to a given time: right and wrong answers to its own questions, and wrong options on other questions whose misunderstanding is about it. A `CASE` calls each concept suspect, cleared, unclear or untested, and the first suspect is the diagnosis.
 - One query writes all the other relations, taking each relationship's type from a fixed table in the code through Relate's dynamic types (`CREATE (a)-[:$(r.type) {...}]->(b)`). The constraints on each type still apply. Relate accepts a relationship type that nothing declares, so a test checks that the store holds only the known types.
@@ -83,7 +85,7 @@ python -m studymapper serve
   uv run --locked python -m studymapper build-site --wasm work/browser-deps/node_modules/@relate/relate-wasm
   python3 -m http.server -d work/site
   ```
-  CI checks that page in WebKit (Safari's engine) with `tests/browser/check_site.cjs`; `.github/workflows/ci.yml` has the steps.
+  CI checks that page in WebKit (Safari's engine) with `tests/browser/check_site.cjs`; `.github/workflows/ci.yml` has the steps. Given the URL instead of a folder, the same check runs on the published page. `.github/workflows/pages.yml` builds and publishes it on every push to main.
 - Rebuild the store from `data/` (no key): `uv run --locked python -m studymapper build-example`
 - Ask the model again for the concepts, the prerequisite links and the other relations (needs Python 3.10 or later and `ant auth login`, or a key in `.env`; see `.env.example`): `uv run --locked --group live python -m studymapper extract`. It reuses every recorded answer whose prompt has not changed.
 

@@ -1,22 +1,23 @@
 // Does the page work in a browser, with Relate compiled to WebAssembly, and do its queries give the
 // Python client's exact answers?
 //
-// Usage: node tests/browser/check_site.cjs <node_modules dir> <site dir> <page answers json> [browser ...]
+// Usage: node tests/browser/check_site.cjs <node_modules dir> <site dir or URL> <page answers json> [browser ...]
 //   browsers: webkit, firefox, chromium, chrome, msedge (default: webkit)
 //
-// <site dir> is what `python -m studymapper build-site` made; <page answers json> is what
-// page_answers.py printed. The folder is served on 127.0.0.1 and opened in each browser. Once Relate has
-// rebuilt the store in the tab, every page query is run by name with the Python run's parameters and its
-// rows compared; the first view must name the gap the script planted; and the other three views must
-// draw. Exits 1 on any difference, page error or timeout.
+// <site dir> is what `python -m studymapper build-site` made; it is served on 127.0.0.1. A URL, such as
+// https://owenc05.github.io/studymapper/, checks the published page instead. <page answers json> is what
+// page_answers.py printed. Once Relate has rebuilt the store in the tab, every page query is run by name
+// with the Python run's parameters and its rows compared; the first view must name the gap the script
+// planted; and the other three views must draw. Exits 1 on any difference, page error or timeout.
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const [modulesDir, siteDir, answersFile, ...wanted] = process.argv.slice(2);
+const [modulesDir, site, answersFile, ...wanted] = process.argv.slice(2);
 const browsers = wanted.length ? wanted : ["webkit"];
 const pw = require(path.resolve(modulesDir, "playwright"));
-const root = path.resolve(siteDir);
+const live = /^https?:\/\//.test(site);
+const root = path.resolve(live ? "." : site);
 const expected = JSON.parse(fs.readFileSync(answersFile, "utf8"));
 
 const TYPES = {
@@ -50,8 +51,8 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
 (async () => {
   let failed = false;
   const fail = (text) => { failed = true; console.log(`    FAILED: ${text}`); };
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  const base = `http://127.0.0.1:${server.address().port}/`;
+  if (!live) await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const base = live ? site.replace(/\/?$/, "/") : `http://127.0.0.1:${server.address().port}/`;
   for (const key of browsers) {
     const [label, type, opts] = TARGETS[key] || [];
     if (!label) { console.log(`unknown browser: ${key}`); failed = true; continue; }
@@ -101,6 +102,6 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
       if (browser) await browser.close();
     }
   }
-  server.close();
+  if (!live) server.close();
   process.exitCode = failed ? 1 : 0;
 })();
