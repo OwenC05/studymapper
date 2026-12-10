@@ -12,8 +12,8 @@ const RELATION = {
   PART_OF: "is part of", KIND_OF: "is a kind of", EXAMPLE_OF: "is an example of", CONTRASTS_WITH: "contrasts with",
   ANALYSED_WITH: "is analysed with", LEADS_TO: "leads to", RELATED_TO: "is related to",
 };
-// as the trace words it: who has judged a link
-const CHECKED = { reviewed: "Judged right in a check by Claude models, not by a person", extracted: "Not yet checked" };
+// who has judged a link, as the trace words it
+const checked = (link) => (link.origin === "reviewed" ? "Judged right in a check by Claude models, not by a person" : "Not yet checked");
 const SHOWN = 0.6, SHAKY = 0.35;  // mastery scores: shown, shaky, weak
 const MARK = { weak: "✗", shaky: "~", shown: "✓" };
 // Sam's three states, told apart by colour and by mark (CIEDE2000 22 or more between any two, colour-blind
@@ -324,7 +324,7 @@ async function renderDetail(id) {
     <h4>It needs <span class="count">(${active.length})</span></h4>
     ${active.length ? h`<ul class="sm-links">${active.map((r) => h`<li>
         <button type="button" class="sm-go" data-go="${r.id}">${r.name}</button> <span class="muted-inline">(${KIND[r.kind] || r.kind})</span>
-        ${CHECKED[r.origin] ? h`<div class="muted-inline">${CHECKED[r.origin]}</div>` : ""}
+        <div class="muted-inline">${checked(r)}</div>
         <details><summary>The book's words</summary>${quote(r.quote, r.passageId)}</details></li>`)}</ul>`
       : h`<p class="muted">Nothing earlier in the course: chains of needs end here.</p>`}
     ${rejected.length ? h`<p class="muted">A check by Claude models judged ${rejected.length === 1 ? "one more link" : `${rejected.length} more links`} wrong, kept in the store and not followed: ${rejected.map((r) => r.name).join(", ")}.</p>` : ""}
@@ -384,7 +384,7 @@ function renderNote() {
     ${key(`background:${SHAKY_FILL};border-color:${c.accent}`, `${MARK.shaky} Shaky (${count("shaky")})`)}
     ${key(`background:${SHOWN_FILL};border-color:${LINE}`, `${MARK.shown} Shown (${count("shown")})`)}
     ${key(`border-color:${LINE};border-style:dashed`, `No answers (${count("none")})`)}
-    <li class="sm-legend__ready">Score from ${app.sam.name}'s answers, 0 to 1, recent ones counting most: shown from ${SHOWN}, weak under ${SHAKY}.</li>
+    <li class="sm-legend__ready">Score from ${app.sam.name}'s recent answers, 0 to 1: shown from ${SHOWN}, weak under ${SHAKY}.</li>
     <li class="sm-legend__ready">Ready to learn next, by the last two answers, not the score: ${ready.length ? ready.slice(0, 2).map((r, i) => h`${i ? ", " : ""}<button type="button" class="sm-go" data-go="${r.concept}">${r.name}</button>`) : "nothing yet"}${ready.length > 2 ? `, and ${ready.length - 2} more` : ""}</li>`);
 }
 
