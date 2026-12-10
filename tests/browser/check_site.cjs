@@ -418,6 +418,7 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           const less = Boolean(await page.$("#s-stage .sm-less"));
           check(less === (seen.has(q.id) || q.id === missed), `${q.id} ${less ? "is called seen and was not" : "was answered before and does not say so"}`);
           if (seen.has(q.id)) check(!/another question|different/i.test(await text("#s-body .sm-label")), `${q.id} is asked again and called a new one`);
+          await page.waitForTimeout(450);                  // an option takes no click this soon after it is drawn
           await page.click(`#s-stage button[data-option="${q.options.find((o) => o.correct === right).id}"]`);
           await page.waitForSelector("#s-stage [data-next]", { timeout: 30000 });
           await page.waitForSelector("#s-log li", { state: "visible", timeout: 30000 });
@@ -520,7 +521,13 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         // further rounds on what the trace puts first, until it rules a concept out or three have been run
         for (let n = 2; n <= 3 && round.now.verdict !== "cleared"; n++) {
           const target = round.suspect || round.now;
+          // a double click: its second click lands on the question just drawn, and must not answer it
+          const had = (await ask("answers", { student })).length;
           await page.click("#s-stage [data-again]");
+          await page.click("#s-stage .sm-option:not(:disabled)");
+          await page.waitForTimeout(600);
+          check((await ask("answers", { student })).length === had && !(await page.$("#s-stage .sm-option.is-chosen")),
+            "a double click on the way to a question answered it");
           await page.waitForSelector("#s-stage .sm-option:not(:disabled)", { timeout: 30000 });
           const opening = await text("#s-body .sm-label");
           check(opening.includes(target.name) && opening.includes(evidence(target)), `round ${n}'s first step quotes old counts: ${opening}`);
@@ -592,6 +599,8 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         const listed = () => page.$$eval("#s-log li code", (els) => els.map((e) => e.textContent));
         const stored = () => page.evaluate((k) => localStorage.getItem(k), KEY);
         const answerOne = async (on = page) => {
+          await on.waitForSelector("#s-stage .sm-option:not(:disabled)", { timeout: 30000 });
+          await on.waitForTimeout(450);
           await on.click("#s-stage .sm-option:not(:disabled)");
           await on.waitForSelector("#s-stage [data-next]", { timeout: 30000 });
           await on.waitForSelector("#s-log li", { state: "visible", timeout: 30000 });

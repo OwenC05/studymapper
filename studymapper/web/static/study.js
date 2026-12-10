@@ -66,6 +66,7 @@ const S = {
   need: null, clear: null,                 // the trace's parameters, for the sentences about its rule
   missed: null, retried: false,           // the question the trace started from, and whether it was retried
   session: null, clock: 0, writable: true, seq: 0, lastParams: null, busy: false, view: 0,
+  drawnAt: 0,                              // when a question was last drawn
 };
 
 // Under the frame: what this browser keeps of the section's writes (keep.js), and the way to forget it.
@@ -251,6 +252,7 @@ function suspicion() {
 
 function ask(slot) {
   S.slot = slot;
+  S.drawnAt = performance.now();
   const { q, options, seen } = showing(slot);
   const a = answered(slot);
   // A wrong first answer is not given the right one: that waits until the student has read and answered again,
@@ -353,6 +355,7 @@ async function answer(optionId) {
       await openSession();
       S.seq += 1;
       await write("answer", { session: S.session, question: q.id, option: o.id, id: `${S.session}-${S.seq}`, atMs: a.atMs, correct: a.correct });
+      window.dispatchEvent(new CustomEvent("studymapper:wrote", { detail: "answer" }));   // for the map's overlay
     } catch (error) {
       a.error = error.message || String(error);
     }
@@ -612,7 +615,8 @@ function onStage(e) {
   const b = e.target.closest("button");
   if (!b || b.disabled || S.busy) return;
   const d = b.dataset;
-  if (d.option) once(() => answer(d.option));
+  // The second click of a double click that drew a question lands on one of its options: it is not an answer.
+  if (d.option) { if (performance.now() - S.drawnAt >= 400) once(() => answer(d.option)); }
   else if (d.next !== undefined) go(Math.min(S.step + 1, STEPS.length - 1));
   else if (d.jump) go(Number(d.jump));
   else if (d.compare !== undefined) once(compare);
