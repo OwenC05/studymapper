@@ -427,7 +427,11 @@ let drawnAt = 0;
 
 function onStage(e) {
   const b = e.target.closest("button");
-  if (!b || b.disabled || F.busy || performance.now() - drawnAt < 400) return;
+  // The pause counts from when the click was made, not from when the page takes it: a page still busy after a
+  // redraw takes the second click of a double click late. (A browser that stamps clicks by the wall clock falls
+  // back to now.)
+  const madeAt = Math.min(e.timeStamp, performance.now());
+  if (!b || b.disabled || F.busy || madeAt - drawnAt < 400) return;
   const d = b.dataset;
   if (d.topic) once(() => pick(d.topic));
   else if (d.option) once(() => answer(d.option));
