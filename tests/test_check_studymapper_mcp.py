@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -246,6 +246,31 @@ class CheckerTest(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertTrue(any('unexpected reply id' in e for e in host.wire_errors))
             self.assertTrue(any('late log' in e for e in host.wire_errors))
+
+    def test_desktop_starts_the_peer_before_waiting_for_the_first_initialize_reply(self):
+        events = []
+
+        @contextmanager
+        def start(report, title, python, arguments, version):
+            events.append(('start', title))
+            host = mock.Mock(started_at=100 if len(events) == 1 else 110)
+            host.proc.poll.return_value = None
+            yield host, 1
+
+        class ReachedHandshake(Exception):
+            pass
+
+        def wait_for_reply(report, title, host, request_id, version, snapshot):
+            events.append(('wait', title))
+            raise ReachedHandshake
+
+        with mock.patch.object(check.shutil, 'copytree'), mock.patch.object(check.time, 'monotonic', return_value=103), \
+             mock.patch.object(check.time, 'sleep') as delay, mock.patch.object(check, 'start_session', start), \
+             mock.patch.object(check, 'finish_handshake', wait_for_reply), redirect_stdout(io.StringIO()):
+            with self.assertRaises(ReachedHandshake):
+                check.competing_chats(check.Report(), sys.executable, Path('unused'), self.snapshot)
+        delay.assert_called_once_with(7)
+        self.assertEqual(events, [('start', 'first Desktop process'), ('start', 'second Desktop process'), ('wait', 'first Desktop process')])
 
     def test_real_lf_is_distinct_from_newlines_inside_a_text_block(self):
         reply = {'result': {'content': [{'type': 'text', 'text': 'Line one\r\nLine two'}]}}

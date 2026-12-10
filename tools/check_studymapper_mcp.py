@@ -438,6 +438,7 @@ class Host:
     def __init__(self, args, cwd):
         self.stderr = tempfile.TemporaryFile()
         try:
+            self.started_at = time.monotonic()
             self.proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr,
                                          **child_options(cwd))
         except OSError as error:
@@ -503,13 +504,16 @@ class Host:
                     if type(reply['id']) is type(request_id) and reply['id'] == request_id:
                         return reply
 
-    def request(self, method, params=None):
+    def send_request(self, method, params=None):
         self.sequence += 1
         message = {'jsonrpc': '2.0', 'id': self.sequence, 'method': method}
         if params is not None:
             message['params'] = params
         self.write(json.dumps(message, ensure_ascii=False).encode('utf-8'))
-        return self.reply_to(self.sequence)
+        return self.sequence
+
+    def request(self, method, params=None):
+        return self.reply_to(self.send_request(method, params))
 
     def notify_then_ping(self):
         before = len(self.wire_errors)
@@ -596,15 +600,12 @@ def handshake(info, requested, snapshot):
 
 
 @contextmanager
-def session(report, title, python, args, version, snapshot, cwd=ROOT):
+def start_session(report, title, python, args, version, cwd=ROOT):
     host = Host(command(python, *args), cwd)
     try:
-        reply = host.request('initialize', {'protocolVersion': version, 'capabilities': {},
-                                            'clientInfo': {'name': 'check_studymapper_mcp', 'version': '1'}})
-        report.contacted = True
-        report.check(f'{title} negotiates {version} and describes the store', lambda: handshake(rpc_result(reply), version, snapshot))
-        report.check(f'{title} leaves notifications unanswered and answers ping', host.notify_then_ping)
-        yield host
+        request_id = host.send_request('initialize', {'protocolVersion': version, 'capabilities': {},
+                                                     'clientInfo': {'name': 'check_studymapper_mcp', 'version': '1'}})
+        yield host, request_id
     finally:
         code, host.diagnostics = host.close()
         if host.seen_output:
@@ -612,6 +613,20 @@ def session(report, title, python, args, version, snapshot, cwd=ROOT):
             report.check(f'{title} emits only expected UTF-8 JSON-RPC lines ending in LF', equal, host.wire_errors, [], 'stdout')
             report.check(f'{title} names the Relate queries and time on each successful tool call',
                          require, not host.receipt_errors, ' | '.join(host.receipt_errors.values()))
+
+
+def finish_handshake(report, title, host, request_id, version, snapshot):
+    reply = host.reply_to(request_id)
+    report.contacted = True
+    report.check(f'{title} negotiates {version} and describes the store', lambda: handshake(rpc_result(reply), version, snapshot))
+    report.check(f'{title} leaves notifications unanswered and answers ping', host.notify_then_ping)
+
+
+@contextmanager
+def session(report, title, python, args, version, snapshot, cwd=ROOT):
+    with start_session(report, title, python, args, version, cwd) as (host, request_id):
+        finish_handshake(report, title, host, request_id, version, snapshot)
+        yield host
 
 
 STUDY = '(:Student {id: $student})-[:HAD]->(s:Session)'
@@ -1122,16 +1137,18 @@ def competing_chats(report, python, store, snapshot):
         for observer in (first, second):
             equal(sorted(shared_history(observer)), sorted(expected_rows + records), 'both complete answers on the next read')
 
-    started = time.monotonic()
-    with session(report, 'first Desktop process', python, [*args, STUDENT], PROTOCOL, snapshot) as first:
-        report.check('the first Desktop process opens an empty student history',
-                     lambda: equal(first.rows(HISTORY, student=STUDENT), [], 'initial attempts'))
-        # Claude Desktop launched a second process about ten seconds after the first, which stayed open.
-        time.sleep(max(0, started + 10 - time.monotonic()))
-        elapsed = time.monotonic() - started
-        with session(report, 'second Desktop process', python, [*args, STUDENT], '2099-01-01', snapshot) as second:
+    with start_session(report, 'first Desktop process', python, [*args, STUDENT], PROTOCOL) as (first, first_id):
+        # The first initialize request is already on its pipe. A slow reply must not postpone the second launch.
+        time.sleep(max(0, first.started_at + 10 - time.monotonic()))
+        with start_session(report, 'second Desktop process', python, [*args, STUDENT], '2099-01-01') as (second, second_id):
+            elapsed = second.started_at - first.started_at
             report.check(f'Desktop processes overlap with launches {elapsed:.1f} seconds apart', require,
-                         first.proc.poll() is None, 'the first process stopped before the second opened')
+                         first.proc.poll() is None and abs(elapsed - 10) <= 2,
+                         'the host did not reproduce two live processes launching about ten seconds apart')
+            finish_handshake(report, 'first Desktop process', first, first_id, PROTOCOL, snapshot)
+            finish_handshake(report, 'second Desktop process', second, second_id, '2099-01-01', snapshot)
+            report.check('the first Desktop process opens an empty student history',
+                         lambda: equal(first.rows(HISTORY, student=STUDENT), [], 'initial attempts'))
             report.check('the second Desktop process has read the store before the first answer',
                          lambda: equal(second.rows(HISTORY, student=STUDENT), [], 'initial attempts'))
             first_reach = distances(TARGET, snapshot.needs, limit=4)
