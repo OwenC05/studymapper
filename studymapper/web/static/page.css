@@ -563,6 +563,15 @@ button.sm-go { background: none; }
   .nav:not(.is-open) .nav__actions { display: none; }
   .nav:not(.is-open) .nav__toggle { margin-left: auto; }
 }
+/* ---------------------------------------------------------------- the keyboard: nothing in focus under the bar */
+/* what takes focus is scrolled clear of the fixed bar; a jump to a section still lands on the section's top, where
+   its own padding already holds the heading under the bar */
+html { scroll-padding-top: calc(var(--nav) + 8px); }
+main > .section, footer.closing { scroll-margin-top: calc(-1 * (var(--nav) + 8px)); }
+#t-query, #t-evidence { scroll-margin-top: 12px; }   /* with the root's padding these two stop 20px under the bar */
+/* a pane inside a frame clips a ring drawn outside it, so its ring is drawn inside */
+.sm-frame > .app__pane:focus-visible, .sm-result:focus-visible { outline-offset: -3px; }
+
 /* ================================================================ HEIGHTS, for every screen: the one block, kept last.
    The kit holds each section to exactly one or two screens, and a .fill takes what the heading leaves. On a short or
    narrow screen that left a live panel a few pixels: the console's result 9px, the book's passage 0px. Here a section

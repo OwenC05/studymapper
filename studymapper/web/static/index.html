@@ -129,7 +129,7 @@
           <p class="span-6 start-7">The trace starts at the concept the question tests, walks back along the prerequisite links in use, up to four, and weighs Sam's answers on every concept it reaches. Pick a concept to see the chain to it. <a class="link" href="#t-query">Read the query</a></p>
         </div>
         <div class="ui app sm-frame sm-trace fill">
-          <div class="app__pane sm-pane sm-pane--side" tabindex="0" aria-label="Sam's answer and the trace's verdict">
+          <div class="app__pane sm-pane sm-pane--side" role="region" tabindex="0" aria-label="Sam's answer and the trace's verdict">
             <div id="t-question" class="sm-question"><p class="sm-wait">Starting Relate in this tab…</p></div>
             <div id="t-verdict" class="sm-verdict" aria-live="polite"></div>
             <div id="t-candidates" class="sm-cands"></div>
@@ -205,7 +205,7 @@
           <div id="m-graph" class="sm-graph" role="img" aria-label="The concept map drawn as a graph. The panel beside it lists what the picked concept needs and what needs it."></div>
           <ul id="m-overlay-note" class="sm-legend sm-legend--map" aria-live="polite" aria-label="Key"></ul>
         </div>
-        <div class="app__pane sm-pane sm-pane--detail" id="m-detail" aria-live="polite" tabindex="0" aria-label="The picked concept"></div>
+        <div class="app__pane sm-pane sm-pane--detail" id="m-detail" role="region" aria-live="polite" tabindex="0" aria-label="The picked concept"></div>
       </div>
     </div>
   </section>
@@ -264,7 +264,7 @@
           <label class="sm-field-label" for="c-params">Parameters, as JSON</label>
           <textarea id="c-params" class="sm-code sm-code--params" spellcheck="false" autocapitalize="off" autocomplete="off" rows="3">{}</textarea>
           <p class="sm-runline"><button type="button" class="sm-btn" id="c-run">Run the query</button> <span class="sm-hint">or press Ctrl+Enter</span> <span id="c-note" class="sm-hint"></span></p>
-          <div id="c-result" class="sm-result" aria-live="polite" tabindex="0" aria-label="The query's result"></div>
+          <div id="c-result" class="sm-result" role="region" aria-live="polite" tabindex="0" aria-label="The query's result"></div>
         </div>
       </div>
     </div>
@@ -319,8 +319,12 @@
   </div>
 </footer>
 
+<!-- one short line for a screen reader; announce() in announce.js writes it -->
+<p id="sr-say" class="sr-only" role="status"></p>
+
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="nav.js"></script>
 </body>
 </html>
