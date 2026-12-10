@@ -50,7 +50,7 @@ Install Relate's command line with [the checked steps below](#ask-it-from-a-codi
 
 ```cypher
 MATCH path = ALL SHORTEST (start)((a:Concept)-[:REQUIRES {status: 'active'}]->(b:Concept)
-      WHERE NOT a.id + '>' + b.id IN $excluded){0,4}(candidate:Concept)
+      WHERE NOT (a.id + '>' + b.id) IN $excluded){0,4}(candidate:Concept)
 ```
 
 ```sh
@@ -140,6 +140,8 @@ Read that lead with care:
 
 Of the [three cases added after that first run](docs/benchmark.md#cases-added-after-the-first-result), the walk gains most when a student has two gaps and only one is behind the question: it names that one for 36 students, against 21 for the count and at most 27 for any method that reads no link, though the script feeds its ranking there too.
 
+On 100 students from a second model, written by a different AI coding tool from a brief that held only the course data and the task, the trace found fewer gaps than the count of misunderstandings (31 against 47; 44 against 52 on a held-back seed): it named a wrong concept less often (20 against 39; 23 against 37) and named nothing at least three times as often (49 against 14; 33 against 11) ([details](docs/benchmark.md#a-second-student-model-written-separately)).
+
 A script made the students from the map the trace reads, so none of this is an estimate for real ones ([method, intervals, controls and every candidate](docs/benchmark.md)).
 
 ## Checking the map
@@ -220,7 +222,7 @@ Checked by hand on Windows 11 (Git Bash) and Ubuntu 26.04 (WSL 2), not on a Mac;
 - The rest: `data/` holds the course text, the 358 recorded model answers that `build-example` replays, the link checks, the benchmark's figures and Sam's settings; `studymapper/queries/` holds the named queries, one Cypher file each (a few statements are written where they run, in `cli.py`, `console.js` and `study.js`); `studymapper/web/static/` holds the page.
 
 ## AI use
-`extract` asks the Anthropic API (`claude-opus-5-5`) for the concepts, links and other relations; `.env.example` says where your key goes. The same model wrote the questions and key points through `studymapper/questions.py`, in one run on 7 December 2026; no command here runs that step. Its answers are recorded in the repository, so only `extract` needs a key. No model runs in the page or the demo, and Sam's answers come from a seeded script. Three Claude models run with Claude Code checked the links, and Claude Code helped write the code, page included.
+`extract` asks the Anthropic API (`claude-opus-5-5`) for the concepts, links and other relations; `.env.example` says where your key goes. The same model wrote the questions and key points through `studymapper/questions.py`, in one run on 7 December 2026; no command here runs that step. Its answers are recorded in the repository, so only `extract` needs a key. No model runs in the page or the demo, and Sam's answers come from a seeded script. Three Claude models run with Claude Code checked the links, and Claude Code helped write the code, page included. Parts of the last round were written with a second AI coding tool, OpenAI's Codex: the second student model, the independent test of the trace, the `context` command, and the hand-written course commands with their example course.
 
 ## Licence
 MIT, see [LICENSE](LICENSE). The course text keeps its own licences, see [ATTRIBUTION.md](ATTRIBUTION.md). The page's fonts, Onest and JetBrains Mono, are under the SIL Open Font Licence; Cytoscape.js and the tasteskill design kit (by Leonxlnx) are under the MIT licence. Their licence texts are next to them in `studymapper/web/static/` (`fonts/`, `vendor/` and `assets/`).
