@@ -4,12 +4,13 @@ import { app, fetchJSON, run, put, h, $, msText } from "./util.js";
 import { startEngine, CopyError } from "./engine.js";
 import * as trace from "./trace.js";
 import * as study from "./study.js";
+import * as findgap from "./findgap.js";
 import * as explore from "./explore.js";
 import * as made from "./made.js";
 import * as checks from "./checks.js";
 import * as consoleView from "./console.js";
 
-const SECTIONS = { trace, study, map: explore, made, checks, query: consoleView };
+const SECTIONS = { trace, study, you: findgap, map: explore, made, checks, query: consoleView };
 const NEEDS_NO_ENGINE = new Set(["checks"]);   // reads data/ only
 const started = new Map();
 let ready = false;

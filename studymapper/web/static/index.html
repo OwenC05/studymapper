@@ -40,6 +40,7 @@
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="page.css">
+<link rel="stylesheet" href="findgap.css">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -159,6 +160,19 @@
       <div class="ui app sm-frame sm-study fill">
         <ol class="app__pane sm-pane sm-steps" id="s-steps" aria-label="Steps"></ol>
         <div class="app__pane sm-pane sm-stage" id="s-stage" tabindex="-1"><p class="sm-wait">Starting Relate in this tab…</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="you" aria-labelledby="you-h">
+    <div class="wrap">
+      <div class="grid sm-head">
+        <h2 id="you-h" class="span-5">Find your own gap</h2>
+        <p class="span-6 start-7">Pick a topic you find hard and answer a few questions as yourself. One Cypher query picks each question from the prerequisite links, to split what is left as evenly as it can, the way <code>git bisect</code> finds a bad commit.</p>
+      </div>
+      <div class="ui app sm-frame sm-find fill">
+        <div class="app__pane sm-pane sm-stage" id="y-stage" tabindex="-1"><p class="sm-wait">Starting Relate in this tab…</p></div>
+        <aside class="app__pane sm-pane fg-side" id="y-side" aria-label="What your answers have ruled out"></aside>
       </div>
     </div>
   </section>

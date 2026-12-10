@@ -1,0 +1,41 @@
+/* "Find your own gap" (#you, findgap.js): only what page.css lacks for it. The question, the options, the
+   feedback, the chain and the Cypher block are the study loop's and the trace's own classes. */
+.sm-find { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); }
+.sm-frame.ui.sm-find { overflow: clip; }
+.sm-find .sm-stage { padding-bottom: 0; }
+.sm-find .sm-stage__body { padding-bottom: 20px; }
+.sm-find .sm-stage__body > .sm-next { margin-bottom: -20px; }   /* the way on stays at the foot of the stage */
+.sm-find .sm-stage__body > .sm-chain { max-width: 760px; }
+.sm-find .stem:focus-visible, .sm-find .sm-stage__title:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 4px; border-radius: 4px; }
+
+/* the topics: two across, the circle holds how many earlier ideas the topic rests on */
+.fg-topics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fg-topics .sm-option em { font-weight: 400; color: var(--p-muted); }
+
+/* beside the stage: what is left */
+.fg-side { padding: 24px; background: var(--sm-fill); font-size: 14px; line-height: 1.5; }
+.fg-side > * + * { margin-top: 12px; }
+.fg-side h3 { font: var(--display-weight) 22px/1.2 var(--font-display); letter-spacing: -0.015em; }
+.fg-side .sm-label + h3 { margin-top: 2px; }
+.fg-side b { font-weight: 500; }
+/* one mark for each concept in reach: filled while the gap can still be there, blue for the one found */
+.fg-marks { display: flex; flex-wrap: wrap; gap: 5px; }
+.fg-mark { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--sm-line-2); }
+.fg-mark.is-open { background: var(--p-ink); box-shadow: none; }
+.fg-mark.is-gap { background: var(--p-accent); box-shadow: none; }
+.fg-log { margin-bottom: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
+.fg-log li { padding: 6px 10px; border-radius: 8px; background: #ffffff; }
+.fg-query .sm-params { margin-top: 6px; }
+
+@media (min-width: 1024px) {
+  main > .section > .wrap > .sm-frame.sm-find.fill { min-height: 500px; grid-template-rows: minmax(0, 1fr); }
+}
+/* stacked: the stage is as tall as what it holds, and the page scrolls, not the frame */
+@media (max-width: 1023px) {
+  .sm-find { grid-template-columns: minmax(0, 1fr); }
+  .sm-find > .app__pane { overflow: visible; }
+}
+@media (max-width: 639px) {
+  .fg-topics { grid-template-columns: minmax(0, 1fr); }
+  .sm-find .sm-stage, .fg-side { padding-inline: 16px; }
+}
