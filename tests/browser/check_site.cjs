@@ -1145,13 +1145,35 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         // further rounds on what the trace puts first, until it rules a concept out or three have been run
         for (let n = 2; n <= 3 && round.now.verdict !== "cleared"; n++) {
           const target = round.suspect || round.now;
-          // a double click: its second click lands on the question just drawn, and must not answer it
+          // A double click: its second click lands on the question just drawn, and must not answer it. That click
+          // is sent inside the page, 120 ms after an option is on it: by then the work that drew the question
+          // is over (study.js drops every click until it is), and the 400 ms in which a click is taken for a
+          // double click's second have not passed. page.click first waits for the option to hold still, and on
+          // a slow machine that wait alone outlasted the 400 ms: the click came as an ordinary one, and rightly
+          // answered. If the page itself stalls past 300 ms the click is not sent, and the round says so.
           const had = (await ask("answers", { student })).length;
-          await page.click("#s-stage [data-again]");
-          await page.click("#s-stage .sm-option:not(:disabled)");
+          const second = await page.evaluate(() => new Promise((done) => {
+            const stage = document.getElementById("s-stage");
+            const seen = new MutationObserver(() => {
+              if (!stage.querySelector(".sm-option:not(:disabled)")) return;
+              seen.disconnect();
+              const drawn = performance.now();
+              setTimeout(() => {
+                const after = Math.round(performance.now() - drawn), option = stage.querySelector(".sm-option:not(:disabled)");
+                const sent = Boolean(option) && after < 300;
+                if (sent) option.click();
+                done({ after, sent });
+              }, 120);
+            });
+            seen.observe(stage, { childList: true, subtree: true, attributes: true });
+            setTimeout(() => { seen.disconnect(); done(null); }, 30000);
+            stage.querySelector("[data-again]").click();
+          }));
           await page.waitForTimeout(600);
+          check(Boolean(second), "no question was drawn within 30 s of asking for another round");
+          if (second && !second.sent) console.log(`    round ${n}: the page was busy for ${second.after} ms after drawing its question, too long for a double click's second click, so none was sent`);
           check((await ask("answers", { student })).length === had && !(await page.$("#s-stage .sm-option.is-chosen")),
-            "a double click on the way to a question answered it");
+            `a double click on the way to a question answered it (its second click came ${second ? second.after : "?"} ms after the question was drawn)`);
           await page.waitForSelector("#s-stage .sm-option:not(:disabled)", { timeout: 30000 });
           const opening = await text("#s-body .sm-label");
           check(opening.includes(target.name) && opening.includes(evidence(target)), `round ${n}'s first step quotes old counts: ${opening}`);
