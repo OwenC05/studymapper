@@ -44,6 +44,17 @@
 .fg-read > summary.sm-btn:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 3px; }
 .fg-read > * + * { margin-top: 12px; }
 .fg-read > .sm-quote { margin-top: 16px; }
+/* the check, second and quieter: beside the reading's button, whether the passage under it is open or not, so
+   that button has a width of its own. Where the two do not fit side by side, the check goes under it */
+.fg-two { position: relative; }
+.fg-two > .fg-read > summary.sm-btn { display: flex; width: 208px; }
+.fg-two > .fg-check { position: absolute; top: 0; left: 218px; }
+.fg-two > .fg-read > button.sm-btn { margin-top: 14px; }   /* page.css takes every button's margin away */
+@media (max-width: 439px) {
+  .fg-two > .fg-read > summary.sm-btn { width: 100%; margin-bottom: 52px; }
+  .fg-two > .fg-check { top: 52px; left: 0; width: 100%; }
+  .fg-two > .fg-read > .sm-btn:last-child { width: 100%; }
+}
 /* the chain at a glance, in the hero's colours: the topic, what it needs, and the gap */
 .fg-path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; max-width: 760px; font-size: 13px; line-height: 1.3; }
 .sm-find .sm-stage__body > .fg-path { margin-top: 24px; }
