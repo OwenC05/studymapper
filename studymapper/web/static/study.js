@@ -239,7 +239,7 @@ function mixup(q, a, subject = "That choice") {
   if (!chosen || !chosen.misconception) return "";
   const text = chosen.misconception.replace(/\.$/, "");
   const believed = text.replace(/^believes\s+(that\s+)?/i, "");
-  return h`${subject} fits a common mix-up: <i>${believed === text ? lowerFirst(text) : believed}</i>.${chosen.about && chosen.about !== q.concept ? h` It's really about <b>${chosen.aboutName}</b>.` : ""}`;
+  return h`${subject} fits a mix-up: <i>${believed === text ? lowerFirst(text) : believed}</i>.${chosen.about && chosen.about !== q.concept ? h` It's really about <b>${chosen.aboutName}</b>.` : ""}`;
 }
 
 const rightText = (q) => q.options.find((o) => o.correct).text;
