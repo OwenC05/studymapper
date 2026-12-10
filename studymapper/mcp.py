@@ -721,7 +721,7 @@ class Tools:
             lines.append(line)
             size += len(line) + 1
             shown += 1
-        lines.append(f"Rows: {len(rows)}" + (f" (the first {shown} shown)" if shown < len(rows) else ""))
+        lines.append(f"Rows: {shown}" + (f" of {len(rows)}: the rest are not shown" if shown < len(rows) else ""))
         return "\n".join(lines)
 
 

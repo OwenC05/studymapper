@@ -356,13 +356,15 @@ class SittingTest(unittest.TestCase):
             self.assertFalse(failed, text)
             lines = text.split("\n")
             self.assertEqual(len(lines), 52)  # the first line, 50 rows and the count
-            self.assertEqual(lines[-1], "Rows: 117 (the first 50 shown)")
+            self.assertEqual(lines[-1], "Rows: 50 of 117: the rest are not shown")  # the number shown comes first
             failed, text = client.call("cypher", {"statement": "MATCH (p:Passage {id: 'ods-10.1'}) RETURN p.text AS t"})
             self.assertRegex(text.split("\n")[1], r"\.\.\. \[cut: \d+ characters in all\]\"\}$")
             failed, text = client.call("cypher", {"statement": "MATCH (n) RETURN n"})  # every node, whole
             self.assertFalse(failed, text)
             self.assertLessEqual(len(text), 16100)
-            self.assertRegex(text.split("\n")[-1], r"^Rows: \d+ \(the first \d+ shown\)$")
+            shown = re.match(r"^Rows: (\d+) of \d+: the rest are not shown$", text.split("\n")[-1])
+            self.assertTrue(shown, text[-200:])
+            self.assertEqual(int(shown.group(1)), len(text.split("\n")) - 2)
         finally:
             self.assertEqual(client.close(), 0)
 
