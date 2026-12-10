@@ -26,13 +26,15 @@ WITH start, COLLECT {
   WHERE x.atMs <= $asOf
   OPTIONAL MATCH (x)-[:CHOSE]->(:Option)-[:SHOWS]->(:Misconception)-[:ABOUT]->(m:Concept)
   RETURN {atMs: x.atMs, correct: x.correct, tests: t.id, about: m.id} } AS answers
-// Walk back: one shortest chain to each concept in reach.
-CALL (start) {
+// Walk back: one shortest chain to each concept in reach. (A COLLECT subquery, not CALL: Relate's MCP read
+// tool refuses a statement that holds a CALL subquery.)
+UNWIND COLLECT {
   MATCH path = ALL SHORTEST (start)((a:Concept)-[:REQUIRES {status: 'active'}]->(b:Concept)
         WHERE NOT (a.id + '>' + b.id) IN $excluded){0,4}(candidate:Concept)
   WITH candidate, path ORDER BY reduce(key = '', n IN nodes(path) | key + n.id + '>')
-  RETURN candidate, collect(path)[0] AS path
-}
+  WITH candidate, collect(path)[0] AS path
+  RETURN path } AS path
+WITH answers, path, last(nodes(path)) AS candidate
 // Look forward from each: the concepts that need it, directly or through one other.
 WITH answers, candidate, path, COLLECT {
   MATCH (candidate)((u:Concept)<-[:REQUIRES {status: 'active'}]-(d:Concept)
