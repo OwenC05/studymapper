@@ -1,6 +1,6 @@
 # Study with your own assistant
 
-Tell your own Claude what you keep getting wrong: StudyMapper's course graph chooses a few questions, names the earlier idea you are missing and gives you the book's words to learn it from. Your answers are kept on your computer, so the next chat starts from what this one found.
+Tell your own Claude what you keep getting wrong: StudyMapper's course graph chooses a few questions, names the earlier idea you're likely missing and gives you the book's words to learn it from. Your answers are kept on your computer, so the next chat starts from what this one found.
 
 StudyMapper calls no model. Your assistant does the talking; Cypher queries in Relate choose the questions, name the gap and keep your answers.
 
