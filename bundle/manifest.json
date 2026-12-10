@@ -1,0 +1,39 @@
+{
+  "manifest_version": "0.4",
+  "name": "studymapper",
+  "display_name": "StudyMapper",
+  "description": "Find the earlier idea behind a wrong answer, study it in your textbook, and pick up where you left off.",
+  "author": {
+    "name": "OwenC05",
+    "url": "https://github.com/OwenC05"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/OwenC05/studymapper"
+  },
+  "homepage": "https://owenc05.github.io/studymapper/",
+  "license": "MIT",
+  "server": {
+    "type": "uv",
+    "entry_point": "server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "--locked", "--directory", "${__dirname}", "server.py"],
+      "env": {
+        "STUDYMAPPER_ANSWERS_DIR": "${user_config.answers_dir}"
+      }
+    }
+  },
+  "user_config": {
+    "answers_dir": {
+      "type": "directory",
+      "title": "Where StudyMapper keeps your answers",
+      "description": "Choose a folder for your study record. Your answers will stay in its my-store folder between chats and when the extension is updated.",
+      "default": "${HOME}/StudyMapper"
+    }
+  },
+  "compatibility": {
+    "platforms": ["darwin", "linux", "win32"],
+    "runtimes": {"python": ">=3.9"}
+  }
+}
