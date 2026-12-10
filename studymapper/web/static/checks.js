@@ -90,5 +90,13 @@ export async function start() {
       <thead><tr><th scope="col">Case</th><th scope="col">Trace</th><th scope="col">Best other method</th></tr></thead>
       <tbody>${added.map(([name, label]) => caseRow(bench.cases[name].methods, label))}</tbody></table>` : ""}
     <p class="sm-note-line">With no gap planted, the right result is to suspect nothing: the trace did so for ${none.declined.count} of ${none.declined.of} and wrongly suspected a concept for ${none.accused.count}. Where only one route led to the gap, cutting a link on it changed the result for ${cut.diagnosisChanged.count === cut.cuts ? `all ${cut.cuts}` : `${cut.diagnosisChanged.count} of ${cut.cuts}`} students.</p>
+    ${[bench.secondModel].filter(Boolean).map((s) => {
+      // The second student model, in the README's words for it. Which way the comparison goes is read from
+      // the two figures, on the benchmark's seed and on the held-back one.
+      const pair = (run) => [run.methods.trace.found.count, run.methods.mostMistakesByMisunderstanding.found.count];
+      const [walk, count] = pair(s.main), [held, heldCount] = pair(s.heldBack);
+      const found = walk < count ? "fewer gaps than" : walk > count ? "more gaps than" : "as many gaps as";
+      return h`<p class="sm-note-line" id="checks-second">On ${s.main.students} students from a second model, written by a different AI coding tool from a brief that held only the course data and the task, the trace found ${found} the count of misunderstandings (${walk} against ${count}; ${held} against ${heldCount} on a held-back seed). <a class="sm-link" href="https://github.com/OwenC05/studymapper/blob/main/docs/benchmark.md#a-second-student-model-written-separately">The second model</a></p>`;
+    })}
     <p class="sm-note-line">The students are made from the map the trace reads, so these figures are for answers built around planted gaps, not for real students. <a class="sm-link" href="https://github.com/OwenC05/studymapper#how-well-it-finds-a-gap">The full benchmark</a></p>`);
 }
