@@ -1,0 +1,184 @@
+Scripted rehearsal: a script played the student and the assistant, and no model was called. In a real chat the student's own assistant does the talking, with the same tools on the same graph.
+The scripted student lacks exactly one concept, heap-property: it answers wrong on it and on every concept within four links of dijkstra-running-time that needs it, and right on the rest.
+
+Student: I keep getting questions on dijkstra running time wrong, and I do not know why. What am I missing?
+Assistant calls find_concept {"words": "dijkstra running time"}
+    Relate ran mcp/find_concept.cypher in N ms: 8 concepts that match.
+Assistant calls next_question {"target": "dijkstra-running-time"}
+    Relate ran find_gap_next.cypher and question.cypher in N ms: 31 concepts in reach could still hold the gap, and a right answer here rules out 14 of them.
+    Question id: binary-heap-q1
+    On: BinaryHeap (binary-heap)
+Assistant: A BinaryHeap holds the array [2, 5, 3, 8, 7, 9], with n = 6. What does the array look like after add(1) finishes?
+           A) [2, 5, 3, 8, 7, 9, 1]
+           B) [1, 2, 3, 5, 7, 8, 9]
+           C) [1, 2, 3, 5, 7, 9, 8]
+           D) [1, 5, 2, 8, 7, 9, 3]
+Student: B
+Assistant calls answer {"question": "binary-heap-q1", "choice": "B", "target": "dijkstra-running-time"}
+    Relate ran question.cypher, wrote your answer (mcp/write_session.cypher, write_attempts.cypher), then ran find_gap_next.cypher and question.cypher, in N ms.
+    Recorded: wrong
+    Attempt id: scripted-student-a001
+    Right answer: D) [1, 5, 2, 8, 7, 9, 3]
+    Why: The 1 goes to index 6. Its parent is index (6-1)/2 = 2, which holds 3, so they swap. It then moves up to the root by swapping with the 2. The 3 ends up at index 6, and the other elements stay where they were.
+    The book: "We do this by repeatedly swapping x with its parent until x is no longer smaller than its parent." (Open Data Structures, 10.1 BinaryHeap: An Implicit Binary Tree)
+    Misunderstanding: Believes a heap keeps all of its elements in fully sorted order. (about Heap property)
+    Relate ran find_gap_next.cypher and question.cypher in N ms: 13 concepts in reach could still hold the gap, and a right answer here rules out 6 of them.
+    Question id: array-resize-q1
+    On: Resizing the backing array (array-resize)
+Assistant: Not quite. Next one.
+Assistant: An ArrayStack holds n = 5 elements in a backing array of length 15. A remove(i) call notices that length(a) ≥ 3n and calls resize(). What is length(a) right after the resize?
+           A) 7, about half of the old array length
+           B) 30, twice the old array length
+           C) 5, exactly the number of elements stored
+           D) 10, twice the number of elements stored
+Student: D
+Assistant calls answer {"question": "array-resize-q1", "choice": "D", "target": "dijkstra-running-time"}
+    Relate ran question.cypher, wrote your answer (write_attempts.cypher), then ran find_gap_next.cypher and question.cypher, in N ms.
+    Recorded: right
+    Attempt id: scripted-student-a002
+    Right answer: D) 10, twice the number of elements stored
+    Why: resize() always allocates a new array of size 2n, using the current element count. With n = 5, the new length is 10.
+    The book: "Thus, after a call to resize(), length(a)=2n." (Open Data Structures, 2.1.2 Growing and Shrinking)
+    Relate ran find_gap_next.cypher and question.cypher in N ms: 7 concepts in reach could still hold the gap, and a right answer here rules out 4 of them.
+    Question id: breadth-first-traversal-q1
+    On: Breadth-first traversal (breadth-first-traversal)
+Assistant: Right. Next one.
+Assistant: A binary tree has root A. A's left child is B and its right child is C. B's left child is D and its right child is E. C has no left child, and its right child is F. In what order does a breadth-first traversal visit the nodes?
+           A) A, B, C, D, E, F
+           B) A, C, F, B, E, D
+           C) A, C, B, F, E, D
+           D) A, B, D, E, C, F
+Student: A
+Assistant calls answer {"question": "breadth-first-traversal-q1", "choice": "A", "target": "dijkstra-running-time"}
+    Relate ran question.cypher, wrote your answer (write_attempts.cypher), then ran find_gap_next.cypher and question.cypher, in N ms.
+    Recorded: right
+    Attempt id: scripted-student-a003
+    Right answer: A) A, B, C, D, E, F
+    Why: The traversal visits level by level from the root down: A first, then B and C, then D, E and F, each level from left to right.
+    The book: "In a breadth-first traversal, the nodes are visited level-by-level starting at the root and moving down, visiting the nodes at each level from left to right (see Figure 6.4)." (Open Data Structures, 6.1.2 Traversing Binary Trees)
+    Relate ran find_gap_next.cypher and question.cypher in N ms: 3 concepts in reach could still hold the gap, and a right answer here rules out 1 of them.
+    Question id: priority-queue-q1
+    On: Priority Queue (priority-queue)
+Assistant: Right. Next one.
+Assistant: A priority Queue starts empty. It runs: add(5), add(2), add(8), remove(), add(1), remove(), remove(). What values do the three remove() calls return, in order?
+           A) 5, then 2, then 8
+           B) 8, then 1, then 2
+           C) 8, then 5, then 2
+           D) 2, then 1, then 5
+Student: D
+Assistant calls answer {"question": "priority-queue-q1", "choice": "D", "target": "dijkstra-running-time"}
+    Relate ran question.cypher, wrote your answer (write_attempts.cypher), then ran find_gap_next.cypher and question.cypher, in N ms.
+    Recorded: right
+    Attempt id: scripted-student-a004
+    Right answer: D) 2, then 1, then 5
+    Why: Each remove() takes the smallest element present at that moment. That is 2 from {5,2,8}, then 1 from {5,8,1}, then 5 from {5,8}.
+    The book: "A priority Queue, illustrated in Figure 1.2, always removes the smallest element from the Queue, breaking ties arbitrarily." (Open Data Structures, 1.2.1 The Queue, Stack, and Deque Interfaces)
+    Relate ran find_gap_next.cypher and question.cypher in N ms: 2 concepts in reach could still hold the gap, and a right answer here rules out 1 of them.
+    Question id: eytzinger-method-q1
+    On: Eytzinger's method (eytzinger-method)
+Assistant: Right. Next one.
+Assistant: In an array built with Eytzinger's method, consider the node stored at index 4. At which indices are its two children and its parent stored?
+           A) Children at 9 and 10; parent at 1
+           B) Children at 8 and 9; parent at 2
+           C) Children at 9 and 10; parent at 2
+           D) Children at 5 and 6; parent at 3
+Student: A
+Assistant calls answer {"question": "eytzinger-method-q1", "choice": "A", "target": "dijkstra-running-time"}
+    Relate ran question.cypher, wrote your answer (write_attempts.cypher), then ran find_gap_next.cypher and question.cypher, in N ms.
+    Recorded: right
+    Attempt id: scripted-student-a005
+    Right answer: A) Children at 9 and 10; parent at 1
+    Why: With 0-based breadth-first layout, left(4)=2·4+1=9, right(4)=2·4+2=10, and parent(4)=(4-1)/2=1 using integer division.
+    The book: "The left child of the node at index i is at index left(i)=2i+1 and the right child of the node at index i is at index right(i)=2i+2." (Open Data Structures, 10.1 BinaryHeap: An Implicit Binary Tree)
+    Relate ran find_gap_next.cypher and question.cypher in N ms: 1 concept in reach could still hold the gap, and a right answer here rules out 1 of them.
+    Question id: heap-property-q1
+    On: Heap property (heap-property)
+Assistant: Right. Next one.
+Assistant: A BinaryHeap stores the array [2, 5, 3, 9, 6, 8, 4]. After add(1) restores the heap property, what does the array look like?
+           A) [2, 5, 3, 1, 6, 8, 4, 9]
+           B) [1, 2, 5, 3, 9, 6, 8, 4]
+           C) [1, 2, 3, 4, 5, 6, 8, 9]
+           D) [1, 2, 3, 5, 6, 8, 4, 9]
+Student: A
+Assistant calls answer {"question": "heap-property-q1", "choice": "A", "target": "dijkstra-running-time"}
+    Relate ran question.cypher, wrote your answer (write_attempts.cypher), then ran find_gap_next.cypher, find_gap_result.cypher and mcp/cite.cypher, in N ms.
+    Recorded: wrong
+    Attempt id: scripted-student-a006
+    Right answer: D) [1, 2, 3, 5, 6, 8, 4, 9]
+    Why: The 1 is placed at index 7. It then swaps with its parent at index 3 (value 9), then with index 1 (value 5), then with index 0 (value 2), and stops at the root.
+    The book: "We do this by repeatedly swapping x with its parent until x is no longer smaller than its parent." (Open Data Structures, 10.1 BinaryHeap: An Implicit Binary Tree)
+    Misunderstanding: Believes the new element is compared with its parent and swapped only once, not repeatedly. (about Heap property)
+    Relate ran find_gap_next.cypher, find_gap_result.cypher and mcp/cite.cypher in N ms: the search is over, and the likely gap is Heap property.
+    Search over.
+    Likely gap: Heap property (heap-property)
+    Questions asked: 6. Concepts in reach: 31.
+    Dijkstra running time with a binary heap needs BinaryHeap (uses it). Not yet checked.
+      "if we implement the underlying priority queue using a standard binary heap, which supports each operation in O(log V) time, Dijkstra runs in O(E log V) time." (Algorithms, 8.6 Best-First: Dijkstra’s Algorithm (part 2))
+    BinaryHeap needs Heap property (uses it). Not yet checked.
+      "At this point, all that remains is to ensure that we maintain the heap property." (Open Data Structures, 10.1 BinaryHeap: An Implicit Binary Tree)
+    Read next: ods-10.1 (Open Data Structures, 10.1 BinaryHeap: An Implicit Binary Tree)
+Assistant: Not quite. That was the last question.
+Assistant: Your answers point to Heap property (heap-property). Let us look at it in the book.
+Assistant calls concept {"id": "heap-property"}
+    Relate ran concept.cypher, mcp/needed_by.cypher and mcp/cite.cypher in N ms.
+    Concept: Heap property (heap-property)
+    Summary: Every node's value is at least as large as its parent's value, so the smallest value sits at the root.
+    Introduced in: ods-10.1 (Open Data Structures, 10.1 BinaryHeap: An Implicit Binary Tree)
+    The book: "The value stored at any index i is not smaller than the value stored at index parent(i), with the exception of the root value, i=0."
+    Point 1: In a heap, every node's value is at least as large as its parent's value, except at the root, which has no parent.
+    Point 2: Because of this ordering, the smallest value is always at the root, position 0.
+    Point 3: After add(x), the heap property is restored by swapping the new value upward with its parent until it is no longer smaller than that parent.
+    Point 4: Restoring the heap property takes at most one swap per level, and a complete tree has height at most log n, so add(x) and remove() run in O(log n) time.
+    Heap property needs Binary tree (rooted, ordered) (binary-tree) (assumes it is known). Judged right in a check by Claude models, not by a person.
+      "It follows that the smallest value in the priority Queue is therefore stored at position 0 (the root)." (Open Data Structures, 10.1 BinaryHeap: An Implicit Binary Tree)
+    Heap property needs Eytzinger's method (eytzinger-method) (uses it). Not yet checked.
+      "A BinaryHeap uses this technique to implicitly represent a complete binary tree in which the elements are heap-ordered: The value stored at any index i is not smaller than the value stored at index parent(i), with the exception of the root value, i=0." (Open Data Structures, 10.1 BinaryHeap: An Implicit Binary Tree)
+    BinaryHeap (binary-heap) needs Heap property (uses it). Not yet checked.
+      "At this point, all that remains is to ensure that we maintain the heap property." (Open Data Structures, 10.1 BinaryHeap: An Implicit Binary Tree)
+    BinaryHeap add (bubble up) (binary-heap-add) needs Heap property (uses it). Judged right in a check by Claude models, not by a person.
+      "At this point, all that remains is to ensure that we maintain the heap property." (Open Data Structures, 10.1 BinaryHeap: An Implicit Binary Tree)
+    BinaryHeap remove (trickle down) (binary-heap-remove) needs Heap property (uses it). Not yet checked.
+      "We know where the smallest value is (at the root), but we need to replace it after we remove it and ensure that we maintain the heap property." (Open Data Structures, 10.1 BinaryHeap: An Implicit Binary Tree)
+    MeldableHeap (meldable-heap) needs Heap property (uses it). Not yet checked.
+      "Then we know that the root of the merged heap will contain h_1.x, and we can recursively merge h_2 with h_1.left or h_1.right, as we wish." (Open Data Structures, 10.2 MeldableHeap: A Randomized Meldable Heap)
+    Randomized merge(h1,h2) (randomized-merge) needs Heap property (uses it). Not yet checked.
+      "Then we know that the root of the merged heap will contain h_1.x, and we can recursively merge h_2 with h_1.left or h_1.right, as we wish." (Open Data Structures, 10.2 MeldableHeap: A Randomized Meldable Heap)
+    MeldableHeap operations via merge (meldable-heap-ops-via-merge) needs Heap property (assumes it is known). Not yet checked.
+      "The node we want to remove is the root, so we just merge its two children and make the result the root:" (Open Data Structures, 10.2 MeldableHeap: A Randomized Meldable Heap)
+    Questions: heap-property-q1, heap-property-q2, heap-property-q3
+Assistant: Can you explain it back to me in your own words?
+Student: In a heap, every node's value is at least as large as its parent's value, except at the root, which has no parent.
+Assistant calls record_explanation {"concept": "heap-property", "text": "In a heap, every node's value is at least as large as its parent's value, except at the root, which has no parent.", "covered": [1]}
+    Relate ran mcp/points.cypher, then wrote the explanation (mcp/write_explanation.cypher, mcp/write_covers.cypher), in N ms: 1 of 4 key points covered.
+    Explanation id: scripted-student-e001
+    On: Heap property (heap-property)
+    Covered: Point 1: In a heap, every node's value is at least as large as its parent's value, except at the root, which has no parent.
+    Not covered: Point 2: Because of this ordering, the smallest value is always at the root, position 0.
+    Not covered: Point 3: After add(x), the heap property is restored by swapping the new value upward with its parent until it is no longer smaller than that parent.
+    Not covered: Point 4: Restoring the heap property takes at most one swap per level, and a complete tree has height at most log n, so add(x) and remove() run in O(log n) time.
+Assistant calls question_on {"concept": "heap-property"}
+    Relate ran mcp/question_on.cypher and question.cypher in N ms: a question this student has never answered.
+    Question id: heap-property-q2
+    On: Heap property (heap-property)
+Assistant: Array a holds a valid BinaryHeap with at least 7 elements. Which comparison is guaranteed to hold?
+           A) a[6] ≥ a[3]
+           B) a[6] ≥ a[2]
+           C) a[3] ≥ a[2]
+           D) a[2] ≥ a[1]
+Student: B
+Assistant calls answer {"question": "heap-property-q2", "choice": "B"}
+    Relate ran question.cypher, then wrote your answer (write_attempts.cypher), in N ms.
+    Recorded: right
+    Attempt id: scripted-student-a007
+    Right answer: B) a[6] ≥ a[2]
+    Why: The parent of index 6 is (6-1)/2 = 2, and the heap property only requires each value to be no smaller than its own parent's value. It says nothing about siblings or about unrelated nodes on different levels.
+    The book: "The value stored at any index i is not smaller than the value stored at index parent(i), with the exception of the root value, i=0." (Open Data Structures, 10.1 BinaryHeap: An Implicit Binary Tree)
+Assistant calls progress {}
+    Relate ran mastery.cypher, ready_next.cypher and answers.cypher in N ms: 7 answers over 1 session.
+    Answers: 7 over 1 session, from DAY to DAY.
+    Latest answer wrong: BinaryHeap (binary-heap)
+    Shown: nothing yet
+    Ready next: 7 concepts that need nothing.
+
+The server named heap-property as the gap; the script planted heap-property. They match. The server stopped with exit status 0 when its input closed.
+End of the scripted rehearsal: a script played both sides, and no model was called.

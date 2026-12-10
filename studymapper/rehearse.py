@@ -66,8 +66,10 @@ class Client:
         self.raw: List[bytes] = []      # every line of standard output, as sent
         self.stderr: List[str] = []
         self.last_id = 0
-        threading.Thread(target=self._pump_out, daemon=True).start()
-        threading.Thread(target=self._pump_err, daemon=True).start()
+        self.pumps = [threading.Thread(target=self._pump_out, daemon=True),
+                      threading.Thread(target=self._pump_err, daemon=True)]
+        for pump in self.pumps:
+            pump.start()
 
     def _pump_out(self) -> None:
         assert self.proc.stdout
@@ -134,10 +136,16 @@ class Client:
         except OSError:
             pass
         try:
-            return self.proc.wait(timeout=timeout)
+            status = self.proc.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             self.proc.kill()
-            return self.proc.wait()
+            status = self.proc.wait()
+        for pump in self.pumps:  # each ends at the end of its pipe, now that the server has stopped
+            pump.join(timeout=10)
+        for pipe in (self.proc.stdout, self.proc.stderr):
+            if pipe is not None:
+                pipe.close()
+        return status
 
 
 def server_command(store: Path, student: str = STUDENT, scripted: bool = True) -> List[str]:
