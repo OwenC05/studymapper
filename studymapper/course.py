@@ -333,9 +333,16 @@ def cmd_course(args):
 
 
 def cmd_trace(args):
+    import textwrap
+
     from studymapper.benchmark import CLEAR, NEED
-    from studymapper.cli import KINDS, _count, _wrap
+    from studymapper.cli import KINDS, _count
     from studymapper.graph import Graph
+
+    def _wrap(text, indent):
+        # cli.py's own _wrap now fits 80 columns. This is the one it had when the guide's output was printed,
+        # 100 columns wide: docs/your-own-course.md shows what this command prints as it is, and a test compares.
+        return textwrap.fill(text, width=100, initial_indent=indent, subsequent_indent=indent)
 
     if not (args.store / "manifest.json").is_file():
         print(f"{args.store}: no Relate store at this path.", file=sys.stderr)

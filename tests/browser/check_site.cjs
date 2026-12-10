@@ -174,6 +174,13 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
       try {
         await page.click("#t-verdict button[data-cut]");
         await page.waitForSelector("#t-verdict .verdict-was", { timeout: 30000 });
+        // A double click: its second click lands on the new cut button, drawn where the old one was. It is
+        // clicked here the moment it is drawn, and must cut nothing more.
+        await page.evaluate(() => { document.querySelector("#t-verdict button[data-cut]").click(); });
+        await page.waitForTimeout(700);
+        const cuts = await page.$$eval("#t-cuts button[data-restore]", (bs) => bs.length);
+        if (cuts === 1) console.log("    a second click on the cut button, as in a double click, cuts nothing more: one link is left out");
+        else fail(`a double click on the cut button left ${cuts} links out, not one`);
         const after = (await page.textContent("#t-verdict .verdict-name")).trim();
         const was = (await page.textContent("#t-verdict .verdict-was")).trim();
         if (after !== expected.verdict && was.includes(expected.verdict)) console.log(`    with that chain's last link cut it names ${after}, and says it pointed to ${expected.verdict}`);
@@ -186,6 +193,25 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         console.log(`    with the link put back it names ${expected.verdict} again`);
       } catch (e) {
         fail(`cutting a link and putting it back: ${e.message.split("\n")[0]}`);
+      }
+
+      // A link's card, opened from the graph with the keyboard's focus elsewhere, closes on Escape.
+      try {
+        const opened = await page.evaluate(() => {
+          const reg = document.getElementById("t-graph")._cyreg;   // Cytoscape's own note of its instance
+          if (!reg || !reg.cy || reg.cy.edges().empty()) return null;
+          reg.cy.edges()[0].emit("tap");
+          return !document.getElementById("t-link").hidden;
+        });
+        if (opened === null) console.log("    NOTE: the graph's instance was not found, so the link card's Escape was not checked");
+        else {
+          await page.keyboard.press("Escape");
+          const closed = await page.evaluate(() => document.getElementById("t-link").hidden);
+          if (opened && closed) console.log("    a link's card opened from the graph closes on Escape");
+          else fail(`a link's card: opened ${opened}, closed by Escape ${closed}`);
+        }
+      } catch (e) {
+        fail(`the link card and Escape: ${e.message.split("\n")[0]}`);
       }
 
       // An older reply must not replace a newer one. Hold the trace's reply for the first session, ask for the
@@ -300,6 +326,42 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         await page.focus("#m-whole");
         await page.keyboard.press("Enter");
         await page.waitForFunction(() => document.activeElement?.id === "m-search", null, { timeout: 30000 });
+        // a click on a link in the graph picks the concept it starts from and opens that link's words in the panel
+        await page.fill("#m-search", picked);
+        await page.press("#m-search", "Enter");
+        await page.waitForFunction((name) => document.querySelector("#m-detail h3").textContent === name, picked, { timeout: 30000 });
+        await page.waitForTimeout(600);
+        // The framing is animated, and one move can wait behind another. A link's place is read only once the
+        // picture has stood still for two looks: read sooner, the click falls beside the link, on a module's box.
+        await page.waitForFunction(() => {
+          const cy = document.querySelector("#m-graph")._cyreg.cy;
+          const now = JSON.stringify([cy.zoom(), cy.pan()]);
+          const still = !cy.animated() && window.__mapStill === now;
+          window.__mapStill = now;
+          return still;
+        }, null, { timeout: 30000, polling: 400 });
+        const link = await page.evaluate(() => {
+          const el = document.querySelector("#m-graph"), cy = el._cyreg.cy, box = el.getBoundingClientRect();
+          const focus = cy.nodes(".focus").id();
+          const seen = (p) => p.x > 20 && p.y > 20 && p.x < box.width - 20 && p.y < box.height - 20;
+          const top = (p) => { const hit = document.elementFromPoint(box.left + p.x, box.top + p.y); return Boolean(hit && el.contains(hit)); };
+          // and it is a link Cytoscape itself finds at its midpoint, not one that runs under a box there
+          const own = (x) => { const m = x.midpoint(), hit = cy.renderer().findNearestElement(m.x, m.y, true, false); return Boolean(hit) && hit.id() === x.id(); };
+          const e = cy.edges(".active").filter((x) => x.source().id() !== focus && seen(x.renderedMidpoint()) && top(x.renderedMidpoint()) && own(x))[0];
+          if (!e) return null;
+          const p = e.renderedMidpoint();
+          return { x: box.left + p.x, y: box.top + p.y, from: e.source().data("name"), to: e.target().id(), toName: e.target().data("name") };
+        });
+        check(Boolean(link), "#map: no link in view to click");
+        if (link) {
+          await page.mouse.move(link.x, link.y);
+          await page.mouse.click(link.x, link.y);
+          const opened = await page.waitForFunction((l) => document.querySelector("#m-detail h3")?.textContent === l.from
+            && [...document.querySelectorAll("#m-detail [data-link]")].some((li) => li.dataset.link === l.to && li.querySelector("details")?.open),
+            link, { timeout: 30000 }).then(() => true, () => false);
+          check(opened, `#map: a click on the link from ${link.from} to ${link.toName} did not open its words in the panel`);
+          await said(`${link.from} needs ${link.toName}: the book's words are open in the panel`, "#map: clicking a link");
+        }
 
         await page.evaluate(() => { location.hash = "query"; });
         await page.fill("#c-cypher", "MATCH (c:Concept {id: $concept}) RETURN c AS node, c.name AS name");
@@ -503,6 +565,13 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         const lead = await text("#s-body .sm-label");
         check(lead.includes(start.name) && lead.includes(evidence(start)), `step 1 does not name the first suspect with its counts: ${lead}`);
         const laidOut = await order();
+        // Sam's answers are put on the map before the answer is written: the map must then read them again by
+        // itself. Pressed in the DOM, so that the page does not scroll away from the study stage.
+        await page.evaluate(() => document.querySelector('[data-overlay="sam"]').click());
+        await page.waitForSelector("#m-overlay-note .sm-legend__ready", { state: "attached", timeout: 30000 });
+        const keyBefore = flat(await page.textContent("#m-overlay-note"));
+        // a mark on the key as it stands: a key drawn again no longer carries it, whatever its counts
+        await page.evaluate(() => { document.querySelector("#m-overlay-note").firstElementChild.dataset.before = "1"; });
         const first = await answer(false);
         const after = await ask("answers", { student });
         const newest = after[0] || {};
@@ -510,6 +579,18 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           `${before.length} answers before, ${after.length} after; the newest is ${JSON.stringify(newest).slice(0, 200)}`)) {
           console.log(`    #study wrote an answer, and answers.cypher reads it back (${after.length} answers now)`);
         }
+        // the map's key, with its button not pressed again, against the scores the store gives now
+        const scores = await ask("mastery", { student, asOf: 8640000000000000 });
+        const bandOf = (m) => (m.answered === 0 ? "none" : m.score >= 0.6 ? "shown" : m.score >= 0.35 ? "shaky" : "weak");
+        const keyNow = [["✗ Weak", "weak"], ["~ Shaky", "shaky"], ["✓ Shown", "shown"]].map(([name, b]) => `${name} (${scores.filter((m) => bandOf(m) === b).length})`);
+        const redrawn = await page.waitForFunction((want) => { const key = document.querySelector("#m-overlay-note"); return !key.querySelector("[data-before]") && want.every((w) => key.textContent.includes(w)); },
+          keyNow, { timeout: 15000 }).then(() => true, () => false);
+        const keyAfter = flat(await page.textContent("#m-overlay-note"));
+        const stale = Boolean(await page.$("#m-overlay-note [data-before]"));
+        if (check(redrawn, `with Sam's answers on the map, its key ${stale ? "was not drawn again" : `says “${keyAfter.slice(0, 60)}”`} after an answer; the store says ${keyNow.join(", ")}`)) {
+          console.log(`    the map's key followed the answer with no button pressed: ${keyNow.join(", ")}${keyAfter === keyBefore ? " (the same counts as before the answer)" : ` (before: ${keyBefore.slice(0, 44)})`}`);
+        }
+        await page.evaluate(() => document.querySelector('[data-overlay="modules"]').click());
         const marks = await page.$$eval("#s-stage .sm-option em", (els) => els.map((e) => e.textContent));
         check(marks.join("|") === "Your answer, wrong" && !(await page.$("#s-stage .sm-option.is-right"))
           && !(await text("#s-feedback")).includes(flat(first.reason)), `a wrong first answer was given the right one before the second (${marks})`);

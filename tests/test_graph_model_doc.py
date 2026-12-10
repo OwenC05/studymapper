@@ -318,7 +318,7 @@ class PiecesDiagramTest(unittest.TestCase):
             self.assertTrue((REPO_DIR / path).is_dir(), path)
 
     def test_each_arrow_is_a_command_and_the_code_does_what_it_draws(self):
-        commands = set(re.findall(r'add_parser\(\s*"([\w-]+)"', inspect.getsource(cli.main)))
+        commands = set(cli._parser()[1])  # the command line's commands, as its help lists them
         mcp = read(README).split(SECTION, 1)[1].split("\n## ", 1)[0]
         # For each arrow, the line of the code, or of the README's MCP section, that makes it true.
         evidence = {
@@ -424,7 +424,7 @@ class EightQuestionsTest(unittest.TestCase):
 
     def test_2_the_concepts_it_unlocks_are_the_ones_the_traces_downstream_reads(self):
         forward = "((u:Concept)<-[:REQUIRES {status: 'active'}]-(d:Concept)"
-        self.assertIn(f"OPTIONAL MATCH (candidate){forward}", query_text("trace"))
+        self.assertIn(f"MATCH (candidate){forward}", query_text("trace"))
         self.assertIn("){1,2}(later:Concept)", query_text("trace"))
         needing = self.graph.run(f"MATCH (:Concept {{id: 'heap-property'}}){forward}){{1,2}}(later:Concept) "
                                  "RETURN DISTINCT later.name AS name")

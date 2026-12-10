@@ -62,6 +62,9 @@ function style() {
     { selector: "node.concept.focus", style: {
       "background-color": c.ink, color: c.white, "border-color": c.ink, "border-width": 1, "border-style": "solid", "font-weight": 500 } },
     { selector: "node.concept.hover", style: { "underlay-color": c.ink, "underlay-opacity": 0.08, "underlay-padding": 5 } },
+    // a link can be clicked too: under the mouse it is shaded, and the one picked is drawn heavier
+    { selector: "edge.hover", style: { "underlay-color": c.ink, "underlay-opacity": 0.14, "underlay-padding": 3 } },
+    { selector: "edge.picked", style: { opacity: 1, width: 3.5, "line-color": c.accent, "target-arrow-color": c.accent, "z-index": 11 } },
   ];
 }
 
@@ -107,6 +110,8 @@ export async function start() {
   M.cy = makeGraph({ container, elements: els, style: style(), layout: { name: "preset", fit: true, padding: 30 } });
   M.cy.nodes().panify();     // a drag that starts on a box moves the map, as one beside it does
   M.cy.on("tap", "node.concept", (e) => { $("m-miss").textContent = ""; select(e.target.id()); });
+  // a link: its source is picked, and the panel opens the book's words for that link
+  M.cy.on("tap", "edge", (e) => { $("m-miss").textContent = ""; select(e.target.source().id(), true, true, e.target.target().id()); });
   M.cy.on("tap", (e) => { if (e.target === M.cy) clear(); });
   hovering(container);
   let small = false;
@@ -146,8 +151,9 @@ function hovering(container) {
     tip.style.left = `${container.offsetLeft + Math.min(Math.max((box.x1 + box.x2) / 2, half + 4), container.clientWidth - half - 4)}px`;
     tip.style.top = `${container.offsetTop + (below ? box.y2 : box.y1)}px`;
   });
-  const off = () => { container.style.cursor = ""; M.cy.nodes(".hover").removeClass("hover"); tip.hidden = true; };
-  M.cy.on("mouseout", "node.concept", off);
+  M.cy.on("mouseover", "edge", (e) => { container.style.cursor = "pointer"; e.target.addClass("hover"); });
+  const off = () => { container.style.cursor = ""; M.cy.elements(".hover").removeClass("hover"); tip.hidden = true; };
+  M.cy.on("mouseout", "node.concept, edge", off);
   container.addEventListener("mouseleave", off);     // a mouse that leaves the pane at once sends no mouseout
   M.cy.on("viewport", () => { tip.hidden = true; });
 }
@@ -247,7 +253,8 @@ function frameSelected(animate) {
 }
 
 // say: a visitor picked it, so a screen reader is told its name and counts; the pick as the map opens is not said
-function select(id, animate = true, say = true) {
+// link: the concept at the far end of a link picked on the graph, whose words the panel then opens
+function select(id, animate = true, say = true, link = null) {
   const cy = M.cy, node = cy.getElementById(id);
   if (node.empty()) return;
   // a link in the panel or the key is about to be drawn over: a keyboard goes on from the new concept's name
@@ -258,7 +265,7 @@ function select(id, animate = true, say = true) {
   const direct = node.outgoers("edge.active");
   const dependents = node.incomers("edge.active");
   cy.batch(() => {
-    cy.elements().removeClass("focus near far lit dep faded");
+    cy.elements().removeClass("focus near far lit dep faded picked");
     all.nodes.addClass("far");
     all.edges.addClass("far");
     direct.addClass("lit");
@@ -277,13 +284,33 @@ function select(id, animate = true, say = true) {
   renderDetail(id).then((words) => {
     const title = followed && $("m-detail").querySelector("h3");
     if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
-    if (say && words) announce(words);
+    const shown = words && link ? showLink(link) : "";
+    if (say && words) announce(shown || words);
   });
+}
+
+// Opens the book's words for the link from the picked concept to `to`, brings them into view, and gives back
+// one line for a screen reader. A link a check judged wrong has no words in the panel: its line is shown.
+function showLink(to) {
+  const box = $("m-detail"), from = conceptName(M.selected), name = conceptName(to);
+  M.cy.getElementById(`${M.selected}>${to}`).addClass("picked");
+  const item = [...box.querySelectorAll("[data-link]")].find((el) => el.dataset.link === to);
+  const line = item || box.querySelector("[data-rejected]");
+  if (!line) return "";
+  line.classList.add("is-picked");
+  const words = item && item.querySelector("details");
+  if (words) words.open = true;
+  line.scrollIntoView({ block: "nearest" });
+  return item ? `${from} needs ${name}: the book's words are open in the panel`
+    : `${from} to ${name}: a check by Claude models, not by a person, judged this link wrong`;
 }
 
 function clear() {
   M.selected = null;
-  M.cy.elements().removeClass("focus near far lit dep faded");
+  // the box named a concept that is no longer picked: empty it, and let the search forget what it found
+  const box = $("m-search");
+  if (box.value) { box.value = ""; box.dispatchEvent(new Event("input")); }
+  M.cy.elements().removeClass("focus near far lit dep faded picked");
   remeasure();
   $("m-whole").hidden = true;
   whole(true);
@@ -332,12 +359,12 @@ async function renderDetail(id) {
     <p class="muted">Introduced in <i>${BOOK[c.book] || c.book}</i>, ${module}, in these words:</p>
     ${quote(c.quote, c.passageId)}
     <h4>It needs <span class="count">(${active.length})</span></h4>
-    ${active.length ? h`<ul class="sm-links">${active.map((r) => h`<li>
+    ${active.length ? h`<ul class="sm-links">${active.map((r) => h`<li data-link="${r.id}">
         <button type="button" class="sm-go" data-go="${r.id}">${r.name}</button> <span class="muted-inline">(${KIND[r.kind] || r.kind})</span>
         <div class="muted-inline">${checked(r)}</div>
         <details><summary>The book's words</summary>${quote(r.quote, r.passageId)}</details></li>`)}</ul>`
       : h`<p class="muted">Nothing earlier in the course: chains of needs end here.</p>`}
-    ${rejected.length ? h`<p class="muted">A check by Claude models judged ${rejected.length === 1 ? "one more link" : `${rejected.length} more links`} wrong, kept in the store and not followed: ${rejected.map((r) => r.name).join(", ")}.</p>` : ""}
+    ${rejected.length ? h`<p class="muted" data-rejected>A check by Claude models, not by a person, judged ${rejected.length === 1 ? "one more link" : `${rejected.length} more links`} wrong, kept in the store and not followed: ${rejected.map((r) => r.name).join(", ")}.</p>` : ""}
     <h4>Needed by <span class="count">(${neededBy.length})</span></h4>
     ${neededBy.length ? h`<p class="sm-inline">${neededBy.map((r, i) => h`${i ? h`<span class="sm-sep">, </span>` : ""}<button type="button" class="sm-go" data-go="${r.id}">${r.name}</button>`)}</p>`
       : h`<p class="muted">Nothing later in the course.</p>`}
@@ -410,6 +437,8 @@ function wire() {
   $("m-detail").addEventListener("click", go);
   $("m-overlay-note").addEventListener("click", go);
   for (const b of document.querySelectorAll("[data-overlay]")) b.addEventListener("click", () => overlay(b.dataset.overlay));
+  // The study loop wrote an answer and says so with this event: Sam's colours and standing are read again.
+  window.addEventListener("studymapper:wrote", () => { if (M.overlay === "sam") overlay("sam"); });
   $("m-whole").addEventListener("click", (e) => {
     said.textContent = "";
     clear();
