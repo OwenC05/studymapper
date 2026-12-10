@@ -470,35 +470,29 @@ class BenchmarkRunTest(unittest.TestCase):
             with self.subTest(caveat=caveat):
                 self.assertIn(caveat, section)
 
-    def test_the_readmes_cases_are_what_the_benchmark_finds(self):
+    def test_the_readmes_sentence_on_the_added_cases_is_what_the_benchmark_finds(self):
+        # The README keeps one sentence on the three added cases; their table is in docs/benchmark.md, checked below.
         cases = self.results["cases"]
         count = "mostMistakesByMisunderstanding"
-        order = ("trace", count, "mostMistakes", "searchWithRecord", "evidenceEarlier")
+        added = ("twoGaps", "noLabels", "randomOptions")
 
         def found(case, method):
-            figures = cases[case]["methods"].get(method)
-            return str(figures["found"]["count"]) if figures else "cannot run"
+            return cases[case]["methods"][method]["found"]["count"]
 
         def best_without_links(case):
             return max(f["found"]["count"] for method, f in cases[case]["methods"].items() if method != "trace")
 
-        self.assertEqual({cases[c]["students"] for c in ("oneGap", "twoGaps", "noLabels", "randomOptions")},
-                         {self.results["headline"]["of"]})
-        self.assertIn(f"| Case (gaps found, of {self.results['headline']['of']}) |", self.readme)
-        for label, case in (("One gap (the case above)", "oneGap"),
-                            ("Two gaps: name the one behind the question", "twoGaps"),
-                            ("One gap, no labels on the wrong options", "noLabels"),
-                            ("One gap, wrong options drawn at random", "randomOptions")):
-            with self.subTest(case=case):
-                self.assertIn("| " + " | ".join([label, *(found(case, m) for m in order)]) + " |", self.readme)
-        self.assertNotIn(count, cases["noLabels"]["methods"])  # "cannot run"
-        for claim in (f"it names that one for {found('twoGaps', 'trace')} students, against {found('twoGaps', count)} "
-                      f"for the count and at most {best_without_links('twoGaps')} for any method that reads no link",
-                      f"With no labels on the wrong options it finds {found('noLabels', 'trace')} against "
-                      f"{best_without_links('noLabels')}, and with wrong options drawn at random "
-                      f"{found('randomOptions', 'trace')} against {best_without_links('randomOptions')}"):
-            with self.subTest(claim=claim[:60]):
-                self.assertIn(claim, self.readme)
+        self.assertEqual({cases[c]["students"] for c in ("oneGap", *added)}, {self.results["headline"]["of"]})
+        section = self.readme.split("## How well it finds a gap", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("Of the [three cases added after that first run](docs/benchmark.md#cases-added-after-the-first-result), "
+                      "the walk gains most when a student has two gaps and only one is behind the question: "
+                      f"it names that one for {found('twoGaps', 'trace')} students, against {found('twoGaps', count)} "
+                      f"for the count and at most {best_without_links('twoGaps')} for any method that reads no link, "
+                      "though the script feeds its ranking there too.", section)
+        # "gains most": the trace's lead over the best method that reads no link is widest with two gaps
+        lead = {case: found(case, "trace") - best_without_links(case) for case in ("oneGap", *added)}
+        self.assertEqual(max(lead, key=lambda case: lead[case]), "twoGaps")
+        self.assertEqual(sorted(lead.values())[-2:].count(lead["twoGaps"]), 1)  # and no other case ties it
 
     def test_docs_benchmark_quotes_what_the_benchmark_finds(self):
         r, rows = self.results, self.results["students"]

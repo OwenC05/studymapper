@@ -9,7 +9,7 @@ Maps what a student has shown they understand, then relates each wrong answer to
 Sam is an invented student. From the top of the page:
 
 - Sam's last wrong answer **traced back** to the heap property, with the quotes, the evidence and the query. Cut a link and it runs again.
-- **Answer as Sam, then trace again.** The study loop ([screenshot](docs/study-loop.png)). Answer a question on the concept the trace suspects, read the passage that introduces it, explain it back, answer a second question, and run the trace again; it then goes on to what the trace suspects now. Once a concept is ruled out, you can answer the question Sam missed again. A wrong first answer is not given the right one until you have answered again, or ask. Each answer is written into the tab's copy of the store with the same graph pattern as `write_student.cypher` and `write_attempts.cypher`, and your explanation as an `Explanation` node that no query of the page counts. The study section and the map count the new answers; the trace at the top stays on Sam's 257 scripted answers. A reload starts again. Under `serve` the store is read-only, and the page says that nothing is written.
+- **Answer as Sam, then trace again.** The study loop ([screenshot](docs/study-loop.png)). Answer a question on the concept the trace suspects, read the passage that introduces it, explain it back, answer a second question, and run the trace again; it then goes on to what the trace suspects now. Once a concept is ruled out, you can answer the question Sam missed again. A wrong first answer is not given the right one until you have answered again, or ask. Each answer is written into the tab's copy of the store with the same graph pattern as `write_student.cypher` and `write_attempts.cypher`, and your explanation as an `Explanation` node. The study section and the map count the new answers; the trace at the top stays on Sam's 257 scripted answers.
 - The **map** of 117 concepts, how it was made and checked, and a **Cypher console** on the same store.
 
 ## Setup and run
@@ -66,7 +66,7 @@ It returns the 31 concepts it reaches, suspects first. The first row is the diag
 {"id":"heap-property","name":"Heap property","hops":2,"chain":["dijkstra-running-time","binary-heap","heap-property"],"links":[{"from":"dijkstra-running-time","kind":"uses","origin":"extracted","passageId":"erickson-8.6-2","quote":"if we implement the underlying priority queue using a standard binary heap, which supports each operation in O(log V) time, Dijkstra runs in O(E log V) time.","to":"binary-heap"},{"from":"binary-heap","kind":"uses","origin":"extracted","passageId":"ods-10.1","quote":"At this point, all that remains is to ensure that we maintain the heap property.","to":"heap-property"}],"passes":1,"fails":2,"hits":7,"since":0,"score":8,"downstream":3,"verdict":"suspect"}
 ```
 
-Sam has 9 answers against the heap property and 1 for it, so its score is 8, and no right answer since the last one against it (`since`). A score of `need` or more makes a suspect, unless `clear` right answers have come since. `downstream` is the wrong answers, less the right ones, on the concepts that need it; suspects are ranked by the score plus half of that.
+Sam has 9 answers against the heap property and 1 for it, so its score is 8, and no right answer since the last one against it (`since`). The rule that turns these into a verdict is [below](#how-it-uses-relate).
 
 **What links the question's concept to that one, in the book's words?**
 
@@ -102,7 +102,7 @@ CYPHER
 The count names the same concept, but not how it bears on the question just missed.
 
 ## Use case
-A student who gets a Dijkstra question wrong may not have a Dijkstra problem: the gap can sit a step or two back, in what a priority queue does or what a heap keeps true. A textbook says what comes before what only through the order of its chapters. StudyMapper maps which earlier concepts each concept relies on, keeping with every link a quote from the passage the link was drawn from, checked to be there word for word. With the student's answers on the same graph, a wrong answer becomes a walk back along those links, up to four, to the concept that the student's answers count most against, on it and on the concepts built on it.
+A student who gets a Dijkstra question wrong may not have a Dijkstra problem: the gap can sit a step or two back, in what a priority queue does or what a heap keeps true. A textbook says what comes before what only through the order of its chapters. StudyMapper maps which earlier concepts each concept relies on, keeping with every link a quote from the passage the link was drawn from. With the student's answers on the same graph, a wrong answer becomes a walk back along those links, up to four, to the concept that the student's answers count most against, on it and on the concepts built on it.
 
 The relationships that matter: a concept requires concepts, a question tests one, each wrong option shows a misunderstanding about one, and an attempt chooses an option at a time. Concepts also relate in other ways (part of, kind of, example of, contrast); the page lists these, and neither the trace nor the study loop uses them. The course is graphs and their data structures, from *Open Data Structures* by Pat Morin and *Algorithms* by Jeff Erickson ([ATTRIBUTION.md](ATTRIBUTION.md)).
 
@@ -110,14 +110,14 @@ The relationships that matter: a concept requires concepts, a question tests one
 - Mode: directory. `store/example/` is a Relate store with the JSON snapshot codec, committed whole.
 - Why this mode: a clone carries the whole graph, with no server or account, and a changed fact shows up in a diff. The demo opens it read-only; the tests and CI check that no byte changes.
 - What the graph models: Course, Module and Passage. A Passage INTRODUCES a Concept and MENTIONS others. A Concept REQUIRES an earlier one (with quote, passage, origin and status), HAS_POINT its key points, and has seven further relation types, written by one query through Relate's dynamic types (`CREATE (a)-[:$(r.type) {...}]->(b)`). A Question TESTS a Concept and HAS_OPTION four Options; a wrong Option SHOWS a Misconception that is ABOUT a Concept. A Student HAD Sessions that INCLUDE Attempts; an Attempt ANSWERS a Question and CHOSE an Option. Constraints refuse a node without an id, a link, relation or key point without its quote or passage, and an attempt without a whole-number time. A full-text index covers the passages.
-- The trace: one read query. An `ALL SHORTEST` quantified path walks back, a second quantified path looks one or two links on to the concepts that need each concept reached, and a `COLLECT {}` subquery reads the student's answers once. A `CASE` gives each concept a verdict: untested with no answers, cleared after two right answers since the last one against it, suspect with at least three more against it than for it, unclear otherwise. Suspects are ranked by that margin plus half of the wrong answers, less the right ones, on the concepts that need them.
+- The trace: one read query. An `ALL SHORTEST` quantified path walks back, a second quantified path looks one or two links on to the concepts that need each concept reached, and a `COLLECT {}` subquery reads the student's answers once. A `CASE` gives each concept a verdict: untested with no answers, cleared after two right answers since the last one against it, suspect with at least three more against it than for it (its `score`), unclear otherwise. Suspects are ranked by `score` plus half of `downstream`: the wrong answers, less the right ones, on the concepts that need them.
 - In the browser: `@relate/relate-wasm` 1.5.0, no server. `build-site` exports the store as 69 write statements, with the store's own counts; the page replays them into a store in memory, in about a second, and counts what it got. If the counts differ it rebuilds once, and if they still differ it shows an error instead of answers. Every query then runs in the tab, the study loop's writes included, and CI checks in WebKit that the page's queries give the Python client's exact rows.
 - Version: 1.5.0 throughout. Run by hand on 9 December with `relate-db` 1.6.0 (released the day before), the demo printed the same trace, the unit tests passed and the store was unchanged.
 
 ## Why a graph, and why embedded
 The answer is a chain from the question just missed to an earlier concept, with a quote at each step, and one path pattern finds it on the graph that holds the student's answers. At finding the gap alone, the benchmark does not show that real students need the walk. On invented ones the trace finds 40 of 53 planted gaps and counting the misunderstandings behind wrong answers finds 35, but that lead comes from a ranking chosen after the first run, on students whose script feeds it ([below](#how-well-it-finds-a-gap)). What a count cannot give is the chain. A text search with the missed question's words, even reading the record afterwards, finds 4 of 53. No comparison with a model given the textbook has been run.
 
-Embedded, because Relate runs inside the program or the browser tab: no server and no account, the course and the record are a folder you can diff, and the same trace query runs in Python, in the page, from Relate's command line and over MCP.
+Embedded, because Relate runs inside the program or the browser tab, and the same trace query runs in Python, in the page, from Relate's command line and over MCP.
 
 ## How well it finds a gap
 `benchmark` makes 53 invented students, each with one gap planted two or three links before the question they last got wrong. The trace finds the planted gap for 40 of 53 students (75%, 62% to 85%). Its threshold and its ranking were chosen after the first run of this benchmark, which found 35.
@@ -129,25 +129,18 @@ Embedded, because Relate runs inside the program or the browser tab: no server a
 | Most wrong answers | 21 of 53 | not measured | 5 of 53 | 0 of 53 |
 | Text search, then the record | 4 of 53 | not measured | 1 of 53 | 0 of 53 |
 
-"No gap" counts students who have none but have one named anyway; "cut off", students named one although their record stops before the first answer that counts for or against their gap. The trace finds 5 more gaps than the count of misunderstandings and accuses fewer students who have none. Most wrong answers and the text search accuse fewer still, and find far fewer gaps.
+"No gap" counts students who have none but are named one; "cut off", students named one although their record stops before the first answer for or against their gap. The trace finds 5 more gaps than the count of misunderstandings and accuses fewer students who have none; the other two methods accuse fewer still, and find far fewer gaps.
 
 Read that lead with care:
 
-- It comes entirely from the trace's ranking, which looks at the answers on the concepts built on a suspect. On 318 students from six seeds held back while the rule was chosen, the trace found 205 gaps and the count 189 (only the trace found 35, only the count 19). Ranked without that look, the trace found 190.
+- It comes entirely from the trace's ranking, which looks at the answers on the concepts built on a suspect. On 318 students from six seeds held back while the rule was chosen, the trace found 205 gaps and the count 189; ranked without that look, it found 190.
 - The script that makes the students makes the concepts after a gap go wrong more often, which is exactly what that ranking looks for.
 - On 12 other seeds the trace found between 2 fewer and 8 more gaps than the count.
 - The margin of 3 and the ranking's weight of a half were chosen after the first benchmark run, from the candidates listed in [docs/benchmark.md](docs/benchmark.md#how-the-rule-was-chosen).
 
+Of the [three cases added after that first run](docs/benchmark.md#cases-added-after-the-first-result), the walk gains most when a student has two gaps and only one is behind the question: it names that one for 36 students, against 21 for the count and at most 27 for any method that reads no link, though the script feeds its ranking there too.
+
 A script made the students from the map the trace reads, so none of this is an estimate for real ones ([method, intervals, controls and every candidate](docs/benchmark.md)).
-
-On that first run the walk found no more than the count (35 each), so I added three cases to test what the links are for, with students still made from the same map the trace reads. The walk gains most when a student has two gaps and only one is behind the question: it names that one for 36 students, against 21 for the count and at most 27 for any method that reads no link. With no labels on the wrong options it finds 24 against 21, and with wrong options drawn at random 29 against 23. These cases played no part in choosing the rule, but the script feeds its ranking in them too.
-
-| Case (gaps found, of 53) | Trace | Count of misunderstandings | Most wrong answers | Text search, then the record | Trace's counts, course order instead of links |
-|---|---|---|---|---|---|
-| One gap (the case above) | 40 | 35 | 21 | 4 | 32 |
-| Two gaps: name the one behind the question | 36 | 21 | 11 | 5 | 27 |
-| One gap, no labels on the wrong options | 24 | cannot run | 21 | 4 | 21 |
-| One gap, wrong options drawn at random | 29 | 15 | 20 | 2 | 23 |
 
 ## Checking the map
 Code keeps a concept, link or relation only when its quote is in the passage it names, word for word. Whether a link is right was put to three Claude models (Opus 5.5, Sonnet 5.5 and Fable 5.2) on random samples, the majority deciding. These are models' checks, not a person's, and a Claude model also proposed the links.
@@ -163,7 +156,7 @@ In the latest sample 74 of the 80 links were judged right (92%), though for 24 o
 - With no gap planted, the trace still names one for 7 of 53 students.
 - The diagnosis rests on the whole record, not on the answer it starts from: the trace from `sam-a224`, a right answer to the same question, also names the heap property.
 - The same misunderstanding is not merged across questions: each of the 1,053 wrong options has its own.
-- The trace takes about 90 ms for Sam on the laptop it was timed on, where its first version took about 25. It no longer slows as a store fills: with 107 or 160 students in one store it took the same, where the first version took about 290 and 440 ms. Nothing larger was timed.
+- The trace takes about 90 ms for Sam on the laptop it was timed on, where its first version took about 25, but it no longer slows as a store fills: with 160 students in one store it took the same, where the first version took about 440 ms, and nothing larger was timed.
 - "Explain it back" is marked by you against the key points, and no query of the page counts it.
 - The study loop's second question comes minutes after reading, so a concept can be ruled out on fresh memory. Two right answers can be luck, and there is no delayed re-check.
 - Each concept has three questions and a round of the study loop asks two, so from the second round it asks questions the student has already worked through.
