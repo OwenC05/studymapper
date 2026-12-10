@@ -7,6 +7,15 @@
   "effort": "high",
   "requestId": "req_011Chnc4t8vAFV2ridn9FQer",
   "recordedAt": "2026-12-07T15:31:52+00:00",
+  "corrections": [
+    {
+      "field": "output.questions[1].stem",
+      "date": "2026-12-10",
+      "foundBy": "A model reading the questions against the book",
+      "originalStem": "Dijkstra's best-first search is run from s on a directed graph with edges s→a (weight 2), s→b (weight 3), and b→a (weight −2), even though the passage assumes positive weights. What value does the algorithm assign to dist(a)?",
+      "reason": "The stem named 'Dijkstra's best-first search' and 'the passage' without saying which form of the algorithm it meant. The relaxation form most textbooks give, and this book's own chapter 8, set dist(a) to 1, which is an option. The stem now describes the form the question is about."
+    }
+  ],
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -64,7 +73,7 @@
         "quote": "when we insert the edge v→w into the priority queue, we use the priority dist(v) + w(v→w)"
       },
       {
-        "stem": "Dijkstra's best-first search is run from s on a directed graph with edges s→a (weight 2), s→b (weight 3), and b→a (weight −2), even though the passage assumes positive weights. What value does the algorithm assign to dist(a)?",
+        "stem": "Dijkstra's algorithm is run as a best-first search that marks each vertex once, the first time an edge into it is taken from the priority queue, and sets its dist only at that moment. It starts at s on a directed graph with edges s→a (weight 2), s→b (weight 3), and b→a (weight −2), even though it assumes positive weights. What value does it assign to dist(a)?",
         "answer": "dist(a) = 2, even though the path s→b→a has length 1",
         "distractors": [
           {

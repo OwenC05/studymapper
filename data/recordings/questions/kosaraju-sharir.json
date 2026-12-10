@@ -7,6 +7,15 @@
   "effort": "high",
   "requestId": "req_011ChncChWfyoU2mY77iLFoJ",
   "recordedAt": "2026-12-07T15:33:21+00:00",
+  "corrections": [
+    {
+      "field": "output.questions[0].stem",
+      "date": "2026-12-10",
+      "foundBy": "A model reading the questions against the book",
+      "originalStem": "Graph G has vertices a, b, c, d and edges a→b, b→a, b→c, c→d, d→c. Run Kosaraju-Sharir. Both phases consider vertices in the order a, b, c, d. Edges are scanned in the order listed above. Which vertex is popped first in phase 2, and which vertices does the search started from it label?",
+      "reason": "The stem said both phases consider vertices in the order a, b, c, d. Phase 2 takes vertices in the order they are popped from the stack; started from a, its search would label all four vertices."
+    }
+  ],
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -40,7 +49,7 @@
   "output": {
     "questions": [
       {
-        "stem": "Graph G has vertices a, b, c, d and edges a→b, b→a, b→c, c→d, d→c. Run Kosaraju-Sharir. Both phases consider vertices in the order a, b, c, d. Edges are scanned in the order listed above. Which vertex is popped first in phase 2, and which vertices does the search started from it label?",
+        "stem": "Graph G has vertices a, b, c, d and edges a→b, b→a, b→c, c→d, d→c. Run Kosaraju-Sharir. The outer loop of phase 1 considers vertices in the order a, b, c, d. Edges are scanned in the order listed above. Which vertex is popped first in phase 2, and which vertices does the search started from it label?",
         "answer": "c; the search labels c and d, both with root c",
         "distractors": [
           {

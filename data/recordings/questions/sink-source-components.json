@@ -7,6 +7,15 @@
   "effort": "high",
   "requestId": "req_011ChncCfVNyN2we7ZKAgbPX",
   "recordedAt": "2026-12-07T15:33:13+00:00",
+  "corrections": [
+    {
+      "field": "output.questions[0].answer",
+      "date": "2026-12-10",
+      "foundBy": "A model reading the questions against the book",
+      "originalText": "The last vertex in a postordering of G lies in a source component, but in rev(G) it lies in a sink component of G.",
+      "reason": "As written, 'it' was the last vertex of G's own postordering, which lies in a source component of G and not in a sink component. The book's statement is about the last vertex in a postordering of rev(G)."
+    }
+  ],
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -41,7 +50,7 @@
     "questions": [
       {
         "stem": "Phase 1 of the Kosaraju-Sharir algorithm runs depth-first search on rev(G), not on G, to choose the order of phase 2. Why is the reversal needed?",
-        "answer": "The last vertex in a postordering of G lies in a source component, but in rev(G) it lies in a sink component of G.",
+        "answer": "The last vertex in a postordering of G lies in a source component of G, but the last vertex in a postordering of rev(G) lies in a sink component of G.",
         "distractors": [
           {
             "text": "The last vertex in a postordering of G already lies in a sink component, so reversing just undoes the stack order.",

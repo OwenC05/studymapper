@@ -7,6 +7,15 @@
   "effort": "high",
   "requestId": "req_011ChnbfL3jEQqXP2oT2Raht",
   "recordedAt": "2026-12-07T15:25:59+00:00",
+  "corrections": [
+    {
+      "field": "output.questions[0].stem",
+      "date": "2026-12-10",
+      "foundBy": "A model reviewing the page as a judge",
+      "originalStem": "An ArrayStack holds n = 5 elements in a backing array of length 15. A remove(i) call notices that length(a) ≥ 3n and calls resize(). What is length(a) right after the resize?",
+      "reason": "The book decreases n before testing whether to shrink. Starting with five elements would leave four and give a new length of 8. Five remaining after the removal gives the marked length of 10."
+    }
+  ],
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -40,7 +49,7 @@
   "output": {
     "questions": [
       {
-        "stem": "An ArrayStack holds n = 5 elements in a backing array of length 15. A remove(i) call notices that length(a) ≥ 3n and calls resize(). What is length(a) right after the resize?",
+        "stem": "An ArrayStack's remove(i) shifts the elements left and decreases n to 5. The backing array still has length 15, so length(a) ≥ 3n triggers resize(). What is length(a) right after the resize?",
         "answer": "10, twice the number of elements stored",
         "distractors": [
           {
