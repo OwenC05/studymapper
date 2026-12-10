@@ -1,7 +1,7 @@
 """Check Relate's own MCP server against the committed store, read-only.
 
-Run from the root of the clone, once the pinned `relate` command is installed as the README's
-"Ask it from a coding agent (MCP)" section shows:
+Run from the root of the clone, once the pinned `relate` command is installed as
+docs/ask-the-store.md shows:
 
     python -I tools/check_mcp.py [--relate PATH] [--store PATH]
 
@@ -358,7 +358,7 @@ def main() -> int:
     store = Path(args.store).resolve()
     relate = find_relate(args.relate)
     if not relate or not Path(relate).is_file():
-        print("relate not found: install it as the README's MCP section shows, or pass --relate PATH")
+        print("relate not found: install it as docs/ask-the-store.md shows, or pass --relate PATH")
         return 2
     relate = os.path.abspath(relate)
     if not (store / "graph.json").is_file():
