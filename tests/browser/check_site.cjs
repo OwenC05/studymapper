@@ -188,6 +188,53 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         fail(`cutting a link and putting it back: ${e.message.split("\n")[0]}`);
       }
 
+      // An older reply must not replace a newer one. Hold the trace's reply for the first session, ask for the
+      // last session and let it show, then let the first go: the verdict and the slider stay the last session's.
+      try {
+        await page.evaluate(async () => {
+          // the page's own copy of util.js, by the address the page loaded it from
+          const loaded = performance.getEntriesByType("resource").map((e) => e.name).find((n) => /\/util\.js(\?|$)/.test(n));
+          const { app } = await import(loaded || new URL("util.js", document.baseURI).href);
+          const engine = app.engine, real = engine.run;
+          const first = app.sessions[0].end;
+          window.__held = null;
+          window.__unhold = () => { engine.run = real; };
+          engine.run = function (text, params) {
+            const reply = real.call(engine, text, params);
+            if (window.__held || !params || params.asOf !== first || params.need === undefined) return reply;
+            return new Promise((resolve, reject) => { window.__held = () => reply.then(resolve, reject); });
+          };
+        });
+        const slide = (i) => page.evaluate((v) => {
+          const s = document.getElementById("t-asof");
+          s.value = String(v);
+          s.dispatchEvent(new Event("input", { bubbles: true }));
+          s.dispatchEvent(new Event("change", { bubbles: true }));
+        }, i);
+        const last = await page.evaluate(() => Number(document.getElementById("t-asof").max));
+        await page.evaluate(() => { document.querySelector("#t-verdict .verdict-name").dataset.old = "1"; });
+        await slide(1);
+        await page.waitForFunction(() => typeof window.__held === "function", null, { timeout: 30000 });
+        await slide(last);
+        // the last session's reply is on the page once the verdict has been drawn again
+        await page.waitForFunction(() => { const n = document.querySelector("#t-verdict .verdict-name"); return n && !n.dataset.old; }, null, { timeout: 30000 });
+        await page.evaluate(() => { window.__held(); });
+        await page.waitForTimeout(800);
+        const shown = await page.evaluate(() => ({
+          verdict: document.querySelector("#t-verdict .verdict-name").textContent.trim(),
+          slider: document.getElementById("t-asof-out").textContent.trim(),
+          evidence: (document.querySelector("#t-evidence h3") || { textContent: "" }).textContent.trim(),
+        }));
+        await page.evaluate(() => { window.__unhold(); });
+        if (shown.verdict === expected.verdict && shown.evidence === expected.verdict && /\ball\b/.test(shown.slider)) {
+          console.log(`    a held reply for the first session, let go after the last session's, changes nothing: ${shown.verdict}, ${shown.slider}`);
+        } else {
+          fail(`an older reply replaced a newer one: the slider says "${shown.slider}", the verdict "${shown.verdict}", the evidence "${shown.evidence}"`);
+        }
+      } catch (e) {
+        fail(`holding an older trace reply: ${e.message.split("\n")[0]}`);
+      }
+
       for (const [view, selector] of VIEWS) {
         await page.evaluate((v) => { location.hash = v; }, view);
         try {
