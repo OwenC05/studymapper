@@ -383,6 +383,13 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           const other = row.hits ? `${row.hits} other ${row.hits === 1 ? "mistake points" : "mistakes point"} to it` : "no other mistake points to it";
           return `${on}, ${other}`;
         };
+        // a ruled-out column's counts begin with what ruled it out
+        const column = (row) => {
+          if (row.verdict !== "cleared" || !row.since) return evidence(row);
+          const own = row.passes + row.fails - row.since;
+          const before = own ? `${row.fails} of ${own} on it wrong` : "none on it answered";
+          return `last ${row.since} right; before that, ${before}, ${row.hits} other ${row.hits === 1 ? "mistake" : "mistakes"}`;
+        };
         const seen = new Set();                            // questions answered in this visit
         // the question on screen, as question.cypher reads it (an option's id is its question's and a letter);
         // the options are shuffled, so one is found by its id and never by its place
@@ -421,11 +428,12 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           const asOf = (await ask("answers", { student }))[0].atMs;
           const rows = await ask("trace", { ...expected.params, asOf });
           const now = rows.find((r) => r.id === was.id);
-          for (const [column, row] of [["before", was], ["now", now]]) {
-            const verdict = (await text(`#s-stage [data-col="${column}"] [data-verdict]`)).replace(/^✓ ?/, "");
-            const counts = await text(`#s-stage [data-col="${column}"] [data-evidence]`);
-            check(verdict === VERDICT[row.verdict] && counts === evidence(row),
-              `step 5, ${column}: ${verdict}, ${counts}; the trace says ${VERDICT[row.verdict]}, ${evidence(row)}`);
+          check((await text("#s-body .sm-label")) === was.name, `step 5 does not name ${was.name}`);
+          for (const [side, row] of [["before", was], ["now", now]]) {
+            const verdict = (await text(`#s-stage [data-col="${side}"] [data-verdict]`)).replace(/^✓ ?/, "");
+            const counts = await text(`#s-stage [data-col="${side}"] [data-evidence]`);
+            check(verdict === VERDICT[row.verdict] && counts === column(row),
+              `step 5, ${side}: ${verdict}, ${counts}; the trace says ${VERDICT[row.verdict]}, ${column(row)}`);
           }
           const change = await text("#s-stage .sm-change");
           check(now.since !== undefined || !/since your last|stays suspected/.test(change),
@@ -529,11 +537,20 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           await page.waitForSelector("#s-stage .sm-option:not(:disabled)", { timeout: 30000 });
           const q = await onScreen();
           check(q.id === missed, `the retry asks ${q.id}, not the question Sam missed (${missed})`);
+          // missed again: what follows must not read as ruled out, and the question can be tried once more
+          await answer(false);
+          await next();
+          await page.waitForSelector("#s-stage [data-retry]", { timeout: 30000 });
+          const still = await text("#s-body");
+          check(still.includes("Still missed.") && !/Ruled out|Looks fine/i.test(still), `a wrong retry ends on: ${still.slice(0, 200)}`);
+          await page.click("#s-stage [data-retry]");
+          await page.waitForSelector("#s-stage .sm-option:not(:disabled)", { timeout: 30000 });
           await answer(true);
           const rows = await ask("answers", { student });
-          check(rows.length === count + 1 && rows[0].question === missed, "the retried answer was not written");
+          check(rows.length === count + 2 && rows[0].question === missed, "the retried answers were not written");
           await next();
-          await page.waitForSelector("#s-stage .sm-compare", { timeout: 30000 });
+          await page.waitForSelector("#s-stage .sm-outcome", { timeout: 30000 });
+          check((await text("#s-body")).includes("got it right this time") && !(await page.$("#s-stage [data-retry]")), "a right retry shows nothing of it");
           console.log(`    #study: ${round.now.name} is ruled out, the missed question was answered again`
             + `${round.suspect ? `, and the trace suspects ${round.suspect.name}` : ""}`);
         } else {

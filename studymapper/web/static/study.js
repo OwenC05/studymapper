@@ -61,6 +61,7 @@ const S = {
   answers: [], before: null, next: null,   // this round: its answers, what stood before it, what can follow it
   showings: new Map(), seen: new Set(),    // this round's questions as laid out; questions answered, kept ones too
   kept: new Set(),                         // the questions answered before this visit, by the answers kept
+  cleared: new Set(), back: false,         // concepts ruled out in this visit; whether this round's was
   explained: "", points: null, ticked: new Set(), explanation: null, revealed: false,
   need: null, clear: null,                 // the trace's parameters, for the sentences about its rule
   missed: null, retried: false,           // the question the trace started from, and whether it was retried
@@ -92,7 +93,7 @@ function renderLog() {
   const writes = keep.written();           // this visit's, and those kept from before it and put back
   const made = ["session", "answer", "explanation"].map((kind) => [writes.filter((w) => w.name === kind).length, kind])
     .filter(([n]) => n).map(([n, kind]) => count(n, kind)).join(", ");
-  put(log, h`<p class="sm-log__head"><b>Written to this tab's store</b> ${made || "nothing yet"}</p>
+  put(log, h`<p class="sm-log__head"><b>Written to this tab's store</b> ${made || "nothing yet"}${keep.state().mode === "off" ? " (a reload clears it)" : ""}</p>
     ${writes.length
       ? h`<ol class="sm-log__list">${writes.map((w) => h`<li><code>${WRITES[w.name].says(w.params)}</code><span class="sm-timing">${msText(w.ms)} ms</span></li>`)}</ol>`
       : h`<p class="sm-log__empty">Each answer becomes an <code>Attempt</code> node, linked to its question and the option chosen. This section and the map count it; the trace at the top stays on ${app.sam.name}'s ${app.answers.length} scripted answers.</p>`}
@@ -144,6 +145,7 @@ async function begin(top, seen, focus = true) {
   });
   S.before = { mastery: seen.mastery.rows.find((m) => m.concept === top.id), ready: seen.ready.rows };
   S.done.clear();
+  S.back = S.cleared.has(top.id);
   go(0, focus);
 }
 
@@ -240,7 +242,7 @@ function showing(slot) {
 function suspicion() {
   const t = S.top, past = Boolean(answered(0));
   const says = t.verdict === "suspect"
-    ? h`${past ? "the" : "The"} trace's first suspect ${past ? "was" : "is"} ${S.round ? "still " : ""}<b>${t.name}</b>`
+    ? h`${past ? "the" : "The"} trace's first suspect ${past ? "was" : "is"} ${S.round && !S.back ? "still " : ""}<b>${t.name}</b>${S.back ? " again, after ruling it out" : ""}`
     : t.verdict === "cleared" ? h`${past ? "the" : "The"} trace ${past ? "had" : "has"} ruled <b>${t.name}</b> out`   // kept answers can have
     : h`${past ? "the" : "The"} trace ${past ? "did" : "does"} not suspect <b>${t.name}</b>, nor rule it out`;
   const task = past ? "" : ` Pick the answer you think is right${S.writable ? `; it's recorded as ${app.sam.name}'s` : ""}.`;
@@ -317,8 +319,10 @@ function held(first) {
 // wanting, straight to the trace.
 function onward(slot, a) {
   const clears = slot === 0 && a.correct && S.top.since !== undefined && S.top.since + 1 >= S.clear;
-  return h`<div class="sm-next"><button type="button" class="sm-btn" data-next>${slot === 0 ? "Next: read the passage" : "Next: trace again"}</button>
-    ${clears ? h`<button type="button" class="sm-btn sm-btn--quiet" data-jump="4">Trace again now</button>` : ""}</div>`;
+  const enough = clears && S.top.fails + S.top.hits > 0;
+  return h`${enough ? h`<p class="sm-hint">That is ${word(S.top.since + 1)} right since your last mistake: the trace can rule it out now.</p>` : ""}
+    <div class="sm-next"><button type="button" class="sm-btn ${clears ? "sm-btn--quiet" : ""}" data-next>${slot === 0 ? "Next: read the passage" : "Next: trace again"}</button>
+    ${clears ? h`<button type="button" class="sm-btn" data-jump="4">Trace again now</button>` : ""}</div>`;
 }
 
 // The time of a write: now, and never before the one it follows (Relate's rules want a whole number).
@@ -356,7 +360,8 @@ async function answer(optionId) {
   }
   S.answers.push(a);
   S.seen.add(q.id);
-  if (slot === "retry") S.retried = true; else S.done.add(slot);
+  if (slot === "retry") S.retried = a.correct; else S.done.add(slot);
+  if (slot === 3) S.reached = Math.max(S.reached, 4);    // both answers in: step 5 is open
   ask(slot);
   renderSteps();
   land($("s-feedback").querySelector(".sm-feedback"));
@@ -365,6 +370,8 @@ async function answer(optionId) {
 // The question the trace started from, once a concept is ruled out: asked and written like the others.
 async function retry() {
   S.missed = (await run("question", { question: app.last.question })).rows[0];
+  for (const a of S.answers) if (a.slot === "retry") a.slot = "earlier";     // a retry missed can be tried again
+  S.showings.delete("retry");
   S.view += 1;
   ask("retry");
   arrive();
@@ -509,13 +516,19 @@ async function retrace() {
   if (view !== S.view) return;
   S.done.add(4);
   renderSteps();
+  S.lastParams = params;
+  const retried = S.answers[S.answers.length - 1];
+  if (retried && retried.slot === "retry" && !retried.error) {
+    afterRetry(retried, trace.rows, { mastery, ready });
+    return;
+  }
   const was = S.top, now = trace.rows.find((r) => r.id === was.id) || was;
+  if (now.verdict === "cleared") S.cleared.add(was.id);
   const had = new Set(S.before.ready.map((r) => r.concept));
   const fresh = ready.rows.filter((r) => !had.has(r.concept));
   const suspect = trace.rows.find((r) => r.verdict === "suspect") || null;
   // What can follow: the trace's first suspect; with none, this concept again unless it is ruled out.
   S.next = { top: suspect || (now.verdict === "cleared" ? null : now), mastery, ready };
-  S.lastParams = params;
   const mine = S.answers.filter((a) => !a.error);
   const right = mine.filter((a) => a.correct).length;
   const counting = S.writable ? `Counting this round's ${count(mine.length, "answer")} as ${sam.name}'s, ${right} right.` : "No new answers are counted: this store is read-only.";
@@ -525,8 +538,9 @@ async function retrace() {
   const missed = now.verdict === "cleared" && !S.retried;
   const column = (title, row, key) => h`<div class="sm-node sm-node--${row.verdict}" data-col="${key}"><dt>${title}</dt>
     <dd data-verdict>${row.verdict === "cleared" ? h`<span aria-hidden="true">✓ </span>` : ""}${VERDICT[row.verdict]}</dd>
-    <dd data-evidence>${evidence(row)}</dd></div>`;
-  put($("s-body"), h`<div class="sm-outcome"><h3 class="sm-stage__title">${head}</h3><span class="sm-tag sm-node--${now.verdict}">${VERDICT[now.verdict]}</span></div>
+    <dd data-evidence>${row.verdict === "cleared" && row.since ? sinceCleared(row) : evidence(row)}</dd></div>`;
+  put($("s-body"), h`<p class="sm-label">${was.name}</p>
+    <div class="sm-outcome"><h3 class="sm-stage__title">${head}</h3><span class="sm-tag sm-node--${now.verdict}">${VERDICT[now.verdict]}</span></div>
     <p class="sm-change">${explainChange(now, suspect)}</p>
     <dl class="sm-compare">${column("At the start of this round", was, "before")}${column("Now", now, "now")}</dl>
     <details class="sm-how"><summary>How this is worked out</summary>
@@ -547,9 +561,11 @@ async function retrace() {
 function explainChange(now, suspect) {
   if (!S.writable) return "Nothing changed: the store this page reads is open read-only.";
   const other = suspect && suspect.id !== now.id ? ` The trace's first suspect is now ${suspect.name}.` : "";
-  const none = " It suspects nothing else on the way back from this answer.";
+  const none = ` The trace suspects nothing else behind the question ${app.sam.name} missed.`;
   if (now.verdict === "cleared") {
-    return `Your last ${plural(S.clear, "answer")} on it were right, and nothing since points to it. ${Word(S.clear)} right answers can still be luck, and this page has no later check.${other || none}`;
+    const last = S.answers.filter((a) => a.slot === 0 || a.slot === 3).slice(-S.clear);
+    const known = last.length === S.clear && last.every((a) => a.correct && S.showings.get(a.slot).seen);
+    return `Your last ${plural(S.clear, "answer")} on it were right, and nothing since points to it. ${Word(S.clear)} right answers straight after reading can be memory or luck, and this page has no later check: try it again another day.${known ? " Those were questions you had seen." : ""}${other || `${none}${S.retried ? " That is the end of this loop." : ""}`}`;
   }
   const left = toGo(now);
   if (left) {
@@ -557,9 +573,37 @@ function explainChange(now, suspect) {
   }
   if (now.verdict === "suspect") {
     const rule = now.since === undefined ? "" : ` A concept stays suspected while at least ${word(S.need)} more answers are against it than for it, until ${word(S.clear)} right ones follow the last against it.`;
-    return `Read the passage once more.${rule}${other}`;
+    const repeats = S.questions.every((q) => S.seen.has(q.id)) ? ` You've now seen all ${word(S.questions.length)} questions on it, so another round repeats them.` : "";
+    return `${other ? "" : "Read the passage once more."}${rule}${repeats}${other}`.trim();
   }
   return `The trace neither suspects ${now.name} nor rules it out.${other || none}`;
+}
+
+// A cleared concept's counts, with what cleared it first: the right answers since the last one against it.
+function sinceCleared(row) {
+  const own = row.passes + row.fails - row.since;
+  const before = own ? `${row.fails} of ${own} on it wrong` : "none on it answered";
+  return `last ${row.since} right; before that, ${before}, ${row.hits} other ${row.hits === 1 ? "mistake" : "mistakes"}`;
+}
+
+// After the retry of the question the trace started from: how it went, and where the trace points now. A wrong
+// choice is followed by the first suspect, or by the concept the choice is about, never by "ruled out".
+function afterRetry(a, rows, seen) {
+  const sam = app.sam, chosen = S.missed.options.find((o) => o.id === a.option);
+  const about = chosen.about || S.missed.concept;
+  const suspect = rows.find((r) => r.verdict === "suspect") || null;
+  const row = a.correct ? null : rows.find((r) => r.id === about && r.verdict !== "cleared");
+  S.next = { ...seen, top: suspect || row || null };
+  const happened = a.correct ? `You answered the question ${sam.name} missed, and got it right this time.`
+    : chosen.about ? `That choice points to ${conceptName(about)}.` : `That question tests ${conceptName(about)}.`;
+  const next = suspect ? ` The trace's first suspect is now ${suspect.name}.`
+    : S.next.top ? "" : ` The trace suspects nothing else behind the question ${sam.name} missed.${a.correct ? " That is the end of this loop." : ""}`;
+  put($("s-body"), h`<p class="sm-label">The question ${sam.name} missed</p>
+    <div class="sm-outcome"><h3 class="sm-stage__title">${a.correct ? "Right this time." : "Still missed."}</h3></div>
+    <p class="sm-change">${happened}${next}</p>
+    <div class="sm-next">${S.next.top ? h`<button type="button" class="sm-btn" data-again>Next: ${S.next.top.name}</button>` : ""}
+      ${a.correct ? "" : h`<button type="button" class="sm-btn ${S.next.top ? "sm-btn--quiet" : ""}" data-retry>Retry the question ${sam.name} missed</button>`}
+      <button type="button" class="sm-btn sm-btn--quiet" data-console>Open this trace in the console</button></div>`);
 }
 
 // ----- clicks on the stage -----
