@@ -492,13 +492,22 @@ class BenchmarkRunTest(unittest.TestCase):
         for claim in (f"makes {r['settings']['map']['eligibleGaps']} invented students",
                       f"finds the planted gap for {says(t['found'], 'students')}.",
                       f"The trace finds {found - counted} more gaps than the count of misunderstandings",
-                      f"the trace finds {of(t['found'])} planted gaps and counting the misunderstandings behind wrong "
-                      f"answers finds {counted}",
                       f"({found} against {counted} on the benchmark's main case)",
-                      f"even reading the record afterwards, finds {of(b['searchWithRecord'])}.",
                       f"the trace still names one for {of(d['noGap']['trace']['accused'])} students"):
             with self.subTest(claim=claim):
                 self.assertIn(claim, self.readme)
+        # "Why walk the graph at all" is in docs/benchmark.md now; the README keeps its conclusion and links there.
+        why = (REPO_DIR / "docs" / "benchmark.md").read_text(encoding="utf-8")
+        why = why.split("\n## Why walk the graph at all\n", 1)[1].split("\n## ", 1)[0]
+        for claim in (f"the trace finds {of(t['found'])} planted gaps and counting the misunderstandings behind wrong "
+                      f"answers finds {counted}",
+                      f"even reading the record afterwards, finds {of(b['searchWithRecord'])}.",
+                      "that lead comes from a ranking chosen after the first run, on students whose script feeds it",
+                      "No comparison with a model given the textbook has been run."):
+            with self.subTest(claim=claim):
+                self.assertIn(claim, why)
+        self.assertIn("the benchmark does not show that real students need the walk", self.readme)
+        self.assertIn("No comparison with a model given the textbook has been run.", self.readme)
         # The caveats stay next to the figures: who made the students, and when the rule was chosen.
         section = self.readme.split("## How well it finds a gap", 1)[1].split("\n## ", 1)[0]
         for caveat in ("were chosen after the first run of this benchmark",
@@ -509,8 +518,9 @@ class BenchmarkRunTest(unittest.TestCase):
             with self.subTest(caveat=caveat):
                 self.assertIn(caveat, section)
 
-    def test_the_readmes_sentence_on_the_added_cases_is_what_the_benchmark_finds(self):
-        # The README keeps one sentence on the three added cases; their table is in docs/benchmark.md, checked below.
+    def test_the_sentence_on_the_added_cases_is_what_the_benchmark_finds(self):
+        # The README says which case gains most and links to docs/benchmark.md, which gives the figures above
+        # the cases' table (checked below).
         cases = self.results["cases"]
         count = "mostMistakesByMisunderstanding"
         added = ("twoGaps", "noLabels", "randomOptions")
@@ -523,11 +533,15 @@ class BenchmarkRunTest(unittest.TestCase):
 
         self.assertEqual({cases[c]["students"] for c in ("oneGap", *added)}, {self.results["headline"]["of"]})
         section = self.readme.split("## How well it finds a gap", 1)[1].split("\n## ", 1)[0]
-        self.assertIn("Of the [three cases added after that first run](docs/benchmark.md#cases-added-after-the-first-result), "
+        self.assertIn("The walk gains most when a student has two gaps and only one is behind the question "
+                      "([the cases added later](docs/benchmark.md#cases-added-after-the-first-result)).", section)
+        doc = (REPO_DIR / "docs" / "benchmark.md").read_text(encoding="utf-8")
+        doc = doc.split("\n## Cases added after the first result\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("Of the three cases, "
                       "the walk gains most when a student has two gaps and only one is behind the question: "
                       f"it names that one for {found('twoGaps', 'trace')} students, against {found('twoGaps', count)} "
                       f"for the count and at most {best_without_links('twoGaps')} for any method that reads no link, "
-                      "though the script feeds its ranking there too.", section)
+                      "though the script feeds its ranking there too.", doc)
         # "gains most": the trace's lead over the best method that reads no link is widest with two gaps
         lead = {case: found(case, "trace") - best_without_links(case) for case in ("oneGap", *added)}
         self.assertEqual(max(lead, key=lambda case: lead[case]), "twoGaps")
