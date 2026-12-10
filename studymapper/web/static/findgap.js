@@ -172,6 +172,7 @@ async function ask() {
   renderQuestion();
   renderSide();
   arrive($("y-body").querySelector(".stem"));
+  drawnAt = performance.now();
 }
 
 function renderQuestion() {
@@ -301,6 +302,7 @@ async function finish(result) {
   }
   renderSide();
   arrive($("y-result"));
+  drawnAt = performance.now();
 }
 
 // A topic that rests on more than this one; with none, another of the list.
@@ -383,13 +385,17 @@ function renderSide() {
 
 // ----- clicks on the stage -----
 
+// When a press last redrew the stage: with a question, a result or the topics. The second click of a double
+// click lands on what has just been drawn there, so a press within 400 ms of it is dropped.
+let drawnAt = 0;
+
 function onStage(e) {
   const b = e.target.closest("button");
-  if (!b || b.disabled || F.busy) return;
+  if (!b || b.disabled || F.busy || performance.now() - drawnAt < 400) return;
   const d = b.dataset;
   if (d.topic) once(() => pick(d.topic));
   else if (d.option) once(() => answer(d.option));
   else if (d.next !== undefined) once(advance);
   else if (d.harder !== undefined) once(harder);
-  else if (d.again !== undefined) begin(true);
+  else if (d.again !== undefined) { begin(true); drawnAt = performance.now(); }
 }

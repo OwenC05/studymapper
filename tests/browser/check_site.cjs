@@ -1492,9 +1492,10 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
           const q = (await ask("question", { question: id.replace(/-[a-z]+$/, "") }))[0];
           const right = !under(q.concept).has(gap);
           const before = Number(flat(await page.innerText("#y-state")).match(/(\d+) still possible/)[1]);
+          await page.waitForTimeout(450);                 // the quiz takes no press within 400 ms of a redraw
           await page.click(`#y-stage button[data-option="${q.options.find((o) => o.correct === right).id}"]`);
           await page.waitForSelector("#y-stage [data-next]", { timeout: 30000 });
-          check(await page.evaluate(() => document.activeElement.classList.contains("sm-feedback")), "the focus is not on the feedback after an answer");
+          check(await page.evaluate(() => document.activeElement.classList.contains("sm-feedback")),"the focus is not on the feedback after an answer");
           const after = Number(flat(await page.innerText("#y-state")).match(/(\d+) still possible/)[1]);
           // a right answer rules out its own concept at least; a wrong one keeps its concept among the possible
           check(right ? after < before : after <= before && after >= 1, `a ${right ? "right" : "wrong"} answer on ${q.concept} left ${after} possible of ${before}`);
@@ -1562,6 +1563,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         await page.evaluate(() => { location.hash = "you"; });
         if (await page.$("#y-result")) await page.click("#y-stage [data-again]");
         await page.waitForSelector("#y-stage .fg-topics [data-topic]", { timeout: 30000 });
+        await page.waitForTimeout(450);
         const target = await page.getAttribute("#y-stage .fg-topics [data-topic]", "data-topic");
         await page.click(`#y-stage [data-topic="${target}"]`);
         for (let i = 0; i < 40; i++) {
@@ -1569,6 +1571,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
           if (await page.$("#y-result")) break;
           const id = await page.getAttribute("#y-stage .sm-option[data-option]", "data-option");
           const q = (await ask("question", { question: id.replace(/-[a-z]+$/, "") }))[0];
+          await page.waitForTimeout(450);
           await page.click(`#y-stage button[data-option="${q.options.find((o) => !o.correct).id}"]`);
           await page.waitForSelector("#y-stage [data-next]", { timeout: 30000 });
           await page.click("#y-stage [data-next]");
@@ -1613,6 +1616,66 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         await page.click("#y-stage [data-again]");
       } catch (e) {
         fail(`#you, the result did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
+      }
+
+      // A double click that redraws the stage lands its second click on what was just drawn, and nothing must come
+      // of it. As in the study loop, that click is sent inside the page, 120 ms after the redraw: on an option after
+      // a topic and after "Next question", and on a topic after "Start again" on a result.
+      try {
+        const ask = (name, params) => page.evaluate(([n, p]) => window.__studymapper.run(n, p), [name, params]);
+        const check = (ok, text) => { if (!ok) fail(`#you, a double click: ${text}`); return ok; };
+        await page.evaluate(() => { location.hash = "you"; });
+        await page.waitForSelector("#y-stage .fg-topics [data-topic]", { timeout: 30000 });
+        await page.waitForTimeout(450);
+        // press `first`; once `then` is on the stage, press it too, inside the pause
+        const twice = async (first, then, what) => {
+          const second = await page.evaluate(([a, b]) => new Promise((done) => {
+            const stage = document.getElementById("y-stage");
+            const seen = new MutationObserver(() => {
+              if (!stage.querySelector(b)) return;
+              seen.disconnect();
+              const drawn = performance.now();
+              setTimeout(() => {
+                const after = Math.round(performance.now() - drawn), target = stage.querySelector(b);
+                const sent = Boolean(target) && after < 300;
+                if (sent) target.click();
+                done({ after, sent });
+              }, 120);
+            });
+            seen.observe(stage, { childList: true, subtree: true, attributes: true });
+            setTimeout(() => { seen.disconnect(); done(null); }, 30000);
+            stage.querySelector(a).click();
+          }), [first, then]);
+          await page.waitForTimeout(600);
+          check(Boolean(second), `nothing was drawn within 30 s of ${what}`);
+          if (second && !second.sent) console.log(`    #you: the page was busy for ${second.after} ms after ${what}, so no second click was sent`);
+          return second ? second.after : "?";
+        };
+        const option = ".sm-option[data-option]:not(:disabled)";
+        const written = async () => (await ask("answers", { student: await page.getAttribute("#y-stage", "data-student") })).length;
+        const wrong = async () => {
+          const id = await page.getAttribute(`#y-stage ${option}`, "data-option");
+          const q = (await ask("question", { question: id.replace(/-[a-z]+$/, "") }))[0];
+          await page.click(`#y-stage button[data-option="${q.options.find((o) => !o.correct).id}"]`);
+          await page.waitForSelector("#y-stage [data-next]", { timeout: 30000 });
+        };
+        let after = await twice(".fg-topics [data-topic]", option, "picking a topic");
+        check((await written()) === 0 && !(await page.$("#y-stage .sm-option.is-chosen")), `on a topic, it answered the question (${after} ms after it was drawn)`);
+        await wrong();
+        after = await twice("[data-next]", option, "“Next question”");
+        check((await written()) === 1 && !(await page.$("#y-stage .sm-option.is-chosen")), `on “Next question”, it answered the question (${after} ms after it was drawn)`);
+        for (let i = 0; i < 40 && !(await page.$("#y-result")); i++) {
+          await wrong();
+          await page.click("#y-stage [data-next]");
+          await page.waitForSelector(`#y-stage ${option}, #y-result`, { timeout: 30000 });
+          await page.waitForTimeout(450);
+        }
+        after = await twice("[data-again]", ".fg-topics [data-topic]", "“Start again”");
+        check(Boolean(await page.$("#y-stage .fg-topics")) && !(await page.getAttribute("#y-stage", "data-student")),
+          `on “Start again”, it picked a topic (${after} ms after the topics were drawn)`);
+        console.log("    #you: a second click inside the pause answered no question and picked no topic");
+      } catch (e) {
+        fail(`#you, a double click did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
       }
       if (notes.length) fail(notes.join("\n      "));
     } catch (e) {
