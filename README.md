@@ -9,7 +9,7 @@ If you keep getting Dijkstra's running time wrong, you may not have a Dijkstra p
 4. Next time, ask what to study today: the chat starts from your answers so far.
 
 ## Try it in Claude Desktop
-1. Download [StudyMapper.mcpb](https://github.com/OwenC05/studymapper/raw/main/dist/StudyMapper.mcpb) and open it.
+1. From a clone ([Setup and run](#setup-and-run)), run `uv run --locked python -m studymapper desktop`. It prints the entry to add to Claude Desktop's settings file, and where that file is; Settings > Desktop app > Extensions > Edit config opens it.
 2. Under Settings > Your Claude > Instructions, add this line (it applies to all your chats): "When I'm stuck on something I'm studying or keep getting it wrong, use StudyMapper first to find the earlier idea I'm missing, then teach me from the book."
 3. Restart Claude Desktop. In a plain chat, not a project, say what you keep getting wrong.
 
@@ -123,7 +123,7 @@ In the latest sample 74 of the 80 links were judged right (92%), though for 24 o
 - `uv run --locked python -m studymapper mcp` serves the graph to your own assistant over MCP and keeps your answers in `work/my-store` ([docs/assistant.md](docs/assistant.md)).
 - `uv run --locked python -m studymapper rehearse` plays a scripted chat through that server, with no model; [`tests/rehearsal.txt`](tests/rehearsal.txt) is its output.
 - `uv run --locked python -m studymapper desktop` shows how to connect this clone to Claude Desktop.
-- `uv run --locked python -m studymapper bundle` builds the one-step installer for Claude Desktop, `dist/StudyMapper.mcpb`.
+- `uv run --locked python -m studymapper bundle` builds `dist/StudyMapper.mcpb`, a one-file Claude Desktop extension; its install never finished in our Windows tests ([docs/assistant.md](docs/assistant.md)).
 - `?engine=page` on the page's address runs Relate on the page's own thread, not in a Web Worker.
 
 ## Ask it from a coding agent (MCP)

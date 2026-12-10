@@ -6,14 +6,16 @@ StudyMapper calls no model. Your assistant does the talking. Relate runs the Cyp
 
 ## Set it up in Claude Desktop
 
-1. **Add StudyMapper.** Either open [StudyMapper.mcpb](https://github.com/OwenC05/studymapper/raw/main/dist/StudyMapper.mcpb) once downloaded: Claude Desktop installs it and asks where to keep your answers, with no settings file. Or, from a clone ([Setup and run](../README.md#setup-and-run)), run `uv run --locked python -m studymapper desktop`: it prints the entry for Claude Desktop's settings file and where that file is (Settings > Developer > Edit Config opens it). On Windows it is `%APPDATA%\Claude\claude_desktop_config.json`, except in the Microsoft Store build: `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc\claude_desktop_config.json`.
+1. **Add StudyMapper.** From a clone ([Setup and run](../README.md#setup-and-run)), run `uv run --locked python -m studymapper desktop`: it prints the entry for Claude Desktop's settings file and where that file is (Settings > Desktop app > Extensions > Edit config opens it; in older versions, Settings > Developer > Edit Config). On Windows it is `%APPDATA%\Claude\claude_desktop_config.json`, except in the Microsoft Store build: `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc\claude_desktop_config.json`.
+
+   There is also a one-file extension, [StudyMapper.mcpb](https://github.com/OwenC05/studymapper/raw/main/dist/StudyMapper.mcpb), installed from Settings > Desktop app > Extensions > Advanced settings > Install extension. We can't vouch for it: on Windows, in Claude Desktop 19.9903.0 from the Microsoft Store, its install never finished in our tests, and opening the file does not reach that build.
 2. **Add one line** under Settings > Your Claude > Instructions. It applies to all your chats.
 
    > When I'm stuck on something I'm studying or keep getting it wrong, use StudyMapper first to find the earlier idea I'm missing, then teach me from the book.
 
 3. **Restart Claude Desktop** so it reads the change: quit it fully (on Windows, from the tray icon), then open it.
 
-<!-- check: the bundle installs from this address with nothing else to install and asks for the folder ("Where StudyMapper keeps your answers"). -->
+<!-- check: on 10 December 2026, Claude Desktop 19.9903.0 (Microsoft Store, Windows 11) showed the bundle's preview with its ten tools and "All requirements met", then Install spun with no log line, four times with three variants of the file (as built, python server type, deflated with folder entries). The settings entry from `desktop` is the route the video's session used. -->
 
 **Claude Code**, from the clone's root:
 

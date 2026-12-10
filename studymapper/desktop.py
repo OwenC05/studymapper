@@ -32,12 +32,13 @@ def settings_path() -> Path:
 
 
 def cmd_desktop(_args: argparse.Namespace) -> int:
-    print(f"For the one-step install, open this file in Claude Desktop.\n  {DEFAULT_BUNDLE}\n")
-    print("To use this clone, open Settings > Developer > Edit Config in Claude Desktop.")
+    print("To use this clone, open Settings > Desktop app > Extensions > Edit config in Claude Desktop")
+    print("(Settings > Developer > Edit Config in older versions).")
     print(f"Look for this settings file on your computer.\n  {settings_path()}")
     uv = shutil.which("uv") or shutil.which(os.environ.get("UV", ""))
     if not uv:
-        print("The clone setup needs uv. Install uv and run this command again, or use the bundle.", file=sys.stderr)
+        print("The clone setup needs uv. Install uv and run this command again.", file=sys.stderr)
+        print(f"\nOr try the one-file extension; on Windows its install never finished in our tests.\n  {DEFAULT_BUNDLE}")
         return 1
 
     print("Add the studymapper entry below inside mcpServers. Create the mcpServers")

@@ -37,11 +37,11 @@ class DesktopTest(unittest.TestCase):
                 self.assertEqual(cli.main(["desktop"]), 0)
             guide = output.getvalue()
             self.assertIn(str(settings), guide)
-            self.assertIn("Settings > Developer > Edit Config", guide)
+            self.assertIn("Settings > Desktop app > Extensions > Edit config", guide)
             self.assertIn("inside mcpServers", guide)
             self.assertIn("quit Claude Desktop fully", guide)
             self.assertIn("tray icon", guide)
-            self.assertIn("StudyMapper.mcpb", guide)
+            self.assertNotIn("StudyMapper.mcpb", guide)
             self.assertEqual(printed_entry(guide), {
                 "command": str(executable),
                 "args": ["run", "--locked", "--directory", str(desktop.ROOT), "python", "-m", "studymapper", "mcp"],
