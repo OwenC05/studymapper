@@ -1630,19 +1630,23 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
           const named = page.getByRole("button", { name: label, exact: true });
           if (copies !== 1 || await named.count() !== 1) throw Error("the count must appear once in the visible and accessible name of " + label);
         }
+        await page.waitForTimeout(450);   // a deliberate press after the preceding action redrew the stage
         await topics.nth(0).click();
         const change = page.getByRole("button", { name: "Choose another topic", exact: true });
         await change.waitFor();
         const firstStudent = await page.getAttribute("#y-stage", "data-student");
+        await page.waitForTimeout(450);
         await change.click();
         const back = await topics.evaluateAll((buttons) => buttons.map((b) => b.dataset.topic));
         const focused = await page.evaluate(() => document.activeElement.matches('#y-stage [data-topic="?"]'));
         if (!focused || canon(back) !== canon(choices.map((t) => t.id))) throw Error("returning must restore all eight topics and focus Pick one for me");
 
+        await page.waitForTimeout(450);
         await topics.nth(1).click();
         const last = page.locator("#y-stage button[data-option]").last();
         await last.waitFor();
         const student = await page.getAttribute("#y-stage", "data-student");
+        await page.waitForTimeout(450);
         await last.dblclick();
         await page.waitForSelector("#y-stage [data-next]");
         const answers = (id) => page.evaluate((s) => window.__studymapper.run("answers", { student: s }), id);
