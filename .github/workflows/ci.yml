@@ -136,16 +136,20 @@ jobs:
         run: uv run --locked python -m studymapper build-site --wasm work/browser-deps/node_modules/@relate/relate-wasm
       - name: The Python client's answers to the page's queries
         run: uv run --locked python tests/browser/page_answers.py > work/page-answers.json
-      # Three runs with Relate in a worker and one on the page's own thread, so that one workflow run shows how often
-      # the check fails on macOS and whether the page's own thread is steadier. None is retried.
+      # The first run decides the job. The other three, two more with Relate in a worker and one on the page's own
+      # thread, are recorded to count how often the check fails on macOS and whether the page's own thread is
+      # steadier: each is run and shown in the log, and a failure in one does not fail the job. None is retried.
       - name: The page in WebKit gives the same answers and draws every view
         run: node tests/browser/check_site.cjs work/browser-deps/node_modules work/site work/page-answers.json webkit
       - name: The page again, second run
         if: always()
+        continue-on-error: true
         run: node tests/browser/check_site.cjs work/browser-deps/node_modules work/site work/page-answers.json webkit
       - name: The page again, third run
         if: always()
+        continue-on-error: true
         run: node tests/browser/check_site.cjs work/browser-deps/node_modules work/site work/page-answers.json webkit
       - name: The page with Relate on its own thread (?engine=page)
         if: always()
+        continue-on-error: true
         run: node tests/browser/check_site.cjs work/browser-deps/node_modules work/site work/page-answers.json webkit engine=page

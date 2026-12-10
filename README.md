@@ -153,7 +153,7 @@ In the latest sample 74 of the 80 links were judged right (92%), though for 24 o
 ## Limitations
 - One course, on graphs and data structures. No command adds your own.
 - One invented student. No real student has used it.
-- No command records your own answers: the published page keeps them in the tab until a reload, and `serve` writes none.
+- No command records your own answers: the published page keeps them in your browser only, where the browser allows it, and `serve` writes none.
 - Links are checked by models only, and 270 of the 373 not at all.
 - The walk's lead over a count of misunderstandings (40 against 35 on the benchmark's main case) comes from a ranking chosen after the first run, on invented students whose script feeds it. Without that ranking the two are level.
 - With no gap planted, the trace still names one for 7 of 53 students.
