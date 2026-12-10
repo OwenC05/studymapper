@@ -13,10 +13,14 @@
 .fg-first { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .fg-first .sm-btn { height: 44px; padding: 0 22px; font-size: 16px !important; }
 .sm-find .fg-first .stem { margin: 0; font: 400 15px/1.4 var(--font-text); letter-spacing: 0; color: var(--p-muted); }
+.fg-change { display: block; width: fit-content; min-height: 32px; color: var(--p-muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.sm-next + .fg-change { margin-top: 24px; }
+@media (hover: hover) and (pointer: fine) { .fg-change:hover { color: var(--p-ink); } }
 .sm-find .sm-stage__body > .fg-topics { margin-top: 16px; }
-/* two across, the circle holds how many earlier ideas the topic rests on */
+/* two across, with each topic's count below its name */
 .fg-topics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.fg-topics .sm-option em { font-weight: 400; color: var(--p-muted); }
+.fg-topics .sm-option { grid-template-columns: minmax(0, 1fr); }
+.fg-topics .sm-option em { grid-column: 1; font-weight: 400; color: var(--p-muted); }
 
 /* after an answer the options keep their places: what each one was is said at its right, and the two that
    are neither the choice nor the right answer step back */

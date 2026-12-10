@@ -123,7 +123,7 @@ export async function start() {
   F.writable = app.engine.kind === "wasm";
   put($("y-stage"), h`<div id="y-body" class="sm-stage__body"></div>`);
   if (!F.writable) {
-    put($("y-body"), h`<p class="sm-feedback">Under <code>serve</code> the store is open read-only, so no answer can be written and nothing is asked here. <a class="sm-link" href="${PUBLISHED}">Try it on the published page</a></p>`);
+    put($("y-body"), h`<p class="sm-feedback">Under <code>serve</code> the store is open read-only, so no answer can be written and nothing is asked here. The same questions are asked in a terminal by <code>uv run --locked python -m studymapper find-gap</code>. Or <a class="sm-link" href="${PUBLISHED}">try it on the published page</a>.</p>`);
     renderSide();
     return;
   }
@@ -142,7 +142,7 @@ function begin(focus) {
   put($("y-body"), h`<div class="fg-first"><button type="button" class="sm-btn sm-btn--accent" data-topic="?">Pick one for me</button>
       <p class="stem">or choose one you find hard</p></div>
     <div class="sm-options fg-topics" role="group" aria-label="Topics">${F.topics.map((t) => h`<button type="button" class="sm-option" data-topic="${t.id}">
-      <span class="ltr" aria-hidden="true">${t.rests}</span><span>${t.name}</span><em>rests on ${t.rests} earlier ${t.rests === 1 ? "idea" : "ideas"}</em></button>`)}</div>`);
+      <span>${t.name}</span> <em>rests on ${t.rests} earlier ${t.rests === 1 ? "idea" : "ideas"}</em></button>`)}</div>`);
   renderSide();
   if (focus) arrive($("y-body").querySelector("[data-topic]"));
 }
@@ -186,7 +186,8 @@ function renderQuestion() {
         data-option="${o.id}" ${a ? "disabled" : ""}><span class="ltr" aria-hidden="true">${"ABCDEF"[i]}</span><span>${o.text}</span>${state ? h`<em>${state}</em>` : ""}</button>`;
     })}</div>
     <div id="y-feedback">${a ? feedback() : ""}</div>
-    ${a ? h`<div class="sm-next"><button type="button" class="sm-btn" ${a.error ? h`data-again` : h`data-next`}>${a.error ? "Start again" : F.after.next.rows.length ? "Next question" : "See the result"}</button></div>` : ""}`);
+    ${a ? h`<div class="sm-next"><button type="button" class="sm-btn" ${a.error ? h`data-again` : h`data-next`}>${a.error ? "Start again" : F.after.next.rows.length ? "Next question" : "See the result"}</button></div>` : ""}
+    ${a && a.error ? "" : h`<button type="button" class="fg-change" data-again>Choose another topic</button>`}`);
 }
 
 // What the answer ruled out, counted from what the queries said was left before it and after it. A right

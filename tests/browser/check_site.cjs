@@ -1614,6 +1614,47 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
       } catch (e) {
         fail(`#you, the result did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
       }
+
+      // Leave an unfamiliar question on a phone, pick a different topic and double-click its last option.
+      const quizViewport = page.viewportSize();
+      try {
+        await page.setViewportSize({ width: 390, height: 844 });
+        const topics = page.locator("#y-stage .fg-topics button[data-topic]");
+        const choices = await topics.evaluateAll((buttons) => buttons.map((b) => ({
+          id: b.dataset.topic, name: b.querySelector("span").innerText,
+          label: b.innerText.replace(/\s+/g, " ").trim(), count: b.querySelector("em").innerText.match(/\b\d+\b/)[0],
+        })));
+        if (choices.length !== 8) throw Error("expected eight topic buttons, found " + choices.length);
+        for (const { label, count } of choices) {
+          const copies = label.match(/\b\d+\b/g).filter((n) => n === count).length;
+          const named = page.getByRole("button", { name: label, exact: true });
+          if (copies !== 1 || await named.count() !== 1) throw Error("the count must appear once in the visible and accessible name of " + label);
+        }
+        await topics.nth(0).click();
+        const change = page.getByRole("button", { name: "Choose another topic", exact: true });
+        await change.waitFor();
+        const firstStudent = await page.getAttribute("#y-stage", "data-student");
+        await change.click();
+        const back = await topics.evaluateAll((buttons) => buttons.map((b) => b.dataset.topic));
+        const focused = await page.evaluate(() => document.activeElement.matches('#y-stage [data-topic="?"]'));
+        if (!focused || canon(back) !== canon(choices.map((t) => t.id))) throw Error("returning must restore all eight topics and focus Pick one for me");
+
+        await topics.nth(1).click();
+        const last = page.locator("#y-stage button[data-option]").last();
+        await last.waitFor();
+        const student = await page.getAttribute("#y-stage", "data-student");
+        await last.dblclick();
+        await page.waitForSelector("#y-stage [data-next]");
+        const answers = (id) => page.evaluate((s) => window.__studymapper.run("answers", { student: s }), id);
+        if ((await page.innerText("#y-side h3")) !== choices[1].name || student === firstStudent ||
+            (await answers(firstStudent)).length !== 0 || (await answers(student)).length !== 1 ||
+            !(await page.$("#y-feedback .sm-feedback"))) throw Error("the double click must leave one answer and its feedback on the new topic");
+        console.log("    #you: all eight topics give their counts once; switching before answering restores focus, and a double click records one answer on the new topic");
+      } catch (e) {
+        fail("changing quiz topics: " + told(e));
+      } finally {
+        await page.setViewportSize(quizViewport);
+      }
       if (notes.length) fail(notes.join("\n      "));
     } catch (e) {
       failed = true;
