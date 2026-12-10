@@ -43,7 +43,7 @@ const S = {
   answers: [], before: null, next: null,   // this round: its answers, what stood before it, what can follow it
   showings: new Map(), seen: new Set(),    // this round's questions as laid out; questions answered in this visit
   explained: "", points: null, ticked: new Set(), explanation: null, revealed: false,
-  need: 0, clear: 0,                       // the trace's parameters, for the sentences about its rule
+  need: null, clear: null,                 // the trace's parameters, for the sentences about its rule
   missed: null, retried: false,           // the question the trace started from, and whether it was retried
   session: null, clock: 0, writable: true, seq: 0, lastParams: null, writes: [], busy: false, view: 0,
 };
