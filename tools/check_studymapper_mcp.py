@@ -328,8 +328,9 @@ def check_receipt(tool, text, query_dir):
     # The shared contract illustrates a write with the more specific opening "Relate wrote".
     require(first.startswith('Relate ran ') or (tool in WRITERS and first.startswith('Relate wrote ')),
             f'{tool} has no Relate receipt: {first[:160]}')
-    files = re.findall(r'(?<![\w.-])([\w-]+\.cypher)\b', first)
-    require(files and re.search(r'\b\d+(?:\.\d+)?\s+ms\b', first), f'{tool} omits its files or time: {first}')
+    files = re.findall(r'(?<![\w./-])((?:[\w-]+/)*[\w-]+\.cypher)\b', first)
+    require(files, f'{tool} names no .cypher file: {first}')
+    require(re.search(r'\b\d+(?:\.\d+)?\s+ms\b', first), f'{tool} omits its elapsed time: {first}')
     for filename in files:
         require((query_dir / filename).is_file(), f'{tool} names a missing query file: {filename}')
     expected = {'gap': ['find_gap_result'], 'concept': ['concept'], 'passage': ['passage'],
@@ -383,13 +384,16 @@ def tool_text(reply, expect_error):
 
 def parse_rows(text):
     lines = [line for line in text.splitlines()[1:] if line.strip()]
-    require(lines and re.fullmatch(r'Rows: \d+', lines[-1]), 'cypher has no final Rows count')
+    count = re.fullmatch(r'Rows: (\d+)(?: of (\d+)(?:: [^\n]+)?)?', lines[-1]) if lines else None
+    require(count, 'cypher has no final Rows count')
     try:
         rows = [json.loads(line, parse_constant=invalid_constant) for line in lines[:-1]]
     except ValueError as error:
         raise Failure(f'cypher returned an invalid JSON row: {error}') from error
     require(all(isinstance(row, dict) for row in rows), 'a cypher row is not an object')
-    equal(len(rows), int(lines[-1][6:]), 'number of cypher rows')
+    equal(len(rows), int(count[1]), 'number of cypher rows')
+    if count[2] is not None:
+        require(int(count[2]) >= len(rows), 'cypher reports fewer total rows than it shows')
     require(len(rows) <= 50, f'cypher exposed {len(rows)} rows')
     return rows
 
@@ -418,7 +422,7 @@ class Host:
         self.sequence = 0
         self.seen_output = False
         self.wire_errors = []
-        self.receipt_errors = []
+        self.receipt_errors = {}
         self.lines = queue.Queue()
         self.reader = threading.Thread(target=self._read_stdout, daemon=True)
         self.reader.start()
@@ -479,7 +483,7 @@ class Host:
         message = {'jsonrpc': '2.0', 'id': self.sequence, 'method': method}
         if params is not None:
             message['params'] = params
-        self.write(json.dumps(message).encode('utf-8'))
+        self.write(json.dumps(message, ensure_ascii=False).encode('utf-8'))
         return self.reply_to(self.sequence)
 
     def notify_then_ping(self):
@@ -495,7 +499,9 @@ class Host:
             try:
                 check_receipt(name, text, self.query_dir)
             except Failure as problem:
-                self.receipt_errors.append(str(problem))
+                detail = str(problem)
+                key = re.sub(r'\b\d+(?:\.\d+)?\s+ms\b', '<time> ms', detail)
+                self.receipt_errors.setdefault(key, detail)
         return text
 
     def rows(self, statement, **parameters):
@@ -580,7 +586,7 @@ def session(report, title, python, args, version, snapshot, cwd=ROOT):
             report.check(f'{title} exits cleanly at EOF', equal, code, 0, 'exit status')
             report.check(f'{title} emits only expected UTF-8 JSON-RPC lines ending in LF', equal, host.wire_errors, [], 'stdout')
             report.check(f'{title} names the Relate queries and time on each successful tool call',
-                         equal, host.receipt_errors, [], 'receipts')
+                         require, not host.receipt_errors, ' | '.join(host.receipt_errors.values()))
 
 
 STUDY = '(:Student {id: $student})-[:HAD]->(s:Session)'
@@ -660,8 +666,8 @@ def lookup(host, snapshot, words=None):
     if words is not None:
         require(TARGET in matches, f'{words!r} did not find {TARGET}: {matches}')
     else:
-        ranked = sorted(snapshot.on, key=lambda cid: (-len(distances(cid, snapshot.needs, limit=4)), cid))
-        equal(matches, ranked[:8], 'default concepts by reach')
+        reaches = {cid: len(distances(cid, snapshot.needs, limit=4)) for cid in snapshot.on}
+        equal([reaches[cid] for cid in matches], sorted(reaches.values(), reverse=True)[:8], 'eight largest reaches, including ties')
 
 
 def check_lesson(host, snapshot):
@@ -686,8 +692,12 @@ def check_lesson(host, snapshot):
 
 
 def check_cypher_display(host, snapshot):
-    rows = host.rows('MATCH (c:Concept) RETURN c.id AS id ORDER BY id')
+    listing = host.tool('cypher', {'statement': 'MATCH (c:Concept) RETURN c.id AS id ORDER BY id'})
+    rows = parse_rows(listing)
     equal([r['id'] for r in rows], sorted(snapshot.concepts)[:50], 'first 50 ordered rows')
+    total = re.match(r'\d+ of (\d+)\b', field(listing, 'Rows'))
+    if total:
+        equal(int(total[1]), len(snapshot.concepts), 'total ordered concept rows')
     value = '0123456789' * 55 + 'END_OF_TEST_VALUE'
     text = host.tool('cypher', {'statement': 'RETURN $value AS sample', 'parameters': {'value': value}})
     rows = parse_rows(text)
@@ -803,8 +813,10 @@ def sitting(report, host, snapshot, search, history):
     check_gap(snapshot, search, standalone, len(history))
     diagnosis = host.tool('gap', {'target': TARGET})
     check_gap(snapshot, search, diagnosis, len(history))
-    equal(standalone[standalone.index('Likely gap: '):].strip(),
-          diagnosis[diagnosis.index('Likely gap: '):].strip(), 'gap text after Search over.')
+    _, _, gap_body = diagnosis.partition('\n')
+    after_search = continuation(standalone).removeprefix('Search over.').strip()
+    require(gap_body.strip() and (after_search + '\n').startswith(gap_body.strip() + '\n'),
+            'Search over. omits or changes the standalone gap text')
 
 
 def count_in_prose(text, n, singular):
@@ -951,7 +963,7 @@ def record_explanation(report, host, snapshot, number):
     positions = sorted(points)
     require(len(positions) >= 3, 'the sample concept needs at least three points for this check')
     covered = [positions[0], positions[-1]] if number == 1 else [positions[1]]
-    words = "Each child is at least as large as its parent.\nThat puts the smallest value at the root."
+    words = "Each child's value is ≥ its parent's.\nEn résumé, the root holds the minimum."
     before = counts(host)
     result = host.tool('record_explanation', {'concept': GAP, 'text': words, 'covered': covered})
     report.check('the explanation reply names covered and uncovered points', explanation_points, result, points, covered)

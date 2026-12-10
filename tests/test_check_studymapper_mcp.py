@@ -144,8 +144,9 @@ class CheckerTest(unittest.TestCase):
     def test_cypher_rows_and_the_number_printed_must_agree(self):
         good = 'Relate ran read.cypher in 2 ms\n{"concept": "heap-property"}\nRows: 1'
         self.assertEqual(check.parse_rows(good), [{'concept': 'heap-property'}])
+        self.assertEqual(check.parse_rows(good + ' of 3: the rest are not shown'), [{'concept': 'heap-property'}])
         for bad in [good.replace('Rows: 1', 'Rows: 0'), good.replace('{"concept": "heap-property"}', '[1]'),
-                    good.replace('Rows: 1', 'explanation\nRows: 1')]:
+                    good.replace('Rows: 1', 'explanation\nRows: 1'), good + ' of 0', good + ' from nowhere']:
             with self.subTest(bad=bad), self.assertRaises(check.Failure):
                 check.parse_rows(bad)
 
@@ -154,6 +155,13 @@ class CheckerTest(unittest.TestCase):
         for text in ['Relate wrote your answer (write_attempts.cypher), then ran question.cypher, in 12 ms.',
                      'Relate ran write_attempts.cypher and question.cypher in 12 ms.']:
             check.check_receipt('answer', text, queries)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'nested').mkdir()
+            (root / 'nested' / 'actual.cypher').write_text('RETURN 1', encoding='utf-8')
+            check.check_receipt('question_on', 'Relate ran nested/actual.cypher in 3 ms.', root)
+            with self.assertRaises(check.Failure):
+                check.check_receipt('question_on', 'Relate ran wrong/actual.cypher in 3 ms.', root)
         for text in ['Relate wrote question.cypher in 2 ms.', 'Relate ran question.cypher.',
                      'Relate ran nonexistent.cypher in 0 ms.', 'Relate ran something in 2 ms.']:
             with self.subTest(text=text), self.assertRaises(check.Failure):
