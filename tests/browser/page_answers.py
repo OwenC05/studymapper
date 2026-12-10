@@ -25,7 +25,11 @@ def main() -> None:
         last = graph.run("MATCH (a:Attempt) RETURN a.id AS id, a.atMs AS atMs ORDER BY a.atMs DESC LIMIT 1")[0]
         params = {"student": sam["id"], "attempt": last["id"], "asOf": last["atMs"], "excluded": [],
                   "need": 3, "clear": 2, "question": sam["review"]["lastQuestion"],
-                  "concept": sam["gap"], "passage": "ods-10.1"}
+                  "concept": sam["gap"], "passage": "ods-10.1",
+                  # Find your own gap: Sam's wrong answers behind this concept do not lie on one chain, so
+                  # find_gap_result has four rows to compare. Sam has answered every concept, so nothing is
+                  # open and find_gap_next has none.
+                  "target": "dijkstra-running-time"}
         results = {name: graph.run_named(name, params) for name in names}
         gap = graph.run("MATCH (c:Concept {id: $id}) RETURN c.name AS name", {"id": sam["gap"]})[0]["name"]
     json.dump({"params": params, "verdict": gap, "results": results}, sys.stdout)

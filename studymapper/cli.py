@@ -334,5 +334,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                        "(without it, check that a full run gives the figures already there)")
     bench.set_defaults(func=cmd_benchmark)
 
+    from studymapper import findgap
+    findgap.register(commands)
+
     args = parser.parse_args(argv)
     return args.func(args)
