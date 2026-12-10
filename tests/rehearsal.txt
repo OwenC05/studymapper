@@ -268,7 +268,7 @@ Assistant calls answer {"question": "dijkstra-nonnegative-correctness-q1", "choi
     Question id: dijkstra-running-time-q1
     On: Dijkstra running time with a binary heap (dijkstra-running-time)
 Assistant: Right. Next one.
-Assistant: Dijkstra (the version that Inserts a vertex the first time its distance label drops from ∞) runs on a graph with no negative edges, 100 vertices and 500 edges. What is the most priority-queue operations it can perform in total?
+Assistant: Dijkstra (the version that Inserts a vertex the first time its distance label drops from ∞) runs on a graph with no negative edges, 100 vertices and 500 edges. What do the textbook's three separate bounds on priority-queue operations add up to?
            A) 700: up to 500 DecreaseKey calls plus up to 100 Inserts and up to 100 ExtractMins
            B) 50,000: every one of the 100 vertices may relax all 500 edges, each with a DecreaseKey
            C) 200: up to 100 Inserts and up to 100 ExtractMins, since DecreaseKey only edits a key
