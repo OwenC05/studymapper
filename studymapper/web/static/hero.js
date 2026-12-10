@@ -5,19 +5,24 @@
 // ("studymapper:trace"): the receipt then gives that run's own count and time, and if its first suspect or
 // its chain is not the file's, the run is what is drawn and window.__studymapper.heroDiffers says how.
 // From then on one button asks Relate one more thing: the same trace without the chain's last link.
-// No concept, count or evidence line is written here or in index.html: all of it comes from the rows.
+// Where the trace starts (Sam's wrong answer, its day, what Sam chose and the question's concept) is in
+// index.html from the first paint, in the place the play leaves it, and a test pins those words to the store;
+// draw() writes them again from the rows. No other concept, count or evidence line is written here or there.
 import { app, $, day, msText, reducedMotion, run } from "./util.js";
 
 const FILE = "data/hero.json";
 const PHONE = matchMedia("(max-width: 639px)");
 // Sizes the layout reads: the most room between two concepts in a row and between two rows, a quiet dot,
-// the room over the first concept for its caption, how much taller a row gap on the chain is, and the least
-// lengths of a lit link that has room for its word on it, and beside it.
-const SIZES = { wide: { gap: 50, unit: 84, dot: 10, cap: 26, edge: 6, lit: 1.5, word: 24, side: 16 }, phone: { gap: 28, unit: 44, dot: 7, cap: 20, edge: 4, lit: 1.8, word: 999, side: 16 } };
+// how much taller a row gap on the chain is, and the least lengths of a lit link that has room for its word
+// on it, and beside it.
+const SIZES = { wide: { gap: 50, unit: 84, dot: 10, edge: 6, lit: 1.5, word: 24, side: 16 }, phone: { gap: 28, unit: 44, dot: 7, edge: 4, lit: 1.8, word: 999, side: 16 } };
 
-const H = { art: null, graph: null, rows: null, meta: null, m: null, live: null, seen: false, played: false, timer: 0, total: 0,
+const H = { art: null, graph: null, start: null, rows: null, meta: null, m: null, live: null, seen: false, played: false, timer: 0, total: 0,
   params: null,   // the parameters of the run in this tab, once there has been one
   whole: null,    // while the chain's last link is cut: the trace with every link, to put back
+  link: null,     // that link, as the trace view names a cut ("from>to")
+  handed: null,   // the links the full trace was last told to leave out from here (null: never)
+  finished: false,   // a play has run to its end: Replay is offered from then on
   busy: false, cutAt: -1e9 };
 const CUT_PAUSE = 400;   // ms in which a second click on the cut button is taken for a double click (as in trace.js)
 
@@ -83,15 +88,15 @@ function draw() {
   const m = H.m = model(H.rows);
   const { by, start, top, chain, on, parent, levels } = m;
   const graph = H.graph;
-  graph.textContent = "";
+  for (const node of [...graph.children]) if (node !== H.start) node.remove();
   m.nodes = new Map();   // id -> its dot, or its labelled box on the chain
   m.under = new Map();   // id -> the dot under a chain concept's box
   m.edges = [];          // [element, from id, to id]
   m.lit = [];            // [line, word, from id, to id]
 
-  // 1. the concept the wrong answer was on
-  m.caption = wait(el("sm-hc", `${H.meta.name}'s wrong answer, ${day(H.meta.atMs)}`), 0);
-  graph.append(m.caption);
+  // 1. the concept the wrong answer was on, and what was chosen: on the page from the first paint, not played
+  $("hero-said").textContent = `${H.meta.name}'s wrong answer, ${day(H.meta.atMs)}`;
+  if (H.meta.chose) $("hero-chose").textContent = `“${H.meta.chose}”`;
 
   // 2. the walk: a ring of concepts for each link back, each drawn out from the one that needs it
   const WALK = 340, RING = 260, STEP = 18;   // with the chain and the verdict after it, a little over four seconds in all
@@ -119,8 +124,15 @@ function draw() {
   chain.forEach((id, i) => {
     const r = by.get(id);
     const kind = top && id === top.id ? "top" : i === 0 ? "start" : r.verdict === "suspect" ? "suspect" : "on";
+    if (i === 0) {   // the box that is already there
+      const first = $("hero-topic");
+      first.className = `sm-hp sm-hp--${kind}`;
+      first.textContent = r.name;
+      m.nodes.set(id, first);
+      return;
+    }
     const box = el(`sm-hp sm-hp--${kind}`, r.name);
-    wait(box, i === 0 ? 0 : CHAIN + LINK * (i - 1) + 280);
+    wait(box, CHAIN + LINK * (i - 1) + 280);
     m.nodes.set(id, box);
     if (i) {
       const line = wait(el("sm-hl"), CHAIN + LINK * (i - 1));
@@ -156,9 +168,10 @@ function draw() {
   wait($("hero-where"), VERDICT + 560);
   H.total = VERDICT + 560 + 420;
 
+  const chose = H.meta.chose ? ` (“${H.meta.chose}”)` : "";
   $("hero-open").setAttribute("aria-label", top && links
-    ? `${H.meta.name}'s wrong answer on ${start.name}, traced back to ${top.name}. Open the full trace`
-    : `The trace of ${H.meta.name}'s wrong answer on ${start.name}. Open the full trace`);
+    ? `${H.meta.name}'s wrong answer on ${start.name}${chose}, traced back to ${top.name}. Open the full trace`
+    : `The trace of ${H.meta.name}'s wrong answer on ${start.name}${chose}. Open the full trace`);
   receipt();
   control();
   place();
@@ -166,6 +179,8 @@ function draw() {
 
 // Where everything stands, from the frame's size now. Rows run down the picture, one for each link back; the
 // chain's concepts stand in the middle of their rows, and a row gap the chain crosses is taller, for its word.
+// The first row is the question's concept, which the page lays out itself at the top, under its caption and
+// what was chosen: the rows under it are placed from where it is.
 function place() {
   const m = H.m;
   if (!m) return;
@@ -179,11 +194,12 @@ function place() {
   const links = chain.length - 1;
 
   const gaps = levels.slice(1).map((_, k) => (k < links ? S.lit : 1));
-  const first = S.cap + tall(levels[0][0]) / 2;
+  const head = m.nodes.get(levels[0][0]);
+  const first = H.start.offsetTop + head.offsetTop + head.offsetHeight / 2;
   const last = Math.max(...levels[levels.length - 1].map(tall)) / 2 + 3;
   const parts = gaps.reduce((t, g) => t + g, 0);
   const unit = parts ? Math.min(S.unit, (Ht - first - last) / parts) : 0;
-  const ys = [first + Math.max(0, Ht - first - last - unit * parts) / 2];
+  const ys = [first];
   for (const g of gaps) ys.push(ys[ys.length - 1] + g * unit);
 
   const at = new Map();
@@ -217,7 +233,7 @@ function place() {
     node.style.width = px(Math.hypot(x2 - x1, y2 - y1));
     node.style.rotate = `${Math.round(Math.atan2(y2 - y1, x2 - x1) * 1800 / Math.PI) / 10}deg`;
   };
-  for (const [id, node] of [...m.nodes, ...m.under]) if (at.has(id)) put(node, ...at.get(id));
+  for (const [id, node] of [...m.nodes, ...m.under]) if (at.has(id) && node !== head) put(node, ...at.get(id));
   for (const [node, a, b] of m.edges) if (at.has(a) && at.has(b)) span(node, ...at.get(a), ...at.get(b));
   let room = Infinity;
   for (const [line, word, a, b] of m.lit) {
@@ -231,8 +247,6 @@ function place() {
   }
   H.graph.classList.toggle("is-beside", room < S.word);   // a short link: its word stands beside it, not on it
   H.graph.classList.toggle("is-tight", room < S.side);    // no room for the word between two boxes
-  const [sx, sy] = at.get(levels[0][0]);
-  put(m.caption, sx, sy - tall(levels[0][0]) / 2 - 5);
 }
 
 // ----- the receipt -----
@@ -267,13 +281,20 @@ function play() {
   clearTimeout(H.timer);
   H.played = true;
   $("hero-receipt").classList.remove("is-fresh");   // or its lines would come in a second time when the play ends
-  $("hero-replay").hidden = reducedMotion();
-  if (reducedMotion()) { state("done"); return; }
+  if (reducedMotion()) { finish(); return; }
   state("wait");
   void H.art.offsetWidth;   // the animations start over
   state("run");
   if (!performance.getEntriesByName("studymapper-hero").length) performance.mark("studymapper-hero");
-  H.timer = setTimeout(() => state("done"), H.total + 80);
+  H.timer = setTimeout(finish, H.total + 80);
+}
+
+// The picture is finished: Replay is offered from the end of the first play on (with reduced motion, never).
+function finish() {
+  clearTimeout(H.timer);
+  state("done");
+  H.finished = true;
+  $("hero-replay").hidden = reducedMotion();
 }
 
 function show() {
@@ -302,8 +323,8 @@ function ranHere(reply) {
     }
     const first = !H.rows;
     H.rows = reply.rows;
-    H.meta = { name: app.sam.name, atMs: app.last.atMs };
-    if (first) show(); else { draw(); if (H.played) { clearTimeout(H.timer); state("done"); } }
+    H.meta = { name: app.sam.name, atMs: app.last.atMs, chose: app.last.chose };
+    if (first) show(); else { draw(); if (H.played) finish(); }
   }
   if (H.art.dataset.play === "done" && !reducedMotion()) {   // the receipt has just changed in front of the reader
     const lines = $("hero-receipt");
@@ -318,16 +339,41 @@ function ranHere(reply) {
 // run when asked for (the trace view's "Cut the last link and trace again" asks the same, with the same
 // parameters). The picture plays what comes back; "Put it back" shows the whole trace again. It is
 // offered once Relate has run the trace here, and it leaves the trace view as it was.
+// The button names the link it cuts by the concept at its end, and while it is pointed at or focused that link
+// is marked in the picture. A cut made here goes with the reader into the full trace: a press on the picture
+// tells the trace view to leave the same link out (trace.js, "studymapper:cut"), and to put it back once it
+// is put back here. The trace view keeps its own "Put it back".
 const suspect = (rows) => rows.find((r) => r.verdict === "suspect") || null;
+const lastLink = (top) => {
+  const last = top.links && top.links[top.links.length - 1];
+  return last ? `${last.from}>${last.to}` : top.chain.slice(-2).join(">");
+};
 
 function control() {
   const button = $("hero-cut");
   const top = H.rows ? suspect(H.rows) : null;
   button.hidden = !H.params || !(H.whole || (top && top.chain.length > 1));
   if (H.whole) { button.textContent = "Put it back"; return; }
-  const more = document.createElement("span");   // a phone's card has room for the first three words
+  if (!top) return;
+  const more = document.createElement("span");   // a phone's card has room for the words before it
   more.textContent = " and trace again";
-  button.replaceChildren("Cut that link", more);
+  button.replaceChildren(`Cut the link to ${top.name}`, more);
+  mark(button.matches(":hover, :focus-visible"));   // the link was just drawn again under a button still pointed at
+}
+
+function mark(on) {
+  const lit = H.m && H.m.lit[H.m.lit.length - 1];
+  if (!lit) return;
+  const shown = on && !H.whole && !H.busy;
+  lit[0].classList.toggle("is-marked", shown);
+  lit[1].classList.toggle("is-marked", shown);
+}
+
+function hand() {
+  const excluded = H.whole ? [H.link] : [];
+  if (!H.whole && !H.handed) return;   // nothing cut here yet: the full trace opens as it is
+  H.handed = excluded;
+  window.dispatchEvent(new CustomEvent("studymapper:cut", { detail: { excluded, asOf: H.params.asOf } }));
 }
 
 async function cut() {
@@ -338,19 +384,21 @@ async function cut() {
   if (H.whole) {
     ({ rows: H.rows, live: H.live } = H.whole);
     H.whole = null;
+    H.link = null;
     draw();
     play();
     return;
   }
   const top = suspect(H.rows);
   if (!top || top.chain.length < 2) return;
-  const last = top.links && top.links[top.links.length - 1];
-  const link = last ? `${last.from}>${last.to}` : top.chain.slice(-2).join(">");
+  const link = lastLink(top);
   H.busy = true;
+  mark(false);
   try {
     const reply = await run("trace", { ...H.params, excluded: [link] });
     if (!reply.rows || !reply.rows.length) return;
     H.whole = { rows: H.rows, live: H.live };
+    H.link = link;
     H.rows = reply.rows;
     H.live = { ms: reply.ms };
     H.cutAt = performance.now();   // the button changes now
@@ -368,8 +416,14 @@ export function start() {
   H.graph = $("hero-graph");
   if (!H.art || !H.graph) return;
   window.addEventListener("studymapper:trace", (e) => ranHere(e.detail));
+  H.start = $("hero-start");
   $("hero-replay").addEventListener("click", () => { if (H.m) play(); });
-  $("hero-cut").addEventListener("click", cut);
+  const button = $("hero-cut");
+  button.addEventListener("click", cut);
+  for (const [type, on] of [["pointerenter", true], ["pointerleave", false], ["focus", true], ["blur", false]]) {
+    button.addEventListener(type, () => mark(on));
+  }
+  $("hero-open").addEventListener("click", () => { if (H.params) hand(); });
   new ResizeObserver(place).observe(H.graph);
   PHONE.addEventListener("change", place);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);   // the boxes were measured in a fallback font
@@ -385,7 +439,7 @@ export function start() {
     if (H.rows) return;                       // Relate was ready first
     if (!file || !Array.isArray(file.rows) || !file.rows.length) { state("none"); return; }   // no file: wait for Relate
     H.rows = file.rows;
-    H.meta = { name: file.student.name, atMs: file.answer.atMs };
+    H.meta = { name: file.student.name, atMs: file.answer.atMs, chose: file.answer.chose };
     show();
   });
 }

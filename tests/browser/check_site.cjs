@@ -384,7 +384,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         const without = await page.evaluate(([n, p]) => window.__studymapper.run(n, p), ["trace", { ...expected.params, excluded: [`${link.from}>${link.to}`] }]);
         const next = without.find((r) => r.verdict === "suspect") || { name: "No suspect", chain: [without[0].id] };
         const names = next.chain.map((id) => without.find((r) => r.id === id).name);
-        check(hero.cut === "Cut that link and trace again", `once Relate has run the trace its button reads “${hero.cut}”`);
+        check(hero.cut === `Cut the link to ${expected.verdict} and trace again`, `once Relate has run the trace its button reads “${hero.cut}”`);
         await page.dblclick("#hero-cut");   // a double click cuts once: its second click does not put the link back
         await page.waitForFunction((was) => (document.getElementById("hero-name")?.textContent || was) !== was, hero.name, { timeout: 30000 });
         await page.waitForSelector('#hero-art[data-play="done"]', { timeout: 15000 });
@@ -441,6 +441,69 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         }
       } catch (e) {
         fail(`the first screen's picture did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
+      }
+
+      // The first screen's first ten seconds (round 4, part 4). Before hero.js has run, the picture already says
+      // where the trace starts (Sam's wrong answer, its concept), and Replay is not offered until a play has
+      // finished. The cut button names the link it cuts and marks it while focused. A link cut on the first
+      // screen is still cut in the full trace opened from the picture, which then names the picture's concept
+      // among as many; its own "Put it back" brings the whole trace back, and the trace view is left whole.
+      try {
+        const wrong = [];
+        const check = (ok, text) => { if (!ok) wrong.push(text); };
+        const early = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        early.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
+        await early.route("**/hero.js", async (route) => { await new Promise((r) => setTimeout(r, 2000)); await route.continue(); });
+        await early.goto(base, { waitUntil: "commit" });
+        await early.waitForSelector("#hero-topic", { timeout: 30000 });
+        const first = await early.evaluate(() => ({
+          topic: document.getElementById("hero-topic").textContent.trim(), said: document.getElementById("hero-said").textContent.trim(),
+          shown: getComputedStyle(document.getElementById("hero-start")).opacity, play: document.getElementById("hero-art").dataset.play,
+          replay: !document.getElementById("hero-replay").hidden }));
+        check(first.topic === chain[0] && /wrong answer/.test(first.said) && first.shown === "1" && first.play === "wait" && !first.replay,
+          `before hero.js has run the picture shows ${JSON.stringify(first)}; the trace starts from ${chain[0]}`);
+        await early.waitForSelector('#hero-art[data-play="run"]', { timeout: 60000 });
+        const running = await early.evaluate(() => !document.getElementById("hero-replay").hidden);
+        await early.waitForSelector('#hero-art[data-play="done"]', { timeout: 30000 });
+        const ended = await early.evaluate(() => !document.getElementById("hero-replay").hidden);
+        check(!running && ended, `Replay is offered ${running ? "while the play runs" : ""}${ended ? "" : "not even once it has finished"}`);
+        await early.close();
+        await page.bringToFront();
+
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.waitForSelector('#hero-art[data-play="done"]', { timeout: 30000 });
+        const was = (await page.textContent("#hero-name")).trim();
+        await page.evaluate(() => document.getElementById("hero-cut").blur());   // the block above left the focus on it
+        await page.focus("#hero-cut");
+        const marked = await page.evaluate(() => [...document.querySelectorAll("#hero-graph .is-marked")].map((n) => n.className));
+        await page.evaluate(() => document.getElementById("hero-cut").blur());
+        check(marked.length === 2 && marked.some((c) => c.includes("sm-hl")) && marked.some((c) => c.includes("sm-ht")),
+          `while the cut button has the focus the picture marks ${JSON.stringify(marked)}`);
+        await page.click("#hero-cut");
+        await page.waitForFunction((w) => (document.getElementById("hero-name")?.textContent || w) !== w, was, { timeout: 30000 });
+        await page.waitForSelector('#hero-art[data-play="done"]', { timeout: 15000 });
+        const pic = await page.evaluate(() => ({ name: document.getElementById("hero-name").textContent.trim(), count: document.getElementById("hero-count").textContent.trim() }));
+        await page.click("#hero-open");
+        await page.waitForSelector("#t-cuts button[data-restore]", { timeout: 30000 });
+        await page.waitForFunction((n) => (document.querySelector("#t-verdict .verdict-name")?.textContent || "").trim() === n, pic.name, { timeout: 30000 }).catch(() => {});
+        const full = await page.evaluate(() => ({ name: (document.querySelector("#t-verdict .verdict-name")?.textContent || "").trim(),
+          count: document.querySelectorAll("#t-candidates button[data-id]").length, cuts: document.querySelectorAll("#t-cuts button[data-restore]").length }));
+        check(full.name === pic.name && String(full.count) === pic.count && full.cuts === 1,
+          `cut on the first screen, the picture names ${pic.name} among ${pic.count}; the full trace opened from it names ${full.name} among ${full.count}, with ${full.cuts} link left out`);
+        await page.click("#t-cuts button[data-restore]");
+        await page.waitForFunction((n) => !document.querySelector("#t-cuts button[data-restore]")
+          && (document.querySelector("#t-verdict .verdict-name")?.textContent || "").trim() === n, was, { timeout: 30000 });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.click("#hero-cut");   // "Put it back" on the first screen too: the page is as it was
+        await page.waitForFunction((n) => document.getElementById("hero-name")?.textContent === n, was, { timeout: 30000 });
+        await page.waitForSelector('#hero-art[data-play="done"]', { timeout: 15000 });
+        if (wrong.length) wrong.forEach((text) => fail(`the first ten seconds: ${text}`));
+        else {
+          console.log(`    before hero.js has run the picture shows ${chain[0]}, and Replay comes once the play has finished; the cut button marks its link`);
+          console.log(`    cut on the first screen, the full trace opened from the picture names ${full.name} among ${full.count}, as the picture did; its "Put it back" names ${was} again`);
+        }
+      } catch (e) {
+        fail(`the first ten seconds did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
       }
 
       try {
