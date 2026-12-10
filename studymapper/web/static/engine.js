@@ -1,11 +1,14 @@
 // Where the page's queries run. config.json says which:
-//   "wasm":   Relate's WebAssembly build, in this tab. The store is rebuilt in memory from data/store.json,
-//             the statements `python -m studymapper build-site` exported from store/example, and then
-//             counted against what that store held. A copy that differs is rebuilt once; if it still
-//             differs, startEngine throws a CopyError and the page runs no query on it.
+//   "wasm":   Relate's WebAssembly build, in this tab, in a worker (relate-worker.js). The worker rebuilds
+//             the store in memory from data/store.json, the statements `python -m studymapper build-site`
+//             exported from store/example, and compares counts with that store's: rows written, nodes,
+//             relationships, links by status and rules. Counts only, not values. A copy whose counts differ
+//             is rebuilt once; if they still differ, startEngine throws a CopyError and the page runs no
+//             query on it.
 //   "python": the Python process that served the page (`python -m studymapper serve`), with store/example
 //             open read-only; each query is sent to /api/run.
 // Either way run(cypher, params) answers {columns, rows, ms}, or throws a QueryError with Relate's message.
+// say(text) is told how the loading is going.
 
 export class QueryError extends Error {}
 export class CopyError extends Error {}
@@ -14,12 +17,6 @@ async function json(url) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`could not load ${url} (${res.status})`);
   return res.json();
-}
-
-function errorText(error) {
-  if (typeof error === "string") return error;
-  if (error && error.message) return error.code ? `${error.code}: ${error.message}` : error.message;
-  return JSON.stringify(error);
 }
 
 export async function startEngine(say) {
@@ -45,70 +42,58 @@ function python(config) {
   };
 }
 
-// One statement of the rebuild, or of the count that follows it.
-function must(db, cypher, params) {
-  const envelope = JSON.parse(db.execute(cypher, params ? JSON.stringify(params) : null));
-  if (envelope.error) throw new Error(`the store did not rebuild: ${errorText(envelope.error)}`);
-  return envelope.rows || [];
-}
-
-// A new in-memory store, built from the export's statements and then counted as build-site counted
-// store/example. `differs` says what is not as it was there, and is empty when the copy is good.
-function rebuild(relate, store) {
-  const db = new relate.RelateDb();
-  const differs = [];
-  const started = performance.now();
-  for (const step of store.steps) {
-    const rows = must(db, step.q, step.p);
-    // A row whose MATCH finds nothing is dropped without an error, so each data statement says what it made.
-    if (step.p && rows[0]?.made !== step.p.rows.length) {
-      differs.push(`a statement wrote ${rows[0]?.made} of its ${step.p.rows.length} ${step.of}`);
-    }
-  }
-  const loadMs = performance.now() - started;
-  const totals = {};
-  for (const check of store.checks) {
-    const here = Object.fromEntries(must(db, check.q).map((r) => [r.name, r.count]));
-    for (const name of new Set([...Object.keys(check.counts), ...Object.keys(here)])) {
-      if (here[name] !== check.counts[name]) differs.push(`${name}: ${here[name] || 0}, not ${check.counts[name] || 0}`);
-    }
-    totals[check.what] = Object.values(here).reduce((sum, n) => sum + n, 0);
-  }
-  return { db, differs, totals, loadMs, checkMs: performance.now() - started - loadMs };
-}
-
-async function wasm(config, say) {
-  say("Loading Relate, compiled to WebAssembly, into this tab…");
-  const relate = await import("./relate/relate.js");
-  await relate.default({ module_or_path: new URL("relate/relate_bg.wasm", document.baseURI) });
-  say("Rebuilding the example store in this tab's memory…");
-  const store = await json("data/store.json");
-  let copy = rebuild(relate, store);
-  const first = copy.differs;
-  if (first.length) {
-    console.warn(`The copy of the store differs (${first.join("; ")}). Rebuilding it once more.`);
-    say("This tab's copy of the store did not match the one it was built from. Rebuilding it…");
-    copy.db.free();
-    copy = rebuild(relate, store);
-    if (copy.differs.length) throw new CopyError(copy.differs.join("; "));
-  }
-  const { db } = copy;
-  return {
-    kind: "wasm",
-    relate: config.relate,
-    store: config.store,
-    loadMs: copy.loadMs,
-    steps: store.steps.length,
-    // What was counted and found as built; `first` is what a first copy got wrong, if one did.
-    checked: { nodes: copy.totals.nodes, relationships: copy.totals.relationships, ms: copy.checkMs, first },
-    async run(cypher, params = {}) {
-      const t = performance.now();
-      const envelope = JSON.parse(db.execute(cypher, JSON.stringify(params)));
-      const ms = performance.now() - t;
-      if (envelope.error) throw new QueryError(errorText(envelope.error));
-      const rows = envelope.rows || [];
-      const columns = envelope.columns || (rows[0] ? Object.keys(rows[0]) : []);
-      return { columns, rows, ms };
-    },
+function wasm(config, say) {
+  const asked = new Map();   // the queries asked and not yet answered, by number, in the order asked
+  let sent = 0;
+  let worker = null;         // null while a worker is still rebuilding the store
+  let stopped = null;        // why nothing more will be answered
+  // Queries run one at a time, in the order they are asked.
+  const run = (cypher, params = {}) => new Promise((resolve, reject) => {
+    if (stopped) { reject(stopped); return; }
+    const message = { id: ++sent, cypher, params: JSON.stringify(params) };
+    asked.set(message.id, { message, resolve, reject });
+    worker?.postMessage(message);
+  });
+  // A new worker, with its own rebuilt copy of the store; resolves once it takes queries.
+  const start = (say) => new Promise((resolve, reject) => {
+    const next = new Worker(new URL("relate-worker.js", import.meta.url), { type: "module" });
+    const stop = (error) => {
+      stopped = error;
+      next.terminate();
+      for (const query of asked.values()) query.reject(error);
+      asked.clear();
+      reject(error);
+    };
+    next.onerror = (event) => stop(new Error(event.message || "Relate's worker did not load"));
+    next.onmessage = ({ data }) => {
+      if (data.id) answered(data);
+      else if (data.done) say(`Rebuilding the example store in this tab: ${data.done} of ${data.of}…`);
+      else if (data.again) {
+        console.warn(`The copy of the store differs (${data.again.join("; ")}). Rebuilding it once more.`);
+        say("This tab's copy of the store did not match the one it was built from. Rebuilding it…");
+      } else if (data.ready) {
+        worker = next;
+        for (const { message } of asked.values()) worker.postMessage(message);
+        resolve(data.ready);
+      } else if (data.differs) stop(new CopyError(data.differs));
+      else stop(new Error(data.failed));
+    };
+  });
+  const answered = ({ id, refused, failed, broke, ...answer }) => {
+    const query = asked.get(id);
+    asked.delete(id);
+    if (broke !== undefined) {
+      // That store answers nothing more. Drop its worker and rebuild in a new one, which takes what is waiting.
+      worker.onmessage = null;
+      worker.terminate();
+      worker = null;
+      start(() => {}).catch((error) => console.error(error));
+      query.reject(new QueryError(`${broke}. Relate could not go on, so this tab's copy of the store is being `
+        + "rebuilt; anything written to it on this visit is gone."));
+    } else if (refused !== undefined) query.reject(new QueryError(refused));
+    else if (failed !== undefined) query.reject(new Error(failed));
+    else query.resolve(answer);
   };
+  say("Loading Relate, compiled to WebAssembly, into this tab…");
+  return start(say).then((ready) => ({ kind: "wasm", relate: config.relate, store: config.store, ...ready, run }));
 }
