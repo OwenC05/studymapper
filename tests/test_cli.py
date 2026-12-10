@@ -189,7 +189,9 @@ class RegisteredCommandsTest(unittest.TestCase):
                     "check-course": "check a hand-written course folder",
                     "build-course": "build a Relate store from a checked course folder",
                     "trace": "trace a student's answer in a Relate store",
-                    "find-gap": "find your own gap: answer a few questions chosen from the graph (no key)"}
+                    "find-gap": "find your own gap: answer a few questions chosen from the graph (no key)",
+                    "mcp": "serve the graph to your own assistant over MCP: it asks, Relate remembers (no key)",
+                    "rehearse": "play a scripted chat through the MCP server, to see what the tools do (no model)"}
 
     def test_they_are_listed_in_the_help_with_the_line_each_gave(self):
         out, err, code = said("--help")
