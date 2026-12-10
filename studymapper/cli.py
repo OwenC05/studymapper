@@ -67,7 +67,7 @@ def _day(ms: int) -> str:
     return f"{when:%a} {when.day} {when:%b}"
 
 
-KEPT = " "  # a space that _wrap does not end a line at
+KEPT = "\N{NO-BREAK SPACE}"  # a space that _wrap does not end a line at
 
 
 def _whole(text: str) -> str:
