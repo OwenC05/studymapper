@@ -7,11 +7,12 @@
 // <site dir> is what `python -m studymapper build-site` made; it is served on 127.0.0.1. A URL, such as
 // https://owenc05.github.io/studymapper/, checks the published page instead. <page answers json> is what
 // page_answers.py printed. Once Relate has rebuilt the store in the tab, the page must have counted its copy
-// and found Python's totals; every page query is run by name with the Python run's parameters and its rows
-// compared; the trace must name the gap the script planted;
-// the map, how it was made and the console must draw; and an answer given in the study section must be
-// written into the tab's store and read back by the page's own query. Exits 1 on any difference, page
-// error or timeout.
+// and found Python's totals, and its trace frame must have shown the rebuild's progress; every page query is
+// run by name with the Python run's parameters and its rows compared; the trace must name the gap the script
+// planted; the map, how it was made and the console must draw; the page must go on drawing while the console
+// runs a slow query; a site folder's page must catch a fault put into Relate; and an answer given in the study
+// section must be written into the tab's store and read back by the page's own query. Exits 1 on any
+// difference, page error or timeout.
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -27,6 +28,21 @@ const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
   ".wasm": "application/wasm", ".woff2": "font/woff2", ".cypher": "text/plain; charset=utf-8", ".txt": "text/plain",
 };
+// A fault for the self-check, added to the end of relate.js as it is served: the first `lost` writes of the
+// prerequisite links drop a row without an error.
+let lost = 0;
+const fault = () => `
+const __execute = RelateDb.prototype.execute;
+let __left = ${lost};
+RelateDb.prototype.execute = function (query, params) {
+  if (__left > 0 && params && query.includes("[:REQUIRES")) {
+    __left -= 1;
+    const given = JSON.parse(params);
+    params = JSON.stringify({ ...given, rows: given.rows.slice(1) });
+  }
+  return __execute.call(this, query, params);
+};
+`;
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://localhost");
   let file = path.resolve(root, "." + decodeURIComponent(url.pathname));
@@ -35,7 +51,7 @@ const server = http.createServer((req, res) => {
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); res.end(); return; }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
-    res.end(data);
+    res.end(lost && url.pathname === "/relate/relate.js" ? Buffer.concat([data, Buffer.from(fault())]) : data);
   });
 });
 
@@ -66,6 +82,14 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
       const notes = [];
       page.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
       page.on("response", (r) => { if (r.status() >= 400) notes.push(`${r.status()} ${r.url()}`); });
+      // what the trace frame says while Relate loads
+      await page.addInitScript(() => {
+        window.__waits = [];
+        new MutationObserver(() => {
+          const said = document.querySelector("#t-question .sm-wait")?.textContent;
+          if (said && said !== window.__waits[window.__waits.length - 1]) window.__waits.push(said);
+        }).observe(document, { subtree: true, childList: true });
+      });
       const t0 = Date.now();
       await page.goto(base);
       await page.waitForFunction(() => window.__studymapper && (window.__studymapper.ready || window.__studymapper.error),
@@ -86,6 +110,10 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
       } else {
         fail(`the tab's copy was not checked: ${JSON.stringify(c)}; the page says: ${line}`);
       }
+      const waits = await page.evaluate(() => window.__waits);
+      const progress = waits.filter((w) => /^Rebuilding the example store in this tab: \d+ of \d+…$/.test(w));
+      if (progress.length) console.log(`    the trace frame showed the rebuild's progress (${progress.length} times)`);
+      else fail(`the trace frame never showed the rebuild's progress: ${JSON.stringify(waits)}`);
 
       const names = Object.keys(expected.results);
       let same = 0;
@@ -109,6 +137,55 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         } catch (e) {
           fail(`#${view} did not draw ${selector}`);
         }
+      }
+
+      // Relate runs in a worker: while the console works through a query of a few seconds, the page still draws.
+      await page.fill("#c-cypher", "MATCH (a:Option), (b:Option) RETURN count(*) AS pairs");
+      await page.fill("#c-params", "{}");
+      const frames = await page.evaluate(() => new Promise((done) => {
+        let n = 0;
+        const tick = () => {
+          if (document.querySelector("#c-result th")?.textContent === "pairs") done(n);
+          else if (document.querySelector("#c-result .error") || n > 7200) done(-1);
+          else { n += 1; requestAnimationFrame(tick); }
+        };
+        document.getElementById("c-run").click();
+        requestAnimationFrame(tick);
+      }));
+      if (frames >= 5) console.log(`    the page drew ${frames} frames while the console ran a slow query`);
+      else fail(`the page did not go on drawing while the console ran a slow query (${frames} frames)`);
+
+      // The self-check, with the fault above put into Relate (only a page served from here can be given one).
+      // Lost once, the first copy is thrown away and the second used; lost every time, no answer is shown and
+      // each panel that needs Relate says why, with a way to try again. The checks need no Relate.
+      for (const times of live ? [] : [1, Infinity]) {
+        lost = times;
+        const faulty = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        faulty.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
+        await faulty.goto(base);
+        await faulty.waitForFunction(() => window.__studymapper && (window.__studymapper.ready || window.__studymapper.error),
+          null, { timeout: 120000 });
+        if (times === 1) {
+          const copy = await faulty.evaluate(() => window.__studymapper.checked);
+          const shown = await faulty.textContent("#engine");
+          if (copy?.first.length && shown.includes(`${said}; a first copy differed and was thrown away`)) {
+            console.log(`    a link lost once: the copy was thrown away and rebuilt (${copy.first[0]})`);
+          } else fail(`a link lost once was not caught: ${JSON.stringify(copy)}; the page says: ${shown}`);
+        } else {
+          await faulty.waitForSelector("#checks-bench table", { timeout: 30000 });
+          const state = await faulty.evaluate(() => ({
+            ready: Boolean(window.__studymapper.ready),
+            silent: [".sm-trace", ".sm-study", ".sm-map", ".sm-console", "#made-passage", "#made-store"]
+              .filter((frame) => !document.querySelector(`${frame} [data-retry]`)),
+            answered: Boolean(document.querySelector("#t-verdict .verdict-name, #m-detail h3, #c-result table")),
+            checks: /could not start|did not match/.test(document.getElementById("checks").textContent),
+          }));
+          if (!state.ready && !state.silent.length && !state.answered && !state.checks) {
+            console.log("    a link lost every time: no answer shown, and every live panel says why and offers to try again");
+          } else fail(`a link lost every time: ${JSON.stringify(state)}`);
+        }
+        await faulty.close();
+        lost = 0;
       }
 
       // The study section. A wrong first answer is not given the right one; each answer is written into the tab's
