@@ -682,28 +682,31 @@ class BenchmarkRunTest(unittest.TestCase):
         self.assertEqual(main["twoGaps"], held["twoGaps"])
         self.assertEqual(main["gapWithinReach"], held["gapWithinReach"])
         claims = [
-            f"naming a gap for {trace['found']['count']} of {trace['found']['of']} against {other['found']['count']}, "
-            f"and for {later['found']['count']} against {other_later['found']['count']} on a held-back seed",
+            f"On these students the trace found fewer gaps than the count of misunderstandings: "
+            f"{trace['found']['count']} of {trace['found']['of']} against {other['found']['count']}, and "
+            f"{later['found']['count']} against {other_later['found']['count']} on a held-back seed.",
+            f"It named a wrong concept for {trace['namedAnother']['count']} against the count's "
+            f"{other['namedAnother']['count']} ({later['namedAnother']['count']} against "
+            f"{other_later['namedAnother']['count']}), and named nothing for {trace['declined']['count']} against "
+            f"{other['declined']['count']} ({later['declined']['count']} against {other_later['declined']['count']}). "
+            f"It had a gap first or second for {trace['firstOrSecond']['count']} ({later['firstOrSecond']['count']}).",
+            "Nothing in the trace, the other methods or the model was tuned on these students.",
+            "written by a different AI coding tool from a brief that held only the course data and the task; "
+            "it was told to read nothing else.",
             f"seed {main['seed']} | Found, held-back seed {held['seed']} |",
             f"({main['twoGaps']} of the {main['students']} lack two)",
             f"for {main['gapWithinReach']['count']} of the {main['students']} a gap lies within the four links",
-            f"had a gap first or second for {trace['firstOrSecond']['count']} and {later['firstOrSecond']['count']}.",
             # the files its author says it read, quoted from its docstring
             "> Task files read: " + " ".join(second_students.__doc__.split("Task files read:")[1].split()),
         ]
-        silent = []  # of the gaps only the count found, how many the trace named nothing for
-        for key in ("secondModel", "secondModelHeldBack"):
-            only = [r for r in self.results["students"][key]
-                    if r[count] in r["gaps"] and r["named"] not in r["gaps"]]
-            silent.append((sum(r["named"] is None for r in only), len(only)))
-        claims.append("({} of the {} gaps only the count found, and {} of {})".format(*silent[0], *silent[1]))
         for claim in claims:
             with self.subTest(claim=claim[:70]):
                 self.assertIn(claim, section)
-        for run in (main, held):  # "worse than the count of misunderstandings", "far more often named nothing"
-            self.assertLess(run["methods"]["trace"]["found"]["count"], run["methods"][count]["found"]["count"])
-            self.assertGreater(run["methods"]["trace"]["declined"]["count"],
-                               2 * run["methods"][count]["declined"]["count"])
+        for run in (main, held):  # "finds less", "more cautious"
+            ours, theirs = run["methods"]["trace"], run["methods"][count]
+            self.assertLess(ours["found"]["count"], theirs["found"]["count"])
+            self.assertLess(ours["namedAnother"]["count"], theirs["namedAnother"]["count"])
+            self.assertGreater(ours["declined"]["count"], theirs["declined"]["count"])
 
     def test_docs_benchmark_gives_the_added_cases_and_the_rule_that_was_shipped(self):
         r, cases = self.results, self.results["cases"]

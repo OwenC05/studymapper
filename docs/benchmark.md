@@ -71,11 +71,13 @@ These runs are not part of `benchmark`, and the candidates other than the shippe
 
 ## A second student model, written separately
 
-A second model of students was written by a different AI coding tool from a brief that held only the course data and the task; it was told to read nothing else, and its docstring says:
+On these students the trace found fewer gaps than the count of misunderstandings: 31 of 100 against 47, and 44 against 52 on a held-back seed. It named a wrong concept for 20 against the count's 39 (23 against 37), and named nothing for 49 against 14 (33 against 11). It had a gap first or second for 68 (74).
+
+What this shows: the trace's threshold and ranking were chosen on students from my own script, and on a model I did not write it is more cautious and finds less. What it does not show: how any method does with real students, since one model from one author is not them either, and these are invented too, from the same map and option labels. Nothing in the trace, the other methods or the model was tuned on these students.
+
+The model was written by a different AI coding tool from a brief that held only the course data and the task; it was told to read nothing else. Its docstring says:
 
 > Task files read: INTERFACE.md, inputs/concepts.json, inputs/links.json, inputs/questions.json, inputs/example-record.json, and check.py. Before the brief, the Orca dispatch instructions in ~/.agents/skills/orchestration/SKILL.md were read to obtain the assignment. No outside model or student data was used.
-
-On its students the trace did worse than the count of misunderstandings, naming a gap for 31 of 100 against 47, and for 44 against 52 on a held-back seed, mostly by naming nothing where the count was right (16 of the 23 gaps only the count found, and 10 of 16). So the lead in the main table does not carry over to students made another way, though this does not show which method would do better with real students, since these are invented too, from the same map and option labels.
 
 | Method | Found, seed 20261211 | Found, held-back seed 7001 | Wrong concept named | Nothing named | Cut off, accused |
 |---|---|---|---|---|---|
@@ -84,7 +86,7 @@ On its students the trace did worse than the count of misunderstandings, naming 
 | Most wrong answers | 34 of 100 (34%, 26% to 44%) | 34 of 100 (34%, 26% to 44%) | 62 / 61 | 4 / 5 | 27 / 23 |
 | Text search, then the record | 23 of 100 (23%, 16% to 32%) | 19 of 100 (19%, 12% to 28%) | 65 / 69 | 12 / 12 | 14 / 8 |
 
-The last three columns give the first seed, then the held-back one. Each student lacks one concept or two (39 of the 100 lack two) and naming either counts as found, so there is no student without a gap to count. The brief asked that each record end on a wrong answer to a concept that needs a gap, and for 99 of the 100 a gap lies within the four links the trace follows. The trace had a gap first or second for 68 and 74.
+The last three columns give the first seed, then the held-back one. Each student lacks one concept or two (39 of the 100 lack two) and naming either counts as found, so there is no student without a gap to count. The brief asked that each record end on a wrong answer to a concept that needs a gap, and for 99 of the 100 a gap lies within the four links the trace follows.
 
 ## What this does not show
 
