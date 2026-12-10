@@ -40,6 +40,7 @@ MAX_TEXT = 16000       # characters of one cypher result: JSON at about 3 charac
                        # tokens, well under the 10,000 a host warns at (the longest concept result is 9,452)
 SHOWN = 0.6            # web/static/explore.js: the mastery score that reads as shown
 OPEN_WAIT_S = 20.0     # how long initialize waits for the store's counts
+LOCK_WAIT_S = 10.0     # how long a write waits for another process's writer to close
 
 # The study view, for hosts with the MCP Apps extension (specification 2026-01-26): one HTML file, read when asked.
 UI_EXTENSION = "io.modelcontextprotocol/ui"
@@ -252,14 +253,22 @@ def _log(text: str) -> None:
 class Store:
     """The student's store, opened on a thread of its own when the server starts, and what it says of them."""
 
+    """One student's view of one store, shared with any number of other processes.
+
+    No process holds the writer: reads go to a read-only handle, a snapshot opened again whenever the store's files
+    change, and each student action is written through a writer opened for it, waiting for the lock if another
+    process is writing, and closed straight after. So two chats on one store both record, and each sees the other's
+    answers at its next call.
+    """
+
     def __init__(self, path: Path, student: str, scripted: bool) -> None:
         self.path, self.student, self.scripted = path, student, scripted
-        self.graph: Optional[Graph] = None      # the writer, or a read-only handle when another chat writes
-        self.reader: Optional[Graph] = None     # a read-only handle for the cypher tool
-        self.reader_stale = True
-        self.writable = False
-        self.shared = False                     # another chat holds the writer
+        self.kind = SCRIPT if scripted else PERSON
+        self.graph: Optional[Graph] = None      # read-only, a snapshot of the files as `seen` says they were
+        self.seen: Optional[List[Tuple[str, int, int]]] = None
+        self.writable = True
         self.why_not = ""                       # why answers cannot be recorded here, when they cannot
+        self.student_known = False              # the Student node is in the store
         self.counts: Dict[str, Any] = {}
         self.names: Dict[str, str] = {}
         self.session: Optional[str] = None
@@ -267,69 +276,78 @@ class Store:
         self.last_ms = 0
         self.answered: Dict[str, Tuple[str, bool]] = {}  # question -> (attempt id, right) in this chat's session
         self.error: Optional[BaseException] = None
-        self.ready = threading.Event()
+        self.ready = threading.Event()   # the counts are read: initialize can answer
+        self.opened = threading.Event()  # the student is found or made: tools can run
         self._thread = threading.Thread(target=self._open, name="studymapper-open", daemon=True)
         self._thread.start()
 
     def _open(self) -> None:
         try:
-            import relate
-
-            from studymapper.graph import Graph
-
-            try:
-                self.graph = Graph(self.path, read_only=False)
-                self.writable = True
-            except relate.OperationalError as error:
-                if "locked" not in str(error):
-                    raise
-                self.graph = Graph(self.path, read_only=True)
-                self.shared = True
-                self.why_not = ("Another chat has this store open for writing, so this one can only read: answers "
-                                "and explanations are not recorded here. Record them in the other chat, or close "
-                                "it and start this one again.")
-                _log("Another process is writing to this store; opened it read-only. Answers are not recorded here.")
+            self._reopen()
+            assert self.graph is not None
             self.counts = self.graph.run_named("counts")[0]
             self.names = {row["id"]: row["name"] for row in self.graph.run_named("mcp/concept_names")}
-            if self.writable:
-                kind = SCRIPT if self.scripted else PERSON
-                found = self.graph.run_named("mcp/write_student_once", dict(kind, id=self.student))[0]
-                if bool(found["invented"]) != kind["invented"]:
-                    self.writable = False
-                    self.why_not = (f"The student {self.student} in this store is "
-                                    + ("invented: a script gave their answers" if found["invented"] else "a person")
-                                    + ", so this chat does not record answers under that id. Start the server "
-                                    "again with --student and another id.")
-                    _log(self.why_not)
-                self._numbers()
+            self.ready.set()
+            found = self.graph.run_named("mcp/student", {"id": self.student})
+            if found and bool(found[0]["invented"]) != self.kind["invented"]:
+                self.writable = False
+                self.why_not = (f"The student {self.student} in this store is "
+                                + ("invented: a script gave their answers" if found[0]["invented"] else "a person")
+                                + ", so this chat does not record answers under that id. Start the server "
+                                "again with --student and another id.")
+                _log(self.why_not)
+            self.student_known = bool(found)
+            if not found:  # made now, so a first search has a student to start from
+                try:
+                    self.write(Steps(), "the student", lambda _: [], session=False)
+                except ToolError as error:  # the first search or answer makes it instead
+                    _log(f"The student {self.student} is not made yet: {error}")
         except BaseException as error:  # told to every tool call, so the student hears of it
             self.error = error
             _log(f"Could not open the store at {self.path}: {error}")
         finally:
             self.ready.set()
+            self.opened.set()
 
-    def _numbers(self) -> None:
-        assert self.graph is not None
-        state = self.graph.run_named("mcp/student_state", {"student": self.student, "prefix": self.student + "-"})[0]
+    def _signature(self) -> List[Tuple[str, int, int]]:
+        """The store's files, their sizes and times: a write by any process changes them."""
+        found = []
+        for folder, _, files in os.walk(str(self.path)):
+            for name in files:
+                try:
+                    stat = os.stat(os.path.join(folder, name))
+                except OSError:  # a file a writer is replacing at this moment
+                    continue
+                found.append((os.path.relpath(os.path.join(folder, name), str(self.path)), stat.st_size,
+                              stat.st_mtime_ns))
+        return sorted(found)
+
+    def _reopen(self) -> None:
+        from studymapper.graph import Graph
+
+        seen = self._signature()  # taken first: a write in between only makes the next call open it again
+        new = Graph(self.path, read_only=True, timeout_s=10.0)
+        old, self.graph, self.seen = self.graph, new, seen
+        if old is not None:
+            old.close()
+
+    def _numbers(self, state: Row) -> None:
+        """Number new nodes after every one the store holds, whichever process wrote it."""
         for key, ids in (("s", state["sessions"]), ("a", state["attempts"]), ("e", state["explanations"])):
             pattern = re.compile(re.escape(self.student) + "-" + key + r"(\d+)$")
-            self.numbers[key] = max([int(m.group(1)) for m in map(pattern.match, ids) if m] or [0])
-        self.last_ms = max([t for t in state["times"] if t is not None] or [0])
+            self.numbers[key] = max([self.numbers[key]] + [int(m.group(1)) for m in map(pattern.match, ids) if m])
+        self.last_ms = max([self.last_ms] + [t for t in state["times"] if t is not None])
 
     def wait(self) -> None:
-        self.ready.wait()
+        self.opened.wait()
         if self.error is not None:
             raise ToolError(f"StudyMapper could not open the store at {self.path}: {self.error}. Tell the student; "
                             "the server's log on standard error says more.")
 
     def fresh(self) -> None:
-        """A read-only store is a snapshot taken when it opened: open it again to see the other chat's answers."""
-        if not self.shared or self.graph is None:
-            return
-        from studymapper.graph import Graph
-
-        old, self.graph = self.graph, Graph(self.path, read_only=True)
-        old.close()
+        """The read-only handle is a snapshot: open it again if any process has written since."""
+        if self.graph is None or self._signature() != self.seen:
+            self._reopen()
 
     def now(self) -> int:
         """The real time in milliseconds, later than any time this student's nodes already hold."""
@@ -341,55 +359,91 @@ class Store:
         return f"{self.student}-{key}{self.numbers[key]:{'02d' if key == 's' else '03d'}}"
 
     def read(self, steps: Steps, name: str, params: Dict[str, Any]) -> List[Row]:
-        assert self.graph is not None
+        graph = self.read_only_handle()
         began = time.perf_counter()
-        rows = self.graph.run_named(name, params)
+        rows = graph.run_named(name, params)
         steps.seconds += time.perf_counter() - began
         steps.add("ran", name)
         return rows
 
-    def write(self, steps: Steps, what: str, name: str, params: Dict[str, Any]) -> None:
-        assert self.graph is not None
+    def write(self, steps: Steps, what: str, build: Callable[[Optional[str]], List[Tuple[str, Dict[str, Any]]]],
+              session: bool = True) -> Optional[str]:
+        """Write one student action in one transaction: the student and this chat's session first if they are not in
+        the store yet, then the queries ``build(session id)`` gives. Returns the session id.
+
+        The writer is opened for this and closed after, waiting up to LOCK_WAIT_S for another process's writer to
+        close. New ids are numbered from what the store holds once the lock is held, so two processes writing for
+        the same student never give two nodes one id."""
+        import relate
+
+        from studymapper.graph import query_text
+
         began = time.perf_counter()
-        self.graph.write(name, [params])
+        deadline = time.monotonic() + LOCK_WAIT_S
+        while True:
+            try:
+                conn = relate.connect(str(self.path), read_only=False)
+                break
+            except relate.OperationalError as error:
+                if "locked" not in str(error):
+                    raise
+                if time.monotonic() >= deadline:
+                    raise ToolError(f"Another chat kept this store busy for {LOCK_WAIT_S:.0f} s, so nothing was "
+                                    "recorded. Try the same call again in a moment.") from None
+                time.sleep(0.1)
+        opened: Optional[str] = None
+        parts: List[Tuple[str, Dict[str, Any]]] = []
+        try:
+            conn.statement_timeout = 30.0
+            state = conn.execute(query_text("mcp/student_state"),
+                                 {"student": self.student, "prefix": self.student + "-"}).fetchall()[0].to_dict()
+            self._numbers(state)
+            if not self.student_known:
+                parts.append(("mcp/write_student_once", dict(self.kind, id=self.student)))
+            if session and self.session is None:
+                opened = self.next_id("s")
+                parts.append(("mcp/write_session", {"student": self.student, "session": opened,
+                                                    "startMs": self.now()}))
+            parts += build(self.session or opened)
+            conn.autocommit = False
+            try:
+                for name, params in parts:
+                    conn.execute(query_text(name), params)
+                conn.commit()
+            except BaseException:
+                conn.rollback()
+                raise
+        finally:
+            conn.close()
+        # Recorded: only now does this chat count the student and its session as there.
+        self.student_known = True
+        if opened is not None:
+            self.session = opened
+        self.seen = None  # the next read opens the store again, and sees this
         steps.seconds += time.perf_counter() - began
-        steps.add("wrote", name, what)
-        self.reader_stale = True
+        for name, _ in parts:
+            steps.add("wrote", name, what)
+        return self.session
 
     def need_writable(self) -> None:
         if not self.writable:
-            raise ToolError(self.why_not or "This store is open read-only, so nothing can be recorded here.")
-
-    def ensure_session(self, steps: Steps, what: str) -> str:
-        if self.session is None:
-            session = self.next_id("s")
-            self.write(steps, what, "mcp/write_session", {"student": self.student, "session": session,
-                                                       "startMs": self.now()})
-            self.session = session
-        return self.session
+            raise ToolError(self.why_not or "This store cannot be written, so nothing can be recorded here.")
 
     def read_only_handle(self) -> Graph:
-        """A read-only handle on this store that sees every answer written so far, for the cypher tool."""
-        from studymapper.graph import Graph
-
-        if self.graph is not None and self.graph.read_only:
-            return self.graph
-        if self.reader is None or self.reader_stale:
-            if self.reader is not None:
-                self.reader.close()
-            self.reader = Graph(self.path, read_only=True, timeout_s=10.0)
-            self.reader_stale = False
-        return self.reader
+        """The read-only handle, opened again first if this chat has written since it was opened."""
+        if self.graph is None or self.seen is None:
+            self._reopen()
+        assert self.graph is not None
+        return self.graph
 
     def close(self) -> None:
         self._thread.join()
-        for graph in (self.reader, self.graph):
-            if graph is not None:
-                try:
-                    graph.close()
-                except Exception as error:  # closing is the last thing done; say so and go on
-                    _log(f"Closing the store: {error}")
-        self.reader = self.graph = None
+        if self.graph is not None:
+            try:
+                self.graph.close()
+            except Exception as error:  # closing is the last thing done; say so and go on
+                _log(f"Closing the store: {error}")
+        self.graph = None
 
 
 # The words of results.
@@ -470,6 +524,10 @@ class Tools:
 
     def _next(self, steps: Steps, target: str) -> Tuple[str, List[str]]:
         """(what was weighed, the lines) of next_question for this target, the first line left to the caller."""
+        if not self.store.student_known and self.store.writable:
+            # A student not in the store yet would have no answers to search from, and the search would read as
+            # over before it began: make them first.
+            self.store.write(steps, "the student", lambda _: [], session=False)
         rows = self.store.read(steps, "find_gap_next", {"student": self.store.student, "target": target})
         if not rows:
             weighed, lines = self._gap(steps, target, over=True)
@@ -556,14 +614,19 @@ class Tools:
             raise ToolError(f"{choice!r} is not one of this question's options. Pass the letter the student chose, "
                             f"{LETTERS[0]} to {LETTERS[len(options) - 1]}.")
         option = options[index]
-        session = store.ensure_session(steps, "your answer")
-        attempt = store.next_id("a")
-        row = {"id": attempt, "session": session, "question": question, "option": option["id"],
-               "correct": bool(option["correct"]), "atMs": store.now()}
-        if target is None:
-            store.write(steps, "your answer", "write_attempts", {"attempts": [row]})
-        else:  # the search it was given in is kept on the answer, for progress in a later chat
-            store.write(steps, "your answer", "mcp/write_search_answer", {"attempts": [dict(row, target=target)]})
+        made: Dict[str, str] = {}
+
+        def build(session: Optional[str]) -> List[Tuple[str, Dict[str, Any]]]:
+            made["attempt"] = store.next_id("a")  # numbered once the writer is held
+            row = {"id": made["attempt"], "session": session, "question": question, "option": option["id"],
+                   "correct": bool(option["correct"]), "atMs": store.now()}
+            if target is None:
+                return [("write_attempts", {"attempts": [row]})]
+            # the search it was given in is kept on the answer, for progress in a later chat
+            return [("mcp/write_search_answer", {"attempts": [dict(row, target=target)]})]
+
+        store.write(steps, "your answer", build)  # with this chat's session, if it is the first, in one transaction
+        attempt = made["attempt"]
         store.answered[question] = (attempt, bool(option["correct"]))
         right = next(i for i, o in enumerate(options) if o["correct"])
         lines = [f"Recorded: {'right' if option['correct'] else 'wrong'}", f"Attempt id: {attempt}",
@@ -574,7 +637,13 @@ class Tools:
             lines.append(f"Misunderstanding: {option['misconception']} (about {option.get('aboutName')})")
         if target is not None:
             nested = Steps()
-            weighed, more = self._next(nested, target)
+            try:
+                weighed, more = self._next(nested, target)
+            except Exception as error:  # the answer is saved all the same: say so, and how to go on
+                _log(f"answer: the next question after {attempt} could not be read: {error}")
+                lines += ["", f"The answer is saved ({attempt}), but the next question could not be read: {error}. "
+                              f"Call next_question with target \"{target}\" to go on."]
+                return "\n".join([steps.line()] + lines)
             steps.seconds += nested.seconds
             for kind, what, files in nested.parts:
                 for file in files:
@@ -659,9 +728,15 @@ class Tools:
         store, steps = self.store, Steps()
         searches = store.read(steps, "mcp/searches", {"student": store.student})
         said_now = []
-        for search in searches:  # what find_gap_result says for each search, as of now
-            found = store.read(steps, "find_gap_result", {"student": store.student, "target": search["target"]})
-            now = ("likely gap: " + " and ".join(f"{r['name']} ({r['id']})" for r in found)) if found else "no gap left"
+        for search in searches:  # what gap would say for each search, as of now, from the same queries
+            asked = {"student": store.student, "target": search["target"]}
+            found = store.read(steps, "find_gap_result", asked)
+            if found:
+                now = "likely gap: " + " and ".join(f"{r['name']} ({r['id']})" for r in found)
+            elif store.read(steps, "mcp/find_gap_reach", asked)[0]["wrong"]:
+                now = "no gap left"  # gap says "none left": everything got wrong in reach is right since
+            else:
+                now = "likely gap: none yet"  # gap says "none yet": no wrong answer in reach
             last_on = search["onTarget"][0] if search["onTarget"] else None
             on_it = "no answer on it yet" if last_on is None else \
                 f"latest answer on it {'right' if last_on else 'wrong'}"
@@ -722,12 +797,18 @@ class Tools:
         if unknown:
             raise ToolError(f"{self.name(concept)} has no key point {_and([str(n) for n in unknown])}; its points are "
                             f"{_and([str(n) for n in positions]) if positions else 'none'}. Call concept to see them.")
-        session = store.ensure_session(steps, "the explanation")
-        explanation = store.next_id("e")
-        store.write(steps, "the explanation", "mcp/write_explanation", {
-            "session": session, "concept": concept, "id": explanation, "atMs": store.now(), "text": text})
-        if covered:
-            store.write(steps, "the explanation", "mcp/write_covers", {"id": explanation, "covered": sorted(set(covered))})
+        made: Dict[str, str] = {}
+
+        def build(session: Optional[str]) -> List[Tuple[str, Dict[str, Any]]]:
+            made["id"] = store.next_id("e")  # numbered once the writer is held
+            parts = [("mcp/write_explanation", {"session": session, "concept": concept, "id": made["id"],
+                                                "atMs": store.now(), "text": text})]
+            if covered:  # with its links, in the same transaction
+                parts.append(("mcp/write_covers", {"id": made["id"], "covered": sorted(set(covered))}))
+            return parts
+
+        store.write(steps, "the explanation", build)
+        explanation = made["id"]
         lines = [steps.line(f"{len(set(covered))} of {_plural(len(points), 'key point')} covered"),
                  f"Explanation id: {explanation}", f"On: {self.name(concept)} ({concept})"]
         lines += [f"Covered: Point {p['position']}: {p['text']}" for p in points if p["position"] in covered]

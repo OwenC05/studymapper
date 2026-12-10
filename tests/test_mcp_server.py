@@ -295,7 +295,8 @@ class SittingTest(unittest.TestCase):
         try:
             failed, text = client.call("progress", {})
             self.assertFalse(failed, text)
-            self.assertEqual(first_line_files(text), ["mcp/searches.cypher", "find_gap_result.cypher", "mastery.cypher",
+            self.assertEqual(first_line_files(text), ["mcp/searches.cypher", "find_gap_result.cypher",
+                                                      "mcp/find_gap_reach.cypher", "mastery.cypher",
                                                       "ready_next.cypher", "answers.cypher"])
             self.assertRegex(text, r"\nSearch: Dijkstra running time with a binary heap \(dijkstra-running-time\), "
                                    r"\w+ \d+ \w+ to \w+ \d+ \w+: no gap left; no answer on it yet\.\n")
@@ -319,7 +320,8 @@ class SittingTest(unittest.TestCase):
         finally:
             self.assertEqual(client.close(), 0)
 
-    def test_3_two_chats_at_once_the_second_reads_and_does_not_record(self):
+    def test_3_two_chats_at_once_both_record_and_each_sees_the_others_answers(self):
+        # Claude Desktop starts two processes on one store at once; whichever serves the chat, every answer is kept.
         first = start(self.store)
         second = None
         try:
@@ -328,19 +330,28 @@ class SittingTest(unittest.TestCase):
             self.assertFalse(failed, text)
             self.assertTrue(field(text, "Answers").startswith("9 over 2 sessions"), text)
             failed, text = second.call("answer", {"question": "priority-queue-q2", "choice": "A"})
-            self.assertTrue(failed)
-            self.assertIn("Another chat has this store open for writing", text)
-            failed, text = second.call("record_explanation", {"concept": GAP, "text": "words", "covered": []})
-            self.assertTrue(failed)
-            self.assertIn("Another chat has this store open for writing", text)
-            # the first records, and the second sees it at its next call
-            failed, text = first.call("answer", {"question": "priority-queue-q2", "choice": "A"})
             self.assertFalse(failed, text)
-            self.assertEqual(count(second, "MATCH (a:Attempt {id: 'tester-a010'}) RETURN count(a) AS n"), 1)
+            self.assertEqual(field(text, "Attempt id"), "tester-a010")
+            failed, text = first.call("answer", {"question": "priority-queue-q1", "choice": "A"})
+            self.assertFalse(failed, text)
+            self.assertEqual(field(text, "Attempt id"), "tester-a011")  # numbered after the other process's
+            failed, text = second.call("record_explanation", {"concept": GAP, "text": "words", "covered": [1]})
+            self.assertFalse(failed, text)
+            self.assertEqual(field(text, "Explanation id"), "tester-e002")
+            # each sees the other's at its next read
+            both = "MATCH (a:Attempt) WHERE a.id IN ['tester-a010', 'tester-a011'] RETURN count(a) AS n"
+            self.assertEqual(count(first, both), 2)
+            self.assertEqual(count(second, both), 2)
+            self.assertEqual(count(first, "MATCH (:Explanation {id: 'tester-e002'})-[:COVERS]->(p) "
+                                          "RETURN count(p) AS n"), 1)
+            self.assertEqual(count(first, "MATCH (:Student {id: 'tester'})-[:HAD]->(s:Session) RETURN count(s) AS n"),
+                             4)  # each chat its own session
         finally:
             if second is not None:
                 self.assertEqual(second.close(), 0)
             self.assertEqual(first.close(), 0)
+        self.assertFalse(any("read-only" in line for line in first.stderr + second.stderr),
+                         first.stderr + second.stderr)
 
     def test_4_cypher_refuses_the_four_writes_and_the_store_is_unchanged(self):
         client = start(self.store)
@@ -423,6 +434,145 @@ def normalised(text):
     text = re.sub(r"\b\d+ ms\b", "N ms", text)
     return re.sub(r"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b",
                   "DAY", text)
+
+
+class SharedStoreTest(unittest.TestCase):
+    """What Claude Desktop showed and the independent review found: any number of processes share one store, a new
+    student starts a real search, one student action is one transaction, and progress says what gap says."""
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp(prefix="sm-mcp-shared-")
+        self.store = copy_of_example(self.folder)
+
+    def tearDown(self):
+        shutil.rmtree(self.folder, ignore_errors=True)
+
+    def students(self, client, student):
+        return count(client, f"MATCH (s:Student {{id: '{student}'}}) RETURN count(s) AS n")
+
+    def test_a_new_student_starts_a_search_with_another_chat_open_on_the_store(self):
+        other = start(self.store, "tester")
+        try:
+            client = start(self.store, "newcomer")
+            try:
+                failed, text = client.call("next_question", {"target": TARGET})
+                self.assertFalse(failed, text)
+                self.assertNotIn("Search over.", text)
+                self.assertTrue(field(text, "Question id"), text)
+                self.assertEqual(self.students(other, "newcomer"), 1)  # made by the new chat, seen by the other
+            finally:
+                self.assertEqual(client.close(), 0)
+        finally:
+            self.assertEqual(other.close(), 0)
+
+    def test_an_answer_that_cannot_get_the_writer_records_nothing_and_a_retry_records_it_whole(self):
+        import relate
+
+        client = start(self.store, "waiter")
+        try:
+            client.call("progress", {})  # a tool call waits until the server has made its student, which writes
+            held = relate.connect(str(self.store), read_only=False)  # another process mid-write, for 10 s and more
+            try:
+                began = time.monotonic()
+                failed, text = client.call("answer", {"question": "heap-property-q1", "choice": "A"})
+                waited = time.monotonic() - began
+            finally:
+                held.close()
+            self.assertTrue(failed, text)
+            self.assertIn("kept this store busy for 10 s, so nothing was recorded", text)
+            self.assertGreaterEqual(waited, 9.5)
+            sessions = "MATCH (:Student {id: 'waiter'})-[:HAD]->(s:Session) RETURN count(s) AS n"
+            self.assertEqual(count(client, sessions), 0)  # no session left without its answer
+            failed, text = client.call("answer", {"question": "heap-property-q1", "choice": "A"})
+            self.assertFalse(failed, text)
+            self.assertEqual(first_line_files(text), ["question.cypher", "mcp/write_session.cypher",
+                                                      "write_attempts.cypher"])
+            self.assertEqual(count(client, sessions), 1)
+            self.assertEqual(count(client, "MATCH (:Student {id: 'waiter'})-[:HAD]->()-[:INCLUDES]->(a:Attempt) "
+                                           "RETURN count(a) AS n"), 1)
+        finally:
+            self.assertEqual(client.close(), 0)
+
+    def test_progress_says_for_each_search_what_gap_says(self):
+        client = start(self.store, "searcher")
+        try:
+            said = []
+            failed, text = client.call("next_question", {"target": TARGET})
+            for _ in range(3):  # the review's case first: one answer into a search, then two more
+                question = field(text, "Question id")
+                if question is None:
+                    break
+                failed, text = client.call("answer", {"question": question, "choice": "D", "target": TARGET})
+                failed, gap = client.call("gap", {"target": TARGET})
+                failed, progress = client.call("progress", {})
+                verdict = field(gap, "Likely gap")
+                line = field(progress, "Search")
+                expected = {"none yet": "likely gap: none yet", "none left": "no gap left"}.get(
+                    verdict, f"likely gap: {verdict}")
+                self.assertIn(f": {expected}; ", line, (gap, progress))
+                said.append(verdict)
+                text = text.split("\n\n")[-1]  # the next question, after the recorded answer
+            self.assertTrue(said)
+        finally:
+            self.assertEqual(client.close(), 0)
+
+
+class OneActionOneTransactionTest(unittest.TestCase):
+    """In this process, so a failure can be made half way through a student action."""
+
+    def setUp(self):
+        from studymapper.mcp import Store, Tools
+
+        self.folder = tempfile.mkdtemp(prefix="sm-mcp-atomic-")
+        self.store = Store(copy_of_example(self.folder), "solo", True)
+        self.tools = Tools(self.store)
+        self.store.wait()
+
+    def tearDown(self):
+        self.store.close()
+        shutil.rmtree(self.folder, ignore_errors=True)
+
+    def count(self, statement):
+        self.store.fresh()
+        return self.store.read_only_handle().run(statement)[0]["n"]
+
+    def test_an_explanation_and_its_covers_are_kept_together_or_not_at_all(self):
+        from unittest import mock
+
+        from studymapper import graph
+
+        real = graph.query_text
+
+        def broken(name):
+            return "THIS IS NOT CYPHER" if name == "mcp/write_covers" else real(name)
+
+        with mock.patch("studymapper.graph.query_text", broken):
+            with self.assertRaises(Exception):
+                self.tools.record_explanation(GAP, "Every parent is no bigger than its children.", [1, 2])
+        self.assertEqual(self.count("MATCH (e:Explanation) WHERE e.id STARTS WITH 'solo-' RETURN count(e) AS n"), 0)
+        self.assertEqual(self.count("MATCH (:Student {id: 'solo'})-[:HAD]->(s) RETURN count(s) AS n"), 0)
+        text = self.tools.record_explanation(GAP, "Every parent is no bigger than its children.", [1, 2])
+        explanation = field(text, "Explanation id")
+        self.assertEqual(self.count(f"MATCH (:Explanation {{id: '{explanation}'}})-[:COVERS]->(p) "
+                                    "RETURN count(p) AS n"), 2)
+        self.assertEqual(self.count("MATCH (e:Explanation) WHERE e.id STARTS WITH 'solo-' RETURN count(e) AS n"), 1)
+
+    def test_a_saved_answer_is_said_to_be_saved_when_the_next_question_cannot_be_read(self):
+        from unittest import mock
+
+        from studymapper.mcp import ToolError, Tools
+
+        with mock.patch.object(Tools, "_next", side_effect=RuntimeError("the read failed")):
+            text = self.tools.answer("heap-property-q1", "A", TARGET)
+        attempt = field(text, "Attempt id")
+        self.assertIn(f"The answer is saved ({attempt}), but the next question could not be read: the read failed. "
+                      f"Call next_question with target \"{TARGET}\" to go on.", text)
+        self.assertEqual(self.count(f"MATCH (a:Attempt {{id: '{attempt}', target: '{TARGET}'}}) "
+                                    "RETURN count(a) AS n"), 1)
+        with self.assertRaises(ToolError) as refused:  # the same answer again is the one already kept
+            self.tools.answer("heap-property-q1", "A", TARGET)
+        self.assertIn(f"answered already in this chat ({attempt}", str(refused.exception))
+        self.assertIn("Question id:", self.tools.next_question(TARGET))
 
 
 # The prompts, the study view and the switches, for a host such as Claude Desktop.

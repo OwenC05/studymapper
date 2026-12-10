@@ -310,7 +310,7 @@ A second chat on the same store, started later (in a real week, the next day): a
 
 Student: What should I study today?
 Assistant calls progress {}
-    Relate ran mcp/searches.cypher, find_gap_result.cypher, mastery.cypher, ready_next.cypher and answers.cypher in N ms: 1 search and 14 answers over 1 session.
+    Relate ran mcp/searches.cypher, find_gap_result.cypher, mcp/find_gap_reach.cypher, mastery.cypher, ready_next.cypher and answers.cypher in N ms: 1 search and 14 answers over 1 session.
     Search: Dijkstra running time with a binary heap (dijkstra-running-time), DAY to DAY: no gap left; latest answer on it right.
     Answers: 14 over 1 session, from DAY to DAY.
     Latest answer wrong: none
