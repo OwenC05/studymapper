@@ -501,6 +501,10 @@ footer.closing > .wrap { grid-template-columns: minmax(0, 1fr); }   /* or the cl
 .sm-editor > .sm-code { flex: none; }
 .sm-runline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 4px 0; }
 .sm-hint { font-size: 13px; color: var(--p-muted); }
+/* under the study frame: the answers this browser keeps, and the way to forget them. It sits in the section's
+   bottom padding (the margins cancel its height), so the frame does not shrink when it appears mid-answer */
+.sm-kept { min-height: 24px; margin: 12px 0 -36px; }
+.sm-kept .sm-go { display: inline-block; min-height: 24px; font-size: inherit; }
 .sm-result { flex: 1 1 0; min-height: 0; overflow: auto; border-top: 1px solid var(--u-line); padding-top: 8px; }
 .sm-result .summary-line { font-size: 13px; color: var(--p-muted); margin-bottom: 6px; border-radius: 6px; }
 /* mono and pre-wrap, so the caret in Relate's parse errors sits under the word it means */

@@ -8,6 +8,7 @@ import * as explore from "./explore.js";
 import * as made from "./made.js";
 import * as checks from "./checks.js";
 import * as consoleView from "./console.js";
+import { restore } from "./keep.js";
 
 const SECTIONS = { trace, study, map: explore, made, checks, query: consoleView };
 const NEEDS_NO_ENGINE = new Set(["checks"]);   // reads data/ only
@@ -188,6 +189,7 @@ async function main() {
     for (const c of app.map.concepts) app.concepts.set(c.id, c);
     app.links = app.map.links;
     baseline((await run("answers", { student: sam.id })).rows);
+    await restore(app, study.WRITES);       // after the record is read: the trace above stays on it
   } catch (error) {
     down(error);
     window.__studymapper = { error: String((error && error.message) || error) };
