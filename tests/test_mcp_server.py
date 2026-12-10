@@ -184,6 +184,21 @@ class ProtocolTest(unittest.TestCase):
                 self.assertTrue(notes["title"])
         self.assertEqual(sorted(tools[-1]["inputSchema"]["properties"]), ["parameters", "statement"])
         self.assertIn("Examples:", tools[-1]["description"])
+        # each says first when a model should reach for it, in the student's situation; the first names StudyMapper
+        opens = {t["name"]: t["description"].split(":")[0].split(",")[0] for t in tools}
+        self.assertIn("StudyMapper course", tools[0]["description"])
+        self.assertEqual(opens, {
+            "find_concept": "When a student names a topic they are stuck on or keep getting wrong in data structures "
+                            "or graph algorithms (Dijkstra",
+            "next_question": "To find which earlier idea a stuck student is missing",
+            "answer": "When the student has chosen an option",
+            "gap": "When the student asks why they keep getting a topic wrong",
+            "question_on": "To check one concept after teaching it",
+            "concept": "To teach a concept from the book",
+            "passage": "To quote the book while teaching",
+            "progress": "At the start of any study chat",
+            "record_explanation": "After the student explains a concept back in their own words",
+            "cypher": "For a question about the course or the student's answers that no other tool answers"})
 
 
 class SittingTest(unittest.TestCase):
@@ -492,6 +507,25 @@ class SharedStoreTest(unittest.TestCase):
                                            "RETURN count(a) AS n"), 1)
         finally:
             self.assertEqual(client.close(), 0)
+
+    def test_each_tool_call_writes_one_line_to_standard_error_without_the_students_words(self):
+        client = start(self.store, "logged")
+        client.call("find_concept", {"words": "my private words"})
+        client.call("next_question", {"target": TARGET})
+        client.call("record_explanation", {"concept": GAP, "text": "MY OWN EXPLANATION", "covered": []})
+        client.call("question_on", {"concept": "no-such-concept"})
+        client.call("cypher", {"statement": "RETURN 'A STATEMENT' AS s"})
+        self.assertEqual(client.close(), 0)
+        calls = [line for line in client.stderr if re.search(r": \d+ ms, (ok|error)$", line)]
+        self.assertEqual(len(calls), 5, client.stderr)
+        self.assertRegex(calls[0], r"^studymapper mcp: find_concept: \d+ ms, ok$")
+        self.assertRegex(calls[1], r"^studymapper mcp: next_question target=dijkstra-running-time: \d+ ms, ok$")
+        self.assertRegex(calls[2], r"^studymapper mcp: record_explanation concept=heap-property: \d+ ms, ok$")
+        self.assertRegex(calls[3], r"^studymapper mcp: question_on concept=no-such-concept: \d+ ms, error$")
+        self.assertRegex(calls[4], r"^studymapper mcp: cypher: \d+ ms, ok$")
+        said = "\n".join(client.stderr)
+        for private in ("my private words", "MY OWN EXPLANATION", "A STATEMENT"):
+            self.assertNotIn(private, said)
 
     def test_progress_says_for_each_search_what_gap_says(self):
         client = start(self.store, "searcher")

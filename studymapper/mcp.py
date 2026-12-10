@@ -41,6 +41,7 @@ MAX_TEXT = 16000       # characters of one cypher result: JSON at about 3 charac
 SHOWN = 0.6            # web/static/explore.js: the mastery score that reads as shown
 OPEN_WAIT_S = 20.0     # how long initialize waits for the store's counts
 LOCK_WAIT_S = 10.0     # how long a write waits for another process's writer to close
+LOGGED = ("target", "concept", "id", "question", "choice")  # the arguments a tool call's log line may show
 
 # The study view, for hosts with the MCP Apps extension (specification 2026-01-26): one HTML file, read when asked.
 UI_EXTENSION = "io.modelcontextprotocol/ui"
@@ -115,52 +116,61 @@ def _tool(name: str, title: str, description: str, properties: Dict[str, Any], r
 CONCEPT_ID = {"type": "string", "description": "a concept id, such as heap-property (find_concept gives ids)"}
 TOOLS = [
     _tool("find_concept", "Find a concept",
-          "Find concepts by words in their name, id or summary, up to eight, each with its id, where the book "
-          "introduces it and how many concepts it needs within four links. With no words: the concepts with the "
-          "most behind them, the best targets for next_question.",
+          "When a student names a topic they are stuck on or keep getting wrong in data structures or graph "
+          "algorithms (Dijkstra, heaps, binary search trees, linked lists, BFS and DFS, topological sort, shortest "
+          "paths), call this first to find it in their StudyMapper course. Gives up to eight matching concepts, each "
+          "with its id, where the book introduces it and how many concepts it needs. With no words: the concepts "
+          "with the most behind them.",
           {"words": {"type": "string", "description": "words the student used for the topic"}}, []),
     _tool("next_question", "Next question",
-          "The question a Relate query chooses next to find what this student is missing under a target concept, "
-          "with its lettered options. Ask it word for word, then record the choice with answer and the same "
-          "target. When the search is over it says so and names the likely gap.",
+          "To find which earlier idea a stuck student is missing: gives the one question from their course that "
+          "best narrows it down, with its lettered options. Ask it word for word and wait for their letter, then "
+          "record it with answer and the same target. When the search is over it says so and names the likely gap.",
           {"target": dict(CONCEPT_ID, description="the concept the student finds hard")}, ["target"]),
     _tool("answer", "Record an answer",
-          "Record the student's choice on a question in their store: right or wrong, the right answer and why, "
-          "in the book's words. With target, it then gives the next question for that target, or the gap.",
+          "When the student has chosen an option: records it in their store and says right or wrong, the right "
+          "answer and why, in the book's words. With the search's target, it then gives the next question, or the "
+          "gap.",
           {"question": {"type": "string", "description": "the question id"},
            "choice": {"type": "string", "description": "the letter the student chose, A to D, or the option's id"},
            "target": dict(CONCEPT_ID, description="the target of the search, as given to next_question")},
           ["question", "choice"], writes=True),
     _tool("gap", "Likely gap",
-          "What this student's answers say so far about a target: the likely gap, the chain of prerequisite links "
-          "from the target back to it with the book's words for each, and the passage to read next.",
+          "When the student asks why they keep getting a topic wrong, or a search is over: the likely gap under "
+          "that target so far, the chain of prerequisite links from the target back to it with the book's words "
+          "for each, and the passage to read next.",
           {"target": dict(CONCEPT_ID, description="the target of the search")}, ["target"]),
     _tool("question_on", "Question on a concept",
-          "A question on one concept, to check it after teaching: one this student has not answered, else the one "
-          "they answered longest ago. Record the choice with answer, without a target.",
+          "To check one concept after teaching it, or when the student wants to practise it: a question this "
+          "student has not answered, else the one they answered longest ago. Record the choice with answer, "
+          "without a target.",
           {"concept": CONCEPT_ID}, ["concept"]),
     _tool("concept", "Concept",
-          "One concept from the book: its summary, the passage that introduces it in the book's words, its key "
-          "points, what it needs and what needs it (each link with the book's words and whether it was checked), "
-          "and its question ids.",
+          "To teach a concept from the book, the gap above all: its summary, the passage that introduces it in the "
+          "book's words, its key points, what it needs and what needs it (each link with the book's words and "
+          "whether it was checked), and its question ids.",
           {"id": CONCEPT_ID}, ["id"]),
     _tool("passage", "Passage",
-          "One passage of the course text, whole: heading, book, address and licence.",
+          "To quote the book while teaching: one passage of the course text, whole, with heading, book, address "
+          "and licence.",
           {"id": {"type": "string", "description": "a passage id, such as ods-10.1"}}, ["id"]),
     _tool("progress", "Progress",
-          "What this student has shown, from every answer in their store: answers and sessions, the concepts whose "
-          "latest answer was wrong, the concepts shown, the concepts ready to learn next, and the last answers.",
+          "At the start of any study chat, or when the student asks what to study: what this student worked on "
+          "before and what is still open. Each earlier search and what the graph says of it now, answers and "
+          "sessions, what was wrong and is right since, the concepts shown and those ready next.",
           {}, []),
     _tool("record_explanation", "Record an explanation",
-          "Record the student's own explanation of a concept, in their words, with the key points it covers "
-          "(by position, from concept). The result names the points covered and not covered.",
+          "After the student explains a concept back in their own words: records the explanation in their store "
+          "with the key points it covers (by position, from concept). The result names the points covered and not "
+          "covered.",
           {"concept": CONCEPT_ID,
            "text": {"type": "string", "description": "the student's own words, as they wrote them"},
            "covered": {"type": "array", "items": {"type": "integer"},
                        "description": "the positions of the key points the explanation covers"}},
           ["concept", "text", "covered"], writes=True),
     _tool("cypher", "Read with Cypher",
-          "Run one read-only Cypher statement on this student's store, which holds every answer written so far. "
+          "For a question about the course or the student's answers that no other tool answers: one read-only "
+          "Cypher statement on this student's store, which holds every answer written so far. "
           "At most 50 rows, each a JSON object; long strings are cut. Writes are refused. $student is this "
           "student's id when not given. " + CYPHER_SCHEMA,
           {"statement": {"type": "string", "description": "one Cypher statement that only reads"},
@@ -961,13 +971,17 @@ class Server:
         if method == "prompts/list":
             return {"jsonrpc": "2.0", "id": id_, "result": {"prompts": PROMPTS}}
         if method == "prompts/get":
-            return self.prompt(id_, params)
+            reply = self.prompt(id_, params)
+            _log(f"prompts/get {params.get('name')}: {'error' if 'error' in reply else 'ok'}")
+            return reply
         if self.ui and method == "resources/list":
             return {"jsonrpc": "2.0", "id": id_, "result": {"resources": [UI_RESOURCE]}}
         if self.ui and method == "resources/templates/list":
             return {"jsonrpc": "2.0", "id": id_, "result": {"resourceTemplates": []}}
         if self.ui and method == "resources/read":
-            return self.resource(id_, params)
+            reply = self.resource(id_, params)
+            _log(f"resources/read {params.get('uri')}: {'error' if 'error' in reply else 'ok'}")
+            return reply
         offered = ["initialize", "ping", "tools/list", "tools/call", "prompts/list", "prompts/get"] + \
             (["resources/list", "resources/read"] if self.ui else [])
         return self.error(id_, -32601, f"Method not found: {method}. This server offers {_and(offered)}.")
@@ -1023,6 +1037,7 @@ class Server:
             "contents": [{"uri": UI_URI, "mimeType": UI_MIME, "text": html, "_meta": UI_META}]}}
 
     def call(self, name: str, arguments: Any) -> Dict[str, Any]:
+        began = time.perf_counter()
         try:
             given = _check_arguments(name, arguments)
             self.store.wait()
@@ -1033,6 +1048,12 @@ class Server:
         except Exception as error:  # a failure never stops the server: the student hears of it instead
             _log(f"{name} failed: {type(error).__name__}: {error}")
             text, failed = f"{name} failed: {error}. Tell the student; this is StudyMapper's fault, not theirs.", True
+        # One line a call, for a host's log: the tool, its id-like arguments only, the time, ok or error. Never the
+        # student's words (an explanation, find_concept's words) nor a Cypher statement.
+        shown = arguments if isinstance(arguments, dict) else {}
+        said = " ".join(f"{key}={shown[key]}" for key in LOGGED if isinstance(shown.get(key), str))
+        _log(f"{name}{' ' + said if said else ''}: {_ms(time.perf_counter() - began)} ms, "
+             f"{'error' if failed else 'ok'}")
         return {"content": [{"type": "text", "text": text}], "isError": failed}
 
 
