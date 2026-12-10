@@ -494,6 +494,78 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
       } catch (e) {
         fail(`#study did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
       }
+
+      // Find your own gap. The first topic on offer is picked, and the questions are answered as a student who
+      // lacks exactly one concept in its reach would: wrong on that concept and on whatever needs it, right on the
+      // rest. The result must name that concept, having asked fewer questions than there are concepts in reach;
+      // the focus must go to the feedback and then to the next question; and the tab's store must hold the
+      // visitor's answers, as a student of their own and not as Sam's.
+      await page.evaluate(() => { location.hash = "you"; });
+      try {
+        const ask = (name, params) => page.evaluate(([n, p]) => window.__studymapper.run(n, p), [name, params]);
+        const check = (ok, text) => { if (!ok) fail(`#you: ${text}`); return ok; };
+        const flat = (value) => value.replace(/\s+/g, " ").trim();
+        const sams = (await ask("answers", { student: expected.params.student })).length;
+        await page.waitForSelector("#y-stage .fg-topics [data-topic]", { timeout: 30000 });
+        const offered = await page.$$eval("#y-stage .fg-topics [data-topic]", (els) => els.length);
+        check(offered >= 6 && offered <= 8, `${offered} topics are offered, not six to eight`);
+        const target = await page.getAttribute("#y-stage .fg-topics [data-topic]", "data-topic");
+        // the topic's reach, and what needs what in it, from the map's links in use
+        const needs = new Map();
+        for (const l of (await ask("map", {}))[0].links) if (l.status === "active") needs.set(l.from, [...(needs.get(l.from) || []), l.to]);
+        const hops = new Map([[target, 0]]);
+        for (let edge = [target], d = 1; d <= 4; d++) {
+          const next = [];
+          for (const c of edge) for (const n of needs.get(c) || []) if (!hops.has(n)) { hops.set(n, d); next.push(n); }
+          edge = next;
+        }
+        const under = (c) => {             // c, and everything in reach that c needs
+          const seen = new Set([c]);
+          for (const list = [c]; list.length;) for (const n of needs.get(list.pop()) || []) if (hops.has(n) && !seen.has(n)) { seen.add(n); list.push(n); }
+          return seen;
+        };
+        const far = Math.max(...hops.values());
+        const gap = [...hops].filter(([, d]) => d === far).map(([id]) => id).sort()[0];   // the farthest back, first by id
+        const said = flat(await page.innerText(`#y-stage [data-topic="${target}"] em`));
+        check(said === `rests on ${hops.size - 1} earlier ideas`, `the topic says “${said}”, and the map's links give ${hops.size - 1}`);
+
+        await page.click(`#y-stage [data-topic="${target}"]`);
+        let asked = 0;
+        for (; asked <= hops.size; asked++) {
+          await page.waitForSelector("#y-stage .sm-option[data-option]:not(:disabled), #y-result", { timeout: 30000 });
+          if (await page.$("#y-result")) break;
+          check(await page.evaluate(() => document.activeElement.classList.contains("stem")), "the focus is not on the question as it arrives");
+          const id = await page.getAttribute("#y-stage .sm-option[data-option]", "data-option");
+          const q = (await ask("question", { question: id.replace(/-[a-z]+$/, "") }))[0];
+          const right = !under(q.concept).has(gap);
+          const before = Number(flat(await page.innerText("#y-state")).match(/(\d+) still possible/)[1]);
+          await page.click(`#y-stage button[data-option="${q.options.find((o) => o.correct === right).id}"]`);
+          await page.waitForSelector("#y-stage [data-next]", { timeout: 30000 });
+          check(await page.evaluate(() => document.activeElement.classList.contains("sm-feedback")), "the focus is not on the feedback after an answer");
+          const after = Number(flat(await page.innerText("#y-state")).match(/(\d+) still possible/)[1]);
+          check(after < before, `an answer on ${q.concept} left ${after} possible of ${before}`);
+          check(Boolean(await page.$("#y-side details.fg-query .sm-cypher")), "the query that picked the question is not shown");
+          await page.click("#y-stage [data-next]");
+        }
+        await page.waitForSelector("#y-result", { timeout: 30000 });
+        const named = flat(await page.innerText("#y-gap"));
+        const wanted = (await ask("concept", { concept: gap }))[0].name;
+        const student = await page.getAttribute("#y-stage", "data-student");
+        const rows = await ask("answers", { student });
+        const found = await ask("find_gap_result", { student, target });
+        check(/^you-[a-z0-9]{8}$/.test(student || ""), `the visitor's id is ${student}`);
+        check(rows.length === asked && rows.every((r) => r.session === `${student}-visit` && Number.isInteger(r.atMs)),
+          `${asked} questions were answered, and the store holds ${rows.length} answers of ${student}`);
+        check((await ask("answers", { student: expected.params.student })).length === sams, "an answer was written as Sam's");
+        check(found.length > 0 && found[0].id === gap && found[0].asked === asked, `find_gap_result says ${JSON.stringify(found[0] || null).slice(0, 160)}`);
+        check((await page.$$eval("#y-stage .sm-chain .sm-quote blockquote", (els) => els.length)) === far, `the chain does not quote the book on each of its ${far} links`);
+        check(flat(await page.innerText("#y-body .sm-label")).startsWith(`Asked ${asked} of ${hops.size}`), "the result does not say how many were asked of how many");
+        if (check(named === wanted && asked < hops.size, `the result names ${named} after ${asked} questions; the student lacked ${wanted}, with ${hops.size} concepts in reach`)) {
+          console.log(`    #you: a student lacking ${wanted} was found in ${asked} questions, with ${hops.size} concepts in reach, and the store holds the ${rows.length} answers as ${student}`);
+        }
+      } catch (e) {
+        fail(`#you did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
+      }
       if (notes.length) fail(notes.join("\n      "));
     } catch (e) {
       failed = true;
