@@ -11,8 +11,8 @@
 // run by name with the Python run's parameters and its rows compared; the trace must name the gap the script
 // planted; the map, how it was made and the console must draw; the page must go on drawing while the console
 // runs a slow query; a site folder's page must catch a fault put into Relate; and an answer given in the study
-// section must be written into the tab's store and read back by the page's own query. Exits 1 on any
-// difference, page error or timeout.
+// section must be written into the tab's store, read back by the page's own query, and still be there after a
+// reload until it is forgotten. Exits 1 on any difference, page error or timeout.
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -476,6 +476,119 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         }
       } catch (e) {
         fail(`#study did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
+      }
+
+      // The study section's writes are kept in this browser (keep.js). After Relate rebuilds its store, and after
+      // a reload, the tab holds the same ones; "Forget them" gives the store as built; and a log that cannot be
+      // used, whole, is removed. Each load below rebuilds the store.
+      try {
+        const student = expected.params.student, built = expected.results.answers.length;
+        const KEY = "studymapper:answers";
+        const check = (ok, text) => { if (!ok) fail(`kept answers: ${text}`); return ok; };
+        const ask = (name, params, on = page) => on.evaluate(([n, p]) => window.__studymapper.run(n, p), [name, params]);
+        const count = async (on = page) => (await ask("answers", { student }, on)).length;
+        // what the page's queries read of the answers, however late: what the trace, the scores and the map count
+        const holds = async () => canon([await ask("answers", { student }), await ask("mastery", { student, asOf: 8640000000000000 })]);
+        const study = async (on = page) => {
+          await on.waitForFunction(() => window.__studymapper && (window.__studymapper.ready || window.__studymapper.error),
+            null, { timeout: 120000 });
+          await on.evaluate(() => document.getElementById("study").scrollIntoView());
+          await on.waitForSelector("#s-stage .sm-option", { timeout: 60000 });
+        };
+        const line = (on = page) => on.evaluate(() => {
+          const p = document.getElementById("s-kept");
+          return p.hidden ? "" : p.innerText.replace(/\s+/g, " ").trim();
+        });
+        const listed = () => page.$$eval("#s-log li code", (els) => els.map((e) => e.textContent));
+        const stored = () => page.evaluate((k) => localStorage.getItem(k), KEY);
+        const answerOne = async (on = page) => {
+          await on.click("#s-stage .sm-option:not(:disabled)");
+          await on.waitForSelector("#s-stage [data-next]", { timeout: 30000 });
+          await on.waitForSelector("#s-log li", { state: "visible", timeout: 30000 });
+        };
+
+        const answers = await count();
+        const was = { holds: await holds(), listed: await listed(), line: await line(), top: await page.textContent("#t-verdict .verdict-name") };
+        check(was.line === `${answers - built} answers and 1 explanation of yours are kept in this browser. Forget them`,
+          `with ${answers - built} answers and an explanation written, the line says "${was.line}"`);
+        const nested = await typed(`RETURN ${"(".repeat(480)}1${")".repeat(480)} AS x`);
+        if (/Relate could not go on/.test(nested)) {
+          check(/has been put back/.test(nested) && (await holds()) === was.holds, `after a rebuild of the store: ${nested.replace(/\s+/g, " ").slice(0, 240)}`);
+          console.log("    kept answers: put back when Relate rebuilt its store in the tab");
+        } else console.log("    (this browser ran the deeply nested query, so there was no rebuild to put answers back after)");
+
+        await page.reload();
+        await study();
+        check((await holds()) === was.holds, "after a reload the answers, or the scores from them, read differently");
+        check((await page.textContent("#t-verdict .verdict-name")) === was.top, "the trace at the top counts kept answers");
+        check(canon(await listed()) === canon(was.listed), `after a reload the writes listed are ${(await listed()).length}, not the ${was.listed.length} made`);
+        check((await line()) === was.line, `after a reload the line says "${await line()}"`);
+        await answerOne();
+        check((await count()) === answers + 1 && (await line()).startsWith(`${answers - built + 1} answers`), "an answer after a reload was not written and kept");
+        const log = JSON.parse(await stored());
+
+        await Promise.all([page.waitForEvent("load"), page.click("#s-kept [data-forget]")]);
+        await study();
+        check((await count()) === built && (await stored()) === null && !(await line()),
+          `"Forget them" left ${await count()} answers of the store's ${built}, and the line "${await line()}"`);
+
+        // what keep.js will not take from storage, without a load apiece
+        const read = await page.evaluate(async (good) => {
+          const keep = await import("./keep.js");
+          const [session, answer] = good.writes;
+          const but = (writes) => JSON.stringify({ ...good, writes });
+          const bad = ["{", "null", "7", JSON.stringify({ ...good, v: 2 }), but(Array(501).fill(session)),
+            JSON.stringify({ ...good, course: "x".repeat(200001) }), but([{ ...session, name: "constructor" }]),
+            but([{ ...session, name: "drop" }]), but([{ ...session, params: { ...session.params, startMs: "1" } }]),
+            but([{ ...session, params: { ...session.params, extra: 1 } }]), but([{ name: "session", params: null }]),
+            but([{ ...answer, params: { ...answer.params, question: "x'}) DETACH DELETE n //" } }])];
+          return { good: Boolean(keep.read(JSON.stringify(good))), bad: bad.map((raw) => keep.read(raw) === null) };
+        }, log);
+        check(read.good && read.bad.every(Boolean), `keep.js reads logs as ${JSON.stringify(read)}`);
+
+        // Pages of their own, each with its own storage, side by side to save time. `seed` runs before the page's
+        // scripts; a log is put there once, so that a page loading itself again finds what keep.js left.
+        const apart = async (seed, arg, then) => {
+          const other = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+          other.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
+          await other.addInitScript(seed, arg);
+          await other.goto(base);
+          await then(other);
+          await other.close();
+        };
+        const dropped = (what, raw, says, loads = 1) => apart(([key, value]) => {
+          if (!sessionStorage.getItem("seeded")) localStorage.setItem(key, value);
+          sessionStorage.setItem("seeded", "yes");
+        }, [KEY, raw], async (other) => {
+          if (loads > 1) await other.waitForEvent("load", { timeout: 120000 });
+          await study(other);
+          const now = { answers: await count(other), stored: await other.evaluate((k) => localStorage.getItem(k), KEY),
+            line: await line(other), button: Boolean(await other.$("#s-kept button")) };
+          check(now.answers === built && now.stored === null && says.test(now.line) && !now.button, `${what}: ${JSON.stringify(now)}`);
+        });
+        const [session, answer] = log.writes;
+        await Promise.all([
+          dropped("a log that is not JSON", "{not a log", /could not be read, so they were removed\.$/),
+          dropped("a log made against another copy of the course", JSON.stringify({ ...log, course: "another course" }),
+            /another copy of the course, so they were removed\.$/),
+          // its third write finds nothing to write to: none of it may stay, and the page loads once more
+          dropped("a log that will not replay", JSON.stringify({ ...log, writes: [session, answer,
+            { name: "answer", params: { ...answer.params, id: "x-1", question: "no-such-question" } }] }),
+          /could not be restored, so they were removed\.$/, 2),
+          // storage blocked, as in some private windows: the page works, and says answers last until a reload
+          apart(() => Object.defineProperty(window, "localStorage",
+            { get() { throw new DOMException("blocked", "SecurityError"); } }), null, async (shut) => {
+            await study(shut);
+            const quiet = await line(shut);
+            await answerOne(shut);
+            const after = { answers: await count(shut), line: await line(shut), button: Boolean(await shut.$("#s-kept button")) };
+            check(after.answers === built + 1 && quiet === after.line && /last until a reload\.$/.test(after.line) && !after.button,
+              `with storage blocked: "${quiet}", then ${JSON.stringify(after)}`);
+          }),
+        ]);
+        console.log("    kept answers: there after a reload, forgotten on request, dropped when unusable, and left out where storage is blocked");
+      } catch (e) {
+        fail(`kept answers did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
       }
       if (notes.length) fail(notes.join("\n      "));
     } catch (e) {
