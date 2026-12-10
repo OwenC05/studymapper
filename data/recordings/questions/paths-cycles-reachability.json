@@ -7,6 +7,22 @@
   "effort": "high",
   "requestId": "req_011ChnbuLwSyUksJdH7WUH9L",
   "recordedAt": "2026-12-07T15:29:18+00:00",
+  "corrections": [
+    {
+      "field": "output.questions[0].stem",
+      "date": "2026-12-10",
+      "foundBy": "A model reading the questions against the book",
+      "originalStem": "A directed graph has edges E = {(0,1), (1,2), (2,3), (3,1)}. Under the textbook's definition, which vertex sequence is a cycle?",
+      "reason": "The stem said 'the textbook's definition' and the course has two textbooks. The other one, and common usage, write a cycle with its first vertex repeated at the end, which is the option '1, 2, 3, 1'. The stem now states the definition it tests."
+    },
+    {
+      "field": "output.questions[2].stem",
+      "date": "2026-12-10",
+      "foundBy": "A model reading the questions against the book",
+      "originalStem": "A directed graph has edges E = {(0,1), (1,2), (2,0), (0,3)}. How should the vertex sequence 0, 1, 2, 0, 3 be classified?",
+      "reason": "The course's other textbook defines a path as a walk that visits each vertex at most once, which makes the option 'It is not a path' right by that book. The stem now states the definitions it tests."
+    }
+  ],
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -40,7 +56,7 @@
   "output": {
     "questions": [
       {
-        "stem": "A directed graph has edges E = {(0,1), (1,2), (2,3), (3,1)}. Under the textbook's definition, which vertex sequence is a cycle?",
+        "stem": "Open Data Structures calls a path v_0,...,v_k a cycle if the edge (v_k,v_0) is also in E. A directed graph has edges E = {(0,1), (1,2), (2,3), (3,1)}. By that definition, which vertex sequence is a cycle?",
         "answer": "1, 2, 3",
         "distractors": [
           {
@@ -88,7 +104,7 @@
         "quote": "If there is a path from some vertex v_i to some vertex v_j then we say that v_j is reachable from v_i."
       },
       {
-        "stem": "A directed graph has edges E = {(0,1), (1,2), (2,0), (0,3)}. How should the vertex sequence 0, 1, 2, 0, 3 be classified?",
+        "stem": "In Open Data Structures a path is any sequence of vertices in which each consecutive pair is an edge, and a path is simple if all of its vertices are unique. A directed graph has edges E = {(0,1), (1,2), (2,0), (0,3)}. By those definitions, how should the vertex sequence 0, 1, 2, 0, 3 be classified?",
         "answer": "It is a path, but not a simple path, because 0 repeats.",
         "distractors": [
           {

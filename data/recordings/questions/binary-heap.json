@@ -7,6 +7,15 @@
   "effort": "high",
   "requestId": "req_011ChnbUTmWvrw1bYwhX8MWS",
   "recordedAt": "2026-12-07T15:23:41+00:00",
+  "corrections": [
+    {
+      "field": "output.questions[0].reason",
+      "date": "2026-12-10",
+      "foundBy": "A model reading the questions against the book",
+      "originalText": "The 1 goes to index 6. Its parent is index (6-1)/2 = 2, which holds 3, so they swap. It then moves up to the root by swapping with the 2. The 3 ends up at index 6, and the other elements stay where they were.",
+      "reason": "The reason said that only the 3 moved. The second swap also moves the 2, from index 0 to index 2."
+    }
+  ],
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -59,7 +68,7 @@
             "about": "heap-property"
           }
         ],
-        "reason": "The 1 goes to index 6. Its parent is index (6-1)/2 = 2, which holds 3, so they swap. It then moves up to the root by swapping with the 2. The 3 ends up at index 6, and the other elements stay where they were.",
+        "reason": "The 1 goes to index 6. Its parent is index (6-1)/2 = 2, which holds 3, so they swap. It then moves up to the root by swapping with the 2. The 2 ends up at index 2 and the 3 at index 6; the other elements stay where they were.",
         "passageId": "ods-10.1",
         "quote": "We do this by repeatedly swapping x with its parent until x is no longer smaller than its parent."
       },
