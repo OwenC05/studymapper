@@ -296,8 +296,12 @@ def play(client: Client, student: ScriptedStudent, target: str) -> Optional[str]
     if not gap_id:
         _show("Assistant: The search found no gap.")
         return None
-    _show(f"Assistant: It is not {words} itself. Your answers point to {_field(text, 'Likely gap')}, "
-          "further back. Here is the chain, in the book's words.")
+    if gap_id == target:  # nothing it needs was answered wrong: the gap is the topic itself
+        _show(f"Assistant: Your answers point to {_field(text, 'Likely gap')} itself: everything it needs, you got "
+              "right. Here it is, in the book's words.")
+    else:
+        _show(f"Assistant: It is not {words} itself. Your answers point to {_field(text, 'Likely gap')}, "
+              "further back. Here is the chain, in the book's words.")
     about = _call(client, "concept", {"id": gap_id})
     read = re.search(r"^Read next: (\S+)", text, re.M)
     if read:

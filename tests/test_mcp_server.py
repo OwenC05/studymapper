@@ -451,6 +451,14 @@ class CommandTest(unittest.TestCase):
             KEPT.write_bytes(said.encode("utf-8"))
         self.assertEqual(said, KEPT.read_text(encoding="utf-8"))
 
+    def test_rehearse_says_so_when_the_target_is_itself_the_gap(self):
+        done = self.run_command("rehearse", "--target", GAP, "--gap", GAP)
+        out = done.stdout.decode("utf-8")
+        self.assertEqual(done.returncode, 0, done.stderr.decode("utf-8", "replace"))
+        self.assertIn("Your answers point to Heap property (heap-property) itself: everything it needs, you got "
+                      "right.", out)
+        self.assertNotIn("It is not", out)
+
 
 def normalised(text):
     """The rehearsal's words with every time and every day replaced by a fixed word."""
