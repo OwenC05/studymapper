@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>StudyMapper</title>
+<!--
+  StudyMapper's study view, an MCP App (specification 2026-01-26, io.modelcontextprotocol/ui).
+  The server serves this one file as ui://studymapper/study. The host shows it inline under a tool call
+  (next_question, answer, gap, question_on, progress) and passes it the tool's result. The view draws a card
+  from the result's text: the labelled lines of the server's contract. Anything it cannot read it shows as plain
+  text. It loads nothing from anywhere, calls no tool itself, and sends a message to the chat only when the
+  student clicks: a letter, or "Teach me ...". The chat stays the record.
+-->
+<style>
+:root {
+  color-scheme: light dark;
+  /* plain fallbacks, used where the host gives no variable */
+  --fb-bg: #ffffff;
+  --fb-bg-2: #f5f4ef;
+  --fb-bg-3: #ebe9e1;
+  --fb-text: #1f1e1d;
+  --fb-text-2: #5f5e5a;
+  --fb-text-3: #85837d;
+  --fb-border: rgba(31, 30, 29, 0.15);
+  --fb-border-2: rgba(31, 30, 29, 0.28);
+  --fb-ring: #2c6fdb;
+  --fb-success: #2a7a4b;
+  --fb-danger: #b42318;
+  --fb-accent: #b4532a;
+  --fb-accent-bg: rgba(217, 119, 87, 0.13);
+}
+:root[data-theme="dark"] {
+  --fb-bg: #262624;
+  --fb-bg-2: #30302e;
+  --fb-bg-3: #3a3a37;
+  --fb-text: #f5f4ef;
+  --fb-text-2: #bdbbb3;
+  --fb-text-3: #94928b;
+  --fb-border: rgba(245, 244, 239, 0.15);
+  --fb-border-2: rgba(245, 244, 239, 0.3);
+  --fb-ring: #7aa7f5;
+  --fb-success: #73c795;
+  --fb-danger: #f08b80;
+  --fb-accent: #e8916c;
+  --fb-accent-bg: rgba(217, 119, 87, 0.2);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --fb-bg: #262624;
+    --fb-bg-2: #30302e;
+    --fb-bg-3: #3a3a37;
+    --fb-text: #f5f4ef;
+    --fb-text-2: #bdbbb3;
+    --fb-text-3: #94928b;
+    --fb-border: rgba(245, 244, 239, 0.15);
+    --fb-border-2: rgba(245, 244, 239, 0.3);
+    --fb-ring: #7aa7f5;
+    --fb-success: #73c795;
+    --fb-danger: #f08b80;
+    --fb-accent: #e8916c;
+    --fb-accent-bg: rgba(217, 119, 87, 0.2);
+  }
+}
+:root {
+  --bg: var(--color-background-primary, var(--fb-bg));
+  --bg-2: var(--color-background-secondary, var(--fb-bg-2));
+  --bg-3: var(--color-background-tertiary, var(--fb-bg-3));
+  --text: var(--color-text-primary, var(--fb-text));
+  --text-2: var(--color-text-secondary, var(--fb-text-2));
+  --text-3: var(--color-text-tertiary, var(--fb-text-3));
+  --border: var(--color-border-primary, var(--fb-border));
+  --border-2: var(--color-border-secondary, var(--fb-border-2));
+  --ring: var(--color-ring-primary, var(--fb-ring));
+  --success: var(--color-text-success, var(--fb-success));
+  --danger: var(--color-text-danger, var(--fb-danger));
+  --accent: var(--fb-accent);
+  --accent-bg: var(--fb-accent-bg);
+  --radius: var(--border-radius-md, 8px);
+  --radius-sm: var(--border-radius-sm, 6px);
+  --sans: var(--font-sans, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  --mono: var(--font-mono, ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace);
+  --size-md: var(--font-text-md-size, 15px);
+  --size-sm: var(--font-text-sm-size, 13.5px);
+  --size-xs: var(--font-text-xs-size, 12px);
+  --semibold: var(--font-weight-semibold, 600);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+body {
+  font-family: var(--sans);
+  font-size: var(--size-md);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: anywhere;
+}
+#card { padding: 14px 16px 12px; display: flow-root; }
+#card > .body { animation: fade 140ms ease-out; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #card > .body { animation: none; } }
+
+.eyebrow {
+  margin: 0 0 4px;
+  font-size: var(--size-xs);
+  color: var(--text-2);
+  letter-spacing: 0.01em;
+}
+.eyebrow b { font-weight: var(--semibold); color: var(--text); }
+.stem { margin: 0 0 10px; font-size: var(--size-md); white-space: pre-wrap; }
+.quiet { color: var(--text-3); font-size: var(--size-xs); }
+.muted { color: var(--text-2); }
+h2 { margin: 0; font-size: 1.12em; font-weight: var(--semibold); line-height: 1.3; }
+h3 { margin: 12px 0 6px; font-size: var(--size-xs); font-weight: var(--semibold); color: var(--text-2); }
+p { margin: 0; }
+
+/* the four options: real buttons */
+.options { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 480px) { .options { grid-template-columns: 1fr 1fr; } }
+.option {
+  display: flex; align-items: flex-start; gap: 8px; width: 100%; min-height: 40px;
+  margin: 0; padding: 8px 10px; text-align: left;
+  font: inherit; font-size: var(--size-sm); line-height: 1.35; color: var(--text);
+  background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius);
+  cursor: pointer;
+}
+.option:hover:not(:disabled) { border-color: var(--border-2); background: var(--bg-3); }
+.option:focus-visible, button:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--ring); outline-offset: 2px;
+}
+.option .key {
+  flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px;
+  font-size: var(--size-xs); font-weight: var(--semibold);
+  border: 1px solid var(--border-2); border-radius: var(--radius-sm); color: var(--text-2); background: var(--bg);
+}
+.option .text { padding-top: 1px; }
+.option:disabled { cursor: default; opacity: 0.55; }
+.option.chosen { opacity: 1; border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.option.chosen .key { background: var(--text); color: var(--bg); border-color: var(--text); }
+.sent { margin-top: 6px; }
+.sent:empty { margin: 0; }
+.sent.ask { color: var(--text); font-size: var(--size-sm); }
+
+/* an answer, quietly */
+.verdict { display: flex; align-items: baseline; gap: 6px; font-size: var(--size-sm); }
+.verdict .mark { font-weight: var(--semibold); }
+.verdict.right .icon { color: var(--success); }
+.verdict.wrong .icon { color: var(--danger); }
+details { margin-top: 6px; font-size: var(--size-sm); }
+summary { cursor: pointer; color: var(--text-2); width: fit-content; border-radius: var(--radius-sm); }
+summary:hover { color: var(--text); }
+details > div { margin-top: 6px; padding-left: 12px; border-left: 2px solid var(--border); display: grid; gap: 6px; }
+.label { color: var(--text-2); }
+q, .quote { font-style: italic; quotes: "\201C" "\201D"; }
+.src { color: var(--text-3); font-size: var(--size-xs); font-style: normal; }
+.split { margin: 12px -16px 12px; border: 0; border-top: 1px solid var(--border); }
+
+/* the gap: the chain from the student's topic back to it */
+.gaphead { display: grid; gap: 2px; margin-bottom: 10px; }
+.gaphead .counts { font-size: var(--size-xs); color: var(--text-2); }
+.chain { list-style: none; margin: 0; padding: 0; }
+.node { position: relative; padding-left: 22px; }
+.node::before {
+  content: ""; position: absolute; left: 4px; top: 0.42em; width: 9px; height: 9px;
+  border-radius: 50%; background: var(--bg); border: 2px solid var(--text-3);
+}
+.node .name { font-weight: var(--semibold); font-size: var(--size-sm); }
+.node .role { margin-left: 6px; font-size: var(--size-xs); color: var(--text-3); font-weight: normal; }
+.node.gap .name { color: var(--accent); }
+.node.gap::before { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.node.gap .role { color: var(--accent); }
+.link { position: relative; margin: 2px 0; padding: 4px 0 8px 22px; font-size: var(--size-xs); }
+.link::before {
+  content: ""; position: absolute; left: 8px; top: -0.3em; bottom: -0.3em; width: 2px; background: var(--border-2);
+}
+.link .how { color: var(--text-2); }
+.link .how b { font-weight: var(--semibold); color: var(--text); }
+.link .check { color: var(--text-3); }
+.link .check.checked { color: var(--text-2); }
+.link blockquote { margin: 3px 0 0; color: var(--text-2); font-size: var(--size-xs); line-height: 1.4; }
+.link blockquote .src { display: block; margin-top: 1px; }
+.notes { margin-top: 8px; font-size: var(--size-sm); color: var(--text-2); }
+.readnext {
+  margin-top: 12px; padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius);
+}
+.readnext .where { flex: 1 1 220px; font-size: var(--size-sm); }
+.readnext .where .label { display: block; font-size: var(--size-xs); }
+.act {
+  flex: none; font: inherit; font-size: var(--size-sm); font-weight: var(--semibold);
+  padding: 7px 12px; border-radius: var(--radius); cursor: pointer;
+  color: var(--bg); background: var(--text); border: 1px solid var(--text);
+}
+.act:hover:not(:disabled) { opacity: 0.88; }
+.act:disabled { cursor: default; opacity: 0.55; }
+
+/* progress */
+.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rows li { font-size: var(--size-sm); }
+.rows .sub { display: block; font-size: var(--size-xs); color: var(--text-2); }
+.pill {
+  display: inline-block; padding: 0 6px; border-radius: 999px; font-size: var(--size-xs);
+  background: var(--bg-2); border: 1px solid var(--border); color: var(--text-2);
+}
+.pill.good { color: var(--success); }
+.pill.gap { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }
+.facts { display: grid; gap: 2px; margin-top: 10px; font-size: var(--size-sm); }
+.searches { margin-top: 6px; }
+.shown-answer { margin-top: 4px; font-size: var(--size-sm); }
+
+/* the line that says what Relate ran */
+.ran {
+  margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--border);
+  font-size: var(--size-xs); line-height: 1.4; color: var(--text-3); display: grid; gap: 2px;
+}
+.ran code { font-family: var(--mono); font-size: 0.95em; }
+pre.plain {
+  margin: 0; white-space: pre-wrap; font-family: var(--sans); font-size: var(--size-sm); color: var(--text);
+}
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main id="card" aria-live="polite" aria-busy="true">
+  <div class="body"><p class="quiet">StudyMapper is waiting for the result.</p></div>
+</main>
+<script>
+"use strict";
+(function () {
+  // ---- the protocol: JSON-RPC 2.0 over postMessage with the host (the view's side, written by hand) ----
+  var PROTOCOL = "2026-01-26";
+  var nextId = 1;
+  var waiting = {};
+  var state = { args: null, tool: null, context: {}, result: null };
+
+  function post(message) { window.parent.postMessage(message, "*"); }
+  function request(method, params) {
+    var id = nextId++;
+    post({ jsonrpc: "2.0", id: id, method: method, params: params || {} });
+    return new Promise(function (resolve, reject) { waiting[id] = { resolve: resolve, reject: reject }; });
+  }
+  function notify(method, params) {
+    var message = { jsonrpc: "2.0", method: method };
+    if (params) message.params = params;
+    post(message);
+  }
+  function reply(id, result) { post({ jsonrpc: "2.0", id: id, result: result }); }
+  function replyError(id, code, text) { post({ jsonrpc: "2.0", id: id, error: { code: code, message: text } }); }
+
+  window.addEventListener("message", function (event) {
+    if (event.source !== window.parent) return;
+    var m = event.data;
+    if (!m || typeof m !== "object" || m.jsonrpc !== "2.0") return;
+    if (m.method === undefined && m.id !== undefined) {           // a response to one of ours
+      var w = waiting[m.id];
+      if (!w) return;
+      delete waiting[m.id];
+      if (m.error) w.reject(m.error); else w.resolve(m.result || {});
+      return;
+    }
+    if (typeof m.method !== "string") return;
+    var params = m.params || {};
+    if (m.id !== undefined) {                                      // a request from the host
+      if (m.method === "ui/resource-teardown" || m.method === "ping") reply(m.id, {});
+      else replyError(m.id, -32601, "Method not found");
+      return;
+    }
+    switch (m.method) {                                            // a notification from the host
+      case "ui/notifications/tool-input":
+        state.args = params.arguments || {};
+        if (!state.result) showWorking();
+        break;
+      case "ui/notifications/tool-result":
+        state.result = params;
+        draw(params);
+        break;
+      case "ui/notifications/tool-cancelled":
+        drawCancelled(params.reason);
+        break;
+      case "ui/notifications/host-context-changed":
+        applyContext(params);
+        break;
+      default:
+        break;                                                     // others are not for this view
+    }
+  });
+
+  // ---- the host's look: theme and style variables ----
+  function applyContext(context) {
+    if (!context || typeof context !== "object") return;
+    for (var key in context) state.context[key] = context[key];
+    var root = document.documentElement;
+    if (context.theme === "light" || context.theme === "dark") {
+      root.setAttribute("data-theme", context.theme);
+      root.style.colorScheme = context.theme;
+    }
+    var vars = context.styles && context.styles.variables;
+    if (vars && typeof vars === "object") {
+      for (var name in vars) {
+        if (/^--[a-z0-9-]+$/.test(name) && typeof vars[name] === "string") root.style.setProperty(name, vars[name]);
+      }
+    }
+    if (context.toolInfo && context.toolInfo.tool && context.toolInfo.tool.name) state.tool = context.toolInfo.tool.name;
+  }
+
+  // ---- the height, whenever it changes ----
+  var lastSize = "", started = false;   // no size before the host has answered ui/initialize
+  function sendSize() {
+    if (!started) return;
+    var rect = document.body.getBoundingClientRect();
+    var width = Math.ceil(rect.width), height = Math.ceil(rect.height);
+    var size = width + "x" + height;
+    if (size === lastSize) return;
+    lastSize = size;
+    notify("ui/notifications/size-changed", { width: width, height: height });
+  }
+  if (typeof ResizeObserver === "function") new ResizeObserver(sendSize).observe(document.body);
+  else window.addEventListener("resize", sendSize);
+
+  // ---- small helpers for building the card ----
+  function el(tag, attrs) {
+    var node = document.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      if (k === "text") node.textContent = attrs[k];
+      else if (k === "className") node.className = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var child = arguments[i];
+      if (child === null || child === undefined || child === false) continue;
+      node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+    }
+    return node;
+  }
+  function render(nodes) {
+    var card = document.getElementById("card");
+    var body = el("div", { className: "body" });
+    nodes.forEach(function (n) { if (n) body.appendChild(n); });
+    card.replaceChildren(body);
+    card.setAttribute("aria-busy", "false");
+    sendSize();
+  }
+  function plain(text) { return el("pre", { className: "plain" }, text); }
+  function stripId(named) {                  // "BinaryHeap (binary-heap)" -> "BinaryHeap": the last group is the id
+    var m = /^(.*\S) \(([^()\s]+)\)$/.exec(named);
+    return m ? m[1] : named;
+  }
+  function idOf(named) {
+    var m = /\(([^()\s]+)\)$/.exec(named);
+    return m ? m[1] : "";
+  }
+  function bookAndSection(source) {          // "Open Data Structures, 10.1 BinaryHeap: ..." -> [book, section]
+    var at = source.indexOf(", ");
+    return at < 0 ? [source, ""] : [source.slice(0, at), source.slice(at + 2)];
+  }
+  function quoteLine(line) {                 // '  "words" (Book, heading)'
+    var m = /^\s+"(.*)" \((.*)\)$/.exec(line);
+    return m ? { quote: m[1], source: m[2] } : null;
+  }
+  function field(lines, label) {
+    for (var i = 0; i < lines.length; i++) if (lines[i].indexOf(label + ": ") === 0) return lines[i].slice(label.length + 2);
+    return null;
+  }
+
+  // ---- reading a result's text ----
+  function textOf(result) {
+    var parts = [];
+    (result && Array.isArray(result.content) ? result.content : []).forEach(function (block) {
+      if (block && block.type === "text" && typeof block.text === "string") parts.push(block.text);
+    });
+    return parts.join("\n");
+  }
+  // A result is one or more parts, each starting with a line "Relate ...": an answer with a target holds the
+  // answer, a blank line, then what next_question gives.
+  function splitParts(text) {
+    var lines = text.replace(/\r\n?/g, "\n").split("\n");
+    var parts = [], current = null;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      var starts = /^Relate /.test(line) && (i === 0 || lines[i - 1] === "");
+      if (starts || current === null) {
+        if (current) { while (current.lines.length && current.lines[current.lines.length - 1] === "") current.lines.pop(); }
+        current = { ran: starts ? line : null, lines: [] };
+        parts.push(current);
+        if (starts) continue;
+      }
+      current.lines.push(line);
+    }
+    return parts;
+  }
+  function kindOf(lines) {
+    function has(prefix) { return lines.some(function (l) { return l.indexOf(prefix) === 0; }); }
+    if (has("Recorded: ")) return "answer";
+    if (has("Question id: ")) return "question";
+    if (has("Likely gap: ")) return "gap";
+    if (has("No answers from ") || has("Answers: ") || has("Search: ")) return "progress";
+    return null;
+  }
+
+  function draw(result) {
+    var text = textOf(result);
+    if (!text.trim()) return render([plain("The result held no text.")]);
+    if (result.isError) return render([plain(text)]);
+    var parts = splitParts(text);
+    var nodes = [], ran = [], drawn = 0, inSearch = parts.length > 1 || !!(state.args && state.args.target);
+    parts.forEach(function (part, i) {
+      if (part.ran) ran.push(part.ran);
+      var kind = kindOf(part.lines), node = null;
+      try {
+        if (kind === "question") node = drawQuestion(part.lines);
+        else if (kind === "answer") node = drawAnswer(part.lines, inSearch);
+        else if (kind === "gap") node = drawGap(part.lines);
+        else if (kind === "progress") node = drawProgress(part.lines);
+      } catch (e) { node = null; }
+      if (node) drawn++;
+      else if (part.lines.length) node = plain(part.lines.join("\n"));
+      if (node) {
+        if (nodes.length) nodes.push(el("hr", { className: "split" }));
+        nodes.push(node);
+      }
+    });
+    if (!drawn) return render([plain(text)]);
+    if (ran.length) {
+      var foot = el("footer", { className: "ran" });
+      ran.forEach(function (line) { foot.appendChild(el("p", { text: line })); });
+      nodes.push(foot);
+    }
+    render(nodes);
+  }
+
+  function showWorking() {
+    var a = state.args || {};
+    var what = a.choice ? "Recording " + String(a.choice).toUpperCase() + "." : "Asking Relate.";
+    render([el("p", { className: "quiet", text: what })]);
+    document.getElementById("card").setAttribute("aria-busy", "true");
+  }
+  function drawCancelled(reason) {
+    render([el("p", { className: "muted", text: "The tool call was cancelled" + (reason ? ": " + reason : ".") })]);
+  }
+
+  // ---- a question: "On: ...", the stem, four buttons ----
+  function drawQuestion(lines) {
+    var at = lines.findIndex(function (l) { return l.indexOf("On: ") === 0; });
+    if (at < 0) return null;
+    var stem = [], options = [], i = at + 1;
+    for (; i < lines.length && !/^[A-H]\) /.test(lines[i]); i++) stem.push(lines[i]);
+    for (; i < lines.length; i++) {
+      var m = /^([A-H])\) (.*)$/.exec(lines[i]);
+      if (!m) break;
+      options.push({ letter: m[1], text: m[2] });
+    }
+    if (!options.length) return null;   // what is left are words for the assistant, not for the card
+    var on = stripId(lines[at].slice(4));
+    var list = el("ul", { className: "options", role: "list" });
+    var status = el("p", { className: "sent quiet", role: "status" });
+    var buttons = [];
+    options.forEach(function (o) {
+      var b = el("button", { type: "button", className: "option", "data-letter": o.letter },
+        el("span", { className: "key", "aria-hidden": "true" }, o.letter),
+        el("span", { className: "text" }, el("span", { className: "sr", text: o.letter + ") " }), o.text));
+      b.addEventListener("click", function () { choose(o.letter, b, buttons, status); });
+      buttons.push(b);
+      list.appendChild(el("li", null, b));
+    });
+    activeQuestion = buttons;
+    return el("section", { className: "question", "aria-label": "Question on " + on },
+      el("p", { className: "eyebrow" }, "On: ", el("b", { text: on })),
+      el("p", { className: "stem", text: stem.join("\n").trim() }),
+      list, status);
+  }
+  var activeQuestion = null;
+  function choose(letter, button, buttons, status) {
+    buttons.forEach(function (b) { b.disabled = true; });
+    button.classList.add("chosen");
+    button.setAttribute("aria-pressed", "true");
+    activeQuestion = null;
+    status.className = "sent quiet";
+    status.textContent = "Sending " + letter + " to the chat.";
+    sendToChat(letter, status, "Sent " + letter + " to the chat.", "Type " + letter + " in the chat.");
+  }
+  function sendToChat(text, status, done, instead) {
+    var settled = false;
+    var slow = setTimeout(function () {
+      if (settled) return;
+      status.className = "sent ask";
+      status.textContent = "No word from the chat yet. If it does not show there, " + instead.charAt(0).toLowerCase() + instead.slice(1);
+      sendSize();
+    }, 8000);
+    request("ui/message", { role: "user", content: [{ type: "text", text: text }] }).then(function (result) {
+      settled = true; clearTimeout(slow);
+      if (result && result.isError) throw result;
+      status.className = "sent quiet";
+      status.textContent = done;
+      sendSize();
+    }).catch(function () {
+      settled = true; clearTimeout(slow);
+      status.className = "sent ask";
+      status.textContent = instead;
+      sendSize();
+    });
+  }
+  // A letter key chooses, as a click does, while the question waits for a choice.
+  document.addEventListener("keydown", function (event) {
+    if (!activeQuestion || event.ctrlKey || event.metaKey || event.altKey) return;
+    var t = event.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+    var letter = (event.key || "").toUpperCase();
+    var b = activeQuestion.find(function (x) { return x.getAttribute("data-letter") === letter; });
+    if (b && !b.disabled) { event.preventDefault(); b.click(); }
+  });
+
+  // ---- an answer: right or wrong, the rest behind a closed disclosure ----
+  function drawAnswer(lines, inSearch) {
+    var recorded = field(lines, "Recorded");
+    if (recorded !== "right" && recorded !== "wrong") return null;
+    var right = recorded === "right";
+    var chose = state.args && state.args.choice ? String(state.args.choice).toUpperCase() : "";
+    var rightAnswer = field(lines, "Right answer"), why = field(lines, "Why"),
+        book = field(lines, "The book"), mis = field(lines, "Misunderstanding");
+    var verdict = el("p", { className: "verdict " + recorded },
+      el("span", { className: "mark icon", "aria-hidden": "true" }, right ? "✓" : "✗"),
+      el("span", { className: "mark" }, right ? "Right" : "Wrong"),
+      chose && /^[A-H]$/.test(chose) ? el("span", { className: "quiet", text: "You chose " + chose + "." }) : null);
+    var more = el("div");
+    if (rightAnswer) more.appendChild(el("p", null, el("span", { className: "label", text: "Right answer: " }), rightAnswer));
+    if (why) more.appendChild(el("p", null, el("span", { className: "label", text: "Why: " }), why));
+    if (book) {
+      var bq = /^"(.*)" \((.*)\)$/.exec(book);
+      more.appendChild(bq
+        ? el("p", null, el("span", { className: "label", text: "The book: " }), el("q", { text: bq[1] }), " ",
+            el("span", { className: "src", text: "(" + bq[2] + ")" }))
+        : el("p", null, el("span", { className: "label", text: "The book: " }), book));
+    }
+    if (mis) more.appendChild(el("p", null, el("span", { className: "label", text: "Misunderstanding: " }), mis));
+    var section = el("section", { className: "answer", "aria-label": "Your answer was " + recorded }, verdict);
+    if (!inSearch && rightAnswer) {
+      section.appendChild(el("p", { className: "muted shown-answer" },
+        "Right answer: " + rightAnswer));
+      more.removeChild(more.firstChild);
+    }
+    if (more.childNodes.length) {
+      section.appendChild(el("details", null,
+        el("summary", { text: "Why, and the book" }), more));
+    }
+    return section;
+  }
+
+  // ---- the gap: the chain drawn from the topic back to it ----
+  var LINK = /^(.+?) needs (.+) \(([^()]+)\)\. (.+?)\.?$/;
+  var TOOL_WORDS = /\b(find_concept|next_question|question_on|record_explanation|concept and passage|call [a-z_]+)\b/;
+  function forStudent(line) {                // the sentences of a note, less those addressed to the assistant
+    return line.replace(/\.\s+/g, ".\u0000").split("\u0000").map(function (s) {
+      if (!TOOL_WORDS.test(s)) return s;
+      var semi = s.indexOf("; ");
+      return semi > 0 && !TOOL_WORDS.test(s.slice(0, semi)) ? s.slice(0, semi) + "." : "";
+    }).filter(Boolean).join(" ");
+  }
+  function drawGap(lines) {
+    var gaps = [], counts = null, links = [], reads = [], notes = [];
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i], m;
+      if (line === "Search over.") continue;
+      if (line.indexOf("Likely gap: ") === 0) { gaps.push(line.slice(12)); continue; }
+      if ((m = /^Questions asked: (\d+)\. Concepts in reach: (\d+)\.$/.exec(line))) { counts = line; continue; }
+      if ((m = /^Read next: (\S+) \((.*)\)$/.exec(line))) { reads.push({ id: m[1], source: m[2] }); continue; }
+      if ((m = LINK.exec(line)) && !/^\s/.test(line)) {
+        var link = { later: m[1], earlier: m[2], how: m[3], check: m[4], quote: null };
+        var q = i + 1 < lines.length ? quoteLine(lines[i + 1]) : null;
+        if (q) { link.quote = q; i++; }
+        links.push(link);
+        continue;
+      }
+      if (quoteLine(line)) continue;
+      var said = forStudent(line);
+      if (said) notes.push(said);
+    }
+    if (!gaps.length) return null;
+    var named = gaps.filter(function (g) { return g !== "none yet" && g !== "none left"; });
+    var out = el("section", { className: "gap" });
+    if (!named.length) {
+      out.setAttribute("aria-label", gaps[0] === "none left" ? "No gap left" : "No gap found yet");
+      out.appendChild(el("div", { className: "gaphead" },
+        el("p", { className: "eyebrow", text: "Likely gap" }),
+        el("h2", { text: gaps[0] === "none left" ? "None left" : "None yet" }),
+        counts ? el("p", { className: "counts", text: counts }) : null));
+      notes.forEach(function (n) { out.appendChild(el("p", { className: "notes", text: n })); });
+      return out;
+    }
+    var names = named.map(stripId);
+    // Chains: a new one starts where a link does not go on from the last link's earlier concept.
+    var chains = [];
+    links.forEach(function (l) {
+      var last = chains.length ? chains[chains.length - 1] : null;
+      if (last && last[last.length - 1].earlier === l.later) last.push(l); else chains.push([l]);
+    });
+    var steps = chains.length ? chains[0].length : 0;
+    out.setAttribute("aria-label", "Likely gap: " + names.join(" and "));
+    out.appendChild(el("div", { className: "gaphead" },
+      el("p", { className: "eyebrow", text: named.length > 1 ? "Likely gaps" : "Likely gap" }),
+      el("h2", { text: names.join(" and ") }),
+      chains.length === 1 && steps
+        ? el("p", { className: "counts", text: steps + (steps === 1 ? " step" : " steps") + " back from " + chains[0][0].later })
+        : null));
+    chains.forEach(function (chain) {
+      var ol = el("ol", { className: "chain", "aria-label": "From " + chain[0].later + " back to " + chain[chain.length - 1].earlier });
+      ol.appendChild(el("li", { className: "node" }, el("span", { className: "name", text: chain[0].later }),
+        el("span", { className: "role", text: "your topic" })));
+      chain.forEach(function (l) {
+        var checked = /^Judged right/.test(l.check);
+        ol.appendChild(el("li", { className: "link" },
+          el("span", { className: "how" }, "needs ", el("b", { text: l.earlier }), " (" + l.how + ")"),
+          el("span", { className: "check" + (checked ? " checked" : "") }, " · " + l.check + "."),
+          l.quote ? el("blockquote", null, el("q", { text: l.quote.quote }), " ",
+            el("span", { className: "src", text: l.quote.source })) : null));
+        var isGap = names.indexOf(l.earlier) >= 0;
+        ol.appendChild(el("li", { className: "node" + (isGap ? " gap" : "") },
+          el("span", { className: "name", text: l.earlier }),
+          isGap ? el("span", { className: "role", text: "the gap" }) : null));
+      });
+      out.appendChild(ol);
+    });
+    notes.forEach(function (n) { out.appendChild(el("p", { className: "notes", text: n })); });
+    if (counts) out.appendChild(el("p", { className: "notes", text: counts }));
+    named.forEach(function (g, k) {
+      var read = reads[k] || null, name = stripId(g);
+      var where = read ? bookAndSection(read.source) : null;
+      var status = el("p", { className: "sent quiet", role: "status" });
+      var teach = el("button", { type: "button", className: "act", text: named.length > 1 ? "Teach me " + name : "Teach me this" });
+      var ask = "Teach me " + name + " from the book, then let me explain it back.";
+      teach.addEventListener("click", function () {
+        teach.disabled = true;
+        sendToChat(ask, status, "Asked the chat to teach " + name + ".", "Type in the chat: " + ask);
+      });
+      out.appendChild(el("div", { className: "readnext" },
+        el("p", { className: "where" },
+          el("span", { className: "label", text: "Read next" }),
+          where ? el("span", null, el("b", { text: where[1] || where[0] }), where[1] ? el("span", { className: "muted", text: ", " + where[0] }) : null)
+                : el("span", { text: name })),
+        teach));
+      out.appendChild(status);
+    });
+    return out;
+  }
+
+  // ---- progress: the searches, then what is shown and what is ready next ----
+  function drawProgress(lines) {
+    if (lines.some(function (l) { return l.indexOf("No answers from ") === 0; })) {
+      return el("section", { className: "progress", "aria-label": "Progress" },
+        el("p", { className: "eyebrow", text: "Your progress" }), el("h2", { text: "No answers yet" }));
+    }
+    var out = el("section", { className: "progress", "aria-label": "Progress" },
+      el("p", { className: "eyebrow", text: "Your progress" }));
+    var searches = [], facts = [], last = [], shown = null, ready = null, inLast = false;
+    lines.forEach(function (line) {
+      var m;
+      if (inLast) { last.push(line); return; }
+      if (line === "Last answers:") { inLast = true; return; }
+      if ((m = /^Search: (.+) \(([^()]+)\), (.+?) to (.+?): (.+); (.+?)\.$/.exec(line))) {
+        searches.push({ name: m[1], days: m[3] === m[4] ? m[3] : m[3] + " to " + m[4], now: m[5], latest: m[6] });
+        return;
+      }
+      if (line.indexOf("Search: none yet") === 0) return;
+      if (line.indexOf("Shown: ") === 0) { shown = line.slice(7); return; }
+      if (line.indexOf("Ready next: ") === 0) { ready = line.slice(12); return; }
+      if ((m = /^(Answers|Latest answer wrong|Wrong before, right since): (.*)$/.exec(line))) {
+        facts.push({ label: m[1], text: m[1] === "Answers" ? m[2] : m[2].split("; ").map(stripId).join("; ") });
+        return;
+      }
+      if (line.trim()) facts.push({ label: null, text: line });
+    });
+    out.appendChild(el("h2", { text: searches.length ? (searches.length === 1 ? "Your search" : "Your searches") : "Your answers" }));
+    if (searches.length) {
+      var ul = el("ul", { className: "rows searches" });
+      searches.forEach(function (s) {
+        var gap = /^likely gap: (.*)$/.exec(s.now);
+        ul.appendChild(el("li", null,
+          el("b", { text: s.name }), " ",
+          gap ? el("span", { className: "pill gap", text: "gap: " + gap[1].split(" and ").map(stripId).join(" and ") })
+              : el("span", { className: "pill good", text: s.now }),
+          el("span", { className: "sub", text: s.days + " · " + s.latest })));
+      });
+      out.appendChild(ul);
+    }
+    if (facts.length) {
+      var f = el("div", { className: "facts" });
+      facts.forEach(function (x) {
+        f.appendChild(el("p", null, x.label ? el("span", { className: "label", text: x.label + ": " }) : null, x.text));
+      });
+      out.appendChild(f);
+    }
+    function list(title, text) {
+      if (text === null) return;
+      out.appendChild(el("h3", { text: title }));
+      var items = text.split("; ").filter(Boolean);
+      var ul = el("ul", { className: "rows" });
+      items.forEach(function (item) {
+        var m = /^(.*\S) \(([^()\s]+)\)(?:: (.*)|, (built on .*))?$/.exec(item);
+        if (m) ul.appendChild(el("li", null, el("b", { text: m[1] }), m[3] || m[4] ? el("span", { className: "sub", text: m[3] || m[4] }) : null));
+        else ul.appendChild(el("li", { className: "muted", text: item.charAt(0).toUpperCase() + item.slice(1) }));
+      });
+      out.appendChild(ul);
+    }
+    list("Shown", shown);
+    list("Ready next", ready);
+    if (last.length) {
+      var d = el("details", null, el("summary", { text: "Last answers" }), el("div"));
+      last.forEach(function (l) { d.lastChild.appendChild(el("p", { text: l })); });
+      out.appendChild(d);
+    }
+    return out;
+  }
+
+  // ---- start: ui/initialize, then ui/notifications/initialized ----
+  request("ui/initialize", {
+    appInfo: { name: "studymapper-study", version: "0.1.0" },
+    appCapabilities: { availableDisplayModes: ["inline"] },
+    protocolVersion: PROTOCOL
+  }).then(function (result) {
+    applyContext(result && result.hostContext);
+    started = true;
+    notify("ui/notifications/initialized");
+    sendSize();
+  }).catch(function () {
+    started = true;
+    notify("ui/notifications/initialized");
+    sendSize();
+  });
+})();
+</script>
+</body>
+</html>
