@@ -35,25 +35,7 @@
 .hero__proof { font-size: var(--t-small); color: var(--muted); }
 @media (min-width: 1024px) { .hero--collage .hero__text { align-self: center; } }
 
-/* the trace's own answer, drawn large in the lit frame: three boxes in the graph's colours, each needing the one
-   under it. The whole picture is the way into the trace. The kit's entrance settles the frame as before. */
-a.hero__art { display: block; color: var(--p-ink); cursor: pointer; }
-a.hero__art:focus-visible { border-radius: var(--r-lg); }
-.hero__art > .sm-hchain { inset: 0; width: auto; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--s-5); }
-.sm-hnode { display: grid; justify-items: center; gap: 4px; width: min(400px, 100%); margin: 0; padding: 16px 22px; border-radius: 18px; text-align: center;
-  box-shadow: 0 18px 36px -20px rgb(16 32 80 / .55); transition: transform 160ms var(--ease-out); }
-.sm-hnode b { font: 500 22px/1.25 var(--font-text); letter-spacing: -0.01em; }
-.sm-hnode span { font-size: 14px; line-height: 1.4; }
-.sm-hnode--start { background: var(--p-ink); color: #ffffff; }
-.sm-hnode--start span { color: #c9c9c9; }
-.sm-hnode--suspect { background: var(--sm-tint); color: var(--p-accent); border: 2px solid var(--p-accent); }
-.sm-hnode--top { padding-block: 20px; background: var(--p-accent); color: #ffffff; }
-.sm-hnode--top b { font: var(--display-weight) 32px/1.15 var(--font-display); letter-spacing: -0.02em; }
-/* an arrow down to what the box above needs, with the word on it */
-.sm-hlink { position: relative; display: flex; align-items: center; width: 100%; height: 56px; margin: 0; padding-left: calc(50% + 14px); font: 500 14px/1 var(--font-mono); color: color-mix(in oklab, var(--p-accent) 60%, #000); }   /* 4.5:1 and more on the lit ground */
-.sm-hlink::before { content: ""; position: absolute; left: calc(50% - 1.5px); top: 0; bottom: 8px; width: 3px; background: var(--p-accent); }
-.sm-hlink::after { content: ""; position: absolute; left: calc(50% - 7px); bottom: 1px; border: 7px solid transparent; border-top: 9px solid var(--p-accent); border-bottom: 0; }
-@media (hover: hover) and (pointer: fine) { a.hero__art:hover .sm-hnode--top { transform: translateY(-3px); } }
+/* the first screen's picture is drawn by hero.js and styled in hero.css */
 @media (max-width: 639px) {
   /* the words and the two buttons side by side leave the picture its part of the first screen */
   main > section.hero { --hgap: 22px; }
@@ -61,15 +43,6 @@ a.hero__art:focus-visible { border-radius: var(--r-lg); }
   .hero__proof { font-size: 13px; }
   .hero .btn-row { flex-direction: row; }
   .hero .btn-row > .btn { flex: 1 1 0; width: auto; padding-inline: var(--s-3); }
-  .hero__art > .sm-hchain { padding: var(--s-2) var(--s-4); }
-  .sm-hnode { gap: 2px; padding: 8px 12px; border-radius: 14px; }
-  .sm-hnode b { font-size: 17px; }
-  .sm-hnode span { font-size: 13px; }
-  .sm-hnode--start span { display: none; }
-  .sm-hnode--top { padding-block: 10px; }
-  .sm-hnode--top b { font-size: 22px; }
-  .sm-hlink { height: 26px; font-size: 13px; }
-  .sm-hlink::after { border-width: 6px; border-top-width: 7px; border-bottom-width: 0; left: calc(50% - 6px); }
 }
 
 /* ---------------------------------------------------------------- section heads */
