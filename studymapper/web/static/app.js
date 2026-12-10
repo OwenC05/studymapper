@@ -9,6 +9,7 @@ import * as explore from "./explore.js";
 import * as made from "./made.js";
 import * as checks from "./checks.js";
 import * as consoleView from "./console.js";
+import * as hero from "./hero.js";
 import { restore } from "./keep.js";
 
 const SECTIONS = { trace, study, you: findgap, map: explore, made, checks, query: consoleView };
@@ -133,7 +134,7 @@ function facts() {
     $("f-relate").previousElementSibling.textContent = "Relate, embedded in Python";
     $("f-ms").previousElementSibling.textContent = "The trace, timed in Python";
     // the hero says where Relate runs, and under `serve` that is not the browser
-    $("hero-proof").textContent = $("hero-proof").textContent.replace("Runs in your browser", "Runs in Python on this machine");
+    $("hero-proof").textContent = $("hero-proof").textContent.replace("No server and no model: Relate runs in this tab", "No model: Relate runs in Python on this machine");
   }
 }
 
@@ -205,4 +206,5 @@ async function main() {
   watch();
 }
 
+hero.start();   // the first screen's picture plays from data/hero.json at once; it does not wait for Relate
 main();

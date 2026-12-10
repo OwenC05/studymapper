@@ -1,0 +1,141 @@
+/* The first screen's picture (hero.js): the trace as a graph in the kit's lit frame. Rows run down it, one for
+   each link back; the chain to the first suspect stands in the middle as labelled boxes, and every other
+   concept the trace reached is a quiet dot. The verdict and its receipt are a card under the graph.
+   hero.js gives every element its place (left, top, width, rotate) and the moment it appears (--d). All that
+   moves is transform and opacity; the frame, the graph and the card keep their sizes from the first paint. */
+
+.hero__art.sm-hero { display: flex; flex-direction: column;
+  --sm-h-edge: color-mix(in oklab, var(--ground-ink) 24%, transparent);
+  --sm-h-ring: color-mix(in oklab, var(--ground-ink) 46%, transparent);
+  --sm-h-shadow: 0 12px 26px -16px rgb(16 32 80 / .6); }
+
+/* the whole picture is the way into the full trace: one link laid over it, under the controls */
+.sm-hero__open { position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
+.sm-hero__open:focus-visible { outline: 2px solid var(--p-ink); outline-offset: -5px; }
+
+.sm-hero__graph { position: relative; z-index: 1; flex: 1 1 0; min-height: 0; margin: 22px 24px 16px; }
+.sm-hero__graph > * { position: absolute; }
+
+/* a link the walk followed, and a concept it reached: quiet */
+.sm-he { height: 1px; margin-top: -.5px; background: var(--sm-h-edge); transform-origin: 0 50%; }
+.sm-hd { width: 10px; height: 10px; translate: -50% -50%; border-radius: 50%; background: #ffffff; box-shadow: inset 0 0 0 1.5px var(--sm-h-ring); }
+.sm-hd--cleared { background: color-mix(in oklab, var(--ground-ink) 34%, var(--ground-bg)); box-shadow: none; }
+.sm-hd--suspect { background: var(--sm-tint); box-shadow: inset 0 0 0 1.5px var(--p-accent); }
+
+/* the chain: a lit link, its word, and a box for each concept, in the trace view's colours */
+.sm-hl { height: 3px; margin-top: -1.5px; border-radius: 2px; background: var(--p-accent); transform-origin: 0 50%; }
+.sm-hl::after { content: ""; position: absolute; right: -2px; top: 50%; translate: 0 -50%; border: 6px solid transparent; border-left: 9px solid var(--p-accent); border-right: 0; }
+.sm-ht { translate: -50% -50%; padding: 2px 7px; border-radius: 6px; background: #ffffff; white-space: nowrap;
+  font: 500 12px/1.3 var(--font-mono); color: color-mix(in oklab, var(--p-accent) 70%, #000); }
+.is-beside > .sm-ht { translate: 8px -50%; padding: 1px 6px; font-size: 11px; }   /* a short link: its word beside it */
+.is-tight > .sm-ht { display: none; }
+.sm-hp { translate: -50% -50%; width: max-content; max-width: min(100%, 330px); padding: 9px 16px; border-radius: 12px;
+  background: #ffffff; color: var(--p-ink); box-shadow: inset 0 0 0 1.5px var(--p-accent), var(--sm-h-shadow);
+  font: 500 15px/1.25 var(--font-text); letter-spacing: -0.005em; text-align: center; text-wrap: balance; }
+.sm-hp--start { background: var(--p-ink); color: #ffffff; box-shadow: var(--sm-h-shadow); }
+.sm-hp--suspect { background: var(--sm-tint); color: var(--p-accent); }
+.sm-hp--top { background: var(--p-accent); color: #ffffff; box-shadow: var(--sm-h-shadow); }
+.sm-hp--top::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 2px var(--p-accent); opacity: 0; pointer-events: none; }
+.sm-hc { translate: -50% -100%; white-space: nowrap; font-size: 13px; line-height: 1.3; color: var(--ground-ink); }
+
+/* the verdict and its receipt. The card's height is the same before and after Relate has run here. */
+.sm-hero__card { position: relative; z-index: 1; flex: none; margin: 0 16px 16px; padding: 16px 20px 12px; border-radius: 14px;
+  background: #ffffff; box-shadow: 0 18px 36px -22px rgb(16 32 80 / .5); transition: transform 160ms var(--ease-out); }
+.sm-hero__verdict { min-height: 88px; }
+.sm-hero__verdict > p { margin: 0; }
+.sm-hero__kicker { display: flex; align-items: center; gap: 8px; font: 500 13px/1.3 var(--font-mono); color: var(--p-accent); }
+.sm-hero__kicker::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 3px; background: var(--p-accent); }
+.sm-hero__verdict > .sm-hero__name { margin-top: 3px; font: var(--display-weight) 34px/1.12 var(--font-display); letter-spacing: -0.025em; color: var(--p-ink); text-wrap: balance; }
+.sm-hero__verdict > .sm-hero__why { margin-top: 5px; font-size: 15px; line-height: 1.4; color: var(--p-ink); }
+.sm-hero__receipt { position: relative; z-index: 3; min-height: 49px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--sm-line);
+  font-size: 13px; line-height: 1.45; color: var(--p-muted); }
+.sm-hero__receipt > * { margin: 0; }
+#hero-ran { color: var(--p-ink); }
+#hero-ran b { font-weight: 600; }
+.sm-hero__receipt .sm-timing { font-weight: 600; font-variant-numeric: normal; }
+/* While Relate starts the second line says where the picture came from, and no more: the page's loading words
+   (say() in app.js writes them to every .sm-wait) are on the trace's own screen. If Relate does not start,
+   down() puts its words and its "Try again" in the line's place, shown here at the receipt's size. */
+.sm-hero span.sm-wait { display: none; }
+.sm-hero .sm-wait { padding: 0; color: inherit; }
+.sm-hero div.sm-wait, .sm-hero div.sm-wait > p { display: inline; margin: 0 !important; }
+.sm-hero div.sm-wait .sm-failed { padding: 0; border-radius: 0; background: none; box-shadow: none; font-size: 0; }   /* its first words only: the reason is on the trace's own screen, and still read out */
+.sm-hero div.sm-wait .sm-failed b { font-size: var(--sm-h-small, 13px); color: var(--p-ink); }
+.sm-hero div.sm-wait .sm-hint { display: none; }
+.sm-hero div.sm-wait .sm-btn { height: 22px; margin: -2px 0 -2px 6px; padding: 0 10px; font-size: 12px; vertical-align: middle; }
+
+.sm-hero__replay { position: absolute; z-index: 3; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 6px; height: 30px;
+  padding: 0 12px 0 9px; border: 0; border-radius: 999px; background: color-mix(in oklab, #ffffff 62%, transparent); color: var(--ground-ink);
+  font: 500 13px/1 var(--font-text); cursor: pointer; transition: transform 160ms var(--ease-out), background-color 160ms ease; }
+.sm-hero__replay[hidden] { display: none; }
+.sm-hero__replay::before { content: ""; position: absolute; inset: -7px; }   /* 44px to press */
+.sm-hero__replay svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sm-hero__replay:active { transform: scale(.97); }
+.sm-hero__replay:focus-visible { outline: 2px solid var(--p-ink); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .sm-hero__replay:hover { background: #ffffff; }
+  .sm-hero__open:hover ~ .sm-hero__card { transform: translateY(-2px); }
+}
+
+/* ----- the play. "wait": drawn, not yet in view. "run": each element comes in at its own moment. Any other
+   state, and reduced motion, is the finished picture. */
+.sm-hero[data-play="wait"] :is(.sm-hero__graph > *, .sm-hero__card) { opacity: 0; }
+/* "none": no file to draw from (under `serve`), so nothing until Relate has run; the card shows only if Relate fails */
+.sm-hero[data-play="none"] .sm-hero__card:not(:has(div.sm-wait)) { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .sm-hero[data-play="run"] :is(.sm-hc, .sm-hp, .sm-ht, .sm-hero__card, .sm-hero__verdict > p, #hero-ran, #hero-where) {
+    animation: sm-h-rise 420ms var(--ease-out) var(--d, 0ms) both; }
+  .sm-hero[data-play="run"] .sm-hd { animation: sm-h-pop 300ms var(--ease-out) var(--d, 0ms) both; }
+  .sm-hero[data-play="run"] .sm-he { animation: sm-h-draw 260ms var(--ease-out) var(--d, 0ms) both; }
+  .sm-hero[data-play="run"] .sm-hl { animation: sm-h-line 360ms var(--ease-in-out) var(--d, 0ms) both; }
+  .sm-hero[data-play="run"] .sm-hp--top::after { animation: sm-h-ping 900ms var(--ease-out) calc(var(--d, 0ms) + 140ms) both; }
+  /* the receipt has just become this tab's own */
+  .sm-hero__receipt.is-fresh > * { animation: sm-h-fresh 700ms var(--ease-out) both; }
+  .sm-hero__receipt.is-fresh > * + * { animation-delay: 80ms; }
+}
+@keyframes sm-h-rise { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+@keyframes sm-h-pop { from { opacity: 0; transform: scale(.4); } }
+@keyframes sm-h-draw { from { opacity: 0; transform: scaleX(0); } }
+@keyframes sm-h-line { from { transform: scaleX(0); } }
+@keyframes sm-h-ping { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(1.3, 1.9); } }
+@keyframes sm-h-fresh { from { opacity: 0; transform: translateY(4px); } }
+
+/* between a tablet and a laptop the words have five columns: the headline a size down, so its first clause keeps one line */
+@media (min-width: 1024px) and (max-width: 1199px) { #hero-h { font-size: 50px; } }
+
+/* a laptop's screen: the card closes up, so the graph keeps its rows */
+@media (min-width: 640px) and (max-height: 799px) {
+  .sm-hero__graph { margin: 16px 20px 12px; }
+  .sm-hero__card { margin: 0 12px 12px; padding: 12px 16px 10px; }
+  .sm-hero__verdict { min-height: 76px; }
+  .sm-hero__verdict > .sm-hero__name { font-size: 28px; }
+  .sm-hero__verdict > .sm-hero__why { margin-top: 3px; font-size: 14px; }
+  .sm-hero__receipt { min-height: 44px; margin-top: 8px; padding-top: 7px; font-size: 12.5px; }
+}
+
+/* a phone: the picture under the words, in what the first screen has left */
+@media (max-width: 639px) {
+  /* the words give the picture room: three lines of headline, three of the sentence */
+  #hero-h { font-size: 34px; }
+  #hero-h ~ .hero__lead { max-width: none; }
+  #hero-h ~ .btn-row { margin-top: var(--s-5); }
+  #hero-h ~ .hero__proof { margin-top: var(--s-4); }
+  .hero__art.sm-hero { min-height: 340px; margin-top: var(--s-5); }
+  .sm-hero__graph { margin: 10px 10px 8px; }
+  .sm-hd { width: 7px; height: 7px; }
+  .sm-hl::after { border-width: 5px; border-left-width: 7px; border-right-width: 0; }
+
+  .sm-hp { max-width: min(100%, 290px); padding: 5px 11px; border-radius: 9px; font-size: 13px; }
+  .sm-hc { font-size: 12px; }
+  .sm-hero__card { margin: 0 8px 8px; padding: 10px 14px 9px; border-radius: 12px; }
+  .sm-hero__verdict { min-height: 62px; }
+  .sm-hero__kicker { font-size: 12px; }
+  .sm-hero__verdict > .sm-hero__name { margin-top: 1px; font-size: 23px; }
+  .sm-hero__verdict > .sm-hero__why { margin-top: 2px; font-size: 13px; }
+  /* the receipt's two lines run on as one short paragraph */
+  .sm-hero__receipt { --sm-h-small: 12px; min-height: 41px; margin-top: 7px; padding-top: 6px; font-size: 12px; line-height: 1.4; }
+  #hero-ran, #hero-where { display: inline; }
+  /* the caption has the row: Replay is its sign alone, the word kept for a screen reader */
+  .sm-hero__replay { top: 5px; right: 5px; width: 28px; height: 28px; padding: 0; justify-content: center; }
+  .sm-hero__replay > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
