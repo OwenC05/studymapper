@@ -101,6 +101,28 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
       if (verdict === expected.verdict) console.log(`    the trace names ${verdict}, the gap the script planted`);
       else fail(`the trace names ${verdict}, not ${expected.verdict}`);
 
+      // The verdict gives its chain in words. Cutting the chain's last link moves the verdict and says what it
+      // pointed to before; putting the link back brings the planted gap back.
+      const chain = await page.$$eval("#t-verdict .sm-path li b", (bs) => bs.map((b) => b.textContent.trim()));
+      if (chain.length >= 2 && chain[chain.length - 1] === expected.verdict) console.log(`    its chain in words: ${chain.join(", which needs ")}`);
+      else fail(`the verdict's chain does not end at ${expected.verdict}: ${JSON.stringify(chain)}`);
+      try {
+        await page.click("#t-verdict button[data-cut]");
+        await page.waitForSelector("#t-verdict .verdict-was", { timeout: 30000 });
+        const after = (await page.textContent("#t-verdict .verdict-name")).trim();
+        const was = (await page.textContent("#t-verdict .verdict-was")).trim();
+        if (after !== expected.verdict && was.includes(expected.verdict)) console.log(`    with that chain's last link cut it names ${after}, and says it pointed to ${expected.verdict}`);
+        else fail(`after a cut the verdict reads "${after}" and "${was}"`);
+        await page.click("#t-cuts button[data-restore]");
+        await page.waitForFunction((name) => {
+          const n = document.querySelector("#t-verdict .verdict-name");
+          return n && n.textContent.trim() === name && !document.querySelector("#t-cuts button[data-restore]");
+        }, expected.verdict, { timeout: 30000 });
+        console.log(`    with the link put back it names ${expected.verdict} again`);
+      } catch (e) {
+        fail(`cutting a link and putting it back: ${e.message.split("\n")[0]}`);
+      }
+
       for (const [view, selector] of VIEWS) {
         await page.evaluate((v) => { location.hash = v; }, view);
         try {
