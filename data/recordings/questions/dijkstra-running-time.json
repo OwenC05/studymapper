@@ -7,6 +7,15 @@
   "effort": "high",
   "requestId": "req_011ChnbUU5cb4kGcYzht85qT",
   "recordedAt": "2026-12-07T15:23:42+00:00",
+  "corrections": [
+    {
+      "field": "output.questions[0].stem",
+      "date": "2026-12-10",
+      "foundBy": "A model reviewing the page as a judge",
+      "originalStem": "Dijkstra (the version that Inserts a vertex the first time its distance label drops from ∞) runs on a graph with no negative edges, 100 vertices and 500 edges. What is the most priority-queue operations it can perform in total?",
+      "reason": "700 is the sum of the textbook's three separate upper bounds. Each successful relaxation either inserts a vertex or decreases a key. Even with 500 successful relaxations, the first insert and 100 extractions bring the total to at most 601."
+    }
+  ],
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -40,7 +49,7 @@
   "output": {
     "questions": [
       {
-        "stem": "Dijkstra (the version that Inserts a vertex the first time its distance label drops from ∞) runs on a graph with no negative edges, 100 vertices and 500 edges. What is the most priority-queue operations it can perform in total?",
+        "stem": "Dijkstra (the version that Inserts a vertex the first time its distance label drops from ∞) runs on a graph with no negative edges, 100 vertices and 500 edges. What do the textbook's three separate bounds on priority-queue operations add up to?",
         "answer": "700: up to 500 DecreaseKey calls plus up to 100 Inserts and up to 100 ExtractMins",
         "distractors": [
           {
