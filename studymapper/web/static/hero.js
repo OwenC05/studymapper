@@ -440,7 +440,13 @@ export function start() {
   for (const [type, on] of [["pointerenter", true], ["pointerleave", false], ["focus", true], ["blur", false]]) {
     button.addEventListener(type, () => mark(on));
   }
-  $("hero-open").addEventListener("click", () => { if (H.params) hand(); });
+  $("hero-open").addEventListener("click", (e) => {
+    // The cut button is narrower once it reads "Put it back", and this link lies under where it was. So the
+    // second click of a double click on the button lands here, if the trace has answered by then. That is not
+    // a press on the picture: it opens nothing and hands nothing over (rows.js leaves a prevented click alone).
+    if (performance.now() - H.cutAt < CUT_PAUSE) { e.preventDefault(); return; }
+    if (H.params) hand();
+  });
   new ResizeObserver(place).observe(H.graph);
   PHONE.addEventListener("change", place);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);   // the boxes were measured in a fallback font

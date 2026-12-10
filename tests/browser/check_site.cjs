@@ -401,6 +401,29 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         check(back.chain.join(" > ") === hero.chain.join(" > ") && back.count === hero.count && back.cut === hero.cut && back.kicker === "Likely gap" && back.ran === hero.ran,
           `with the link put back it shows ${back.name} by ${back.chain.join(" > ")}, “${back.kicker}”, “${back.ran}”`);
 
+        // A double click at a person's speed: by its second click the trace has answered, the button reads "Put it
+        // back" and is narrower, and the click lands where the button was, on the picture's link. It must not
+        // open the full trace, move the page or hand the cut over. (The double click above is 12 ms apart, so
+        // both of its clicks land on the button.)
+        await page.waitForTimeout(450);   // past the pause after the press above
+        const spot = await page.evaluate(() => { const r = document.getElementById("hero-cut").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+        const place = () => page.evaluate(() => ({ hash: location.hash, y: Math.round(scrollY), open: document.querySelector('.sm-row__head[aria-controls="trace"]').getAttribute("aria-expanded"),
+          cuts: document.querySelectorAll("#t-cuts button[data-restore]").length, trace: (document.querySelector("#t-verdict .verdict-name")?.textContent || "").trim() }));
+        const stood = await place();
+        await page.mouse.click(spot.x, spot.y);
+        await page.waitForFunction(() => document.getElementById("hero-cut").textContent.trim() === "Put it back", null, { timeout: 30000 });
+        const under = await page.evaluate(([x, y]) => (document.elementFromPoint(x, y) || {}).id || "", [spot.x, spot.y]);
+        await page.mouse.click(spot.x, spot.y);
+        await page.waitForTimeout(500);
+        const second = await shown(page), stands = await place();
+        check(second.name === next.name && second.cut === "Put it back" && JSON.stringify(stands) === JSON.stringify(stood),
+          `a second click where the cut button was (now on #${under}) left the first screen on ${second.name}, “${second.cut}”, and the page at ${JSON.stringify(stands)}; before it, ${JSON.stringify(stood)}`);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.waitForTimeout(450);
+        await page.click("#hero-cut");   // put it back
+        await page.waitForFunction((name) => document.getElementById("hero-name")?.textContent === name, hero.name, { timeout: 30000 });
+        await page.waitForSelector('#hero-art[data-play="done"]', { timeout: 15000 });
+
         const apart = async (options, route, then) => {
           const other = await browser.newPage({ viewport: { width: 1440, height: 900 }, ...options });
           other.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
