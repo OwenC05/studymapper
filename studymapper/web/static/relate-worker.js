@@ -57,7 +57,9 @@ function rebuild(relate, store) {
   return { db, differs, totals, loadMs, checkMs: performance.now() - started - loadMs };
 }
 
-// One of the page's queries: {columns, rows, ms}, or what Relate refused it with.
+// One of the page's queries: {columns, rows, ms}, or what Relate refused it with. `broke` is for an error that
+// leaves the store locked, so that it answers nothing more: running out of stack on a very deeply nested query
+// does that, and the stack in a worker can be shorter than the page's.
 function answer(db, { id, cypher, params }) {
   try {
     const t = performance.now();
@@ -67,6 +69,11 @@ function answer(db, { id, cypher, params }) {
     const rows = envelope.rows || [];
     return { id, columns: envelope.columns || (rows[0] ? Object.keys(rows[0]) : []), rows, ms };
   } catch (error) {
+    try {
+      db.execute("RETURN 1", null);
+    } catch {
+      return { id, broke: errorText(error) };
+    }
     return { id, failed: errorText(error) };
   }
 }

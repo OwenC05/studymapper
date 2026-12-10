@@ -43,42 +43,57 @@ function python(config) {
 }
 
 function wasm(config, say) {
-  say("Loading Relate, compiled to WebAssembly, into this tab…");
-  const worker = new Worker(new URL("relate-worker.js", import.meta.url), { type: "module" });
-  const asked = new Map();   // the queries sent and not yet answered, by number
+  const asked = new Map();   // the queries asked and not yet answered, by number, in the order asked
   let sent = 0;
-  let stopped = null;        // why the worker will answer nothing more
+  let worker = null;         // null while a worker is still rebuilding the store
+  let stopped = null;        // why nothing more will be answered
   // Queries run one at a time, in the order they are asked.
   const run = (cypher, params = {}) => new Promise((resolve, reject) => {
     if (stopped) { reject(stopped); return; }
-    asked.set(++sent, { resolve, reject });
-    worker.postMessage({ id: sent, cypher, params: JSON.stringify(params) });
+    const message = { id: ++sent, cypher, params: JSON.stringify(params) };
+    asked.set(message.id, { message, resolve, reject });
+    worker?.postMessage(message);
   });
-  const answered = ({ id, refused, failed, ...answer }) => {
-    const query = asked.get(id);
-    asked.delete(id);
-    if (refused !== undefined) query.reject(new QueryError(refused));
-    else if (failed !== undefined) query.reject(new Error(failed));
-    else query.resolve(answer);
-  };
-  return new Promise((resolve, reject) => {
+  // A new worker, with its own rebuilt copy of the store; resolves once it takes queries.
+  const start = (say) => new Promise((resolve, reject) => {
+    const next = new Worker(new URL("relate-worker.js", import.meta.url), { type: "module" });
     const stop = (error) => {
       stopped = error;
-      worker.terminate();
+      next.terminate();
       for (const query of asked.values()) query.reject(error);
       asked.clear();
       reject(error);
     };
-    worker.onerror = (event) => stop(new Error(event.message || "Relate's worker did not load"));
-    worker.onmessage = ({ data }) => {
+    next.onerror = (event) => stop(new Error(event.message || "Relate's worker did not load"));
+    next.onmessage = ({ data }) => {
       if (data.id) answered(data);
       else if (data.done) say(`Rebuilding the example store in this tab: ${data.done} of ${data.of}…`);
       else if (data.again) {
         console.warn(`The copy of the store differs (${data.again.join("; ")}). Rebuilding it once more.`);
         say("This tab's copy of the store did not match the one it was built from. Rebuilding it…");
-      } else if (data.ready) resolve({ kind: "wasm", relate: config.relate, store: config.store, ...data.ready, run });
-      else if (data.differs) stop(new CopyError(data.differs));
+      } else if (data.ready) {
+        worker = next;
+        for (const { message } of asked.values()) worker.postMessage(message);
+        resolve(data.ready);
+      } else if (data.differs) stop(new CopyError(data.differs));
       else stop(new Error(data.failed));
     };
   });
+  const answered = ({ id, refused, failed, broke, ...answer }) => {
+    const query = asked.get(id);
+    asked.delete(id);
+    if (broke !== undefined) {
+      // That store answers nothing more. Drop its worker and rebuild in a new one, which takes what is waiting.
+      worker.onmessage = null;
+      worker.terminate();
+      worker = null;
+      start(() => {}).catch((error) => console.error(error));
+      query.reject(new QueryError(`${broke}. Relate could not go on, so this tab's copy of the store is being `
+        + "rebuilt; anything written to it on this visit is gone."));
+    } else if (refused !== undefined) query.reject(new QueryError(refused));
+    else if (failed !== undefined) query.reject(new Error(failed));
+    else query.resolve(answer);
+  };
+  say("Loading Relate, compiled to WebAssembly, into this tab…");
+  return start(say).then((ready) => ({ kind: "wasm", relate: config.relate, store: config.store, ...ready, run }));
 }

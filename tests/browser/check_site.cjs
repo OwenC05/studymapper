@@ -167,6 +167,21 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
       if (frames >= 5) console.log(`    the page drew ${frames} frames while the console ran a slow query`);
       else fail(`the page did not go on drawing while the console ran a slow query (${frames} frames)`);
 
+      // A query nested past a worker's stack locks Relate's store. The page must still answer the next one.
+      const typed = async (cypher) => {
+        await page.fill("#c-cypher", cypher);
+        await page.evaluate(() => {
+          document.getElementById("c-result").textContent = "";
+          document.getElementById("c-run").click();
+        });
+        await page.waitForSelector("#c-result th, #c-result .error", { timeout: 60000 });
+        return page.textContent("#c-result");
+      };
+      await typed(`RETURN ${"(".repeat(480)}1${")".repeat(480)} AS x`);
+      const after = await typed("MATCH (c:Concept) RETURN count(*) AS still");
+      if (/still\s*\d+/.test(after)) console.log("    after a query nested too deeply to run, the console still answers");
+      else fail(`after a deeply nested query the console no longer answers: ${after.replace(/\s+/g, " ").slice(0, 160)}`);
+
       // The self-check, with the faults above (only a page served from here can be given one). Lost once, the
       // first copy is thrown away and the second used. A link short every time, no answer is shown and each panel
       // that needs Relate says why, with a way to try again; the checks need no Relate.
