@@ -118,7 +118,7 @@ function engineLine() {
     const n = (x) => x.toLocaleString("en-GB");
     const c = e.checked;
     const again = c.first.length ? "; a first copy differed and was thrown away" : "";
-    return h`No model runs in it. Relate ${e.relate}, compiled to WebAssembly, runs in this tab, and every panel on this page is a query on it.
+    return h`No model runs in it. Relate ${e.relate}, compiled to WebAssembly, runs in this tab${e.thread === "page" ? " on the page's own thread" : ""}, and every panel on this page is a query on it.
       <span style="display:block;margin-top:12px;font-size:var(--t-small);color:var(--muted)">Store rebuilt here in ${took(e.loadMs)} (checked: ${n(c.nodes)} nodes and ${n(c.relationships)} relationships, as built${again}).</span>`;
   }
   return h`No model runs in it. Relate ${e.relate} is embedded in the Python process that serves this page, with <code>${e.store}</code> open read-only, and every panel on this page is a query on it.`;
