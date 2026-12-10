@@ -67,6 +67,15 @@ def result(graph: Graph, student: str, target: str) -> List[Row]:
     return graph.run_named("find_gap_result", {"student": student, "target": target})
 
 
+def still_possible(graph: Graph, student: str, target: str) -> int:
+    """How many concepts the gap can still be, counted as the page counts them (leftOf in web/static/findgap.js):
+    the concepts still open, and the ones the answers so far stop at. find_gap_result gives a row for each of
+    those and does not count them as open, so a search that has named its gap has one left, not none."""
+    rows, found = next_rows(graph, student, target), result(graph, student, target)
+    still_open = rows[0]["open"] if rows else found[0]["open"] if found else 0
+    return still_open + len(found)
+
+
 # Writing answers, only ever into a copy.
 
 def _is_example(graph: Graph) -> bool:
@@ -350,7 +359,9 @@ def _cmd_ask(target: Optional[str]) -> int:
                 break
             options = sitting.options(row["question"])
             print()
-            print(f"Question {sitting.count + 1}, on {row['name']} ({row['open']} concepts still open):")
+            # the page's count and the page's words for it: "14 still possible" there is 14 here too
+            print(f"Question {sitting.count + 1}, on {row['name']} "
+                  f"({still_possible(graph, sitting.student, target)} still possible):")
             print(_wrap(graph.run(STEM, {"question": row["question"]})[0]["stem"], "  "))
             for letter, option in zip("abcdefgh", options):
                 print(_wrap(f"{letter}) {option['text']}", "    "))

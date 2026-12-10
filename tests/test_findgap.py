@@ -7,13 +7,16 @@ pairs; about 14 minutes when it was last run). `python -m studymapper find-gap -
 sweep without the Python check and prints the figures.
 """
 
+import builtins
 import contextlib
 import io
 import os
 import random
+import re
 import statistics
 import sys
 import unittest
+from unittest import mock
 
 from studymapper import cli, findgap
 from studymapper.build import EXAMPLE_STORE
@@ -202,6 +205,36 @@ class FindGapTest(unittest.TestCase):
         self.assertIn("not an exam", said)
         self.assertEqual(self.run_cli("--simulate", "heap-property")[0], 2)
         self.assertEqual(self.run_cli("--simulate", "tarjan-scc", "--target", "binary-heap")[0], 2)
+
+    def test_the_command_counts_what_the_page_counts_in_the_pages_words(self):
+        """A sitting on Dijkstra's running time: the first question, on BinaryHeap, missed and the rest right.
+        Before the second question the page says "14 still possible": the 13 concepts still open and the one the
+        wrong answer stops at (leftOf in findgap.js). The command printed the 13 alone, as "concepts still open"."""
+        target, real = "dijkstra-running-time", findgap.Sitting.answer
+
+        def scripted(sitting, question, option):   # whatever is typed: the first answer wrong, the rest right
+            want = sitting.count > 0
+            return real(sitting, question, next(o for o in sitting.options(question) if bool(o["correct"]) == want))
+
+        out = io.StringIO()
+        with mock.patch.object(findgap.Sitting, "answer", scripted), \
+                mock.patch.object(builtins, "input", lambda prompt="": "a"), \
+                mock.patch.object(sys, "stdin", mock.Mock(isatty=lambda: True)), contextlib.redirect_stdout(out):
+            code = cli.main(["find-gap", "--target", target])
+        asked = re.findall(r"^Question (\d+), on (.+) \((\d+) still possible\):$", out.getvalue(), re.M)
+        self.assertEqual(code, 0)
+        self.assertEqual([(number, count) for number, _, count in asked[:2]], [("1", "31"), ("2", "14")])
+        self.assertEqual(asked[0][1], self.rule.names["binary-heap"])
+        self.assertEqual(len(asked), out.getvalue().count("Question "))   # every question's line is in those words
+        self.assertNotIn("still open", out.getvalue())
+        # the same from the two queries: all that is open before an answer, then the open ones and the one stopped at
+        sitting = findgap.Sitting(self.graph, "counted", "Counted", "", invented=True)
+        first = findgap.next_concept(self.graph, "counted", target)
+        self.assertEqual(findgap.still_possible(self.graph, "counted", target), first["open"])
+        sitting.answer_as(first["question"], False)
+        still_open = findgap.next_rows(self.graph, "counted", target)[0]["open"]
+        self.assertEqual((still_open, len(findgap.result(self.graph, "counted", target))), (13, 1))
+        self.assertEqual(findgap.still_possible(self.graph, "counted", target), 14)
 
     def test_the_command_does_not_wait_when_there_is_no_terminal(self):
         code, said = self.run_cli()
