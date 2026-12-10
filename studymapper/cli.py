@@ -17,6 +17,7 @@ from studymapper import __version__
 from studymapper.context import register as register_context
 from studymapper.course import register as register_course
 from studymapper.findgap import register as register_findgap
+from studymapper.mcp import register as register_mcp
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 EXAMPLE_STORE = REPO_DIR / "store" / "example"
@@ -586,6 +587,7 @@ def _parser() -> Tuple[argparse.ArgumentParser, List[str]]:
     register_context(commands)
     register_course(commands)
     register_findgap(commands)
+    register_mcp(commands)
 
     build = command(
         "build-example", "rebuild the example store from data/, into work/example",
