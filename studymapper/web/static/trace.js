@@ -4,7 +4,8 @@ import { app, run, h, put, $, day, msText, plural, word, Word, lowerFirst, KIND,
   openInConsole, whereShort, reducedMotion, zoomControls } from "./util.js";
 import { colours, FONT, makeGraph, lines } from "./graph.js";
 
-const T = { asOf: 0, excluded: [], rows: [], top: null, selected: null, question: null, run: null, cy: null, token: 0 };
+const T = { asOf: 0, excluded: [], rows: [], top: null, selected: null, question: null, run: null, cy: null, token: 0,
+  unseen: false };   // unseen: the graph has not been on screen yet, so its chain waits to be lit
 const NEED = 3, CLEAR = 2;   // the trace's $need and $clear, as run here and as the words below give them
 const VERDICT = {
   suspect: ["Suspected", `at least ${word(NEED)} more answers against it than for it`],
@@ -16,7 +17,8 @@ const ORDER = ["suspect", "unclear", "untested", "cleared"];
 
 // The tree reads left to right, a column for each number of links back. Every concept is a labelled box,
 // as tall as its label needs: the label is measured in the page's own font before anything is placed.
-const W = 168, PAD_X = 10, PAD_Y = 7, FS = 12.5, LH = 1.3, GAP_X = 36, GAP_IN = 8, GAP_FAMILY = 18;
+// The columns stand far enough apart for a lit link to carry its word, "needs".
+const W = 168, PAD_X = 10, PAD_Y = 7, FS = 12.5, LH = 1.3, GAP_X = 56, GAP_IN = 8, GAP_FAMILY = 18;
 const labelOf = (r) => (r.verdict === "cleared" ? `✓ ${r.name}` : r.name);
 const bold = (r) => r.hops === 0 || r.verdict === "suspect";
 const heightOf = (r) => Math.round(2 * PAD_Y + FS * LH * lines(labelOf(r), W - 2 * PAD_X, FS, bold(r) ? 500 : 400));
@@ -42,7 +44,13 @@ function style() {
       width: 1.2, "line-color": c.line, "curve-style": "round-taxi", "taxi-direction": "rightward",
       "taxi-turn": `${GAP_X / 2}px`, "taxi-turn-min-distance": 6, "taxi-radius": 6, "target-arrow-shape": "triangle",
       "target-arrow-color": c.line, "arrow-scale": 0.7 } },
-    { selector: "edge.lit", style: { width: 2.5, "line-color": c.accent, "target-arrow-color": c.accent, "z-index": 10 } },
+    // the chain to the picked concept reads as a path: each of its links says "needs", and the rest steps back
+    { selector: "edge.lit", style: {
+      width: 3, "line-color": c.accent, "target-arrow-color": c.accent, "arrow-scale": 0.9, "z-index": 10,
+      label: "needs", "font-family": FONT, "font-size": 12, "font-weight": 600, color: c.accent,
+      "text-background-color": c.white, "text-background-opacity": 1, "text-background-padding": 3,
+      "text-background-shape": "round-rectangle" } },
+    { selector: ".off", style: { opacity: 0.3 } },
   ];
 }
 
@@ -52,7 +60,20 @@ export async function start() {
   renderQuestion();
   renderControls();
   wire();
+  // The chain is lit link by link the first time the graph is on screen, not while it waits below the hero.
+  T.unseen = !reducedMotion() && "IntersectionObserver" in window;
   await retrace(true);
+  if (!T.unseen) return;
+  const steps = Array.from({ length: 21 }, (_, i) => i / 20);
+  new IntersectionObserver(([e], io) => {
+    // most of the graph in view, or, where the pane is taller than the screen, much of the screen
+    const tall = e.rootBounds ? e.rootBounds.height : window.innerHeight;
+    if (e.intersectionRatio < 0.6 && e.intersectionRect.height < 0.4 * tall) return;
+    io.disconnect();
+    if (!T.unseen) return;
+    T.unseen = false;
+    light(true);
+  }, { threshold: steps }).observe($("t-graph"));
 }
 
 async function retrace(animate = false) {
@@ -76,6 +97,7 @@ async function retrace(animate = false) {
 }
 
 function select(id) {
+  T.unseen = false;
   T.selected = id;
   for (const b of $("t-candidates").querySelectorAll("button[data-id]")) b.setAttribute("aria-pressed", String(b.dataset.id === id));
   light(false);
@@ -123,10 +145,17 @@ function renderVerdict() {
   const planted = top.id === sam.gap
     ? h`<p class="verdict-check"><span aria-hidden="true">✓</span><span>The gap the script planted. The trace is not told which it is.</span></p>`
     : h`<p class="verdict-check nomatch"><span>The script planted a different gap: ${conceptName(sam.gap)}.</span></p>`;
+  // The chain in words, for whoever cannot read it off the graph: a screen reader, or a phone that shows part of it.
+  const path = top.hops ? h`<ol class="sm-path" aria-label="From the question to ${top.name}">${top.chain.map((id, i) =>
+    h`<li>${i ? "which needs " : "The question tests "}<b>${conceptName(id)}</b></li>`)}</ol>` : "";
   put(node, h`<p class="verdict-lead">${lead}</p>
     <h3 class="verdict-name">${top.name}</h3>
+    ${path}
     <p class="verdict-why">${Word(top.passes)} right ${top.passes === 1 ? "answer" : "answers"} for it, ${plural(top.fails + top.hits, "wrong answer")} against it.</p>
-    ${planted}${found}`);
+    ${planted}
+    <p class="verdict-next">A lead to check, not a verdict. <a class="sm-link" href="#study">Check it with a question</a></p>
+    ${top.hops ? h`<p class="verdict-next"><a class="sm-link" href="#t-evidence">The book's words for each link ↓</a></p>` : ""}
+    ${found}`);
 }
 
 function asOfText(i) {
@@ -299,7 +328,8 @@ function light(animate) {
   const cy = T.cy;
   if (!cy) return;
   const token = ++T.token;
-  cy.elements().removeClass("lit focus");
+  cy.elements().removeClass("lit focus off");
+  if (T.unseen) return;
   const row = T.rows.find((r) => r.id === T.selected);
   if (!row) return;
   const steps = [];
@@ -307,6 +337,8 @@ function light(animate) {
     steps.push(cy.getElementById(`${l.from}>${l.to}`));
     steps.push(cy.getElementById(row.chain[i + 1]));
   });
+  // everything off the chain steps back, so the chain reads as the answer; the question's own concept has no chain
+  if (steps.length) cy.elements().difference(cy.collection(steps).union(cy.getElementById(row.chain[0]))).addClass("off");
   const finish = () => cy.getElementById(row.id).addClass("focus");
   if (!animate || reducedMotion()) {
     steps.forEach((e) => e.addClass("lit"));
