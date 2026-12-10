@@ -45,7 +45,7 @@ function againstTheCount(walk, count) {
   const adds = "the walk adds the chain and the book's words for each link.";
   if (walk === count) return `That count finds as many; ${adds}`;
   if (walk < count) return `That count finds ${count - walk} more than the trace does; ${adds}`;
-  return h`The trace finds ${walk - count} more ${walk - count === 1 ? "gap" : "gaps"} than that count. <span class="sm-caveat">Read that lead with care: it comes from how the trace ranks suspects, a rule chosen after the first run, and every invented student here is scripted in the way that ranking rewards. <a class="sm-link" href="https://github.com/OwenC05/studymapper/blob/main/docs/benchmark.md">Where the lead comes from</a></span>`;
+  return h`The trace finds ${walk - count} more ${walk - count === 1 ? "gap" : "gaps"} than that count. <span class="sm-caveat">Read that lead with care: it comes from how the trace ranks suspects, a rule chosen after the first run, and every invented student here is scripted in the way that ranking rewards. <a class="sm-link" href="https://github.com/OwenC05/studymapper/blob/main/docs/benchmark.md#how-the-rule-was-chosen">Where the lead comes from</a></span>`;
 }
 
 export async function start() {
