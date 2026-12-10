@@ -278,6 +278,9 @@
 .sm-cypher .c-key { color: var(--p-accent); font-weight: 500; }
 .sm-cypher .c-comment { color: #6b6f78; }
 .sm-cypher .c-param { font-weight: 500; }
+/* strings, and node labels and relationship types: each at least 5.8 to 1 on the white and the pale code grounds */
+.sm-cypher .c-string { color: #1d6b45; }
+.sm-cypher .c-label { color: #8a4b08; }
 /* a long line wraps under its own start, two characters in, so a judge reads the query without scrolling sideways */
 .sm-cypher--wrap { white-space: normal; }
 .sm-cypher--wrap .ln { display: block; min-height: 1.6em; padding-left: calc((var(--i, 0) + 2) * 1ch); text-indent: -2ch; white-space: pre-wrap; overflow-wrap: anywhere; }
