@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from studymapper import __version__
+from studymapper.context import register as register_context
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 EXAMPLE_STORE = REPO_DIR / "store" / "example"
@@ -293,6 +294,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     demo = commands.add_parser("demo", help="print what the example store holds (no key, read-only)")
     demo.add_argument("--store", default=str(EXAMPLE_STORE), help="a Relate store folder (default: store/example)")
     demo.set_defaults(func=cmd_demo)
+    register_context(commands)
 
     build = commands.add_parser("build-example", help="rebuild the example store from data/ (no key)")
     build.add_argument("--out", default=str(REPO_DIR / "work" / "example"), help="where to build (default: work/example)")
