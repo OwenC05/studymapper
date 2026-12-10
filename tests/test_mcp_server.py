@@ -150,6 +150,14 @@ class ProtocolTest(unittest.TestCase):
         failed, text = self.client.call("progress", {})  # the server goes on after every failure
         self.assertFalse(failed, text)
 
+    def test_before_any_answer_the_gap_is_none_yet_and_progress_says_so(self):
+        failed, text = self.client.call("gap", {"target": TARGET})
+        self.assertFalse(failed, text)
+        self.assertEqual(field(text, "Likely gap"), "none yet")
+        self.assertIn("Questions asked: 0. Concepts in reach: 31.", text)
+        failed, text = self.client.call("progress", {})
+        self.assertIn("No answers from scripted-student in this store yet.", text)
+
     def test_tools_list_gives_the_ten_tools_with_their_schemas_and_annotations(self):
         tools = self.client.request("tools/list")["result"]["tools"]
         self.assertEqual([t["name"] for t in tools], ["find_concept", "next_question", "answer", "gap", "question_on",
@@ -254,8 +262,24 @@ class SittingTest(unittest.TestCase):
             failed, last = client.call("answer", {"question": field(check, "Question id"),
                                                   "choice": self.student.letter(field(check, "Question id"), right=True)})
             self.assertEqual(field(last, "Recorded"), "right")
+            self.assertEqual(first_line_files(last), ["question.cypher", "write_attempts.cypher"])  # no target
             self.assertEqual(count(client, "MATCH (:Student {id: 'tester', invented: true})-[:HAD]->(s:Session) "
                                            "RETURN count(s) AS n"), 1)
+            # the answers given in the search keep it; the one given after, without a target, does not
+            self.assertEqual(count(client, f"MATCH (a:Attempt {{target: '{TARGET}'}}) RETURN count(a) AS n"), 6)
+            self.assertEqual(count(client, "MATCH (a:Attempt) WHERE a.id STARTS WITH 'tester-' AND a.target IS NULL "
+                                           "RETURN count(a) AS n"), 1)
+            # back up the chain: with the gap now right, the graph names the next concept, then none is left
+            failed, gap = client.call("gap", {"target": TARGET})
+            self.assertEqual(field(gap, "Likely gap"), "BinaryHeap (binary-heap)")
+            failed, check = client.call("question_on", {"concept": "binary-heap"})
+            question = field(check, "Question id")
+            client.call("answer", {"question": question, "choice": self.student.letter(question, right=True)})
+            failed, gap = client.call("gap", {"target": TARGET})
+            self.assertFalse(failed, gap)
+            self.assertEqual(field(gap, "Likely gap"), "none left")
+            self.assertEqual(first_line_files(gap), ["find_gap_result.cypher", "mcp/find_gap_reach.cypher"])
+            self.assertIn("has since been answered right", gap)
         finally:
             status = client.close()
         self.assertEqual(status, 0)  # standard input closed: the server closes the store and stops
@@ -267,14 +291,19 @@ class SittingTest(unittest.TestCase):
         try:
             failed, text = client.call("progress", {})
             self.assertFalse(failed, text)
-            self.assertEqual(first_line_files(text), ["mastery.cypher", "ready_next.cypher", "answers.cypher"])
-            self.assertTrue(field(text, "Answers").startswith("7 over 1 session"), text)
-            self.assertIn("Heap property (heap-property-q", text)
+            self.assertEqual(first_line_files(text), ["mcp/searches.cypher", "find_gap_result.cypher", "mastery.cypher",
+                                                      "ready_next.cypher", "answers.cypher"])
+            self.assertRegex(text, r"\nSearch: Dijkstra running time with a binary heap \(dijkstra-running-time\), "
+                                   r"\w+ \d+ \w+ to \w+ \d+ \w+: no gap left; no answer on it yet\.\n")
+            self.assertTrue(field(text, "Answers").startswith("8 over 1 session"), text)
+            self.assertEqual(field(text, "Wrong before, right since"),
+                             "BinaryHeap (binary-heap); Heap property (heap-property)")
+            self.assertEqual(field(text, "Latest answer wrong"), "none")
             failed, text = client.call("question_on", {"concept": GAP})
             self.assertEqual(field(text, "Question id"), "heap-property-q3")  # the one question on it not yet answered
             failed, text = client.call("answer", {"question": field(text, "Question id"), "choice": "A"})
             self.assertFalse(failed, text)
-            self.assertEqual(field(text, "Attempt id"), "tester-a008")
+            self.assertEqual(field(text, "Attempt id"), "tester-a009")
             self.assertEqual(first_line_files(text), ["question.cypher", "mcp/write_session.cypher",
                                                       "write_attempts.cypher"])
             self.assertEqual(count(client, "MATCH (:Student {id: 'tester'})-[:HAD]->(s:Session) RETURN count(s) AS n"),
@@ -293,7 +322,7 @@ class SittingTest(unittest.TestCase):
             second = start(self.store)
             failed, text = second.call("progress", {})
             self.assertFalse(failed, text)
-            self.assertTrue(field(text, "Answers").startswith("8 over 2 sessions"), text)
+            self.assertTrue(field(text, "Answers").startswith("9 over 2 sessions"), text)
             failed, text = second.call("answer", {"question": "priority-queue-q2", "choice": "A"})
             self.assertTrue(failed)
             self.assertIn("Another chat has this store open for writing", text)
@@ -303,7 +332,7 @@ class SittingTest(unittest.TestCase):
             # the first records, and the second sees it at its next call
             failed, text = first.call("answer", {"question": "priority-queue-q2", "choice": "A"})
             self.assertFalse(failed, text)
-            self.assertEqual(count(second, "MATCH (a:Attempt {id: 'tester-a009'}) RETURN count(a) AS n"), 1)
+            self.assertEqual(count(second, "MATCH (a:Attempt {id: 'tester-a010'}) RETURN count(a) AS n"), 1)
         finally:
             if second is not None:
                 self.assertEqual(second.close(), 0)

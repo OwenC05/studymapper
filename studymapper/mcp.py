@@ -51,23 +51,28 @@ INSTRUCTIONS = (
     "Structures by Pat Morin and Algorithms by Jeff Erickson: data structures and graph algorithms), the "
     "prerequisite links between them with the book's words for each, {questions} multiple-choice questions, and "
     "this student's own answers, kept from one chat to the next. Use these tools when the student studies these "
-    "topics, asks why they keep getting something wrong, or asks what to study next.\n\n"
-    "To find what the student is missing: find_concept gives the topic's id; then next_question. Put each question "
-    "to the student word for word, with its lettered options, and wait for their choice; if they are unsure, ask for "
-    "their best guess. Record it with answer, passing the target, which gives the next question until the search "
-    "ends and names the likely gap. The graph names the gap, not you. During the search say only whether they were "
-    "right; keep explanations for the end.\n\n"
-    "Then teach the gap from the book: concept and passage give its words, so quote them and say where they come "
-    "from, and say when a link has not been checked. Ask the student to explain it back in their own words; record "
-    "that with record_explanation, marking the key points they covered. Then check with question_on and answer. "
-    "progress shows what this student has shown in earlier chats; cypher reads anything else in the graph.\n\n"
+    "topics, is stuck on one, asks why they keep getting something wrong, or asks what to study next.\n\n"
+    "At the start of a chat, call progress: it says what this student worked on before and what the graph says "
+    "now.\n\n"
+    "When the student is stuck on a topic, find the earlier idea they are missing before you explain anything. "
+    "find_concept gives the topic's id; then next_question. Put each question to the student word for word, with its "
+    "lettered options, and wait for their choice; if they are unsure, ask for their best guess. Record it with "
+    "answer, passing the target: that gives the next question, until the search ends and names the likely gap. The "
+    "graph names the gap, not you. During the search say only whether they were right.\n\n"
+    "Then show why: the chain of steps from their topic back to the gap, with the book's words for each, saying when "
+    "a step has not been checked. Teach the gap from the book: concept and passage give its words, so quote them and "
+    "say where they come from. Ask the student to explain it back in their own words; record that with "
+    "record_explanation, marking the key points they covered, and tell them which they missed. Then check with "
+    "question_on and answer. When they get it right, call next_question with the same target again: the graph goes "
+    "on from what they have now shown. Check each concept it names the same way until no gap is left, then give them "
+    "a question on the topic they came with (question_on).\n\n"
     "Never invent a link, a quote, a question or a number. If a tool says it failed, tell the student."
 )
 
 CYPHER_SCHEMA = (
     "Labels: Course, Module, Passage {id, heading, text, locator}, Concept {id, name, summary, position}, "
     "Point {position, text}, Question {id, stem, reason, quote, passageId}, Option {id, position, text, correct}, "
-    "Misconception {text}, Student {id, name, invented}, Session {id, startMs}, Attempt {id, atMs, correct}, "
+    "Misconception {text}, Student {id, name, invented}, Session {id, startMs}, Attempt {id, atMs, correct, target (the search it was given in)}, "
     "Explanation {id, atMs, text, markedBy}. "
     "Relationships: (Course)-[:HAS_MODULE]->(Module)-[:HAS_PASSAGE]->(Passage)-[:INTRODUCES {quote}]->(Concept); "
     "(Concept)-[:REQUIRES {kind: 'uses'|'assumes', status: 'active'|'rejected', origin: 'reviewed'|'extracted', "
@@ -175,8 +180,19 @@ class Steps:
         else:
             self.parts.append((kind, what, [name + ".cypher"]))
 
+    @staticmethod
+    def _files(files: List[str]) -> List[str]:
+        """The files in order, a file run several times in a row named once with how many times."""
+        out: List[str] = []
+        for i, name in enumerate(files):
+            if i and name == files[i - 1]:
+                continue
+            times = next((n for n in range(i, len(files)) if files[n] != name), len(files)) - i
+            out.append(name if times == 1 else f"{name} ({times} times)")
+        return out
+
     def line(self, weighed: str = "") -> str:
-        said = [f"ran {_and(files)}" if kind == "ran" else f"wrote {what} ({', '.join(files)})"
+        said = [f"ran {_and(self._files(files))}" if kind == "ran" else f"wrote {what} ({', '.join(files)})"
                 for kind, what, files in self.parts]
         if len(said) > 1:
             said[-1] = "then " + said[-1]
@@ -356,7 +372,7 @@ def _question_lines(q: Row) -> List[str]:
 
 
 def _plural(n: int, thing: str) -> str:
-    return f"{n} {thing}{'' if n == 1 else 's'}"
+    return f"{n} {thing}{'' if n == 1 else 'es' if thing.endswith(('s', 'ch')) else 's'}"
 
 
 class Tools:
@@ -427,13 +443,19 @@ class Tools:
         rows = self.store.read(steps, "find_gap_result", {"student": student, "target": target})
         if not rows:
             reach = self.store.read(steps, "mcp/find_gap_reach", {"student": student, "target": target})[0]
-            lines = ["Likely gap: none yet", f"Questions asked: {reach['asked']}. Concepts in reach: {reach['reach']}."]
+            counted = f"Questions asked: {reach['asked']}. Concepts in reach: {reach['reach']}."
+            if reach["wrong"]:
+                return "no gap is left", [
+                    "Likely gap: none left", counted,
+                    f"Every concept this student got wrong within four links of {self.name(target)} has since been "
+                    "answered right" + (", and the search has nothing left to ask." if over else
+                                        "; next_question may still have more to ask.")]
+            lines = ["Likely gap: none yet", counted]
             if over:
-                lines.append("Every answer on the target's reach was right: nothing missing was found within four "
-                             "links of the target.")
+                lines.append("Every answer within four links of the target was right: nothing missing was found.")
             else:
-                lines.append("No answer on the target's reach is wrong yet. Go on with next_question.")
-            return "no wrong answer yet", lines
+                lines.append("No answer within four links of the target is wrong yet. Go on with next_question.")
+            return ("nothing missing was found" if over else "no wrong answer yet"), lines
         passages = sorted({link["passageId"] for row in rows for link in row["links"] if link.get("passageId")})
         cites = {c["id"]: c for c in self.store.read(steps, "mcp/cite", {"passages": passages,
                                                                      "concepts": [row["id"] for row in rows]})}
@@ -487,9 +509,12 @@ class Tools:
         option = options[index]
         session = store.ensure_session(steps, "your answer")
         attempt = store.next_id("a")
-        store.write(steps, "your answer", "write_attempts", {"attempts": [{
-            "id": attempt, "session": session, "question": question, "option": option["id"],
-            "correct": bool(option["correct"]), "atMs": store.now()}]})
+        row = {"id": attempt, "session": session, "question": question, "option": option["id"],
+               "correct": bool(option["correct"]), "atMs": store.now()}
+        if target is None:
+            store.write(steps, "your answer", "write_attempts", {"attempts": [row]})
+        else:  # the search it was given in is kept on the answer, for progress in a later chat
+            store.write(steps, "your answer", "mcp/write_search_answer", {"attempts": [dict(row, target=target)]})
         store.answered[question] = (attempt, bool(option["correct"]))
         right = next(i for i, o in enumerate(options) if o["correct"])
         lines = [f"Recorded: {'right' if option['correct'] else 'wrong'}", f"Attempt id: {attempt}",
@@ -585,6 +610,16 @@ class Tools:
         from studymapper.cli import _day
 
         store, steps = self.store, Steps()
+        searches = store.read(steps, "mcp/searches", {"student": store.student})
+        said_now = []
+        for search in searches:  # what find_gap_result says for each search, as of now
+            found = store.read(steps, "find_gap_result", {"student": store.student, "target": search["target"]})
+            now = ("likely gap: " + " and ".join(f"{r['name']} ({r['id']})" for r in found)) if found else "no gap left"
+            last_on = search["onTarget"][0] if search["onTarget"] else None
+            on_it = "no answer on it yet" if last_on is None else \
+                f"latest answer on it {'right' if last_on else 'wrong'}"
+            said_now.append(f"Search: {search['name']} ({search['target']}), {_day(search['firstMs'])} to "
+                            f"{_day(search['lastMs'])}: {now}; {on_it}.")
         params = {"student": store.student, "asOf": max(int(time.time() * 1000), store.last_ms)}
         mastery = store.read(steps, "mastery", params)
         ready = store.read(steps, "ready_next", params)
@@ -594,14 +629,20 @@ class Tools:
                               f"No answers from {store.student} in this store yet. Start with find_concept and "
                               "next_question."])
         sessions = {a["session"] for a in answers}
-        lines = [steps.line(f"{_plural(len(answers), 'answer')} over {_plural(len(sessions), 'session')}"),
-                 f"Answers: {len(answers)} over {_plural(len(sessions), 'session')}, from "
-                 f"{_day(answers[-1]['atMs'])} to {_day(answers[0]['atMs'])}."]
+        lines = [steps.line(f"{_plural(len(searches), 'search')} and {_plural(len(answers), 'answer')} over "
+                            f"{_plural(len(sessions), 'session')}")]
+        lines += said_now or ["Search: none yet (answer with a target records one)."]
+        lines.append(f"Answers: {len(answers)} over {_plural(len(sessions), 'session')}, from "
+                     f"{_day(answers[-1]['atMs'])} to {_day(answers[0]['atMs'])}.")
         latest: Dict[str, Row] = {}
         for a in answers:  # newest first
             latest.setdefault(a["concept"], a)
         wrong = [f"{a['conceptName']} ({a['concept']})" for a in latest.values() if not a["correct"]]
         lines.append("Latest answer wrong: " + ("; ".join(wrong) if wrong else "none"))
+        missed = {a["concept"] for a in answers if not a["correct"]}
+        mended = [f"{a['conceptName']} ({a['concept']})" for a in latest.values()
+                  if a["correct"] and a["concept"] in missed]
+        lines.append("Wrong before, right since: " + ("; ".join(mended) if mended else "none"))
         shown = [m for m in mastery if m["answered"] and m["score"] >= SHOWN]
         lines.append("Shown: " + ("; ".join(f"{self.name(m['concept'])} ({m['concept']}): score {m['score']:.2f} of 1, "
                                             f"{m['tier']}" for m in shown[:20]) if shown else "nothing yet")
@@ -834,7 +875,13 @@ def _store_folder(given: Optional[str]) -> Optional[Path]:
     path.parent.mkdir(parents=True, exist_ok=True)
     partial = path.with_name(f"{path.name}.partial-{os.getpid()}")
     shutil.copytree(str(example), str(partial))
-    os.replace(str(partial), str(path))
+    try:
+        os.replace(str(partial), str(path))
+    except OSError:
+        if not (path / "manifest.json").is_file():
+            raise
+        shutil.rmtree(str(partial), ignore_errors=True)  # another chat made it at the same moment: use that one
+        return path
     _log(f"Made {path} as a copy of store/example. It still holds Sam's scripted answers; yours are under your own id.")
     return path
 

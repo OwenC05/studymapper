@@ -9,9 +9,11 @@ process, and plays both sides of a chat over its pipes:
   needs it, right elsewhere, as findgap.simulate's ideal student answers. When wrong, it picks the option whose
   misunderstanding is about the gap, else about a concept on the chain from the target to the gap, else the first
   wrong one;
-* a scripted assistant that calls the tools in the order the server's instructions give: find_concept,
-  next_question, answer with the target until the search is over, then concept on the gap, record_explanation,
-  question_on the gap (answered right) and progress.
+* a scripted assistant that calls the tools in the order the server's instructions give, the student's journey:
+  progress, find_concept, next_question and answer with the target until the search names the gap; concept and
+  passage on the gap, record_explanation, then question_on the gap (from here the student answers right); then
+  next_question on the same target again, checking each concept it names, until no gap is left; then a question
+  on the target itself. Then a second server on the same store, as a later chat, whose progress names the search.
 
 It prints what the student says, each tool call with its arguments, and each result's first line and labelled
 lines. The exit status is 0 when the gap the server names is --gap, else 1 (2 if the server could not start).
@@ -41,7 +43,7 @@ TIMEOUT_S = 60.0
 FIRST = ("Scripted rehearsal: a script played the student and the assistant, and no model was called. In a real "
          "chat the student's own assistant does the talking, with the same tools on the same graph.")
 LAST = "End of the scripted rehearsal: a script played both sides, and no model was called."
-LABELLED = re.compile(r"^(Relate |Search over\.|[A-Z][A-Za-z ]{1,24}: |Point \d+: )")
+LABELLED = re.compile(r"^(Relate |Search over\.|[A-Z][A-Za-z ,]{1,30}: |Point \d+: )")
 LINK = re.compile(r" needs .+ \((uses it|assumes it is known)\)\. ")  # a link of a chain, its quote on the next line
 OPTIONS = ("MATCH (q:Question)-[:HAS_OPTION]->(o:Option) "
            "OPTIONAL MATCH (o)-[:SHOWS]->(:Misconception)-[:ABOUT]->(c:Concept) "
@@ -174,12 +176,13 @@ class ScriptedStudent:
         self.wrong = lacking(need, reach, gap)
         self.gap = gap
         self.chain = _chain(need, target, gap)
+        self.learned = False  # set once the gap has been taught: then every answer is right
 
     def letter(self, question: str, right: Optional[bool] = None) -> str:
         """The letter this student picks for a question: right unless its concept is one it lacks."""
         options = self.options[question]
         if right is None:
-            right = self.tests[question] not in self.wrong
+            right = self.learned or self.tests[question] not in self.wrong
         if right:
             pick = next(i for i, o in enumerate(options) if o["correct"])
         else:
@@ -216,10 +219,12 @@ def _call(client: Client, tool: str, arguments: Dict[str, Any]) -> str:
     _show(f"Assistant calls {tool} {json.dumps(arguments, ensure_ascii=False)}")
     failed, text = client.call(tool, arguments)
     after_link = False
+    links = tool != "concept"  # a concept's links run long; the chain of a search is the one to show
     for line in text.split("\n"):
-        if failed or LABELLED.match(line) or LINK.search(line) or (after_link and line.startswith("  \"")):
+        is_link = links and bool(LINK.search(line))
+        if failed or LABELLED.match(line) or is_link or (after_link and line.startswith("  \"")):
             _show("    " + line)
-        after_link = bool(LINK.search(line))
+        after_link = is_link
     if failed:
         raise ServerError(f"{tool} said it failed: {text}")
     return text
@@ -241,45 +246,79 @@ def _asks(text: str) -> None:
         _show("           " + line)
 
 
+def _ask_and_answer(client: Client, student: ScriptedStudent, text: str, target: Optional[str] = None) -> str:
+    """Put the question in ``text`` to the student, and record their letter (with the target, in a search)."""
+    question = _field(text, "Question id")
+    assert question, text
+    _asks(text)
+    letter = student.letter(question)
+    _show(f"Student: {letter}")
+    given = {"question": question, "choice": letter}
+    if target is not None:
+        given["target"] = target
+    text = _call(client, "answer", given)
+    over = "Search over." in text.split("\n")
+    _show("Assistant: " + ("Right." if _field(text, "Recorded") == "right" else "Not quite.")
+          + (" That was the last question." if over else " Next one." if target else ""))
+    return text
+
+
+def _search(client: Client, student: ScriptedStudent, target: str, text: str) -> str:
+    """Answer the questions the search asks until it is over; the text that says so."""
+    while "Search over." not in text.split("\n"):
+        text = _ask_and_answer(client, student, text, target)
+    return text
+
+
+def _gap_id(text: str) -> Optional[str]:
+    found = re.search(r"^Likely gap: .*\(([^()]+)\)$", text, re.M)
+    return found.group(1) if found else None
+
+
 def play(client: Client, student: ScriptedStudent, target: str) -> Optional[str]:
-    """The chat. Returns the id of the gap the server names, or None."""
+    """The first chat: the search to the gap, the teaching, and back up the chain. The gap named first, or None."""
     words = target.replace("-", " ")
     _show(f"Student: I keep getting questions on {words} wrong, and I do not know why. What am I missing?")
+    _call(client, "progress", {})
     found = _call(client, "find_concept", {"words": words})
     if f"[{target}]" not in found:
         _show(f"Assistant: (the target {target} was not in what find_concept gave; asking about it anyway)")
-    text = _call(client, "next_question", {"target": target})
-    while "Search over." not in text.split("\n"):
-        question = _field(text, "Question id")
-        assert question, text
-        _asks(text)
-        letter = student.letter(question)
-        _show(f"Student: {letter}")
-        text = _call(client, "answer", {"question": question, "choice": letter, "target": target})
-        _show("Assistant: " + ("Right." if _field(text, "Recorded") == "right" else "Not quite.")
-              + (" That was the last question." if "Search over." in text.split("\n") else " Next one."))
-    gap = re.search(r"^Likely gap: .*\(([^()]+)\)$", text, re.M)
-    if not gap:
+    text = _search(client, student, target, _call(client, "next_question", {"target": target}))
+    gap_id = _gap_id(text)
+    if not gap_id:
         _show("Assistant: The search found no gap.")
         return None
-    gap_id = gap.group(1)
-    _show(f"Assistant: Your answers point to {_field(text, 'Likely gap')}. Let us look at it in the book.")
+    _show(f"Assistant: It is not {words} itself. Your answers point to {_field(text, 'Likely gap')}, "
+          "further back. Here is the chain, in the book's words.")
     about = _call(client, "concept", {"id": gap_id})
+    read = re.search(r"^Read next: (\S+)", text, re.M)
+    if read:
+        _call(client, "passage", {"id": read.group(1)})
+    _show("Assistant: (teaches it from the passage, quoting the book) Can you explain it back in your own words?")
     points = re.findall(r"^Point (\d+): (.*)$", about, re.M)
     said = points[0][1] if points else "I am not sure."
-    _show("Assistant: Can you explain it back to me in your own words?")
     _show(f"Student: {said}")
     _call(client, "record_explanation", {"concept": gap_id, "text": said,
                                          "covered": [int(points[0][0])] if points else []})
-    check = _call(client, "question_on", {"concept": gap_id})
-    question = _field(check, "Question id")
-    assert question, check
-    _asks(check)
-    letter = student.letter(question, right=True)
-    _show(f"Student: {letter}")
-    _call(client, "answer", {"question": question, "choice": letter})
-    _call(client, "progress", {})
+    student.learned = True  # from here the scripted student answers right: it has been taught the gap
+    _ask_and_answer(client, student, _call(client, "question_on", {"concept": gap_id}))
+    # Back up the chain: the same search again, from what the student has now shown.
+    while True:
+        text = _search(client, student, target, _call(client, "next_question", {"target": target}))
+        named = _gap_id(text)
+        if not named:
+            break
+        _show(f"Assistant: Now the graph points to {_field(text, 'Likely gap')}. A question on it.")
+        _ask_and_answer(client, student, _call(client, "question_on", {"concept": named}))
+    _show(f"Assistant: No gap is left. Now a question on {words} itself, the topic you came with.")
+    _ask_and_answer(client, student, _call(client, "question_on", {"concept": target}))
     return gap_id
+
+
+def play_next_chat(client: Client) -> None:
+    """The second chat on the same store: progress says what came of the search."""
+    _show("Student: What should I study today?")
+    _call(client, "progress", {})
 
 
 def rehearse(store: Optional[str] = None, target: str = "dijkstra-running-time", gap: str = "heap-property") -> int:
@@ -296,21 +335,33 @@ def rehearse(store: Optional[str] = None, target: str = "dijkstra-running-time",
         _show(f"The scripted student lacks exactly one concept, {gap}: it answers wrong on it and on every concept "
               f"within four links of {target} that needs it, and right on the rest.")
         _show("")
-        client = Client(server_command(path))
-        try:
-            client.initialize()
-            found = play(client, student, target)
-        except ServerError as error:
-            print(f"The rehearsal stopped: {error}", file=sys.stderr)
-            client.close()
-            return 2
-        status = client.close()
+        statuses: List[int] = []
+        found: Optional[str] = None
+        for chat in (1, 2):
+            if chat == 2:
+                _show("")
+                _show("A second chat on the same store, started later (in a real week, the next day): a new server "
+                      "process, and the student's answers are still there.")
+                _show("")
+            client = Client(server_command(path))
+            try:
+                client.initialize()
+                if chat == 1:
+                    found = play(client, student, target)
+                else:
+                    play_next_chat(client)
+            except ServerError as error:
+                print(f"The rehearsal stopped: {error}", file=sys.stderr)
+                client.close()
+                return 2
+            statuses.append(client.close())
         _show("")
         _show(f"The server named {found} as the gap; the script planted {gap}. "
               + ("They match." if found == gap else "They differ.")
-              + f" The server stopped with exit status {status} when its input closed.")
+              + " Each server stopped with exit status " + " and ".join(str(s) for s in statuses)
+              + " when its input closed.")
         _show(LAST)
-        return 0 if found == gap and status == 0 else 1
+        return 0 if found == gap and statuses == [0, 0] else 1
     finally:
         if folder:
             shutil.rmtree(str(folder), ignore_errors=True)
