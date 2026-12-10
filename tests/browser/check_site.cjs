@@ -222,6 +222,31 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         await page.focus("#m-whole");
         await page.keyboard.press("Enter");
         await page.waitForFunction(() => document.activeElement?.id === "m-search", null, { timeout: 30000 });
+        // a click on a link in the graph picks the concept it starts from and opens that link's words in the panel
+        await page.fill("#m-search", picked);
+        await page.press("#m-search", "Enter");
+        await page.waitForFunction((name) => document.querySelector("#m-detail h3").textContent === name, picked, { timeout: 30000 });
+        await page.waitForTimeout(600);
+        const link = await page.evaluate(() => {
+          const el = document.querySelector("#m-graph"), cy = el._cyreg.cy, box = el.getBoundingClientRect();
+          const focus = cy.nodes(".focus").id();
+          const seen = (p) => p.x > 20 && p.y > 20 && p.x < box.width - 20 && p.y < box.height - 20;
+          const top = (p) => { const hit = document.elementFromPoint(box.left + p.x, box.top + p.y); return Boolean(hit && el.contains(hit)); };
+          const e = cy.edges(".active").filter((x) => x.source().id() !== focus && seen(x.renderedMidpoint()) && top(x.renderedMidpoint()))[0];
+          if (!e) return null;
+          const p = e.renderedMidpoint();
+          return { x: box.left + p.x, y: box.top + p.y, from: e.source().data("name"), to: e.target().id(), toName: e.target().data("name") };
+        });
+        check(Boolean(link), "#map: no link in view to click");
+        if (link) {
+          await page.mouse.move(link.x, link.y);
+          await page.mouse.click(link.x, link.y);
+          const opened = await page.waitForFunction((l) => document.querySelector("#m-detail h3")?.textContent === l.from
+            && [...document.querySelectorAll("#m-detail [data-link]")].some((li) => li.dataset.link === l.to && li.querySelector("details")?.open),
+            link, { timeout: 30000 }).then(() => true, () => false);
+          check(opened, `#map: a click on the link from ${link.from} to ${link.toName} did not open its words in the panel`);
+          await said(`${link.from} needs ${link.toName}: the book's words are open in the panel`, "#map: clicking a link");
+        }
 
         await page.evaluate(() => { location.hash = "query"; });
         await page.fill("#c-cypher", "MATCH (c:Concept {id: $concept}) RETURN c AS node, c.name AS name");

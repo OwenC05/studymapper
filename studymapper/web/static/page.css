@@ -403,6 +403,8 @@ footer.closing > .wrap { grid-template-columns: minmax(0, 1fr); }   /* or the cl
 .sm-pane--detail .muted { color: var(--p-muted); font-size: 14px; margin-top: 10px; }
 .sm-links { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .sm-links details summary { font-size: 13px; color: var(--p-muted); cursor: pointer; width: fit-content; }
+/* the link picked on the graph: its row in the panel, on a pale ground */
+#m-detail .is-picked { border-radius: 6px; background: color-mix(in oklab, var(--p-accent) 9%, transparent); box-shadow: 0 0 0 6px color-mix(in oklab, var(--p-accent) 9%, transparent); }
 .sm-go { padding: 0; font-weight: 500; color: var(--p-accent) !important; text-decoration: underline !important; text-underline-offset: 3px; text-decoration-color: color-mix(in oklab, var(--p-accent) 35%, transparent) !important; text-align: left; }
 @media (hover: hover) and (pointer: fine) { .sm-go:hover { text-decoration-color: currentColor !important; } }
 .sm-inline { line-height: 1.7; }
