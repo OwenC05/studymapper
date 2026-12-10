@@ -76,6 +76,43 @@ class BuildSiteWritesIt(unittest.TestCase):
         out = build_site(store, wasm, root / "site")
         written = json.loads((out / "data" / "hero.json").read_text(encoding="utf-8"))
         self.assertEqual(written, hero_trace(EXAMPLE_STORE))
+        # the script that draws it is in the same folder, and reads this file
+        self.assertIn("data/hero.json", (out / "hero.js").read_text(encoding="utf-8"))
+
+
+class ThePageItIsDrawnOn(unittest.TestCase):
+    def setUp(self):
+        self.page = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+        self.hero = self.page[self.page.index('<section class="hero'):]
+        self.hero = self.hero[:self.hero.index("</section>")]
+
+    def test_no_concept_count_or_evidence_is_typed_into_the_page_or_the_script(self):
+        trace = hero_trace(EXAMPLE_STORE)
+        top = next(row for row in trace["rows"] if row["verdict"] == "suspect")
+        script = (STATIC_DIR / "hero.js").read_text(encoding="utf-8")
+        for name in top["chain"]:
+            self.assertNotIn(name, self.hero)
+            self.assertNotIn(name, script)
+        for text in (self.hero, script):
+            self.assertIsNone(re.search(r"\b%d concepts\b|\b\d+ of \d+ on it wrong|\b\d+ other mistakes" % len(trace["rows"]), text))
+
+    def test_the_words_serve_changes_are_the_words_on_the_page(self):
+        # under `serve` facts() in app.js rewrites the small line: the phrase it looks for must be there to find
+        app = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+        found = re.search(r'\$\("hero-proof"\)\.textContent\.replace\("([^"]+)", "([^"]+)"\)', app)
+        self.assertIsNotNone(found)
+        before, after = found.groups()
+        proof = re.search(r'<p class="hero__proof" id="hero-proof">([^<]+)</p>', self.hero).group(1)
+        self.assertIn(before, proof)
+        self.assertIn("Python", after)
+        self.assertNotIn("this tab", proof.replace(before, after))
+
+    def test_the_picture_is_a_link_to_the_trace_and_the_script_is_started(self):
+        self.assertRegex(self.hero, r'<a class="sm-hero__open" id="hero-open" href="#trace"')
+        self.assertIn('<link rel="stylesheet" href="hero.css">', self.page)
+        app = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+        self.assertIn('import * as hero from "./hero.js";', app)
+        self.assertIn("hero.start();", app)
 
 
 if __name__ == "__main__":
