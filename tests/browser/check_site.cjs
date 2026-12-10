@@ -188,6 +188,11 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           check(heard, `${where}: a screen reader is told “${await page.textContent("#sr-say")}”, not “${words}”`);
         };
 
+        // the trace: a pick tells a screen reader the line drawn over the graph, and not the evidence card
+        await page.click('#t-candidates button[data-id]:not([aria-pressed="true"]):visible');
+        await said((await page.textContent("#t-picked span")).trim(), "#trace: picking a concept");
+        check(!(await page.getAttribute("#t-evidence", "aria-live")), "#trace: the whole evidence card is still read out on every pick");
+
         await page.evaluate(() => { location.hash = "map"; });
         await page.fill("#m-search", "no such concept");
         await page.press("#m-search", "Enter");
