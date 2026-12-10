@@ -128,10 +128,27 @@ def make_handler(graph: Graph, store_label: str) -> Type[BaseHTTPRequestHandler]
     return Handler
 
 
+class Server(ThreadingHTTPServer):
+    """The server ``serve`` runs: ThreadingHTTPServer with a longer queue of connections waiting.
+
+    A browser opening the page asks for its scripts and styles on several connections at once.
+    http.server lets 5 wait to be accepted, and Windows refuses the ones past that. When a script was
+    among them the page stayed on "Relate is starting" for good, with no error. With 128, bursts of 20
+    connections were all answered.
+    """
+
+    request_queue_size = 128
+
+
+def make_server(graph: Graph, port: int, store_label: str) -> Server:
+    """The server for one open store, on 127.0.0.1 only. Port 0 takes any free port."""
+    return Server(("127.0.0.1", port), make_handler(graph, store_label))
+
+
 def serve(store: Path, port: int = 8765, open_browser: bool = True, store_label: str = "store/example") -> None:
     """Open the store read-only and serve the page until Ctrl+C."""
     with Graph(store, read_only=True) as graph:
-        server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(graph, store_label))
+        server = make_server(graph, port, store_label)
         url = f"http://127.0.0.1:{server.server_address[1]}/"
         print(f"StudyMapper is on {url}")
         print(f"Relate {relate.__version__}, embedded in this Python process, has {store_label} open read-only. "
