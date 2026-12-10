@@ -182,10 +182,18 @@ SCHEMAS = {tool["name"]: tool["inputSchema"] for tool in TOOLS}
 TOOLS_UI = [dict(tool, _meta={"ui": {"resourceUri": UI_URI}}) if tool["name"] in UI_TOOLS else tool for tool in TOOLS]
 
 
-def instructions(counts: Dict[str, Any], cards: bool) -> List[str]:
-    """The instructions' paragraphs; with cards, the sentence for a host that draws the questions follows the search."""
-    paragraphs = INSTRUCTIONS.format(concepts=counts.get("concepts", "its"),
-                                     questions=counts.get("questions", "its")).split("\n\n")
+EXAMPLE_COURSE = "graphs"  # store/example's course, whose two books the instructions name
+BOOKS_PHRASE = ("two open textbooks (Open Data Structures by Pat Morin and Algorithms by Jeff Erickson: data "
+                "structures and graph algorithms)")
+
+
+def instructions(counts: Dict[str, Any], cards: bool, course: Optional[Dict[str, Any]] = None) -> List[str]:
+    """The instructions' paragraphs; with cards, the sentence for a host that draws the questions follows the search.
+    For a store built from another course, that course is named in place of the example's two books."""
+    text = INSTRUCTIONS.format(concepts=counts.get("concepts", "its"), questions=counts.get("questions", "its"))
+    if course is not None and course.get("id") != EXAMPLE_COURSE:
+        text = text.replace(BOOKS_PHRASE, f"the course \"{course.get('title') or course.get('id')}\"")
+    paragraphs = text.split("\n\n")
     if cards:
         paragraphs.insert(3, CARDS)
     return paragraphs
@@ -280,6 +288,7 @@ class Store:
         self.why_not = ""                       # why answers cannot be recorded here, when they cannot
         self.student_known = False              # the Student node is in the store
         self.counts: Dict[str, Any] = {}
+        self.course: Optional[Dict[str, Any]] = None
         self.names: Dict[str, str] = {}
         self.session: Optional[str] = None
         self.numbers = {"s": 0, "a": 0, "e": 0}
@@ -296,6 +305,8 @@ class Store:
             self._reopen()
             assert self.graph is not None
             self.counts = self.graph.run_named("counts")[0]
+            courses = self.graph.run_named("mcp/course")
+            self.course = courses[0] if len(courses) == 1 else None  # named in the instructions
             self.ready.set()  # all initialize needs: it answers now, while the rest opens
             self.names = {row["id"]: row["name"] for row in self.graph.run_named("mcp/concept_names")}
             found = self.graph.run_named("mcp/student", {"id": self.student})
@@ -1015,7 +1026,7 @@ class Server:
             offered["resources"] = {}
         return {"protocolVersion": asked if asked in PROTOCOLS else PROTOCOLS[0], "capabilities": offered,
                 "serverInfo": SERVER_INFO,
-                "instructions": "\n\n".join(instructions(self.store.counts, self.tools.cards))}
+                "instructions": "\n\n".join(instructions(self.store.counts, self.tools.cards, self.store.course))}
 
     def prompt(self, id_: Any, params: Dict[str, Any]) -> Dict[str, Any]:  # noqa: A002 - JSON-RPC calls it id
         name, given = params.get("name"), params.get("arguments") or {}
@@ -1030,7 +1041,7 @@ class Server:
                 return self.error(id_, -32602, "The prompt stuck needs its argument topic: what you keep getting "
                                                "wrong, in your own words.")
             opening = opening.format(topic=" ".join(topic.split()))
-        journey = instructions(self.store.counts, self.tools.cards)[1:]
+        journey = instructions(self.store.counts, self.tools.cards, self.store.course)[1:]
         prompt = PROMPTS[PROMPT_NAMES.index(name)]
         return {"jsonrpc": "2.0", "id": id_, "result": {
             "description": prompt["description"],

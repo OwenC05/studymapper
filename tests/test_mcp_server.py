@@ -451,6 +451,20 @@ class CommandTest(unittest.TestCase):
             KEPT.write_bytes(said.encode("utf-8"))
         self.assertEqual(said, KEPT.read_text(encoding="utf-8"))
 
+    def test_a_store_of_another_course_is_named_in_the_instructions(self):
+        folder = tempfile.mkdtemp(prefix="sm-mcp-course-")
+        try:
+            store = Path(folder) / "fractions"
+            done = self.run_command("build-course", "--out", str(store), "examples/fractions")
+            self.assertEqual(done.returncode, 0, done.stderr.decode("utf-8", "replace"))
+            client = Client(server_command(store, "tester", True))
+            said = client.initialize()["result"]["instructions"]
+            self.assertEqual(client.close(), 0)
+            self.assertIn("concepts from the course \"Fractions on a strip\", the prerequisite links", said)
+            self.assertNotIn("Pat Morin", said)
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+
     def test_rehearse_says_so_when_the_target_is_itself_the_gap(self):
         done = self.run_command("rehearse", "--target", GAP, "--gap", GAP)
         out = done.stdout.decode("utf-8")
