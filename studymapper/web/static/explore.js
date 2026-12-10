@@ -248,6 +248,8 @@ function frameSelected(animate) {
 function select(id, animate = true) {
   const cy = M.cy, node = cy.getElementById(id);
   if (node.empty()) return;
+  // a link in the panel or the key is about to be drawn over: a keyboard goes on from the new concept's name
+  const followed = document.activeElement?.closest("#m-detail, #m-overlay-note");
   M.selected = id;
   M.column = node.position().x;
   const all = restsOn(node);
@@ -270,7 +272,10 @@ function select(id, animate = true) {
   M.restsOn = all.nodes.length;
   renderNote();
   frameSelected(animate);
-  renderDetail(id);
+  renderDetail(id).then(() => {
+    const title = followed && $("m-detail").querySelector("h3");
+    if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
+  });
 }
 
 function clear() {
@@ -399,7 +404,11 @@ function wire() {
   $("m-detail").addEventListener("click", go);
   $("m-overlay-note").addEventListener("click", go);
   for (const b of document.querySelectorAll("[data-overlay]")) b.addEventListener("click", () => overlay(b.dataset.overlay));
-  $("m-whole").addEventListener("click", () => { said.textContent = ""; clear(); });
+  $("m-whole").addEventListener("click", (e) => {
+    said.textContent = "";
+    clear();
+    if (e.detail === 0) $("m-search").focus({ preventScroll: true });   // pressed by key: the button has just gone
+  });
 
   // The search says what it found, and Enter goes on to the next concept that matches.
   const search = $("m-search");

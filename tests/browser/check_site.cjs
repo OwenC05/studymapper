@@ -144,6 +144,12 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         }
         await page.waitForSelector("#m-standing b", { timeout: 30000 });
         await page.click('[data-overlay="modules"]');
+        await page.focus("#m-detail .sm-links .sm-go");
+        await page.keyboard.press("Enter");
+        await page.waitForFunction(() => document.activeElement?.matches("#m-detail h3"), null, { timeout: 30000 });
+        await page.focus("#m-whole");
+        await page.keyboard.press("Enter");
+        await page.waitForFunction(() => document.activeElement?.id === "m-search", null, { timeout: 30000 });
 
         await page.evaluate(() => { location.hash = "query"; });
         await page.fill("#c-cypher", "MATCH (c:Concept {id: $concept}) RETURN c AS node, c.name AS name");
