@@ -1347,6 +1347,70 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
       } catch (e) {
         fail(`#you did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
       }
+
+      // The end of "Find your own gap" leads with what to do. Every answer wrong on the first topic ends on a
+      // named gap. As the result arrives, its name, its one sentence of what it is and the way to its passage are
+      // in view without the stage scrolling, and come before the chain. The chain shows names only; the book's
+      // words on each link are in one disclosure, closed, and open with one click. "Asked n of m" is the count
+      // alone. "Start again" is the quiet button and comes last.
+      try {
+        const ask = (name, params) => page.evaluate(([n, p]) => window.__studymapper.run(n, p), [name, params]);
+        const check = (ok, text) => { if (!ok) fail(`#you, the result: ${text}`); return ok; };
+        await page.evaluate(() => { location.hash = "you"; });
+        if (await page.$("#y-result")) await page.click("#y-stage [data-again]");
+        await page.waitForSelector("#y-stage .fg-topics [data-topic]", { timeout: 30000 });
+        const target = await page.getAttribute("#y-stage .fg-topics [data-topic]", "data-topic");
+        await page.click(`#y-stage [data-topic="${target}"]`);
+        for (let i = 0; i < 40; i++) {
+          await page.waitForSelector("#y-stage .sm-option[data-option]:not(:disabled), #y-result", { timeout: 30000 });
+          if (await page.$("#y-result")) break;
+          const id = await page.getAttribute("#y-stage .sm-option[data-option]", "data-option");
+          const q = (await ask("question", { question: id.replace(/-[a-z]+$/, "") }))[0];
+          await page.click(`#y-stage button[data-option="${q.options.find((o) => !o.correct).id}"]`);
+          await page.waitForSelector("#y-stage [data-next]", { timeout: 30000 });
+          await page.click("#y-stage [data-next]");
+        }
+        await page.waitForSelector("#y-result", { timeout: 30000 });
+        await page.waitForTimeout(700);                   // the page may be gliding the result into view
+        const student = await page.getAttribute("#y-stage", "data-student");
+        const found = await ask("find_gap_result", { student, target });
+        const seen = await page.evaluate(() => {
+          const stage = document.getElementById("y-stage"), s = stage.getBoundingClientRect();
+          const top = Math.max(s.top, document.querySelector("header.nav").getBoundingClientRect().bottom);
+          const bottom = Math.min(s.bottom, innerHeight);
+          const parts = ["#y-result", ".fg-def", ".fg-read > summary", ".fg-path", ".fg-words", ".sm-next [data-again]"]
+            .map((sel) => document.querySelector(`#y-body ${sel}`));
+          const box = (el) => el && el.getBoundingClientRect();
+          const inView = (el) => Boolean(el) && box(el).top >= top - 0.5 && box(el).bottom <= bottom + 0.5;
+          const words = parts[4], again = parts[5], buttons = [...document.querySelectorAll("#y-body button, #y-body summary")];
+          return {
+            missing: parts.map((el, i) => (el ? "" : String(i))).join(""),
+            inOrder: parts.every((el, i) => !el || i === 0 || Boolean(parts[i - 1] && parts[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)),
+            lead: parts.slice(0, 3).map(inView), scrolled: stage.scrollTop,
+            count: document.getElementById("y-count").textContent.replace(/\s+/g, " ").trim(),
+            pathQuotes: parts[3] ? parts[3].querySelectorAll("blockquote").length : -1,
+            closed: Boolean(words) && !words.open, label: words ? words.querySelector("summary").textContent.trim() : "",
+            quotes: words ? words.querySelectorAll(".sm-chain .sm-quote blockquote").length : 0,
+            quiet: Boolean(again) && again.classList.contains("sm-btn--quiet"), last: buttons[buttons.length - 1] === again,
+            main: Boolean(parts[2]) && parts[2].classList.contains("sm-btn") && !parts[2].classList.contains("sm-btn--quiet"),
+          };
+        });
+        const links = found.length ? found[0].links.length : 0;
+        check(!seen.missing && seen.inOrder, `the result is not name, what it is, the way to read it, the chain, the book's words, then "Start again" (missing: ${seen.missing || "none"})`);
+        check(seen.lead.every(Boolean) && seen.scrolled === 0, `as the result arrives, the name, what it is and the way to read it are not all in view: ${JSON.stringify(seen.lead)}, the stage scrolled ${seen.scrolled}`);
+        check(/^Asked \d+ of \d+$/.test(seen.count), `the count says “${seen.count}”, not the count alone`);
+        check(seen.pathQuotes === 0 && seen.closed && seen.label === "The book's words on each link" && links > 0 && seen.quotes === links,
+          `the chain's quotations are not in one closed disclosure labelled as asked: ${JSON.stringify(seen)}, ${links} links`);
+        check(seen.main && seen.quiet && seen.last, `the reading is not the main button, or "Start again" is not the quiet one and last: ${JSON.stringify(seen)}`);
+        await page.click("#y-body .fg-words > summary");
+        const shown = await page.$$eval("#y-body .fg-words .sm-chain blockquote", (els) => els.filter((el) => el.getClientRects().length > 0).length);
+        if (check(shown === links, `one click shows ${shown} of the ${links} quotations`)) {
+          console.log(`    #you, the result: ${found[0].name} with what it is and the way to read it in view, then the chain of ${links} links; one click shows the book's words on each`);
+        }
+        await page.click("#y-stage [data-again]");
+      } catch (e) {
+        fail(`#you, the result did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
+      }
       if (notes.length) fail(notes.join("\n      "));
     } catch (e) {
       failed = true;
