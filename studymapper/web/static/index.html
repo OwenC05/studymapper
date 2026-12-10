@@ -156,10 +156,10 @@
         <h2 id="statement-h" class="mo-lt__type">The trace is one Cypher query</h2>
         <p class="sm-statement__line" id="engine" role="status" aria-live="polite">No model runs in it. Relate is starting in this tab.</p>
       </div>
-      <!-- how the query starts, cut from queries/trace.cypher by trace.js once the trace has run -->
+      <!-- the query's walk back and its verdict, cut from queries/trace.cypher by trace.js once the trace has run -->
       <div class="sm-core" id="st-figure" hidden>
-        <pre class="sm-cypher sm-cypher--wrap" id="st-core" tabindex="0" role="group" aria-label="The start of trace.cypher"></pre>
-        <!-- how many of the query's lines these are: trace.js writes it, for a screen reader, which cannot see the cut -->
+        <pre class="sm-cypher sm-cypher--wrap" id="st-core" tabindex="0" role="group" aria-label="Two parts of trace.cypher: the walk back and the verdict"></pre>
+        <!-- which of the query's lines these are: trace.js writes it, for a screen reader, which cannot see the cuts -->
         <p class="sr-only" id="st-lines"></p>
         <div class="btn-row sm-core__acts"><button type="button" class="btn btn--primary" id="st-open">Open it in the console</button><a class="btn btn--secondary" href="#t-query">Read all of it</a></div>
       </div>

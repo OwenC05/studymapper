@@ -190,6 +190,75 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
       if (verdict === expected.verdict) console.log(`    the trace names ${verdict}, the gap the script planted`);
       else fail(`the trace names ${verdict}, not ${expected.verdict}`);
 
+      // The query screen leads with the walk. Its box holds two cuts of trace.cypher as the site serves it: the
+      // walk back, from "UNWIND COLLECT {" to the line that closes it, and the verdict's CASE. Between them one
+      // line, in the page's type and outside the code, says which lines are left out. At this size, 1440 by 900,
+      // the box shows all of it with nothing to scroll, and the section is one screen.
+      {
+        const code = fs.readFileSync(path.join(site, "queries", "trace.cypher"), "utf8").replace(/\r/g, "")
+          .replace(/^(?:\s*\/\/[^\n]*\n)+/, "").trimEnd().split("\n");   // after its opening comment, as the page counts
+        const a = code.indexOf("UNWIND COLLECT {"), b = code.findIndex((l, i) => i > a && /\} AS path$/.test(l));
+        const d = code.findIndex((l, i) => i > b && /END AS verdict$/.test(l));
+        let c = d;
+        while (c > b && !/^\s*CASE WHEN /.test(code[c])) c -= 1;
+        await page.waitForSelector("#st-figure:not([hidden])", { state: "attached", timeout: 30000 });
+        const core = await page.evaluate(() => {
+          const pre = document.getElementById("st-core"), section = document.getElementById("statement");
+          return {
+            text: pre.textContent, label: pre.getAttribute("aria-label"), lines: document.getElementById("st-lines").textContent,
+            codes: [...pre.querySelectorAll("code")].map((block) => [...block.querySelectorAll(".ln")]
+              .map((l) => (" ".repeat(Number(l.style.getPropertyValue("--i"))) + l.textContent).trimEnd())),
+            gaps: [...pre.querySelectorAll(".sm-core__gap")].map((g) => ({ text: g.textContent, code: Boolean(g.closest("code")),
+              type: getComputedStyle(g).fontFamily === getComputedStyle(pre).fontFamily })),
+            scroll: pre.scrollHeight, client: pre.clientHeight, section: Math.round(section.getBoundingClientRect().height),
+            width: innerWidth, height: innerHeight,
+            acts: [...document.querySelectorAll("#st-figure .btn-row > *")].map((e) => e.textContent.trim()),
+          };
+        });
+        const before = fails;
+        if (!(a >= 0 && b > a && c > b && d >= c)) fail("this check no longer finds the walk back and the verdict in trace.cypher: read the query, then the check");
+        if (!core.text.includes("ALL SHORTEST") || !core.text.includes("AS verdict")) fail("the query screen's box does not hold both ALL SHORTEST and AS verdict");
+        if (JSON.stringify(core.codes) !== JSON.stringify([code.slice(a, b + 1), code.slice(c, d + 1)]))
+          fail(`the query screen's box does not hold the walk back and the verdict as trace.cypher has them: it holds ${JSON.stringify(core.codes).slice(0, 300)}`);
+        if (core.gaps.length !== 1 || core.gaps[0].text !== `Lines ${b + 2} to ${c} are left out here` || core.gaps[0].code || core.gaps[0].type)
+          fail(`between the two cuts the box should say once, outside the code and not in its type, "Lines ${b + 2} to ${c} are left out here": it has ${JSON.stringify(core.gaps)}`);
+        const told = `Lines ${a + 1} to ${b + 1} and ${c + 1} to ${d + 1} of the query's ${code.length}, after its opening comment: the walk back and the verdict.`;
+        if (core.lines !== told) fail(`a screen reader is told “${core.lines}” about the box, and the file gives “${told}”`);
+        if (core.label !== "Two parts of trace.cypher: the walk back and the verdict") fail(`the box is labelled “${core.label}”`);
+        if (core.acts.join(" | ") !== "Open it in the console | Read all of it") fail(`under the box the ways on are “${core.acts.join(" | ")}”`);
+        if (core.width !== 1440 || core.height !== 900) fail(`this check measures the box at 1440 by 900, and the page is ${core.width} by ${core.height}`);
+        if (core.scroll > core.client) fail(`at 1440 by 900 the query screen's box scrolls: its lines are ${core.scroll}px tall in a box of ${core.client}px`);
+        if (core.section > core.height) fail(`at 1440 by 900 the query screen is ${core.section}px tall, more than the screen`);
+        if (fails === before) console.log(`    the query screen leads with the walk back and the verdict (lines ${a + 1} to ${b + 1} and ${c + 1} to ${d + 1} of ${code.length}), ${core.scroll}px in a box of ${core.client}px with nothing to scroll`);
+
+        // A query that has lost one of the two parts is shown from its start, down to the end of the walk's
+        // pattern, as the box did before: it is never left empty. Here the verdict's END and AS are put on two
+        // lines, which changes no answer and takes away the text the cut is found by.
+        const changed = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        changed.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
+        try {
+          await changed.route("**/queries/trace.cypher", async (route) => {
+            const got = await route.fetch();
+            await route.fulfill({ response: got, body: (await got.text()).replace("END AS verdict", "END\n    AS verdict") });
+          });
+          await changed.goto(base);
+          await changed.waitForSelector("#st-figure:not([hidden])", { state: "attached", timeout: 120000 });
+          const old = await changed.evaluate(() => {
+            const pre = document.getElementById("st-core");
+            return { lines: [...pre.querySelectorAll(".ln")].map((l) => (" ".repeat(Number(l.style.getPropertyValue("--i"))) + l.textContent).trimEnd()),
+              gaps: pre.querySelectorAll(".sm-core__gap").length, label: pre.getAttribute("aria-label"), told: document.getElementById("st-lines").textContent };
+          });
+          const wanted = `The first ${b + 1} of the query's ${code.length + 1} lines, after its opening comment.`;
+          if (JSON.stringify(old.lines) !== JSON.stringify(code.slice(0, b + 1)) || old.gaps || old.label !== "The start of trace.cypher" || old.told !== wanted)
+            fail(`with a query whose verdict is not found, the box should show its first ${b + 1} lines and say “${wanted}”: it shows ${old.lines.length} lines from “${old.lines[0]}”, with ${old.gaps} lines between, labelled “${old.label}”, and says “${old.told}”`);
+          else console.log(`    a query whose verdict is not found is shown from its start: ${old.lines.length} lines, down to the end of the walk`);
+        } catch (e) {
+          fail(`the page with a changed query did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
+        }
+        await changed.close();
+        await page.bringToFront();   // the page with the changed query is gone
+      }
+
       // The short page. The main flow is the hero, #you, #map, #statement and #closer, in that order and no
       // other; the six detail sections are the rows of #closer, in theirs, each closed as the page loads, with
       // nothing in it for the eye or the keyboard; and of the six only the trace has started.

@@ -604,18 +604,50 @@ function renderQuery() {
   renderCore(code.trimEnd());
 }
 
-// The "one Cypher query" screen shows how the query starts, down to the end of its ALL SHORTEST pattern,
-// cut from the file the trace has just run, so the two cannot drift apart.
+// The two parts of the query that decide the answer, as [first, last] line indexes: the walk back (the UNWIND
+// COLLECT subquery that holds ALL SHORTEST, to the line that closes its brace) and the verdict (the CASE that
+// ends AS verdict). Found by their text, with comments and quoted text left out of the search. null if either
+// is not there, or they are not in that order.
+function coreCuts(all) {
+  const bare = (line) => line.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"/g, "").replace(/\/\/.*$/, "");
+  let from = all.findIndex((l) => /\bALL SHORTEST\b/.test(bare(l)));
+  while (from >= 0 && !/^\s*UNWIND\s+COLLECT\s*\{/.test(bare(all[from]))) from -= 1;
+  if (from < 0) return null;
+  let to = from, depth = 0;
+  for (; to < all.length; to += 1) {
+    for (const c of bare(all[to])) depth += c === "{" ? 1 : c === "}" ? -1 : 0;
+    if (depth <= 0) break;
+  }
+  const end = all.findIndex((l, i) => i > to && /\bEND\s+AS\s+verdict\b/.test(bare(l)));
+  let start = end;
+  while (start > to && !/\bCASE\b/.test(bare(all[start]))) start -= 1;
+  return to < all.length && end >= 0 && start > to ? [[from, to], [start, end]] : null;
+}
+
+// The "one Cypher query" screen leads with those two parts, cut from the file the trace has just run, so the
+// screen and the query cannot drift apart. Between them a line in the page's own type, not the code's, says
+// which lines are left out. A query that no longer has both parts is shown from its start, down to the end of
+// its ALL SHORTEST pattern, so a changed query never leaves the box empty.
 function renderCore(code) {
   const box = $("st-figure"), pre = $("st-core");
   if (!box || !pre) return;
-  const all = code.split("\n");
-  const at = all.findIndex((l) => l.includes("ALL SHORTEST"));
-  let end = at + 1;
-  while (at >= 0 && end < all.length && /^\s/.test(all[end])) end += 1;   // the lines the pattern runs on to
-  if (at < 0) end = Math.min(all.length, 5);
-  put(pre, h`<code>${cypherLines(all.slice(0, end).join("\n"))}</code>`);
-  $("st-lines").textContent = `The first ${end} of the query's ${all.length} lines, after its opening comment.`;
+  const all = code.split("\n"), cuts = coreCuts(all);
+  const part = (from, to) => h`<code>${cypherLines(all.slice(from, to + 1).join("\n"))}</code>`;
+  if (cuts) {
+    const [[a, b], [c, d]] = cuts, out = c - b - 1;   // out: the lines between the two parts
+    const gap = out > 1 ? `Lines ${b + 2} to ${c} are left out here` : `Line ${b + 2} is left out here`;
+    put(pre, h`${part(a, b)}${out > 0 ? h`<span class="sm-core__gap">${gap}</span>` : ""}${part(c, d)}`);
+    pre.setAttribute("aria-label", "Two parts of trace.cypher: the walk back and the verdict");
+    $("st-lines").textContent = `Lines ${a + 1} to ${b + 1} and ${c + 1} to ${d + 1} of the query's ${all.length}, after its opening comment: the walk back and the verdict.`;
+  } else {
+    const at = all.findIndex((l) => l.includes("ALL SHORTEST"));
+    let end = at + 1;
+    while (at >= 0 && end < all.length && /^\s/.test(all[end])) end += 1;   // the lines the pattern runs on to
+    if (at < 0) end = Math.min(all.length, 5);
+    put(pre, part(0, end - 1));
+    pre.setAttribute("aria-label", "The start of trace.cypher");
+    $("st-lines").textContent = `The first ${end} of the query's ${all.length} lines, after its opening comment.`;
+  }
   box.hidden = false;
 }
 

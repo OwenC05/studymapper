@@ -270,13 +270,19 @@
 /* the headline is a section's, not the page's: it stays under the hero's h1, and the query under it is the picture */
 .sm-statement__host h2 { margin: 0; max-width: none; font-size: clamp(40px, 4.4vw, 64px); line-height: 1.04; letter-spacing: var(--display-tracking-xl); }
 .sm-statement__line { margin: var(--s-5) 0 0; max-width: 54ch; font-size: var(--t-lead); line-height: 1.55; }
-/* how trace.cypher starts, set large enough to read from across a table */
+/* trace.cypher's walk back and its verdict, set large enough to read from across a table */
 .sm-core { margin-top: var(--s-5); max-width: 1080px; }
-/* The lines take the room a screen leaves between the headline and the buttons, and scroll in it: trace.js cuts
-   them at the query's walk back, and a tuned query can move the walk down (16 lines now, 5 once). 566px is the
-   rest of the screen: the bar, the headline and its two lines, the buttons, the three figures and the edges. */
-.sm-core .sm-cypher { padding: 18px 22px; font-size: clamp(12.5px, 1.25vw, 18px); background: var(--sm-fill); box-shadow: inset 0 0 0 1px var(--sm-line);
-  max-height: max(236px, calc(100svh - 566px)); overflow-y: auto; }
+/* The lines take the room a screen leaves between the headline and the buttons: trace.js cuts the query's two
+   parts (ten lines now, 348px tall at this size), and at 1440 by 900 they fit with none to scroll. On a shorter
+   screen, or with a query whose parts have grown, they scroll in that room, the walk first. 552px is the rest
+   of the screen: the bar, the headline and its two lines, the buttons, the three figures and the edges, with
+   9px to spare over the figures. */
+.sm-core .sm-cypher { padding: 16px 22px; font-size: clamp(12.5px, 1.25vw, 18px); background: var(--sm-fill); box-shadow: inset 0 0 0 1px var(--sm-line);
+  max-height: max(236px, calc(100svh - 552px)); overflow-y: auto; }
+/* between the two parts, which lines are left out: in the page's type and not the code's, so it is not read as Cypher */
+.sm-core__gap { display: flex; align-items: center; gap: 12px; margin: 5px 0; font: 400 13px/1.4 var(--font-text); letter-spacing: 0; color: var(--p-muted); }
+.sm-core__gap::before, .sm-core__gap::after { content: ""; flex: 1 1 0; border-top: 1px dashed var(--sm-line); }
+.sm-core__gap::before { flex: 0 0 22px; }
 /* under those lines, the two ways on: the console, and the whole query in the trace's row */
 .sm-core__acts { margin: var(--s-4) 0 0; }
 .sm-facts { margin: auto 0 0; padding-top: var(--s-5); padding-bottom: 6px; }   /* the stats' glyphs reach 3px under their line box */
