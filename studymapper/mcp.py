@@ -61,14 +61,17 @@ PERSON = {"name": "You", "about": "A person, answering through their own assista
 SCRIPT = {"name": "A scripted student", "about": "Invented: a script gave every answer.", "invented": True}
 
 KINDS = {"uses": "uses it", "assumes": "assumes it is known"}
-CHECKED = {"reviewed": "Judged right in a check by Claude models, not by a person", "extracted": "Not yet checked"}
+CHECKED = {"reviewed": "Judged right in a check by Claude models, not by a person",
+           "extracted": "A model drew this link from the book; the link check's sample did not include it"}
+FOR_TOOLS = " (for tools only)"  # after an id the assistant needs for its next call, never for the student
 
 INSTRUCTIONS = (
     "StudyMapper keeps a course as a graph in Relate: {concepts} concepts from two open textbooks (Open Data "
     "Structures by Pat Morin and Algorithms by Jeff Erickson: data structures and graph algorithms), the "
     "prerequisite links between them with the book's words for each, {questions} multiple-choice questions, and "
-    "this student's own answers, kept from one chat to the next. Use these tools when the student studies these "
-    "topics, is stuck on one, asks why they keep getting something wrong, or asks what to study next.\n\n"
+    "this student's own answers, kept from one chat to the next. Use these tools, before explaining anything "
+    "yourself, whenever the student is stuck on or confused by one of these topics, keeps getting it wrong, is "
+    "revising for an exam or a quiz, asks you to quiz them, or asks what to study next.\n\n"
     "At the start of a chat, call progress: it says what this student worked on before and what the graph says "
     "now.\n\n"
     "When the student is stuck on a topic, find the earlier idea they are missing before you explain anything. "
@@ -77,13 +80,16 @@ INSTRUCTIONS = (
     "answer, passing the target: that gives the next question, until the search ends and names the likely gap. The "
     "graph names the gap, not you. During the search say only whether they were right.\n\n"
     "Then show why: the chain of steps from their topic back to the gap, with the book's words for each, saying when "
-    "a step has not been checked. Teach the gap from the book: concept and passage give its words, so quote them and "
+    "a step was not in the link check's sample. Teach the gap from the book: concept and passage give its words, so quote them and "
     "say where they come from. Ask the student to explain it back in their own words; record that with "
-    "record_explanation, marking the key points they covered, and tell them which they missed. Then check with "
-    "question_on and answer. When they get it right, call next_question with the same target again: the graph goes "
+    "record_explanation, marking the key points they covered, and tell them which they missed. Then, before "
+    "anything else, ask one question on the gap itself (question_on with the gap's id) and record it with answer. "
+    "When they get it right, go up the chain: call next_question with the same target again, and the graph goes "
     "on from what they have now shown. Check each concept it names the same way until no gap is left, then give them "
     "a question on the topic they came with (question_on).\n\n"
-    "Never invent a link, a quote, a question or a number. If a tool says it failed, tell the student."
+    "Never invent a link, a quote, a question or a number. Never show the student an id or a tool's name: call "
+    "questions, concepts and passages by their names. In results, an id is in parentheses after a name, or marked "
+    "for tools only. If a tool says it failed, tell the student."
 )
 
 CYPHER_SCHEMA = (
@@ -116,15 +122,17 @@ def _tool(name: str, title: str, description: str, properties: Dict[str, Any], r
 CONCEPT_ID = {"type": "string", "description": "a concept id, such as heap-property (find_concept gives ids)"}
 TOOLS = [
     _tool("find_concept", "Find a concept",
-          "When a student names a topic they are stuck on or keep getting wrong in data structures or graph "
+          "When a student is stuck on, confused by or keeps getting wrong a topic in data structures or graph "
           "algorithms (Dijkstra, heaps, binary search trees, linked lists, BFS and DFS, topological sort, shortest "
-          "paths), call this first to find it in their StudyMapper course. Gives up to eight matching concepts, each "
+          "paths), or is revising it for an exam or wants to be quizzed on it, call this first to find it in their "
+          "StudyMapper course. Gives up to eight matching concepts, each "
           "with its id, where the book introduces it and how many concepts it needs. With no words: the concepts "
           "with the most behind them.",
           {"words": {"type": "string", "description": "words the student used for the topic"}}, []),
     _tool("next_question", "Next question",
-          "To find which earlier idea a stuck student is missing: gives the one question from their course that "
-          "best narrows it down, with its lettered options. Ask it word for word and wait for their letter, then "
+          "When a student is stuck, confused or keeps getting a topic wrong, or asks to be quizzed before an exam: to "
+          "find which earlier idea they are missing, gives the one question from their course that best narrows it "
+          "down, with its lettered options. Ask it word for word and wait for their letter, then "
           "record it with answer and the same target. When the search is over it says so and names the likely gap.",
           {"target": dict(CONCEPT_ID, description="the concept the student finds hard")}, ["target"]),
     _tool("answer", "Record an answer",
@@ -148,7 +156,7 @@ TOOLS = [
     _tool("concept", "Concept",
           "To teach a concept from the book, the gap above all: its summary, the passage that introduces it in the "
           "book's words, its key points, what it needs and what needs it (each link with the book's words and "
-          "whether it was checked), and its question ids.",
+          "whether it was checked), and how many questions it has.",
           {"id": CONCEPT_ID}, ["id"]),
     _tool("passage", "Passage",
           "To quote the book while teaching: one passage of the course text, whole, with heading, book, address "
@@ -156,8 +164,9 @@ TOOLS = [
           {"id": {"type": "string", "description": "a passage id, such as ods-10.1"}}, ["id"]),
     _tool("progress", "Progress",
           "At the start of any study chat, or when the student asks what to study: what this student worked on "
-          "before and what is still open. Each earlier search and what the graph says of it now, answers and "
-          "sessions, what was wrong and is right since, the concepts shown and those ready next.",
+          "before and what is still open. Each earlier search and what the graph says of it now, with the wrong "
+          "answers behind it, answers and sessions, what was wrong and is right since, each latest explanation and "
+          "the key points it missed, the concepts shown and those ready next.",
           {}, []),
     _tool("record_explanation", "Record an explanation",
           "After the student explains a concept back in their own words: records the explanation in their store "
@@ -481,11 +490,11 @@ def _source(cite: Dict[str, Any]) -> str:
 
 def _link(later: str, earlier: str, kind: Optional[str], origin: Optional[str]) -> str:
     return (f"{later} needs {earlier} ({KINDS.get(kind or '', kind or 'needs it')}). "
-            f"{CHECKED.get(origin or '', 'Not yet checked')}.")
+            f"{CHECKED.get(origin or '', CHECKED['extracted'])}.")
 
 
 def _question_lines(q: Row) -> List[str]:
-    lines = [f"Question id: {q['id']}", f"On: {q['conceptName']} ({q['concept']})", q["stem"]]
+    lines = [f"Question id: {q['id']}{FOR_TOOLS}", f"On: {q['conceptName']} ({q['concept']})", q["stem"]]
     lines += [f"{LETTERS[i]}) {option['text']}" for i, option in enumerate(q["options"])]
     return lines
 
@@ -536,9 +545,10 @@ class Tools:
                    f"{_plural(len(rows), 'concept')} that match")
         lines = [steps.line(weighed)]
         for row in rows:
-            lines.append(f"[{row['id']}] {row['name']}: introduced in {_book(row['book'])}, {row['heading']}; "
+            lines.append(f"{row['name']} ({row['id']}): introduced in {_book(row['book'])}, {row['heading']}; "
                          f"needs {_plural(row['needs'], 'concept')} within four links.")
-        lines.append("Pass an id in brackets as the target of next_question, or to concept.")
+        lines.append("The id in parentheses after each name is for tools only: pass it as the target of "
+                     "next_question, or to concept.")
         return "\n".join(lines)
 
     # next_question, gap and answer
@@ -591,6 +601,7 @@ class Tools:
         if len(rows) > 1:
             lines.append("The wrong answers do not lie on one chain, so there is more than one likely gap.")
         lines.append(f"Questions asked: {rows[0]['asked']}. Concepts in reach: {rows[0]['reach']}.")
+        lines.append(self._evidence(steps, target))
         for row in rows:
             if not row["links"]:
                 lines.append(f"{row['name']} is the target itself: nothing it needs was answered wrong.")
@@ -607,6 +618,12 @@ class Tools:
             lines.append("Now teach it from the book: concept and passage give its words.")
         names = " and ".join(row["name"] for row in rows)
         return f"the likely gap is {names}", lines
+
+    def _evidence(self, steps: Steps, target: str) -> str:
+        """The wrong answers behind a likely gap: how many, on which concepts, and which are right since."""
+        rows = self.store.read(steps, "mcp/search_wrong", {"student": self.store.student, "target": target})
+        said = [f"{r['wrong']} on {r['name']}" + (", answered right since" if r["latest"] else "") for r in rows]
+        return f"Wrong answers behind it: {sum(r['wrong'] for r in rows)}. " + "; ".join(said) + "."
 
     def gap(self, target: str) -> str:
         self.known(target)
@@ -650,7 +667,7 @@ class Tools:
         attempt = made["attempt"]
         store.answered[question] = (attempt, bool(option["correct"]))
         right = next(i for i, o in enumerate(options) if o["correct"])
-        lines = [f"Recorded: {'right' if option['correct'] else 'wrong'}", f"Attempt id: {attempt}",
+        lines = [f"Recorded: {'right' if option['correct'] else 'wrong'}", f"Attempt id: {attempt}{FOR_TOOLS}",
                  f"Right answer: {LETTERS[right]}) {options[right]['text']}", f"Why: {q['reason']}"]
         if q.get("quote"):
             lines.append(f"The book: \"{q['quote']}\" ({_book(q.get('book'))}, {q.get('heading')})")
@@ -709,7 +726,7 @@ class Tools:
             return _source(cites[passage]) if passage in cites else str(passage)
 
         lines = [steps.line(), f"Concept: {c['name']} ({c['id']})", f"Summary: {c['summary']}",
-                 f"Introduced in: {c['passageId']} ({source(c['passageId'])})", f"The book: \"{c['quote']}\""]
+                 f"Introduced in: {source(c['passageId'])} ({c['passageId']})", f"The book: \"{c['quote']}\""]
         if c["points"]:
             lines.append("Key points:")
             for point in c["points"]:
@@ -726,7 +743,8 @@ class Tools:
         for r in needed:
             lines.append(_link(f"{r['name']} ({r['id']})", c["name"], r.get("kind"), r.get("origin")))
             lines.append(f"  \"{r['quote']}\" ({source(r.get('passageId'))})")
-        lines.append("Questions: " + (", ".join(q["id"] for q in c["questions"]) or "none"))
+        lines.append(f"Questions on it: {len(c['questions'])}. question_on gives one this student has not answered."
+                     if c["questions"] else "Questions on it: none.")
         return "\n".join(lines)
 
     def passage(self, id: str) -> str:  # noqa: A002 - the tool's argument is called id
@@ -737,7 +755,7 @@ class Tools:
         if not rows:
             raise ToolError(f"There is no passage with the id {id!r}. concept and gap name the passages to read.")
         p = rows[0]
-        return "\n".join([steps.line(), f"Passage: {p['id']}", f"Heading: {p['heading']}",
+        return "\n".join([steps.line(), f"Passage id: {p['id']}{FOR_TOOLS}", f"Heading: {p['heading']}",
                           f"Book: {_module(p['module'], p['book'])}", f"Address: {p['locator']}",
                           f"Licence: {p['licence']}", "", p["text"]])
 
@@ -763,6 +781,8 @@ class Tools:
                 f"latest answer on it {'right' if last_on else 'wrong'}"
             said_now.append(f"Search: {search['name']} ({search['target']}), {_day(search['firstMs'])} to "
                             f"{_day(search['lastMs'])}: {now}; {on_it}.")
+            if found:  # what the gap rests on, so the next chat does not have to guess
+                said_now.append(self._evidence(steps, search["target"]))
         params = {"student": store.student, "asOf": max(int(time.time() * 1000), store.last_ms)}
         mastery = store.read(steps, "mastery", params)
         ready = store.read(steps, "ready_next", params)
@@ -786,21 +806,31 @@ class Tools:
         mended = [f"{a['conceptName']} ({a['concept']})" for a in latest.values()
                   if a["correct"] and a["concept"] in missed]
         lines.append("Wrong before, right since: " + ("; ".join(mended) if mended else "none"))
+        for e in store.read(steps, "mcp/explanations", {"student": store.student}):  # the latest of each concept
+            missed = [f"point {pos}: {text.rstrip('.')}" for pos, text in zip(e["positions"], e["points"])
+                      if pos not in e["covered"]]
+            lines.append(f"Explained in their own words: {e['name']}, {_day(e['atMs'])}: {len(set(e['covered']))} of "
+                         f"{_plural(len(e['points']), 'key point')} covered. "
+                         + ("Missed " + "; ".join(missed) + "." if missed else "Missed none."))
         shown = [m for m in mastery if m["answered"] and m["score"] >= SHOWN]
         lines.append("Shown: " + ("; ".join(f"{self.name(m['concept'])} ({m['concept']}): score {m['score']:.2f} of 1, "
-                                            f"{m['tier']}" for m in shown[:20]) if shown else "nothing yet")
+                                            f"{m['tier']}" for m in shown[:20]) if shown else
+                                f"no concept yet; a concept counts as shown once your answers on it score {SHOWN} of "
+                                "1 or more")
                      + (f"; and {len(shown) - 20} more" if len(shown) > 20 else ""))
         built = [r for r in ready if r["builtOn"]]
         bare = len(ready) - len(built)
         said = [f"{r['name']} ({r['concept']}), built on {_and(r['builtOn'])}" for r in built[:10]]
         if len(built) > 10:
             said.append(f"{len(built) - 10} more built on what is shown")
-        lines.append("Ready next: " + ("; ".join(said) + "; and " if said else "")
-                     + f"{_plural(bare, 'concept')} that need{'s' if bare == 1 else ''} nothing.")
+        if bare:
+            said.append(("and " if said else "") + f"{_plural(bare, 'concept')} you could start on: none needs an "
+                        f"earlier concept, and your answers have not shown {'it' if bare == 1 else 'them'} yet")
+        lines.append("Ready next: " + ("; ".join(said) if said else "nothing yet") + ".")
         lines.append("Last answers:")
         for a in answers[:5]:
-            lines.append(f"{a['attempt']}, {_day(a['atMs'])}: {'right' if a['correct'] else 'wrong'} on "
-                         f"{a['conceptName']} ({a['question']})")
+            lines.append(f"{_day(a['atMs'])}: {'right' if a['correct'] else 'wrong'} on a question on "
+                         f"{a['conceptName']}")
         return "\n".join(lines)
 
     # record_explanation
@@ -831,9 +861,11 @@ class Tools:
         store.write(steps, "the explanation", build)
         explanation = made["id"]
         lines = [steps.line(f"{len(set(covered))} of {_plural(len(points), 'key point')} covered"),
-                 f"Explanation id: {explanation}", f"On: {self.name(concept)} ({concept})"]
+                 f"Explanation id: {explanation}{FOR_TOOLS}", f"On: {self.name(concept)} ({concept})"]
         lines += [f"Covered: Point {p['position']}: {p['text']}" for p in points if p["position"] in covered]
         lines += [f"Not covered: Point {p['position']}: {p['text']}" for p in points if p["position"] not in covered]
+        lines.append(f"Tell the student which points they missed. Next, before going up the chain: one question on "
+                     f"{self.name(concept)} itself, from question_on with concept \"{concept}\", recorded with answer.")
         return "\n".join(lines)
 
     # cypher

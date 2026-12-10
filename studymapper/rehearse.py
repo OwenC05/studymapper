@@ -239,7 +239,8 @@ def _call(client: Client, tool: str, arguments: Dict[str, Any]) -> str:
 
 
 def _field(text: str, label: str) -> Optional[str]:
-    found = re.search(r"^" + re.escape(label) + r": (.*)$", text, re.M)
+    """A line's value, less the mark on an id that is for tools only."""
+    found = re.search(r"^" + re.escape(label) + r": (.*?)(?: \(for tools only\))?$", text, re.M)
     return found.group(1) if found else None
 
 
@@ -289,7 +290,7 @@ def play(client: Client, student: ScriptedStudent, target: str) -> Optional[str]
     _show(f"Student: I keep getting questions on {words} wrong, and I do not know why. What am I missing?")
     _call(client, "progress", {})
     found = _call(client, "find_concept", {"words": words})
-    if f"[{target}]" not in found:
+    if f"({target})" not in found:
         _show(f"Assistant: (the target {target} was not in what find_concept gave; asking about it anyway)")
     text = _search(client, student, target, _call(client, "next_question", {"target": target}))
     gap_id = _gap_id(text)

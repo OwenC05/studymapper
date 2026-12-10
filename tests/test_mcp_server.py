@@ -61,7 +61,8 @@ def first_line_files(text):
 
 
 def field(text, label):
-    found = re.search(r"^" + re.escape(label) + r": (.*)$", text, re.M)
+    """A line's value, less the mark on an id that is for tools only."""
+    found = re.search(r"^" + re.escape(label) + r": (.*?)(?: \(for tools only\))?$", text, re.M)
     return found.group(1) if found else None
 
 
@@ -188,9 +189,8 @@ class ProtocolTest(unittest.TestCase):
         opens = {t["name"]: t["description"].split(":")[0].split(",")[0] for t in tools}
         self.assertIn("StudyMapper course", tools[0]["description"])
         self.assertEqual(opens, {
-            "find_concept": "When a student names a topic they are stuck on or keep getting wrong in data structures "
-                            "or graph algorithms (Dijkstra",
-            "next_question": "To find which earlier idea a stuck student is missing",
+            "find_concept": "When a student is stuck on",
+            "next_question": "When a student is stuck",
             "answer": "When the student has chosen an option",
             "gap": "When the student asks why they keep getting a topic wrong",
             "question_on": "To check one concept after teaching it",
@@ -219,7 +219,7 @@ class SittingTest(unittest.TestCase):
         try:
             failed, found = client.call("find_concept", {"words": "dijkstra running time"})
             self.assertFalse(failed, found)
-            self.assertIn(f"[{TARGET}]", found)
+            self.assertIn(f"({TARGET}): introduced in", found)
             self.assertEqual(first_line_files(found), ["mcp/find_concept.cypher"])
             failed, text = client.call("next_question", {"target": TARGET})
             self.assertEqual(first_line_files(text), ["find_gap_next.cypher", "question.cypher"])
@@ -244,14 +244,17 @@ class SittingTest(unittest.TestCase):
             self.assertEqual(field(text, "Likely gap"), f"Heap property ({GAP})")
             failed, gap = client.call("gap", {"target": TARGET})
             self.assertFalse(failed, gap)
-            self.assertEqual(first_line_files(gap), ["find_gap_result.cypher", "mcp/cite.cypher"])
+            self.assertEqual(first_line_files(gap), ["find_gap_result.cypher", "mcp/cite.cypher",
+                                                     "mcp/search_wrong.cypher"])
             self.assertIn("Questions asked: 6. Concepts in reach: 31.", gap)
             links = re.findall(r"^(.+) needs (.+) \((uses it|assumes it is known)\)\. (.+)\.\n  \"(.+)\" \((.+)\)$",
                                gap, re.M)
             self.assertEqual([(a, b) for a, b, *_ in links],
                              [("Dijkstra running time with a binary heap", "BinaryHeap"), ("BinaryHeap", "Heap property")])
             for *_, checked, quote, source in links:
-                self.assertIn(checked, ("Judged right in a check by Claude models, not by a person", "Not yet checked"))
+                self.assertIn(checked, ("Judged right in a check by Claude models, not by a person",
+                                        "A model drew this link from the book; the link check's sample did not "
+                                        "include it"))
                 book, heading = source.split(", ", 1)
                 failed, rows = client.call("cypher", {"statement": "MATCH (p:Passage {heading: $h}) RETURN p.id AS id",
                                                       "parameters": {"h": heading}})
@@ -579,6 +582,86 @@ class SharedStoreTest(unittest.TestCase):
             self.assertTrue(said)
         finally:
             self.assertEqual(client.close(), 0)
+
+
+class WhatTheStudentSeesTest(unittest.TestCase):
+    """The full Claude Desktop test chat: ids and tool names reached the student, a link outside the check's sample
+    read as not checked, and the next day's progress left out the explanation and the evidence for the gap."""
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp(prefix="sm-mcp-words-")
+        self.store = copy_of_example(self.folder)
+        self.student = ScriptedStudent(self.store, TARGET, GAP)
+
+    def tearDown(self):
+        shutil.rmtree(self.folder, ignore_errors=True)
+
+    def search(self, client):
+        failed, text = client.call("next_question", {"target": TARGET})
+        while "Search over." not in text.split("\n"):
+            question = field(text, "Question id")
+            failed, text = client.call("answer", {"question": question, "choice": self.student.letter(question),
+                                                  "target": TARGET})
+            self.assertFalse(failed, text)
+        return text
+
+    def test_ids_are_marked_for_tools_and_the_instructions_say_never_to_show_them(self):
+        client = start(self.store)
+        said = client.initialize()["result"]["instructions"]
+        self.assertIn("Never show the student an id or a tool's name: call questions, concepts and passages by their "
+                      "names.", said)
+        failed, found = client.call("find_concept", {"words": "heap"})
+        for line in found.split("\n")[1:-1]:
+            self.assertRegex(line, r"^.+ \([a-z0-9-]+\): introduced in ")  # a name, then its id in parentheses
+        self.assertIn("for tools only", found.split("\n")[-1])
+        failed, text = client.call("next_question", {"target": TARGET})
+        self.assertRegex(text, r"\nQuestion id: [a-z0-9-]+ \(for tools only\)\n")
+        failed, text = client.call("answer", {"question": field(text, "Question id"), "choice": "A",
+                                              "target": TARGET})
+        self.assertRegex(text, r"\nAttempt id: tester-a001 \(for tools only\)\n")
+        failed, about = client.call("concept", {"id": GAP})
+        self.assertNotIn(f"{GAP}-q", about)  # its questions are counted, not listed by id
+        self.assertIn("Questions on it: 3.", about)
+        self.assertIn("Introduced in: Open Data Structures, 10.1 BinaryHeap: An Implicit Binary Tree (ods-10.1)", about)
+        failed, passage = client.call("passage", {"id": "ods-10.1"})
+        self.assertEqual(passage.split("\n")[1], "Passage id: ods-10.1 (for tools only)")
+        failed, wrote = client.call("record_explanation", {"concept": GAP, "text": "My words.", "covered": [1]})
+        self.assertRegex(wrote, r"\nExplanation id: tester-e001 \(for tools only\)\n")
+        failed, now = client.call("progress", {})
+        last = now.split("Last answers:\n")[1].split("\n")
+        self.assertRegex(last[0], r"^\w{3} \d{1,2} \w{3}: (right|wrong) on a question on [^()]+$")
+        self.assertEqual(client.close(), 0)
+
+    def test_a_link_outside_the_checks_sample_says_so_and_progress_gives_what_the_next_chat_needs(self):
+        client = start(self.store)
+        failed, now = client.call("progress", {})
+        failed, text = client.call("answer", {"question": "array-resize-q1", "choice": "D"})
+        failed, now = client.call("progress", {})
+        self.assertIn("Shown: no concept yet; a concept counts as shown once your answers on it score 0.6 of 1 or "
+                      "more", now)
+        self.assertRegex(now, r"\nReady next: (.+; and )?\d+ concepts you could start on: none needs an earlier "
+                              r"concept, and your answers have not shown them yet\.\n")
+        over = self.search(client)
+        self.assertNotIn("Not yet checked", over)
+        self.assertIn("Dijkstra running time with a binary heap needs BinaryHeap (uses it). A model drew this link "
+                      "from the book; the link check's sample did not include it.", over)
+        evidence = re.search(r"^Wrong answers behind it: \d+\. .+$", over, re.M).group(0)
+        self.assertIn("1 on Heap property", evidence)  # the rehearsal's kept copy shows one on BinaryHeap too
+        failed, wrote = client.call("record_explanation", {"concept": GAP, "text": "Parents are no bigger, so the "
+                                                           "smallest is on top.", "covered": [1, 2]})
+        self.assertIn("Next, before going up the chain: one question on Heap property itself, from question_on with "
+                      f"concept \"{GAP}\", recorded with answer.", wrote)
+        self.assertEqual(client.close(), 0)
+        later = start(self.store)  # the next chat
+        failed, now = later.call("progress", {})
+        self.assertFalse(failed, now)
+        lines = now.split("\n")
+        search = next(i for i, line in enumerate(lines) if line.startswith("Search: "))
+        self.assertIn("likely gap: Heap property (heap-property)", lines[search])
+        self.assertEqual(lines[search + 1], evidence)
+        self.assertRegex(now, r"\nExplained in their own words: Heap property, \w{3} \d{1,2} \w{3}: 2 of 4 key "
+                              r"points covered\. Missed point 3: After add\(x\), .+; point 4: Restoring .+\.\n")
+        self.assertEqual(later.close(), 0)
 
 
 class OneActionOneTransactionTest(unittest.TestCase):
