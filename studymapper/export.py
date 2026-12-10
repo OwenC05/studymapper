@@ -89,8 +89,9 @@ def replay(export: Dict[str, Any]) -> Any:
 def build_site(store: Path, wasm_package: Path, out: Path) -> Path:
     """The folder GitHub Pages serves: the page, the queries, the data it reads, the export and Relate's browser build."""
     from studymapper.build import WORK_DIR
+    from studymapper.outputs import checked_output
 
-    out = out.resolve()
+    out = checked_output(out, store)  # before anything is removed or written
     if out.exists():
         if WORK_DIR.resolve() not in out.parents:
             raise SystemExit(f"Refusing to overwrite {out}: build into a new folder or one under work/.")
