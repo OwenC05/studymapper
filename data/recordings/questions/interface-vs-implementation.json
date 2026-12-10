@@ -7,6 +7,15 @@
   "effort": "high",
   "requestId": "req_011ChnbcFFR4GobPp6wXsXxH",
   "recordedAt": "2026-12-07T15:25:17+00:00",
+  "corrections": [
+    {
+      "field": "output.questions[1].stem",
+      "date": "2026-12-10",
+      "foundBy": "A model reading the questions against the book",
+      "originalStem": "You are writing the specification of a List interface. Which of these belongs in that specification?",
+      "reason": "The option 'remove(i) shifts every later element one position to the left' restates the book's own List specification, which displaces the later elements, so it also belonged in the specification the stem asked about."
+    }
+  ],
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -64,7 +73,7 @@
         "quote": "Each implements the same interface, List, but in different ways."
       },
       {
-        "stem": "You are writing the specification of a List interface. Which of these belongs in that specification?",
+        "stem": "You are writing the specification of a List interface. Which of these says only what an operation accepts and what it returns, with nothing about how the elements are stored or moved?",
         "answer": "remove(i) takes an index i and returns the element that was removed.",
         "distractors": [
           {

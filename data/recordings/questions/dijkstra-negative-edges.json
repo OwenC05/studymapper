@@ -7,6 +7,15 @@
   "effort": "high",
   "requestId": "req_011ChncHU99Wz2RXsiMYyqPj",
   "recordedAt": "2026-12-07T15:34:17+00:00",
+  "corrections": [
+    {
+      "field": "output.questions[0].stem",
+      "date": "2026-12-10",
+      "foundBy": "A model reading the questions against the book",
+      "originalStem": "The general Dijkstra algorithm inserts a vertex into the priority queue whenever its distance first drops from infinity, and uses DecreaseKey after that. It is run on a directed graph that has some negative-weight edges but no negative cycles. What happens?",
+      "reason": "The stem described the non-negative case (insert only when the distance first drops from infinity, then DecreaseKey). An algorithm that never re-inserts an extracted vertex cannot extract a vertex twice and can return wrong distances, so the marked answer did not follow from the stem. The book's general algorithm re-inserts a vertex that is no longer in the queue."
+    }
+  ],
   "usage": {
     "cache_creation": {
       "ephemeral_1h_input_tokens": 0,
@@ -40,7 +49,7 @@
   "output": {
     "questions": [
       {
-        "stem": "The general Dijkstra algorithm inserts a vertex into the priority queue whenever its distance first drops from infinity, and uses DecreaseKey after that. It is run on a directed graph that has some negative-weight edges but no negative cycles. What happens?",
+        "stem": "After relaxing an edge u→v, the general Dijkstra algorithm calls DecreaseKey if v is in the priority queue, and Inserts v if it is not. It is run on a directed graph that has some negative-weight edges but no negative cycles. What happens?",
         "answer": "It returns correct shortest-path distances, but some vertices may be extracted and some edges relaxed more than once.",
         "distractors": [
           {

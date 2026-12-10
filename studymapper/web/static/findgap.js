@@ -123,7 +123,7 @@ export async function start() {
   F.writable = app.engine.kind === "wasm";
   put($("y-stage"), h`<div id="y-body" class="sm-stage__body"></div>`);
   if (!F.writable) {
-    put($("y-body"), h`<p class="sm-feedback">Under <code>serve</code> the store is open read-only, so no answer can be written and nothing is asked here. <a class="sm-link" href="${PUBLISHED}">Try it on the published page</a></p>`);
+    put($("y-body"), h`<p class="sm-feedback">Under <code>serve</code> the store is open read-only, so no answer can be written and nothing is asked here. The same questions are asked in a terminal by <code>uv run --locked python -m studymapper find-gap</code>. Or <a class="sm-link" href="${PUBLISHED}">try it on the published page</a>.</p>`);
     renderSide();
     return;
   }
@@ -142,7 +142,7 @@ function begin(focus) {
   put($("y-body"), h`<div class="fg-first"><button type="button" class="sm-btn sm-btn--accent" data-topic="?">Pick one for me</button>
       <p class="stem">or choose one you find hard</p></div>
     <div class="sm-options fg-topics" role="group" aria-label="Topics">${F.topics.map((t) => h`<button type="button" class="sm-option" data-topic="${t.id}">
-      <span class="ltr" aria-hidden="true">${t.rests}</span><span>${t.name}</span><em>rests on ${t.rests} earlier ${t.rests === 1 ? "idea" : "ideas"}</em></button>`)}</div>`);
+      <span>${t.name}</span> <em>rests on ${t.rests} earlier ${t.rests === 1 ? "idea" : "ideas"}</em></button>`)}</div>`);
   renderSide();
   if (focus) arrive($("y-body").querySelector("[data-topic]"));
 }
@@ -162,8 +162,8 @@ async function pick(id) {
 
 // ----- ask: the question the query put first -----
 
-async function ask() {
-  F.row = F.next.rows[0];
+async function ask(row = F.next.rows[0]) {      // checkIdea() brings its own row
+  F.row = row;
   F.q = (await run("question", { question: F.row.question })).rows[0];
   F.options = shuffled(F.q.options);
   F.answer = null;
@@ -172,12 +172,13 @@ async function ask() {
   renderQuestion();
   renderSide();
   arrive($("y-body").querySelector(".stem"));
+  drawnAt = performance.now();
 }
 
 function renderQuestion() {
   const q = F.q, a = F.answer, row = F.row;
   const where = row.hops === 0 ? "the topic itself" : `${row.hops} ${row.hops === 1 ? "link" : "links"} back from the topic`;
-  put($("y-body"), h`<p class="sm-label">Question ${F.log.length + (a && !a.error ? 0 : 1)}, on <b>${row.name}</b>: ${where}.</p>
+  put($("y-body"), h`<p class="sm-label">${row.check ? h`A fresh question on <b>${row.name}</b>.` : h`Question ${F.log.length + (a && !a.error ? 0 : 1)}, on <b>${row.name}</b>: ${where}.`}</p>
     <p class="stem">${q.stem}</p>
     <div class="sm-options ${a ? "is-answered" : ""}" role="group" aria-label="The options">${F.options.map((o, i) => {
       const mine = a && a.option === o.id;
@@ -186,7 +187,8 @@ function renderQuestion() {
         data-option="${o.id}" ${a ? "disabled" : ""}><span class="ltr" aria-hidden="true">${"ABCDEF"[i]}</span><span>${o.text}</span>${state ? h`<em>${state}</em>` : ""}</button>`;
     })}</div>
     <div id="y-feedback">${a ? feedback() : ""}</div>
-    ${a ? h`<div class="sm-next"><button type="button" class="sm-btn" ${a.error ? h`data-again` : h`data-next`}>${a.error ? "Start again" : F.after.next.rows.length ? "Next question" : "See the result"}</button></div>` : ""}`);
+    ${a ? h`<div class="sm-next"><button type="button" class="sm-btn" ${a.error ? h`data-again` : h`data-next`}>${a.error ? "Start again" : F.after.next.rows.length ? "Next question" : "See the result"}</button></div>` : ""}
+    ${a && a.error ? "" : h`<button type="button" class="fg-change" data-again>Choose another topic</button>`}`);
 }
 
 // What the answer ruled out, counted from what the queries said was left before it and after it. A right
@@ -197,7 +199,11 @@ function feedback() {
   const last = F.log[F.log.length - 1];
   const out = last.before - last.after;
   const left = last.after ? `${last.after} left.` : "Nothing is left.";
-  const says = a.correct
+  // A right check can open ideas again, so it counts nothing ruled out: it says where the answers stop now.
+  const stop = row.check ? F.after.result.rows[0] : null;
+  const says = row.check && a.correct
+    ? h`<b>Right.</b> ${row.name} is ruled out now. ${stop ? `Your answers now stop at ${stop.name}.` : "No wrong answer still stands."} ${left}`
+    : a.correct
     ? h`<b>Right.</b> That rules out ${row.name}${out > 1 ? ` and ${ideas(out - 1)} it rests on` : ""}. ${left}`
     : h`<b>Not this one.</b> ${row.name} is marked as missed${out > 0 ? `, which rules out ${ideas(out)} it does not rest on` : ""}. ${left}`;
   // the right option is marked in its place above; the words are here once more for whoever has it read out
@@ -267,9 +273,13 @@ async function finish(result) {
   const again = h`<div class="sm-next"><button type="button" class="sm-btn sm-btn--quiet" data-again>Start again</button></div>`;
   frame().dataset.state = "result";
   if (!gap) {
+    // with no gap, an idea missed earlier has been answered right since, in a check
+    const missed = [...new Set(F.log.filter((x) => !x.correct).map((x) => x.name))];
+    const how = !missed.length ? `Every answer was right, and together they rule out all ${ideas(F.reach)}`
+      : `${missed.length === 1 ? `You missed ${missed[0]} at first and got a fresh question on it` : `You missed ${ideas(missed.length)} at first and got a fresh question on each of them`} right, and your latest answers rule out all ${ideas(F.reach)}`;
     put($("y-body"), h`<h3 class="sm-stage__title fg-name fg-name--none" id="y-result">No gap shown on the way to <span id="y-gap">${t.name}</span></h3>
       ${count(asked, F.reach)}
-      <p class="fg-def">Every answer was right, and together they rule out all ${ideas(F.reach)}: that shows no gap, but does not prove there is none, since a right answer can be a lucky guess.</p>
+      <p class="fg-def">${how}: that shows no gap, but does not prove there is none, since a right answer can be a lucky guess.</p>
       <div class="fg-go"><button type="button" class="sm-btn" data-harder>Try a harder one</button></div>
       ${kept}
       ${again}`);
@@ -278,15 +288,20 @@ async function finish(result) {
     const passage = (await run("passage", { passage: concept.passageId })).rows[0];
     const also = result.rows.slice(1).map((r) => r.name);
     const end = gap.chain.length - 1;
+    // the check is offered only while a question on the gap is left: beside the reading, and at the passage's end
+    const can = Boolean(await freshQuestion(gap.id));
+    const check = (cls) => (can ? h`<button type="button" class="sm-btn sm-btn--quiet ${cls}" data-check>Check this idea</button>` : "");
     // the reading is the main button; the book's words on each link of the chain are one click away
     put($("y-body"), h`<h3 class="sm-stage__title fg-name" id="y-result"><small>Your likely gap</small><span id="y-gap">${gap.name}</span></h3>
       ${count(gap.asked, gap.reach)}
       <p class="fg-def">${concept.summary}</p>
-      <details class="sm-how fg-go fg-read"><summary class="sm-btn">Read the passage here</summary>
+      <div class="fg-go ${can ? "fg-two" : ""}">
+      <details class="sm-how fg-read"><summary class="sm-btn">Read the passage here</summary>
         ${quote(concept.quote, concept.passageId)}
         <p><i>${BOOK[passage.book] || passage.book}</i>, ${passage.heading}${passage.locator ? h`. <a class="sm-link" href="${passage.locator}" rel="noopener">Read it in the book</a>` : ""}</p>
         <div class="sm-text">${passageHTML(passage.text)}</div>
-        <p>The book's text (${passage.licence}) as plain text, without its figures.</p></details>
+        <p>The book's text (${passage.licence}) as plain text, without its figures.</p>${check("")}</details>
+      ${check("fg-check")}</div>
       ${gap.links.length ? h`<p class="fg-path">${gap.chain.map((id, i) => h`${i ? h`<i>needs</i>` : ""}<span class="${i === end ? "is-gap" : i ? "" : "is-topic"}">${conceptName(id)}</span>`)}</p>
         <details class="sm-how fg-words"><summary>The book's words on each link</summary>
         <ol class="sm-chain">${gap.links.map((l, i) => h`<li>
@@ -301,6 +316,7 @@ async function finish(result) {
   }
   renderSide();
   arrive($("y-result"));
+  drawnAt = performance.now();
 }
 
 // A topic that rests on more than this one; with none, another of the list.
@@ -310,6 +326,28 @@ async function harder() {
   const other = more || F.topics.find((x) => x.id !== t.id) || t;
   begin(false);
   await pick(other.id);
+}
+
+// ----- check: one fresh question on the named gap -----
+
+// A question on a concept that this visitor has not answered, read from their own answers in the tab's store.
+const FRESH = "MATCH (s:Student {id: $student})\n" +
+  "WITH COLLECT { MATCH (s)-[:HAD]->(:Session)-[:INCLUDES]->(:Attempt)-[:ANSWERS]->(q:Question) RETURN q.id } AS answered\n" +
+  "MATCH (q:Question)-[:TESTS]->(:Concept {id: $concept})\nWHERE NOT q.id IN answered\n" +
+  "RETURN q.id AS question ORDER BY q.id LIMIT 1";
+
+async function freshQuestion(concept) {
+  const { rows } = await app.engine.run(FRESH, { student: F.student, concept });
+  return rows.length ? rows[0].question : null;
+}
+
+// The question screen and the way an answer is written are the quiz's own; the row says it is a check. With
+// the result put away, the side panel and the marks read as they do while the search goes on.
+async function checkIdea() {
+  const gap = F.result.rows[0];
+  const question = await freshQuestion(gap.id);
+  F.result = null;
+  await ask({ id: gap.id, name: gap.name, question, check: true });
 }
 
 // ----- beside the stage: what is left, in the graph's terms; the rest is one click away -----
@@ -374,22 +412,31 @@ function renderSide() {
     <h3>${t.name}</h3>
     <p id="y-state">${state()}</p>
     <p class="fg-marks" role="img" aria-label="${F.left} of ${F.reach} ${F.result ? "left" : "still possible"}">${Array.from({ length: F.reach }, (_, i) => h`<i class="${mark(i)}"></i>`)}</p>
-    ${picked ? h`<p class="sm-hint">A right answer to this one rules out ${row.below} of the ${F.left}.</p>` : ""}
+    ${picked ? h`<p class="sm-hint">${row.check ? "Asked to see whether your answers still stop at this idea." : `A right answer to this one rules out ${row.below} of the ${F.left}.`}</p>` : ""}
     ${F.log.length ? h`<ol class="fg-log">${F.log.map((x) => h`<li><b>${x.name}</b> ${x.correct ? "right" : "wrong"}: ${x.before} possible, then ${x.after}</li>`)}</ol>` : ""}
-    ${F.result ? sight("The query that named the result", "", F.result, queryOpen) : F.next ? sight("The query that picked this question", why, F.next, queryOpen) : ""}
+    ${F.result ? sight("The query that named the result", "", F.result, queryOpen) : F.next && !row?.check ? sight("The query that picked this question", why, F.next, queryOpen) : ""}
     ${more(`${ideas(F.reach)} in reach: ${t.name} and the ${F.reach - 1} it rests on.`)}`);
   settle(side, before);
 }
 
 // ----- clicks on the stage -----
 
+// When a press last redrew the stage: with a question, a result or the topics. The second click of a double
+// click lands on what has just been drawn there, so a press within 400 ms of it is dropped.
+let drawnAt = 0;
+
 function onStage(e) {
   const b = e.target.closest("button");
-  if (!b || b.disabled || F.busy) return;
+  // The pause counts from when the click was made, not from when the page takes it: a page still busy after a
+  // redraw takes the second click of a double click late. (A browser that stamps clicks by the wall clock falls
+  // back to now.)
+  const madeAt = Math.min(e.timeStamp, performance.now());
+  if (!b || b.disabled || F.busy || madeAt - drawnAt < 400) return;
   const d = b.dataset;
   if (d.topic) once(() => pick(d.topic));
   else if (d.option) once(() => answer(d.option));
   else if (d.next !== undefined) once(advance);
   else if (d.harder !== undefined) once(harder);
-  else if (d.again !== undefined) begin(true);
+  else if (d.check !== undefined) once(checkIdea);
+  else if (d.again !== undefined) { begin(true); drawnAt = performance.now(); }
 }

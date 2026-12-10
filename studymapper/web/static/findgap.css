@@ -13,10 +13,14 @@
 .fg-first { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .fg-first .sm-btn { height: 44px; padding: 0 22px; font-size: 16px !important; }
 .sm-find .fg-first .stem { margin: 0; font: 400 15px/1.4 var(--font-text); letter-spacing: 0; color: var(--p-muted); }
+.fg-change { display: block; width: fit-content; min-height: 32px; color: var(--p-muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.sm-next + .fg-change { margin-top: 24px; }
+@media (hover: hover) and (pointer: fine) { .fg-change:hover { color: var(--p-ink); } }
 .sm-find .sm-stage__body > .fg-topics { margin-top: 16px; }
-/* two across, the circle holds how many earlier ideas the topic rests on */
+/* two across, with each topic's count below its name */
 .fg-topics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.fg-topics .sm-option em { font-weight: 400; color: var(--p-muted); }
+.fg-topics .sm-option { grid-template-columns: minmax(0, 1fr); }
+.fg-topics .sm-option em { grid-column: 1; font-weight: 400; color: var(--p-muted); }
 
 /* after an answer the options keep their places: what each one was is said at its right, and the two that
    are neither the choice nor the right answer step back */
@@ -44,6 +48,17 @@
 .fg-read > summary.sm-btn:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 3px; }
 .fg-read > * + * { margin-top: 12px; }
 .fg-read > .sm-quote { margin-top: 16px; }
+/* the check, second and quieter: beside the reading's button, whether the passage under it is open or not, so
+   that button has a width of its own. Where the two do not fit side by side, the check goes under it */
+.fg-two { position: relative; }
+.fg-two > .fg-read > summary.sm-btn { display: flex; width: 208px; }
+.fg-two > .fg-check { position: absolute; top: 0; left: 218px; }
+.fg-two > .fg-read > button.sm-btn { margin-top: 14px; }   /* page.css takes every button's margin away */
+@media (max-width: 439px) {
+  .fg-two > .fg-read > summary.sm-btn { width: 100%; margin-bottom: 52px; }
+  .fg-two > .fg-check { top: 52px; left: 0; width: 100%; }
+  .fg-two > .fg-read > .sm-btn:last-child { width: 100%; }
+}
 /* the chain at a glance, in the hero's colours: the topic, what it needs, and the gap */
 .fg-path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; max-width: 760px; font-size: 13px; line-height: 1.3; }
 .sm-find .sm-stage__body > .fg-path { margin-top: 24px; }

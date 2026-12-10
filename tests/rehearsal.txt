@@ -21,14 +21,14 @@ Assistant calls answer {"question": "binary-heap-q1", "choice": "B", "target": "
     Recorded: wrong
     Attempt id: scripted-student-a001 (for tools only)
     Right answer: D) [1, 5, 2, 8, 7, 9, 3]
-    Why: The 1 goes to index 6. Its parent is index (6-1)/2 = 2, which holds 3, so they swap. It then moves up to the root by swapping with the 2. The 3 ends up at index 6, and the other elements stay where they were.
+    Why: The 1 goes to index 6. Its parent is index (6-1)/2 = 2, which holds 3, so they swap. It then moves up to the root by swapping with the 2. The 2 ends up at index 2 and the 3 at index 6; the other elements stay where they were.
     The book: "We do this by repeatedly swapping x with its parent until x is no longer smaller than its parent." (Open Data Structures, 10.1 BinaryHeap: An Implicit Binary Tree)
     Misunderstanding: Believes a heap keeps all of its elements in fully sorted order. (about Heap property)
     Relate ran find_gap_next.cypher and question.cypher in N ms: 13 concepts in reach could still hold the gap, and a right answer here rules out 6 of them.
     Question id: array-resize-q1 (for tools only)
     On: Resizing the backing array (array-resize)
 Assistant: Not quite. Next one.
-Assistant: An ArrayStack holds n = 5 elements in a backing array of length 15. A remove(i) call notices that length(a) ≥ 3n and calls resize(). What is length(a) right after the resize?
+Assistant: An ArrayStack's remove(i) shifts the elements left and decreases n to 5. The backing array still has length 15, so length(a) ≥ 3n triggers resize(). What is length(a) right after the resize?
            A) 7, about half of the old array length
            B) 30, twice the old array length
            C) 5, exactly the number of elements stored
@@ -293,7 +293,7 @@ Assistant calls question_on {"concept": "dijkstra-running-time"}
     Relate ran mcp/question_on.cypher and question.cypher in N ms: a question this student has never answered.
     Question id: dijkstra-running-time-q2 (for tools only)
     On: Dijkstra running time with a binary heap (dijkstra-running-time)
-Assistant: Dijkstra may change a vertex's distance label many times, yet each binary-heap operation is charged O(log V) rather than O(log E). Why is that justified?
+Assistant: On a graph with no negative edges, Dijkstra may change a vertex's distance label many times, yet each binary-heap operation is charged O(log V) rather than O(log E). Why is that justified?
            A) Only ExtractMin takes logarithmic time in a binary heap, while Insert and DecreaseKey take constant time
            B) Each vertex is Inserted only once and later label changes use DecreaseKey, so the heap never holds more than V items
            C) A binary heap operation always costs O(log V), no matter how many items happen to be stored in it

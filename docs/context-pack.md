@@ -19,7 +19,7 @@ Sam is an invented student. StudyMapper never sends this pack to a model.
 
 ## Wrong answer on 2026-12-04 UTC (`sam-a257`)
 
-Dijkstra may change a vertex's distance label many times, yet each binary-heap operation is charged O(log V) rather than O(log E). Why is that justified?
+On a graph with no negative edges, Dijkstra may change a vertex's distance label many times, yet each binary-heap operation is charged O(log V) rather than O(log E). Why is that justified?
 
 - **Chosen option** Only ExtractMin takes logarithmic time in a binary heap, while Insert and DecreaseKey take constant time
 - **Right option** Each vertex is Inserted only once and later label changes use DecreaseKey, so the heap never holds more than V items
@@ -76,7 +76,7 @@ Dijkstra running time with a binary heap -> BinaryHeap -> Heap property
 >
 > If we apply Eytzinger's method to a sufficiently large tree, some patterns emerge. The left
 
-This pack: 809 words. The chapters it draws on: 8686 words. The whole course: 32466 words.
+This pack: 816 words. The chapters it draws on: 8686 words. The whole course: 32466 words.
 ```
 
 The score adds wrong answers and wrong choices elsewhere, then subtracts right answers. The last column counts wrong minus right answers on concepts that depend on this one, up to two links away. The descriptions of wrong choices come from the options the student picked.

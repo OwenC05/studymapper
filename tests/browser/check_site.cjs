@@ -1492,9 +1492,10 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
           const q = (await ask("question", { question: id.replace(/-[a-z]+$/, "") }))[0];
           const right = !under(q.concept).has(gap);
           const before = Number(flat(await page.innerText("#y-state")).match(/(\d+) still possible/)[1]);
+          await page.waitForTimeout(450);                 // the quiz takes no press within 400 ms of a redraw
           await page.click(`#y-stage button[data-option="${q.options.find((o) => o.correct === right).id}"]`);
           await page.waitForSelector("#y-stage [data-next]", { timeout: 30000 });
-          check(await page.evaluate(() => document.activeElement.classList.contains("sm-feedback")), "the focus is not on the feedback after an answer");
+          check(await page.evaluate(() => document.activeElement.classList.contains("sm-feedback")),"the focus is not on the feedback after an answer");
           const after = Number(flat(await page.innerText("#y-state")).match(/(\d+) still possible/)[1]);
           // a right answer rules out its own concept at least; a wrong one keeps its concept among the possible
           check(right ? after < before : after <= before && after >= 1, `a ${right ? "right" : "wrong"} answer on ${q.concept} left ${after} possible of ${before}`);
@@ -1562,6 +1563,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         await page.evaluate(() => { location.hash = "you"; });
         if (await page.$("#y-result")) await page.click("#y-stage [data-again]");
         await page.waitForSelector("#y-stage .fg-topics [data-topic]", { timeout: 30000 });
+        await page.waitForTimeout(450);
         const target = await page.getAttribute("#y-stage .fg-topics [data-topic]", "data-topic");
         await page.click(`#y-stage [data-topic="${target}"]`);
         for (let i = 0; i < 40; i++) {
@@ -1569,6 +1571,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
           if (await page.$("#y-result")) break;
           const id = await page.getAttribute("#y-stage .sm-option[data-option]", "data-option");
           const q = (await ask("question", { question: id.replace(/-[a-z]+$/, "") }))[0];
+          await page.waitForTimeout(450);
           await page.click(`#y-stage button[data-option="${q.options.find((o) => !o.correct).id}"]`);
           await page.waitForSelector("#y-stage [data-next]", { timeout: 30000 });
           await page.click("#y-stage [data-next]");
@@ -1613,6 +1616,260 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         await page.click("#y-stage [data-again]");
       } catch (e) {
         fail(`#you, the result did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
+      }
+
+      // Leave an unfamiliar question on a phone, pick a different topic and double-click its last option.
+      const quizViewport = page.viewportSize();
+      try {
+        await page.setViewportSize({ width: 390, height: 844 });
+        const topics = page.locator("#y-stage .fg-topics button[data-topic]");
+        const choices = await topics.evaluateAll((buttons) => buttons.map((b) => ({
+          id: b.dataset.topic, name: b.querySelector("span").innerText,
+          label: b.innerText.replace(/\s+/g, " ").trim(), count: b.querySelector("em").innerText.match(/\b\d+\b/)[0],
+        })));
+        if (choices.length !== 8) throw Error("expected eight topic buttons, found " + choices.length);
+        for (const { label, count } of choices) {
+          const copies = label.match(/\b\d+\b/g).filter((n) => n === count).length;
+          const named = page.getByRole("button", { name: label, exact: true });
+          if (copies !== 1 || await named.count() !== 1) throw Error("the count must appear once in the visible and accessible name of " + label);
+        }
+        await page.waitForTimeout(450);   // a deliberate press after the preceding action redrew the stage
+        await topics.nth(0).click();
+        const change = page.getByRole("button", { name: "Choose another topic", exact: true });
+        await change.waitFor();
+        const firstStudent = await page.getAttribute("#y-stage", "data-student");
+        await page.waitForTimeout(450);
+        await change.click();
+        const back = await topics.evaluateAll((buttons) => buttons.map((b) => b.dataset.topic));
+        const focused = await page.evaluate(() => document.activeElement.matches('#y-stage [data-topic="?"]'));
+        if (!focused || canon(back) !== canon(choices.map((t) => t.id))) throw Error("returning must restore all eight topics and focus Pick one for me");
+
+        await page.waitForTimeout(450);
+        await topics.nth(1).click();
+        const last = page.locator("#y-stage button[data-option]").last();
+        await last.waitFor();
+        const student = await page.getAttribute("#y-stage", "data-student");
+        await page.waitForTimeout(450);
+        await last.dblclick();
+        await page.waitForSelector("#y-stage [data-next]");
+        const answers = (id) => page.evaluate((s) => window.__studymapper.run("answers", { student: s }), id);
+        if ((await page.innerText("#y-side h3")) !== choices[1].name || student === firstStudent ||
+            (await answers(firstStudent)).length !== 0 || (await answers(student)).length !== 1 ||
+            !(await page.$("#y-feedback .sm-feedback"))) throw Error("the double click must leave one answer and its feedback on the new topic");
+        console.log("    #you: all eight topics give their counts once; switching before answering restores focus, and a double click records one answer on the new topic");
+      } catch (e) {
+        fail("changing quiz topics: " + told(e));
+      } finally {
+        await page.setViewportSize(quizViewport);
+      }
+
+      // Press `first` on the quiz's stage; once `then` is there, press it too, inside the pause, as a double click
+      // would. If the page itself stalls past 300 ms the second press is not sent, and the log says so.
+      const pressTwice = async (first, then, what) => {
+        const second = await page.evaluate(([a, b]) => new Promise((done) => {
+          const stage = document.getElementById("y-stage");
+          const seen = new MutationObserver(() => {
+            if (!stage.querySelector(b)) return;
+            seen.disconnect();
+            const drawn = performance.now();
+            setTimeout(() => {
+              const after = Math.round(performance.now() - drawn), target = stage.querySelector(b);
+              const sent = Boolean(target) && after < 300;
+              if (sent) target.click();
+              done({ after, sent });
+            }, 120);
+          });
+          seen.observe(stage, { childList: true, subtree: true, attributes: true });
+          setTimeout(() => { seen.disconnect(); done(null); }, 30000);
+          stage.querySelector(a).click();
+        }), [first, then]);
+        await page.waitForTimeout(600);
+        if (!second) fail(`#you, a double click: nothing was drawn within 30 s of ${what}`);
+        if (second && !second.sent) console.log(`    #you: the page was busy for ${second.after} ms after ${what}, so no second click was sent`);
+        return second ? second.after : "?";
+      };
+
+      // A double click that redraws the stage lands its second click on what was just drawn, and nothing must come
+      // of it. As in the study loop, that click is sent inside the page, 120 ms after the redraw: on an option after
+      // a topic and after "Next question", and on a topic after "Start again" on a result.
+      try {
+        const ask = (name, params) => page.evaluate(([n, p]) => window.__studymapper.run(n, p), [name, params]);
+        const check = (ok, text) => { if (!ok) fail(`#you, a double click: ${text}`); return ok; };
+        await page.evaluate(() => { location.hash = "you"; });
+        // the step before may leave a question answered: "Choose another topic" goes back to the topics
+        if (!(await page.$("#y-stage .fg-topics"))) { await page.waitForTimeout(450); await page.click("#y-stage [data-again]"); }
+        await page.waitForSelector("#y-stage .fg-topics [data-topic]", { timeout: 30000 });
+        await page.waitForTimeout(450);
+        const option = ".sm-option[data-option]:not(:disabled)";
+        const written = async () => (await ask("answers", { student: await page.getAttribute("#y-stage", "data-student") })).length;
+        const wrong = async () => {
+          const id = await page.getAttribute(`#y-stage ${option}`, "data-option");
+          const q = (await ask("question", { question: id.replace(/-[a-z]+$/, "") }))[0];
+          await page.click(`#y-stage button[data-option="${q.options.find((o) => !o.correct).id}"]`);
+          await page.waitForSelector("#y-stage [data-next]", { timeout: 30000 });
+        };
+        let after = await pressTwice(".fg-topics [data-topic]", option, "picking a topic");
+        check((await written()) === 0 && !(await page.$("#y-stage .sm-option.is-chosen")), `on a topic, it answered the question (${after} ms after it was drawn)`);
+        await wrong();
+        after = await pressTwice("[data-next]", option, "“Next question”");
+        check((await written()) === 1 && !(await page.$("#y-stage .sm-option.is-chosen")), `on “Next question”, it answered the question (${after} ms after it was drawn)`);
+        for (let i = 0; i < 40 && !(await page.$("#y-result")); i++) {
+          await wrong();
+          await page.click("#y-stage [data-next]");
+          await page.waitForSelector(`#y-stage ${option}, #y-result`, { timeout: 30000 });
+          await page.waitForTimeout(450);
+        }
+        after = await pressTwice("[data-again]", ".fg-topics [data-topic]", "“Start again”");
+        check(Boolean(await page.$("#y-stage .fg-topics")) && !(await page.getAttribute("#y-stage", "data-student")),
+          `on “Start again”, it picked a topic (${after} ms after the topics were drawn)`);
+        console.log("    #you: a second click inside the pause answered no question and picked no topic");
+      } catch (e) {
+        fail(`#you, a double click did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
+      }
+
+      // "Check this idea". Every answer wrong on the first topic names a gap, and the result offers one fresh question
+      // on it, second to the reading and again at the passage's end, in view on a desktop and on a phone. The answer
+      // is written like any other and the page goes where the two queries' rows point: wrong, the same gap with the
+      // count one higher; right, the feedback says where the answers stop now and how many are left, ideas open
+      // again where a wrong answer stands further up, and with none left standing the search can end at "No gap
+      // shown". With all three of a concept's questions answered no check is offered.
+      try {
+        const ask = (name, params) => page.evaluate(([n, p]) => window.__studymapper.run(n, p), [name, params]);
+        const check = (ok, text) => { if (!ok) fail(`#you, the check: ${text}`); return ok; };
+        const flat = async (sel) => ((await page.$(sel)) ? (await page.innerText(sel)).replace(/\s+/g, " ").trim() : "");
+        const option = ".sm-option[data-option]:not(:disabled)";
+        await page.evaluate(() => { location.hash = "you"; });
+        await page.waitForSelector("#y-stage .fg-topics [data-topic]", { timeout: 30000 });
+        const target = await page.getAttribute("#y-stage .fg-topics [data-topic]", "data-topic");
+        const student = () => page.getAttribute("#y-stage", "data-student");
+        const answers = async () => ask("answers", { student: await student() });
+        const queries = async () => {
+          const params = { student: await student(), target };
+          const next = await ask("find_gap_next", params), result = await ask("find_gap_result", params);
+          return { next, result, left: (next.length ? next[0].open : result.length ? result[0].open : 0) + result.length };
+        };
+        const press = async (sel) => { await page.waitForTimeout(450); await page.click(sel); };
+        const asking = () => page.waitForSelector(`#y-stage ${option}`, { timeout: 30000 });
+        const shown = async () => {
+          const id = await page.getAttribute(`#y-stage ${option}`, "data-option");
+          return (await ask("question", { question: id.replace(/-[a-z]+$/, "") }))[0];
+        };
+        const answer = async (right) => {
+          await asking();
+          const q = await shown();
+          await press(`#y-stage button[data-option="${q.options.find((o) => o.correct === right).id}"]`);
+          await page.waitForSelector("#y-stage [data-next]", { timeout: 30000 });
+        };
+        const next = async () => {
+          await press("#y-stage [data-next]");
+          await page.waitForSelector(`#y-stage ${option}, #y-result`, { timeout: 30000 });
+        };
+        const toResult = async (right) => { for (let i = 0; i < 40 && !(await page.$("#y-result")); i++) { await answer(right); await next(); } };
+        const begin = async () => {
+          if (await page.$("#y-result")) await press("#y-stage [data-again]");
+          await press(`#y-stage [data-topic="${target}"]`);
+          await asking();
+        };
+        // the name, what it is, the reading and the check, all on the screen with nothing scrolled inside the stage
+        const inView = async (size) => {
+          await page.waitForTimeout(700);                   // the page may be gliding the result into view
+          const seen = await page.evaluate(() => {
+            const stage = document.getElementById("y-stage"), bar = document.querySelector("header.nav").getBoundingClientRect().bottom;
+            const parts = ["#y-result", ".fg-def", ".fg-read > summary", ".fg-check"].map((s) => document.querySelector(`#y-body ${s}`));
+            return { scrolled: stage.scrollTop, parts: parts.map((el) => Boolean(el) && el.getBoundingClientRect().top >= bar - 0.5
+              && el.getBoundingClientRect().bottom <= Math.min(innerHeight, stage.getBoundingClientRect().bottom) + 0.5) };
+          });
+          check(seen.scrolled === 0 && seen.parts.every(Boolean), `at ${size} the name, what it is, the reading and the check are not all in view: ${JSON.stringify(seen)}`);
+        };
+
+        await begin();
+        await toResult(false);
+        await inView("1440 by 900");
+        const first = (await queries()).result[0];
+        const order = await page.evaluate(() => {
+          const read = document.querySelector("#y-body .fg-read > summary"), beside = document.querySelector("#y-body .fg-check");
+          const end = document.querySelector("#y-body .fg-read > button[data-check]");
+          return { after: Boolean(read.compareDocumentPosition(beside) & Node.DOCUMENT_POSITION_FOLLOWING),
+            quiet: beside.classList.contains("sm-btn--quiet") && !read.classList.contains("sm-btn--quiet"),
+            words: [beside, end].map((b) => b && b.textContent.trim()) };
+        });
+        check(order.after && order.quiet && order.words.every((w) => w === "Check this idea"), `the check is not the second, quieter button: ${JSON.stringify(order)}`);
+        await page.click("#y-body .fg-read > summary");
+        check(await page.isVisible("#y-body .fg-read > button[data-check]") && await page.isVisible("#y-body .fg-check"),
+          "with the reading open the check is not offered at the end of the passage as well");
+
+        // a double click on the check: its second click lands on the question drawn, and must not answer it
+        const before = await answers();
+        const after = await pressTwice("[data-check]", ".sm-option[data-option]:not(:disabled)", "“Check this idea”");
+        check((await answers()).length === before.length && !(await page.$("#y-stage .sm-option.is-chosen")), `a double click on it answered the question (${after} ms after it was drawn)`);
+        const q = await shown();
+        check(q.concept === first.id && !before.some((a) => a.question === q.id), `the check asks ${q.id}, not a fresh question on ${first.id}`);
+        check((await flat("#y-body > .sm-label")) === `A fresh question on ${first.name}.`, `its label says “${await flat("#y-body > .sm-label")}”`);
+        const side = await flat("#y-side");
+        check(side.includes("Asked to see whether your answers still stop at this idea.") && !/rules out/.test(side.split("How it works")[0]),
+          "beside it the panel does not say why it is asked, or still counts what a right answer rules out");
+
+        await answer(false);
+        let now = await queries();
+        check((await answers()).length === before.length + 1, "the check's answer was not written");
+        check((await flat("#y-feedback .sm-feedback p")) === `Not this one. ${first.name} is marked as missed. ${now.left} left.`
+          && (await flat("#y-stage [data-next]")) === "See the result", `after a wrong check: “${await flat("#y-feedback .sm-feedback p")}”`);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await next();
+        await inView("390 by 844");
+        await page.setViewportSize({ width: 1440, height: 900 });
+        check(now.result[0].id === first.id && (await flat("#y-gap")) === first.name
+          && (await flat("#y-count")) === `Asked ${before.length + 1} of ${first.reach}`, `after a wrong check the result says ${await flat("#y-gap")}, “${await flat("#y-count")}”`);
+        // the third and last question on it, wrong again: then no check is left to offer
+        await press("#y-body .fg-check");
+        await answer(false);
+        await next();
+        check(!(await page.$("#y-body [data-check]")) && (await flat("#y-gap")) === first.name, "with all three questions answered a check is still offered");
+
+        // checks answered right, until one opens ideas again
+        await begin();
+        await toResult(false);
+        let opened = 0;
+        for (let i = 0; i < 12 && !opened && (await page.$("#y-body .fg-check")); i++) {
+          const gap = (await queries()).result[0], had = Number((await flat("#y-state")).match(/(\d+) left/)[1]);
+          await press("#y-body .fg-check");
+          await answer(true);
+          now = await queries();
+          const says = `Right. ${gap.name} is ruled out now. ${now.result.length ? `Your answers now stop at ${now.result[0].name}.` : "No wrong answer still stands."} ${now.left ? `${now.left} left.` : "Nothing is left."}`;
+          check((await flat("#y-feedback .sm-feedback p")) === says, `after a right check: “${await flat("#y-feedback .sm-feedback p")}”, and the rows give “${says}”`);
+          check((await flat("#y-side .fg-log li:last-child")).endsWith(`then ${now.left}`) && (await page.$$eval("#y-side .fg-mark.is-open", (els) => els.length)) === now.left,
+            "after a right check the log or the marks do not follow the rows");
+          check((await flat("#y-stage [data-next]")) === (now.next.length ? "Next question" : "See the result"), "after a right check the way on does not follow the rows");
+          if (now.left > had) opened = now.left;
+          await next();
+          if (opened) {
+            await toResult(false);
+            const end = (await queries()).result;
+            check(end.length > 0 && (await flat("#y-gap")) === end[0].name, `the search carried on and ended at ${await flat("#y-gap")}`);
+          }
+        }
+        check(opened > 0, "no right check opened ideas again");
+
+        // one wrong answer and the rest right, then its check right: nothing wrong stands, and the end says so truly
+        await begin();
+        await answer(false);
+        await next();
+        await toResult(true);
+        const missed = (await queries()).result[0];
+        await press("#y-body .fg-check");
+        await answer(true);
+        now = await queries();
+        check(now.result.length === 0 && (await flat("#y-feedback .sm-feedback p")) === `Right. ${missed.name} is ruled out now. No wrong answer still stands. ${now.left ? `${now.left} left.` : "Nothing is left."}`,
+          `after the only wrong answer is checked right: “${await flat("#y-feedback .sm-feedback p")}”`);
+        await next();
+        await toResult(true);
+        const ending = await flat("#y-body .fg-def");
+        check(ending.startsWith(`You missed ${missed.name} at first and got a fresh question on it right, and your latest answers rule out all `)
+          && ending.endsWith("since a right answer can be a lucky guess."), `the end says “${ending}”`);
+        await press("#y-stage [data-again]");
+        console.log(`    #you, the check: a fresh question on ${first.name}; wrong keeps it, right moves where the answers stop and opens ${opened} ideas; "No gap shown" says what was missed`);
+      } catch (e) {
+        fail(`#you, the check did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
       }
       if (notes.length) fail(notes.join("\n      "));
     } catch (e) {

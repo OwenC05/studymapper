@@ -315,7 +315,7 @@ function clear() {
   $("m-whole").hidden = true;
   whole(true);
   renderNote();
-  put($("m-detail"), h`<h3>The whole map</h3><p class="summary">${app.map.concepts.length} concepts, a column for each module in course order. An arrow points from a concept to one it needs. Pick one to light up what it rests on.</p>`);
+  put($("m-detail"), h`<h3>The whole map</h3><p class="summary">${app.map.concepts.length} concepts, a column for each module in course order. An arrow points from a concept to one it needs. Pick one to light up what it rests on. Search or zoom for names.</p>`);
   announce(`The whole map: ${app.map.concepts.length} concepts`);
 }
 
