@@ -1,4 +1,4 @@
-# Each job starts from a fresh checkout and follows the README's commands, so a passing run
+# Each job starts from a fresh checkout and follows the commands in the README and docs/, so a passing run
 # means a judge's clone works on that platform. macos-latest is Apple silicon.
 name: CI
 
@@ -33,7 +33,7 @@ jobs:
         run: |
           if [ -n "${{ matrix.preference }}" ]; then echo "UV_PYTHON_PREFERENCE=${{ matrix.preference }}" >> "$GITHUB_ENV"; fi
           if [ -n "${{ matrix.python }}" ]; then echo "UV_PYTHON=${{ matrix.python }}" >> "$GITHUB_ENV"; fi
-      - name: Install uv (the README's command)
+      - name: Install uv (the command in docs/commands.md)
         run: |
           curl -LsSf https://astral.sh/uv/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
@@ -55,7 +55,7 @@ jobs:
         os: [macos-latest, ubuntu-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Install with pip and run (the README's fallback)
+      - name: Install with pip and run (the fallback in docs/commands.md)
         run: |
           python3 --version
           python3 -m venv .venv
@@ -76,7 +76,7 @@ jobs:
       DO_NOT_TRACK: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Install relate 1.5.0, checked against Relate's signing key (the README's steps, word for word)
+      - name: Install relate 1.5.0, checked against Relate's signing key (the steps in docs/ask-the-store.md, word for word)
         run: |
           (
             set -e
@@ -132,7 +132,7 @@ jobs:
           npx playwright install webkit
       - name: Same answers in WebKit
         run: node tests/browser/run_browsers.cjs work/browser-deps/node_modules work/python-answers.json webkit
-      - name: Build the page (the README's command)
+      - name: Build the page (the command in docs/commands.md)
         run: uv run --locked python -m studymapper build-site --wasm work/browser-deps/node_modules/@relate/relate-wasm
       - name: The Python client's answers to the page's queries
         run: uv run --locked python tests/browser/page_answers.py > work/page-answers.json

@@ -1,4 +1,4 @@
-# Builds the page with the README's `build-site` command and publishes it on GitHub Pages. No server
+# Builds the page with the `build-site` command in docs/commands.md and publishes it on GitHub Pages. No server
 # sits behind it: Relate runs in the visitor's browser, compiled to WebAssembly, on an export of the
 # committed store. ci.yml checks the same page in WebKit (Safari's engine) on every push.
 #
@@ -42,7 +42,7 @@ jobs:
           cd work/browser-deps
           npm init -y > /dev/null
           npm install --no-audit --no-fund @relate/relate-wasm@1.5.0
-      - name: Build the page (the README's command)
+      - name: Build the page (the command in docs/commands.md)
         run: uv run --locked python -m studymapper build-site --wasm work/browser-deps/node_modules/@relate/relate-wasm
       - name: Is Pages switched on, with GitHub Actions as the source?
         id: pages
