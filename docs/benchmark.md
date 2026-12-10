@@ -1,6 +1,6 @@
 # How well the trace finds a gap
 
-The [README](../README.md#how-well-it-finds-a-gap) gives the table. This page has Sam, the method, every figure with its interval, the controls, the cases added later, how the trace's rule was chosen, students from a second model, and what the figures do not show.
+The [README](../README.md#how-well-it-finds-a-gap) gives the table. This page has Sam, the method, every figure with its interval, the controls, the cases added later, how the trace's rule was chosen, students from a second model, why the graph is walked at all, how long the trace takes, and what the figures do not show.
 
 ## Sam
 
@@ -35,6 +35,8 @@ The trace's rule was changed after these cases were designed, and the figures he
 | Text search with the record | 4 of 53 (8%, 3% to 18%) | 5 of 53 (9%, 4% to 20%) | 4 of 53 (8%, 3% to 18%) | 2 of 53 (4%, 1% to 13%) |
 | The trace's counts, every concept | 30 of 53 (57%, 43% to 69%) | 22 of 53 (42%, 29% to 55%) | 21 of 53 (40%, 28% to 53%) | 22 of 53 (42%, 29% to 55%) |
 | The trace's counts, course order | 32 of 53 (60%, 47% to 72%) | 27 of 53 (51%, 38% to 64%) | 21 of 53 (40%, 28% to 53%) | 23 of 53 (43%, 31% to 57%) |
+
+Of the three cases, the walk gains most when a student has two gaps and only one is behind the question: it names that one for 36 students, against 21 for the count and at most 27 for any method that reads no link, though the script feeds its ranking there too.
 
 - **Two gaps.** The first gap and the last question are the main case's. The second is drawn from the other concepts gaps are planted on, leaving out those that need the first and every concept the question's concept needs, directly or through others. Sam's script treats both alike. Found means the first suspect is the gap behind the question. The trace only looks back from the question, so it cannot name the other: the case is built to ask for exactly what the links know. The count of misunderstandings named the other gap for 18 students, and the trace's counts in course order for 9. Student by student, the trace found the gap where that count did not for 15, and the reverse for 0; against the counts in course order, 9 and 0.
 - **No labels.** The main case's students and answers, unchanged. In the benchmark's copies of the store the links from each misunderstanding to its concept are deleted, and the baselines are given none, so every method sees only right and wrong answers. The count of misunderstandings cannot run. The trace found the gap where the counts in course order did not for 3 students, and the reverse for 0: a small lead, not to be read as a win. It declined for 20 of the 53. Students with no gap are run the same way: the trace accused 1 of 53, the text search with the record 1, the trace's counts in course order 3 and over every concept 4, most wrong answers 5 and the top passage 52.
@@ -87,6 +89,14 @@ The model was written by a different AI coding tool from a brief that held only 
 | Text search, then the record | 23 of 100 (23%, 16% to 32%) | 19 of 100 (19%, 12% to 28%) | 65 / 69 | 12 / 12 | 14 / 8 |
 
 The last three columns give the first seed, then the held-back one. Each student lacks one concept or two (39 of the 100 lack two) and naming either counts as found, so there is no student without a gap to count. The brief asked that each record end on a wrong answer to a concept that needs a gap, and for 99 of the 100 a gap lies within the four links the trace follows.
+
+## Why walk the graph at all
+
+The answer is a chain from the question just missed to an earlier concept, with a quote at each step, and one path pattern finds it on the graph that holds the student's answers. At finding the gap alone, the benchmark does not show that real students need the walk. On invented ones the trace finds 40 of 53 planted gaps and counting the misunderstandings behind wrong answers finds 35, but that lead comes from a ranking chosen after the first run, on students whose script feeds it ([how the rule was chosen](#how-the-rule-was-chosen)). What a count cannot give is the chain. A text search with the missed question's words, even reading the record afterwards, finds 4 of 53. No comparison with a model given the textbook has been run.
+
+## How long the trace takes
+
+The trace takes about 90 ms for Sam on the laptop it was timed on, where its first version took about 25, but it no longer slows as a store fills: with 160 students in one store it took the same, where the first version took about 440 ms, and nothing larger was timed.
 
 ## What this does not show
 

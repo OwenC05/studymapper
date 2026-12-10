@@ -49,7 +49,6 @@ Solid: in `store/example`. Dashed: written only by the page. Thick outline: in t
 - **Questions.** A Question TESTS one Concept and HAS_OPTION four Options. Each wrong Option SHOWS a Misconception that is ABOUT one Concept: the one tested, or one it requires. So a wrong answer to one question can count against an earlier concept.
 - **Answers.** A Student HAD Sessions, a Session INCLUDES Attempts, and an Attempt ANSWERS a Question and CHOSE an Option, with `correct` and its time, `atMs`. Answers are only added, so the record as it stood at any time is a filter on `atMs`.
 - **Written by the page.** The study loop writes into the tab's copy, never into `store/example`: a Session and Attempts of its own, and an Explanation, the student's own words, which EXPLAINS a Concept and COVERS the key Points they ticked.
-
 ## What it holds
 
 `store/example` holds 3,713 nodes and 5,980 relationships.
@@ -177,7 +176,7 @@ Relate is embedded in each reader: a Python process, the browser tab, its own co
 
 ## Eight questions to ask the graph
 
-Each block runs as pasted from the clone's root, once Relate's command line is installed with [the README's steps](../README.md#ask-the-store-yourself). Under each are the rows it prints, the first five where there are more. The Cypher alone gives the same rows in the page's console (parameters for the sixth: `{"asOf": 1796417421000}`).
+Each block runs as pasted from the clone's root, once Relate's command line is installed with [these checked steps](ask-the-store.md#install-relates-command-line). Under each are the rows it prints, the first five where there are more. The Cypher alone gives the same rows in the page's console (parameters for the sixth: `{"asOf": 1796417421000}`).
 
 **1. Which chain leads from Sam's last wrong answer back to the heap property?**
 
