@@ -86,6 +86,32 @@ def replay(export: Dict[str, Any]) -> Any:
     return conn
 
 
+def hero_trace(store: Path) -> Dict[str, Any]:
+    """What the page's first screen draws while Relate starts in the tab: trace.cypher's rows for the invented
+    student's last wrong answer, counted up to their last answer, with the parameters the page's trace view
+    gives it (trace.js). Each row is as the query returns it, less ``links``: the book's words for every link
+    are long, and ``chain`` already names the links in order. The tab runs the same query once Relate is
+    ready, and the page compares the two."""
+    from studymapper import student
+    from studymapper.benchmark import CLEAR, NEED
+
+    sam = student.settings()
+    with Graph(store, read_only=True) as graph:
+        answers = graph.run_named("answers", {"student": sam["id"]})  # newest first
+        last = next((a for a in answers if not a["correct"]), answers[0])
+        params = {"student": sam["id"], "attempt": last["attempt"], "asOf": max(a["atMs"] for a in answers),
+                  "excluded": [], "need": NEED, "clear": CLEAR}
+        rows = graph.run_named("trace", params)
+    return {"about": "The trace of the invented student's last wrong answer, as queries/trace.cypher answered "
+                     "it on the store when this page was built. The first screen draws from it while Relate "
+                     "starts; the page then runs the same query and compares. Made by "
+                     "`python -m studymapper build-site`; do not edit.",
+            "student": {"id": sam["id"], "name": sam["name"]},
+            "answer": {"attempt": last["attempt"], "atMs": last["atMs"]},
+            "params": params,
+            "rows": [{key: value for key, value in row.items() if key != "links"} for row in rows]}
+
+
 def build_site(store: Path, wasm_package: Path, out: Path) -> Path:
     """The folder GitHub Pages serves: the page, the queries, the data it reads, the export and Relate's browser build."""
     from studymapper.build import WORK_DIR
@@ -103,6 +129,7 @@ def build_site(store: Path, wasm_package: Path, out: Path) -> Path:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
     (out / "data" / "store.json").write_text(json.dumps(export_store(store), ensure_ascii=False), encoding="utf-8")
+    (out / "data" / "hero.json").write_text(json.dumps(hero_trace(store), ensure_ascii=False), encoding="utf-8")
     relate_dir = out / "relate"
     relate_dir.mkdir()
     for name in ("relate.js", "relate_bg.wasm", "trap.js", "README.md", "package.json"):
