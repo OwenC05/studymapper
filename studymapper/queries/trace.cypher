@@ -5,8 +5,9 @@
 // never depends on the order the store was written in.
 // For each concept reached, count from those answers:
 //   passes, fails  right and wrong answers to its questions
-//   hits           wrong choices on other questions that show a misunderstanding about it
-//   since          right answers to its questions after the last of those fails and hits
+//   hits           wrong choices, on questions that test another concept, that show a misunderstanding about it
+//   since          right answers to its questions later than the last of those fails and hits; all of them
+//                  when there are no fails or hits
 //   score          fails + hits - passes
 //   downstream     wrong minus right answers on the concepts that need it, directly or through one other
 // Its verdict is the first of these that holds:
@@ -45,9 +46,10 @@ WITH candidate, path,
                                     WHEN x.correct THEN n - 1 ELSE n + 1 END) AS downstream
 WITH candidate, path, passed, downstream,
   size(passed) AS passes, size(failed) AS fails, size(misled) AS hits,
-  reduce(last = 0, x IN failed + misled | CASE WHEN x.atMs > last THEN x.atMs ELSE last END) AS lastAgainst
+  reduce(last = null, x IN failed + misled |
+    CASE WHEN last IS NULL OR x.atMs > last THEN x.atMs ELSE last END) AS lastAgainst
 WITH candidate, path, passes, fails, hits, downstream, fails + hits - passes AS score,
-  size([x IN passed WHERE x.atMs > lastAgainst]) AS since
+  size([x IN passed WHERE lastAgainst IS NULL OR x.atMs > lastAgainst]) AS since
 WITH candidate, path, passes, fails, hits, since, score, downstream,
   CASE WHEN passes + fails + hits = 0 THEN 'untested'
        WHEN since >= $clear THEN 'cleared'
