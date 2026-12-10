@@ -1,7 +1,7 @@
 /* StudyMapper's own CSS, on top of the kit in assets/ (tasteskill by Leonxlnx, MIT; its files are copied
    unchanged). The kit owns the sections, the grid, the type scale, the buttons, the nav and the footer.
-   This file holds only what the kit lacks: the two fonts, the hero's window, and what sits inside the live
-   app frames, where Relate answers every panel. */
+   This file holds only what the kit lacks: the two fonts, the hero's picture, what sits inside the live app
+   frames, where Relate answers every panel, and, last, the heights for every screen. */
 
 @font-face { font-family: "Onest"; src: url("fonts/onest-latin.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono-latin.woff2") format("woff2"); font-weight: 400 500; font-style: normal; font-display: swap; }
@@ -32,64 +32,53 @@
     var(--ground-bg); }
 .hero__art::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .18; mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .3 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-.hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 300px; z-index: 2; }
 .hero__proof { font-size: var(--t-small); color: var(--muted); }
+@media (min-width: 1024px) { .hero--collage .hero__text { align-self: center; } }
 
-.sm-win { bottom: calc(-1 * var(--s-7)); display: flex; flex-direction: column; background: #ffffff; border-radius: 14px;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / .07), 0 24px 48px -24px rgb(16 32 80 / .45); overflow: hidden; font: 400 13px/1.45 var(--font-text); color: var(--p-ink); }
-.sm-win__bar { display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 14px; border-bottom: 1px solid var(--sm-line); color: var(--p-muted); font-size: 12px; white-space: nowrap; }
-.sm-win__dots { display: inline-flex; gap: 6px; } .sm-win__dots i { width: 10px; height: 10px; border-radius: 50%; background: #e3e3e3; }
-.sm-win__body { flex: 1; display: grid; grid-template-columns: minmax(0, 196px) minmax(0, 1fr); min-height: 0; }
-.sm-win__side { padding: 16px; border-right: 1px solid var(--sm-line); background: var(--sm-fill); }
-.sm-win__side p { margin: 0; }
-.sm-win__label { font-size: 11.5px; color: var(--p-muted); margin-top: 14px !important; }
-.sm-win__label:first-child { margin-top: 0 !important; }
-.sm-win__stem { margin-top: 6px !important; font-size: 12.5px; }
-.sm-win__opt { margin-top: 8px !important; padding: 6px 8px; border-radius: 8px; font-size: 12px; line-height: 1.35; background: #ffffff; box-shadow: inset 0 0 0 1px var(--sm-line); }
-.sm-win__opt b { font-weight: 500; }
-.sm-win__opt--ok { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--p-accent) 45%, transparent); }
-.sm-win__verdict { font: var(--display-weight) 22px/1.15 var(--font-display); letter-spacing: -0.02em; color: var(--p-accent); margin-top: 4px !important; }
-.sm-win__why { font-size: 12px; color: var(--p-muted); margin-top: 4px !important; }
-.sm-win__main { padding: 18px var(--ly-cut-room) 18px 14px; }
-.sm-tree { display: block; width: 100%; height: auto; font-family: var(--font-text); }
-.sm-tree .e path { fill: none; stroke: #c9ccd3; stroke-width: 1.2; }
-.sm-tree .e--lit path { stroke: var(--p-accent); stroke-width: 2.4; }
-.sm-tree .n { fill: #ffffff; stroke: #d5d7dc; stroke-width: 1; }
-.sm-tree .n--start { fill: var(--p-ink); stroke: none; }
-.sm-tree .n--unclear { stroke: #8d9098; }
-.sm-tree .n--suspect { fill: var(--sm-tint); stroke: var(--p-accent); stroke-width: 1.5; }
-.sm-tree .n--cleared { fill: #f2f3f5; stroke: none; }
-.sm-tree .n--top { fill: var(--p-accent); stroke: none; }
-.sm-tree .t { font-size: 11px; text-anchor: middle; fill: var(--p-ink); }
-.sm-tree .t--inv { fill: #ffffff; }
-.sm-tree .t--acc { fill: var(--p-accent); font-weight: 500; }
-.sm-tree .t--mut { fill: #6b6f78; }
-.sm-tree .t--b { font-weight: 500; }
-
-.sm-note { background: #ffffff; border-radius: 14px; padding: 14px 16px 10px; font: 400 13px/1.4 var(--font-text); color: #3d4047;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / .06), 0 18px 36px -18px rgb(16 32 80 / .5); }
-.sm-note__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-.sm-note__title { font-weight: 500; color: var(--p-ink); }
-.sm-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; background: var(--sm-tint); color: var(--p-accent); font-size: 12px; font-weight: 500; white-space: nowrap; }
-.sm-note__line { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid rgb(0 0 0 / .06); }
-.sm-note__line b { font-weight: 500; color: var(--p-ink); }
-.sm-note__line i { width: 20px; height: 20px; border-radius: 50%; flex: none; display: grid; place-items: center; font-style: normal; font-size: 12px; background: #eef0f4; color: #4a4e57; }
-.sm-note__line i.x { background: var(--p-ink); color: #ffffff; }
-.sm-note__line i.hit { background: var(--p-accent); color: #ffffff; }
-@media (max-width: 1023px) { .hero__art > .ly-piece--note { left: var(--s-4); bottom: var(--s-4); width: 270px; } }
+/* the trace's own answer, drawn large in the lit frame: three boxes in the graph's colours, each needing the one
+   under it. The whole picture is the way into the trace. The kit's entrance settles the frame as before. */
+a.hero__art { display: block; color: var(--p-ink); cursor: pointer; }
+a.hero__art:focus-visible { border-radius: var(--r-lg); }
+.hero__art > .sm-hchain { inset: 0; width: auto; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--s-5); }
+.sm-hnode { display: grid; justify-items: center; gap: 4px; width: min(400px, 100%); margin: 0; padding: 16px 22px; border-radius: 18px; text-align: center;
+  box-shadow: 0 18px 36px -20px rgb(16 32 80 / .55); transition: transform 160ms var(--ease-out); }
+.sm-hnode b { font: 500 22px/1.25 var(--font-text); letter-spacing: -0.01em; }
+.sm-hnode span { font-size: 14px; line-height: 1.4; }
+.sm-hnode--start { background: var(--p-ink); color: #ffffff; }
+.sm-hnode--start span { color: #c9c9c9; }
+.sm-hnode--suspect { background: var(--sm-tint); color: var(--p-accent); border: 2px solid var(--p-accent); }
+.sm-hnode--top { padding-block: 20px; background: var(--p-accent); color: #ffffff; }
+.sm-hnode--top b { font: var(--display-weight) 32px/1.15 var(--font-display); letter-spacing: -0.02em; }
+/* an arrow down to what the box above needs, with the word on it */
+.sm-hlink { position: relative; display: flex; align-items: center; width: 100%; height: 56px; margin: 0; padding-left: calc(50% + 14px); font: 500 14px/1 var(--font-mono); color: color-mix(in oklab, var(--p-accent) 60%, #000); }   /* 4.5:1 and more on the lit ground */
+.sm-hlink::before { content: ""; position: absolute; left: calc(50% - 1.5px); top: 0; bottom: 8px; width: 3px; background: var(--p-accent); }
+.sm-hlink::after { content: ""; position: absolute; left: calc(50% - 7px); bottom: 1px; border: 7px solid transparent; border-top: 9px solid var(--p-accent); border-bottom: 0; }
+@media (hover: hover) and (pointer: fine) { a.hero__art:hover .sm-hnode--top { transform: translateY(-3px); } }
 @media (max-width: 639px) {
-  .sm-win__body { grid-template-columns: minmax(0, 1fr); }
-  .sm-win__side { display: none; }
-  .sm-win__main { padding: 10px var(--ly-cut-room) 10px 10px; }
+  /* the words and the two buttons side by side leave the picture its part of the first screen */
+  main > section.hero { --hgap: 22px; }
+  .hero__lead { font-size: 16px; }
+  .hero__proof { font-size: 13px; }
+  .hero .btn-row { flex-direction: row; }
+  .hero .btn-row > .btn { flex: 1 1 0; width: auto; padding-inline: var(--s-3); }
+  .hero__art > .sm-hchain { padding: var(--s-2) var(--s-4); }
+  .sm-hnode { gap: 2px; padding: 8px 12px; border-radius: 14px; }
+  .sm-hnode b { font-size: 17px; }
+  .sm-hnode span { font-size: 13px; }
+  .sm-hnode--start span { display: none; }
+  .sm-hnode--top { padding-block: 10px; }
+  .sm-hnode--top b { font-size: 22px; }
+  .sm-hlink { height: 26px; font-size: 13px; }
+  .sm-hlink::after { border-width: 6px; border-top-width: 7px; border-bottom-width: 0; left: calc(50% - 6px); }
 }
-
-.sm-menu-art { display: grid; place-items: center; background: var(--ground-bg, #e6eefc); }
-.sm-menu-art svg { width: 78%; height: auto; }
 
 /* ---------------------------------------------------------------- section heads */
 .sm-head { margin-bottom: var(--head-gap); align-items: start; }
 .sm-head > h2 { margin: 0; }
 .sm-head > p { margin: 0; max-width: 62ch; }
+/* a link in a heading's lead is words in the sentence: the kit's block link left a gap before the last line */
+.sm-head > p .link { display: inline; }
+.sm-head > p .link::after { margin-left: .35em; }
 
 /* ---------------------------------------------------------------- the live app frames (the app-frame recipe) */
 .sm-frame.ui { display: grid; background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--r-lg);
@@ -99,7 +88,7 @@
 .sm-frame :where(button) { cursor: pointer; }
 .sm-frame :where(p, h3, h4) { margin: 0; }
 .sm-frame :where(code) { font-family: var(--font-mono); font-size: .92em; }
-.sm-trace { grid-template-columns: minmax(0, 3.3fr) minmax(0, 8.7fr); }
+.sm-trace { grid-template-columns: minmax(0, 3.7fr) minmax(0, 8.3fr); }   /* the side holds the chain in words and the cut */
 .sm-study { grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); }
 .sm-map { grid-template-columns: minmax(0, 8.4fr) minmax(0, 3.6fr); grid-template-rows: auto minmax(0, 1fr); }
 .sm-map > .sm-toolbar { grid-column: 1 / -1; }
@@ -113,7 +102,7 @@
 
 /* the small controls inside a frame: one pill look, pressed at 0.97 */
 .sm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 999px;
-  background: var(--p-ink) !important; color: #ffffff !important; font-size: 13.5px !important; font-weight: 500 !important; white-space: nowrap;
+  background: var(--p-ink) !important; color: #ffffff !important; font-size: 14px !important; font-weight: 500 !important; white-space: nowrap;
   transition: transform 160ms var(--ease-out), background-color 160ms ease; }
 .sm-btn--quiet { background: transparent !important; color: var(--p-ink) !important; box-shadow: inset 0 0 0 1px var(--sm-line-2); }
 .sm-btn--accent { background: var(--p-accent) !important; }
@@ -135,29 +124,47 @@
 .sm-quote figcaption a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--sm-line-2); }
 
 /* ---------------------------------------------------------------- the trace */
-.sm-pane--side { padding: 18px 18px 24px; display: flex; flex-direction: column; gap: 18px; }
-.sm-question .stem { font-size: 15px; line-height: 1.5; margin-top: 6px; }
+/* kept close, so that at 1440 by 900 the first screen holds the question, the verdict, its chain, the cut
+   and the line that says the gap is the planted one */
+.sm-pane--side { padding: 14px 18px 24px; display: flex; flex-direction: column; gap: 14px; }
+.sm-question .stem { font-size: 14px; line-height: 1.5; margin-top: 6px; }
 .sm-answers { display: grid; gap: 6px; margin-top: 12px; }
-.sm-answer { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; padding: 8px 10px; border-radius: 10px; font-size: 13.5px; line-height: 1.45; box-shadow: inset 0 0 0 1px var(--u-line); }
+.sm-answer { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; padding: 8px 10px; border-radius: 10px; font-size: 14px; line-height: 1.45; box-shadow: inset 0 0 0 1px var(--u-line); }
 .sm-answer b { font-weight: 500; }
 .sm-answer .mk { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 500; }
 .sm-answer--sam .mk { background: var(--p-ink); color: #ffffff; }
 .sm-answer--right { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--p-accent) 45%, transparent); }
 .sm-answer--right .mk { background: var(--p-accent); color: #ffffff; }
 .sm-answer .belief { color: var(--p-muted); margin-top: 4px; font-size: 13px; }
-.sm-more { margin-top: 8px; font-size: 13px; }
+.sm-more { margin-top: 6px; font-size: 13px; }
 .sm-more summary { color: var(--p-accent); cursor: pointer; font-weight: 500; width: fit-content; }
 .sm-more[open] summary { margin-bottom: 6px; }
 .sm-more p + p { margin-top: 6px; }
 
-.sm-verdict { padding-top: 16px; border-top: 1px solid var(--u-line); }
+.sm-verdict { padding-top: 12px; border-top: 1px solid var(--u-line); }
 .sm-verdict .verdict-lead { font-size: 13px; color: var(--p-muted); }
-.sm-verdict .verdict-name { font: var(--display-weight) 30px/1.08 var(--font-display); letter-spacing: -0.025em; color: var(--p-accent); margin: 6px 0 8px; }
+.sm-verdict .verdict-name { font: var(--display-weight) 30px/1.08 var(--font-display); letter-spacing: -0.025em; color: var(--p-accent); margin: 4px 0 6px; }
 .sm-verdict.none .verdict-name { color: var(--p-ink); font-size: 24px; }
-.sm-verdict .verdict-why { font-size: 14px; }
-.sm-verdict .verdict-check { display: flex; gap: 8px; margin-top: 10px; padding: 8px 10px; border-radius: 10px; font-size: 13.5px; background: var(--sm-tint); }
+.sm-verdict .verdict-why { margin-top: 6px; font-size: 13.5px; }
+.sm-verdict .verdict-check { display: flex; gap: 8px; margin-top: 8px; padding: 5px 10px; border-radius: 10px; font-size: 13px; line-height: 1.4; background: var(--sm-tint); }
 .sm-verdict .verdict-check.nomatch { background: var(--sm-fill); }
 .sm-verdict .verdict-found { margin-top: 10px; font-size: 13px; color: var(--p-muted); }
+/* the chain in words under the verdict: a line for the question's concept, then one for each link back */
+.sm-path { margin: 0; padding: 0; list-style: none; font-size: 13.5px; line-height: 1.4; }
+.sm-path li { position: relative; padding-left: 18px; }
+.sm-path li + li { margin-top: 2px; }
+.sm-path li + li::before { content: "↓"; content: "↓" / ""; position: absolute; left: 2px; color: var(--p-accent); font-weight: 500; }
+.sm-path b { font-weight: 500; }
+.sm-path li:last-child b { color: var(--p-accent); }
+.sm-verdict .verdict-next { margin-top: 8px; font-size: 13.5px; }
+.sm-verdict .verdict-cut { margin-top: 8px; }
+.sm-verdict .verdict-cut .sm-btn { height: 30px; padding: 0 12px; font-size: 13px !important; }
+@media (pointer: coarse) { .sm-verdict .verdict-cut .sm-btn { height: 44px; padding: 0 16px; } }   /* a thumb's target */
+/* after a link is cut or put back: what the verdict was, and a tint on the name that fades as it is read */
+.sm-verdict .verdict-was { margin: -2px 0 6px; font-size: 13px; color: var(--p-muted); }
+.sm-verdict .verdict-name.is-new { border-radius: 6px; animation: sm-flag 1400ms ease-out; }
+@keyframes sm-flag { 0%, 35% { background-color: var(--sm-tint-2); } 100% { background-color: transparent; } }
+.sm-verdict:focus { outline: none; }
 
 /* over the top of the graph: the time control, then any links left out */
 .sm-overlay-top { position: absolute; left: 12px; right: 12px; top: 12px; z-index: 2; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; pointer-events: none; }
@@ -168,15 +175,22 @@
 .sm-controls label { font-size: 13px; color: var(--p-muted); white-space: nowrap; }
 .sm-controls input[type="range"] { width: 170px; margin: 0; accent-color: var(--p-accent); cursor: pointer; }
 .sm-controls output { min-width: 17ch; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sm-question .sm-answer--sam { margin-top: 10px; }
+.sm-question .sm-answer--sam { margin-top: 8px; }
 .sm-more .sm-answer { margin: 2px 0 8px; }
 
 .sm-cands h3 { font-size: 14px; font-weight: 500; padding-top: 16px; border-top: 1px solid var(--u-line); }
 .sm-cands h3 .count, .sm-cands h4 .note { color: var(--p-muted); font-weight: 400; }
+/* what "for" and "against" count, said once over the list that uses them */
+.sm-cands .cands-how { margin-top: 6px; font-size: 13px; color: var(--p-muted); }
+.sm-cands .cands-how b { font-weight: 500; color: var(--p-ink); }
 .sm-cands h4 { font-size: 13px; font-weight: 500; margin: 14px 0 4px; }
 .sm-cands h4 .note { display: block; font-size: 13px; }
 .sm-cands ul { display: grid; gap: 2px; }
-.cand { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; padding: 6px 8px; border-radius: 8px; text-align: left; font-size: 13.5px; line-height: 1.35;
+/* the ruled-out concepts, folded under their heading until asked for */
+.sm-cands .cands-more > summary { margin: 14px 0 4px; cursor: pointer; }
+.sm-cands .cands-more > summary h4 { display: inline; margin: 0; }
+@media (pointer: coarse) { .sm-cands .cands-more > summary { padding: 8px 0; } }
+.cand { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; padding: 6px 8px; border-radius: 8px; text-align: left; font-size: 14px; line-height: 1.35;
   transition: background-color 140ms ease, transform 140ms var(--ease-out); }
 .cand .tally { color: var(--p-muted); font-size: 13px; white-space: nowrap; }
 .cand[aria-pressed="true"] { background: var(--sm-tint); color: var(--p-accent); }
@@ -187,69 +201,112 @@
 .sm-legend { position: absolute; left: 12px; bottom: 12px; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px 14px; max-width: calc(100% - 150px);
   margin: 0; padding: 7px 12px; list-style: none; border-radius: 10px; background: rgb(255 255 255 / .92); box-shadow: 0 0 0 1px var(--u-line); font-size: 13px; color: var(--p-muted); }
 .sm-legend li { display: inline-flex; align-items: center; gap: 6px; }
+/* the trace's key is a list that a phone folds away; anywhere wider it has no word to press */
+.sm-key > summary { display: none; }
 .k { display: inline-block; width: 18px; height: 12px; border-radius: 6px; border: 1px solid #c9ccd3; background: #ffffff; }
 .k--start { background: var(--p-ink); border-color: var(--p-ink); }
 .k--suspect { background: var(--sm-tint); border: 1.5px solid var(--p-accent); }
-.k--unclear { border-color: #8d9098; }
+/* the trace's key takes the graph's own line colours, mixed as graph.js mixes them */
+.k--unclear { border-color: color-mix(in srgb, var(--p-ink) 65%, #ffffff); }
 .k--cleared { background: #f2f3f5; border-color: #f2f3f5; }
 .k--lit { height: 0; border: 0; border-top: 2.5px solid var(--p-accent); border-radius: 0; }
+.k--top { background: var(--p-accent); border-color: var(--p-accent); }
+.k--untested { border-style: dashed; border-color: color-mix(in srgb, var(--p-ink) 50%, #ffffff); }
+.k--arrow { position: relative; width: 20px; height: 0; margin-right: 3px; border: 0; border-top: 1.5px solid color-mix(in srgb, var(--p-ink) 50%, #ffffff); border-radius: 0; }
+.k--arrow::after { content: ""; position: absolute; right: -3px; top: -4.25px; border: 3.5px solid transparent; border-right: 0; border-left: 6px solid color-mix(in srgb, var(--p-ink) 50%, #ffffff); }
 .sm-cuts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; font-size: 13px; }
 .sm-cuts:empty { display: none; }
+.sm-cuts .sm-go { white-space: nowrap; }
+/* what a tap on the graph picked, and the way down to its evidence: shown where the evidence is a screen below */
+.sm-picked { display: none; }
+@media (max-width: 1023px) {
+  .sm-picked:not(:empty) { display: flex; flex-wrap: wrap; gap: 2px 12px; flex: 1 1 100%; margin: 0; padding: 7px 12px; border-radius: 14px; font-size: 13px; background: #ffffff; box-shadow: 0 0 0 1px var(--u-line), 0 6px 16px -10px rgb(16 32 80 / .35); }
+  .sm-picked b { font-weight: 500; }
+  .sm-picked a { position: relative; white-space: nowrap; }
+  .sm-picked a::after { content: ""; position: absolute; inset: -12px -8px; }
+}
 .sm-cuts .cut { display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 14px; background: #ffffff; box-shadow: 0 0 0 1px var(--u-line), 0 6px 16px -10px rgb(16 32 80 / .35); }
 
 .sm-row2 { margin-top: 0; }
-.sm-card { position: relative; min-height: 0; background: var(--card); border-radius: var(--r-lg); padding: 24px 28px; font-size: 15px; line-height: 1.55; }
+.sm-card { position: relative; min-height: 0; background: var(--card); border-radius: var(--r-lg); padding: 24px 28px; font-size: 14px; line-height: 1.55; }
 .sm-card :where(h3) { font: var(--display-weight) 24px/1.15 var(--font-display); letter-spacing: -0.02em; margin: 0; }
 .sm-card :where(h4) { font-size: 14px; font-weight: 500; margin: 20px 0 8px; }
 .sm-card :where(p) { margin: 0; }
 .sm-card--scroll { overflow: auto; overscroll-behavior: contain; }
 .sm-card .chip { display: inline-flex; margin-top: 8px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 500; background: #ffffff; box-shadow: inset 0 0 0 1px var(--sm-line); }
 .sm-card .chip.v-suspect { color: var(--p-accent); box-shadow: inset 0 0 0 1.5px var(--p-accent); }
+/* the counts behind the chip, split as the query counts them */
+.sm-card .ev-split { max-width: 74ch; margin-top: 10px; font-size: 14px; }
+/* one line over the second screen's two cards, saying what they are */
+.sm-row2-lead { margin: 0 0 var(--s-4); font-size: 15px; color: var(--muted); }
 .sm-chain { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
-.sm-chain .link-line b { font-weight: 500; }
-.sm-chain .link-line .kind { color: var(--p-muted); }
+.sm-chain .link-line b, .sm-linkcard .link-line b { font-weight: 500; }
+.sm-chain .link-line .kind, .sm-linkcard .link-line .kind { color: var(--p-muted); }
 /* whether a check has looked at the link: an unchecked one is the one marked out, with a broken edge */
-.sm-chain .link-check { width: fit-content; max-width: 100%; margin-top: 4px; padding: 2px 9px; border: 1px solid var(--sm-line-2); border-radius: 9px; font-size: 13px; color: var(--p-muted); }
-.sm-chain .link-check--extracted { border-style: dashed; border-color: var(--p-muted); color: var(--p-ink); }
+.sm-chain .link-check, .sm-linkcard .link-check { width: fit-content; max-width: 100%; margin-top: 4px; padding: 2px 9px; border: 1px solid var(--sm-line-2); border-radius: 9px; font-size: 13px; color: var(--p-muted); }
+.sm-chain .link-check--extracted, .sm-linkcard .link-check--extracted { border-style: dashed; border-color: var(--p-muted); color: var(--p-ink); }
 .sm-chain .sm-btn { margin-top: 8px; }
+/* a link picked in the graph: what the store holds for it, in a card over the graph's corner */
+.sm-linkcard { position: absolute; right: 12px; top: 64px; z-index: 4; width: min(360px, calc(100% - 24px)); max-height: calc(100% - 150px); overflow: auto;
+  padding: 12px 14px; border-radius: 14px; font-size: 13.5px; background: #ffffff; box-shadow: 0 0 0 1px var(--u-line), 0 10px 28px -14px rgb(16 32 80 / .45); }
+.sm-linkcard.at-left { right: auto; left: 12px; }
+.sm-linkcard[hidden] { display: none; }
+.sm-linkcard__rel { margin: 0 0 6px; font-size: 12.5px; overflow-wrap: anywhere; }
+.sm-linkcard__rel code { font-family: var(--font-mono, ui-monospace, monospace); }
+.sm-linkcard .sm-actions { align-items: center; gap: 8px 14px; margin-top: 10px; }
+@media (max-width: 639px) { .sm-linkcard, .sm-linkcard.at-left { left: 10px; right: 10px; top: auto; bottom: 64px; width: auto; max-height: 62%; } }
 .sm-record { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .sm-record li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; font-size: 14px; }
 .sm-record .mark { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 500; }
 .sm-record .for .mark, .sm-record li.for .mark { background: var(--p-accent); color: #ffffff; }
 .sm-record li.against .mark { background: var(--p-ink); color: #ffffff; }
 .sm-record .when { color: var(--p-muted); font-size: 13px; }
-.sm-record .chose, .sm-record .belief { color: var(--p-muted); font-size: 13.5px; margin-top: 2px; }
+.sm-record .chose, .sm-record .belief { color: var(--p-muted); font-size: 14px; margin-top: 2px; }
 .sm-tally { margin-top: 16px !important; font-size: 13px; color: var(--p-muted); }
 
 .sm-card--code { display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
-.sm-card--code .sm-cypher { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.sm-card--code > .sm-cypher { flex: 1 1 auto; min-height: 0; overflow: auto; }
+/* the comment the file starts with, one click away: it opens over the code and scrolls in its own box */
+.sm-card--code > .sm-header { flex: none; margin-top: 0; }
+.sm-card--code > .sm-header .sm-cypher { max-height: 200px; margin-top: 6px; overflow: auto; }
 .sm-cypher { margin: 0; padding: 14px 16px; border-radius: 12px; background: #ffffff; box-shadow: inset 0 0 0 1px var(--sm-line);
   font: 400 12.5px/1.6 var(--font-mono); color: var(--p-ink); white-space: pre; tab-size: 2; }
 .sm-cypher .c-key { color: var(--p-accent); font-weight: 500; }
 .sm-cypher .c-comment { color: #6b6f78; }
 .sm-cypher .c-param { font-weight: 500; }
+/* strings, and node labels and relationship types: each at least 5.8 to 1 on the white and the pale code grounds */
+.sm-cypher .c-string { color: #1d6b45; }
+.sm-cypher .c-label { color: #8a4b08; }
 /* a long line wraps under its own start, two characters in, so a judge reads the query without scrolling sideways */
 .sm-cypher--wrap { white-space: normal; }
 .sm-cypher--wrap .ln { display: block; min-height: 1.6em; padding-left: calc((var(--i, 0) + 2) * 1ch); text-indent: -2ch; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* the parameters as Cypher names them */
-.sm-params { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; font: 400 12px/1.4 var(--font-mono); }
+.sm-params { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; font: 400 12.5px/1.4 var(--font-mono); }
 .sm-params .p { padding: 3px 8px; border-radius: 6px; background: #ffffff; box-shadow: inset 0 0 0 1px var(--sm-line); white-space: nowrap; }
 .sm-params .p b { font-weight: 500; color: var(--p-accent); }
 .sm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .sm-timing { font-variant-numeric: tabular-nums; }
+.sm-timing.is-new { border-radius: 4px; animation: sm-flag 1400ms ease-out; }   /* the query has just run again */
 
 /* ---------------------------------------------------------------- the statement */
 .sm-statement__host { max-width: none; }
-.sm-statement__host h2 { margin: 0; max-width: 12ch; font-size: clamp(52px, 7.6vw, 112px); line-height: .98; letter-spacing: var(--display-tracking-xl); }
-.sm-statement__line { margin: var(--s-6) 0 0; max-width: 54ch; font-size: var(--t-lead); line-height: 1.55; }
+/* the headline is a section's, not the page's: it stays under the hero's h1, and the query under it is the picture */
+.sm-statement__host h2 { margin: 0; max-width: none; font-size: clamp(40px, 4.4vw, 64px); line-height: 1.04; letter-spacing: var(--display-tracking-xl); }
+.sm-statement__line { margin: var(--s-5) 0 0; max-width: 54ch; font-size: var(--t-lead); line-height: 1.55; }
+/* how trace.cypher starts, set large enough to read from across a table */
+.sm-core { margin-top: var(--s-5); max-width: 1080px; }
+.sm-core .sm-cypher { padding: 18px 22px; font-size: clamp(12.5px, 1.25vw, 18px); background: var(--sm-fill); box-shadow: inset 0 0 0 1px var(--sm-line); }
+.sm-core__note { margin: 10px 0 0; font-size: var(--t-small); color: var(--muted); }
 .sm-facts { margin: auto 0 0; padding-top: var(--s-5); padding-bottom: 6px; }   /* the stats' glyphs reach 3px under their line box */
 
-/* the closing name: "StudyMapper" is 11 letters where the kit sizes the word for 8, so it is sized from its
-   container to fit the .wrap at every width (it ran 435px wide on a 390 phone), with room for its letters' tops */
-.closing__cta { container-type: inline-size; }
-.closing__cta > .close__word { font-size: 16.8cqi; line-height: 1; overflow: visible; min-width: 0; }
 .sm-facts dt { font-size: var(--t-small); color: var(--muted); }
-.sm-facts dd { margin: var(--s-2) 0 0; font: var(--display-weight) var(--t-stat)/1.1 var(--font-display); letter-spacing: var(--display-tracking); font-variant-numeric: tabular-nums; }
+.sm-facts dd { margin: var(--s-1, 4px) 0 0; font: var(--display-weight) 20px/1.3 var(--font-display); letter-spacing: -0.01em; font-variant-numeric: proportional-nums; }
+
+/* the close: the commands that print the trace on the reader's own machine */
+footer.closing > .wrap { grid-template-columns: minmax(0, 1fr); }   /* or the clone address widens a 320px page */
+.sm-command { align-self: flex-start; max-width: 100%; margin: 0; padding: 18px 22px; font-size: 14px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: break-word; }
+@media (max-width: 639px) { .sm-command { padding: 14px 12px; font-size: 12.5px; } }
+.sm-inline-link { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line-strong); }
 
 /* ---------------------------------------------------------------- the study loop */
 .sm-steps { margin: 0; padding: 12px !important; display: flex; flex-direction: column; gap: 4px; counter-reset: step; background: var(--sm-fill); }
@@ -257,7 +314,7 @@
 .sm-steps button { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 1px 10px; width: 100%; padding: 10px; border-radius: 10px; text-align: left;
   transition: background-color 140ms ease, transform 140ms var(--ease-out); }
 .sm-steps button::before { content: counter(step); grid-row: 1 / span 2; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
-  font-size: 12.5px; font-weight: 500; background: #ffffff; box-shadow: inset 0 0 0 1px var(--sm-line-2); }
+  font-size: 13px; font-weight: 500; background: #ffffff; box-shadow: inset 0 0 0 1px var(--sm-line-2); }
 .sm-steps b { font-weight: 500; font-size: 14px; }
 .sm-steps span { font-size: 13px; color: var(--p-muted); }
 .sm-steps button[aria-current="step"] { background: #ffffff; box-shadow: 0 0 0 1px var(--u-line), 0 6px 16px -10px rgb(16 32 80 / .35); }
@@ -274,9 +331,9 @@
 .sm-stage .sm-label + * { margin-top: 6px; }
 .sm-stage .stem { font: var(--display-weight) 22px/1.3 var(--font-display); letter-spacing: -0.015em; max-width: 46ch; }
 .sm-options { display: grid; gap: 8px; max-width: 760px; }
-.sm-option { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; width: 100%; padding: 11px 14px; border-radius: 12px; text-align: left; font-size: 14.5px; line-height: 1.45;
+.sm-option { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; width: 100%; padding: 11px 14px; border-radius: 12px; text-align: left; font-size: 14px; line-height: 1.45;
   box-shadow: inset 0 0 0 1px var(--sm-line-2); background: #ffffff; transition: box-shadow 140ms ease, background-color 140ms ease, transform 140ms var(--ease-out); }
-.sm-option .ltr { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px; font-weight: 500; background: var(--sm-fill); }
+.sm-option .ltr { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 500; background: var(--sm-fill); }
 @media (hover: hover) and (pointer: fine) { .sm-option:not(:disabled):hover { box-shadow: inset 0 0 0 1.5px var(--p-ink); } }
 .sm-option:not(:disabled):active { transform: scale(0.985); }
 .sm-option:disabled { cursor: default; }
@@ -289,7 +346,7 @@
 .sm-feedback b { font-weight: 500; }
 .sm-feedback p + p { margin-top: 8px; }
 .sm-points { display: grid; gap: 8px; max-width: 760px; padding: 0; margin: 0; list-style: none; }
-.sm-points label { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 12px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--sm-line); cursor: pointer; font-size: 14.5px; }
+.sm-points label { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 12px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--sm-line); cursor: pointer; font-size: 14px; }
 .sm-points input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--p-accent); }
 .sm-next { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 /* a button here can carry a concept's whole name, so it may take two lines rather than run past the pane */
@@ -341,7 +398,7 @@
 .sm-pane--detail h4 { font-size: 13px; font-weight: 500; margin: 18px 0 6px; }
 .sm-pane--detail h4 .count { color: var(--p-muted); font-weight: 400; }
 .sm-pane--detail .summary { margin-top: 8px; }
-.sm-pane--detail .muted { color: var(--p-muted); font-size: 13.5px; margin-top: 10px; }
+.sm-pane--detail .muted { color: var(--p-muted); font-size: 14px; margin-top: 10px; }
 .sm-links { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .sm-links details summary { font-size: 13px; color: var(--p-muted); cursor: pointer; width: fit-content; }
 .sm-go { padding: 0; font-weight: 500; color: var(--p-accent) !important; text-decoration: underline !important; text-underline-offset: 3px; text-decoration-color: color-mix(in oklab, var(--p-accent) 35%, transparent) !important; text-align: left; }
@@ -377,11 +434,11 @@
 .sm-made-steps > li { display: grid; align-content: start; gap: 4px; padding: 20px 22px; border-radius: var(--r-lg); background: var(--card); }
 .sm-made-steps b { font-weight: 500; font-size: var(--t-card); margin-top: 6px; }
 .sm-made-steps > li > span:last-child { font-size: var(--t-body); line-height: 1.5; }
-.sm-fig { font: var(--display-weight) var(--t-stat)/1 var(--font-display); letter-spacing: var(--display-tracking); font-variant-numeric: tabular-nums; }
+.sm-fig { font: var(--display-weight) var(--t-stat)/1 var(--font-display); letter-spacing: -0.01em; font-variant-numeric: proportional-nums; }   /* "117", not "1 1 7" */
 #made-body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .sm-made-row { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
 .sm-made-row > .sm-card { overflow: hidden; padding: 20px 24px; }
-.sm-passage .text { margin-top: 10px; font-size: 14.5px; line-height: 1.65; max-height: calc(100% - 64px); overflow: hidden;
+.sm-passage .text { margin-top: 10px; font-size: 14px; line-height: 1.65; max-height: calc(100% - 64px); overflow: hidden;
   -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
 .sm-passage h3 { font-size: 20px; }
 .sm-passage .uses { position: absolute; left: 24px; right: 24px; bottom: 16px; font-size: 13px; color: var(--p-muted); }
@@ -390,7 +447,6 @@
 .sm-store { width: 100%; border-collapse: collapse; font-size: 14px; }
 .sm-store td { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .sm-store td.num { text-align: right; font-variant-numeric: tabular-nums; }
-.sm-marquee { margin-top: var(--s-5); font: var(--display-weight) 28px/1.2 var(--font-display); letter-spacing: -0.02em; color: var(--muted); }
 
 /* ---------------------------------------------------------------- the checks */
 .sm-checks { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
@@ -423,9 +479,9 @@
 .sm-examples { padding: 10px !important; background: var(--sm-fill); }
 .sm-examples h3 { font-size: 13px; font-weight: 500; color: var(--p-muted); padding: 6px 8px 8px; }
 .sm-examples ul { display: grid; gap: 2px; }
-.sm-examples button { display: block; width: 100%; padding: 8px 10px; border-radius: 9px; text-align: left; font-size: 13.5px; line-height: 1.35;
+.sm-examples button { display: block; width: 100%; padding: 8px 10px; border-radius: 9px; text-align: left; font-size: 14px; line-height: 1.35;
   transition: background-color 140ms ease, transform 140ms var(--ease-out); }
-.sm-examples button small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--p-muted); }
+.sm-examples button small { display: block; margin-top: 2px; font-size: 13px; color: var(--p-muted); }
 .sm-examples button[aria-current="true"] { background: #ffffff; box-shadow: 0 0 0 1px var(--u-line), 0 6px 16px -10px rgb(16 32 80 / .35); }
 @media (hover: hover) and (pointer: fine) { .sm-examples button:not([aria-current="true"]):hover { background: color-mix(in oklab, var(--p-ink) 5%, #ffffff); } }
 .sm-examples button:active { transform: scale(0.985); }
@@ -508,7 +564,7 @@ button.sm-go { background: none; }
 .sm-log__list .sm-timing { color: var(--p-muted); white-space: nowrap; }
 .sm-log__cypher { margin-top: 8px; font-size: 13px; }
 .sm-log__cypher summary { color: var(--p-muted); cursor: pointer; width: fit-content; }
-.sm-log__cypher .sm-cypher { margin-top: 6px; font-size: 12px; white-space: pre-wrap; }
+.sm-log__cypher .sm-cypher { margin-top: 6px; font-size: 12.5px; white-space: pre-wrap; }
 .sm-failed { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: #ffffff; box-shadow: inset 0 0 0 1px var(--p-ink); font-size: 14px; }
 
 /* the study stage */
@@ -532,7 +588,7 @@ button.sm-go { background: none; }
 .sm-why .link-check { width: fit-content; max-width: 100%; margin-top: 6px; padding: 2px 9px; border: 1px solid var(--sm-line-2); border-radius: 9px; font-size: 13px; color: var(--p-muted); }
 .sm-why .link-check--extracted { border-style: dashed; border-color: var(--p-muted); color: var(--p-ink); }
 .sm-explain { display: block; width: 100%; max-width: 760px; padding: 12px 14px; border: 0; border-radius: 12px; resize: vertical; background: #ffffff;
-  box-shadow: inset 0 0 0 1px var(--sm-line-2); font: 400 15px/1.55 var(--font-text); color: var(--p-ink); }
+  box-shadow: inset 0 0 0 1px var(--sm-line-2); font: 400 16px/1.55 var(--font-text); color: var(--p-ink); }
 .sm-explain:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 1px; }
 .sm-read-points, .sm-bullets { display: grid; gap: 6px; max-width: 760px; padding-left: 20px; list-style: disc; }
 .sm-bullets--num { list-style: decimal; }
@@ -610,20 +666,7 @@ button.sm-go { background: none; }
   .sm-trace .sm-question { padding: 18px 16px 0; }
   .sm-trace .sm-verdict { padding: 16px 16px 20px; }
   .sm-trace .sm-cands { padding: 0 16px 20px; }
-  /* the checks: each row's label and count on one line, its interval under them */
   .sm-checks > .sm-card { max-height: none; overflow: visible; padding: 18px; }
-  .sm-checks .sm-table, .sm-checks .sm-table tbody { display: block; }
-  .sm-checks .sm-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .sm-checks .sm-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; padding: 10px 0; border-top: 1px solid var(--line); }
-  .sm-checks .sm-table td { padding: 0; border: 0; }
-  .sm-checks .sm-table td:last-child { grid-column: 1 / -1; }
-  .sm-checks .sm-band::before { content: "95% interval " / ""; }
-  .sm-checks .sm-bar-cell { flex-wrap: wrap; row-gap: 4px; }
-  .sm-checks .sm-bar { min-width: 96px; }
-  /* a case: its name and the trace's figure on one line, the best other method under them */
-  .sm-table--cases caption { display: block; }
-  .sm-table--cases td.num::before { content: "Trace " / ""; color: var(--muted); font-weight: 400; }
-  .sm-table--cases td:last-child::before { content: "Best other: " / ""; color: var(--muted); }
   #made-store { height: auto; }
   /* a thumb's targets: 44px tall, the rows of the trace's list and the map's controls */
   .cand { min-height: 44px; align-items: center; }
@@ -645,6 +688,10 @@ button.sm-go { background: none; }
   /* the map's key is long: it takes the full width, and the zoom buttons sit on the corner of the map */
   .sm-map .sm-pane--graph > .sm-legend { grid-column: 1 / -1; }
   .sm-map .sm-pane--graph > .sm-zoom { position: relative; grid-row: 2; align-self: start; margin: 6px 6px 0 0; background: #ffffff; }
+  /* the trace's key: its word beside the zoom buttons, its list under the word when asked for */
+  .sm-key { grid-column: 1; grid-row: 3; align-self: end; min-width: 0; font-size: 13px; }
+  .sm-key > summary { display: list-item; width: fit-content; min-height: 44px; padding: 0 14px; line-height: 44px; font-weight: 500; cursor: pointer; }
+  .sm-key > .sm-legend { padding: 0 12px 10px 14px; }
   .sm-study { grid-template-rows: auto 500px; }
   .sm-stage { padding: 18px 16px 24px; }
   .sm-stage .stem { font-size: 19px; }
@@ -657,14 +704,166 @@ button.sm-go { background: none; }
   .sm-map { grid-template-rows: auto 440px 260px; }
   .sm-console { grid-template-rows: 180px 440px; }
   .sm-made-steps > li { grid-column: 1 / -1; padding: 14px 16px; }
-  .sm-statement__host h2 { font-size: clamp(40px, 12vw, 56px); }
   .sm-facts > div { grid-column: 1 / -1; }
   .sm-card { padding: 18px 18px; }
-  .sm-marquee { font-size: 20px; }
+}
+/* the checks on a phone and on a narrow laptop, where a card is too narrow for three columns: each row's label
+   and count on one line, its interval under them */
+@media (max-width: 639px), (min-width: 1024px) and (max-width: 1279px) {
+  .sm-checks .sm-table, .sm-checks .sm-table tbody { display: block; }
+  .sm-checks .sm-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sm-checks .sm-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .sm-checks .sm-table td { padding: 0; border: 0; }
+  .sm-checks .sm-table td:last-child { grid-column: 1 / -1; }
+  .sm-checks .sm-band::before { content: "95% interval " / ""; }
+  .sm-checks .sm-bar-cell { flex-wrap: wrap; row-gap: 4px; }
+  .sm-checks .sm-bar { min-width: 96px; }
+  /* the table of added cases: its name and the trace's figure on one line, the best other method under them */
+  .sm-table--cases caption { display: block; }
+  .sm-table--cases td.num::before { content: "Trace " / ""; color: var(--muted); font-weight: 400; }
+  .sm-table--cases td:last-child::before { content: "Best other: " / ""; color: var(--muted); }
 }
 /* under 360 the name, the button and the menu button do not fit one bar: the button waits in the menu's sheet,
    and the hero's own "Get the code" is on the first screen */
 @media (max-width: 359px) {
   .nav:not(.is-open) .nav__actions { display: none; }
   .nav:not(.is-open) .nav__toggle { margin-left: auto; }
+}
+
+/* ---------------------------------------------------------------- the keyboard: nothing in focus under the bar */
+/* what takes focus is scrolled clear of the fixed bar; a jump to a section still lands on the section's top, where
+   its own padding already holds the heading under the bar */
+html { scroll-padding-top: calc(var(--nav) + 8px); }
+main > .section, footer.closing { scroll-margin-top: calc(-1 * (var(--nav) + 8px)); }
+#t-query, #t-evidence { scroll-margin-top: 12px; }   /* with the root's padding these two stop 20px under the bar */
+/* a pane inside a frame clips a ring drawn outside it, so its ring is drawn inside */
+.sm-frame > .app__pane:focus-visible, .sm-result:focus-visible { outline-offset: -3px; }
+
+/* ---------------------------------------------------------------- controls answer a pointer and a press */
+code, pre, .sm-code, .sm-cypher, .sm-params, .sm-result table, .sm-result .error, .sm-about p { font-variant-ligatures: none; }   /* ->, <= and != as typed */
+button.sm-btn, button.sm-go { cursor: pointer; }
+.sm-seg button:active { transform: scale(0.97); }
+.sm-go:active { opacity: .6; }
+.btn-row > .btn--secondary { text-decoration: none; }
+@media (max-width: 639px) { .btn-row > .btn--secondary { border-color: var(--line-strong); } }
+@media (hover: hover) and (pointer: fine) {
+  .sm-seg button[aria-pressed="false"]:hover { background: var(--sm-fill) !important; }
+  .sm-frame summary:hover, .sm-card summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* nothing moves, so a press is shown by a change of tone */
+  .sm-btn:not(:disabled):active, .cand:active, .sm-steps button:not(:disabled):active, .sm-option:not(:disabled):active, .sm-examples button:active { opacity: .7; }
+}
+
+/* ---------------------------------------------------------------- a thumb: 44px targets, 16px fields */
+@media (pointer: coarse) {
+  .sm-input, .sm-code, .sm-explain { font-size: 16px; }   /* under 16px a phone zooms the page when a field takes focus */
+  .sm-btn, .sm-input, .sm-controls input[type="range"] { height: 44px; }
+  .sm-next .sm-btn { height: auto; min-height: 44px; }
+  .sm-zoom button { min-width: 44px; height: 44px; }
+  .sm-seg button { height: 40px; padding: 0 16px; }
+  .cand { min-height: 44px; align-items: center; }
+  .sm-cands ul { gap: 0; }
+  .sm-more summary, .sm-log__cypher summary { min-height: 44px; padding-block: 12px; }
+  .footer__col a { display: inline-flex; align-items: center; min-height: 44px; }
+  .sm-runline .sm-hint:not(#c-note) { display: none; }   /* "or press Ctrl+Enter" */
+  .sm-legend__ready .sm-go, .sm-links .sm-go { display: inline-block; min-height: 24px; }
+  #made-rules { position: relative; }
+  #made-rules::after { content: ""; position: absolute; inset: -12px -3px; }
+}
+
+/* ================================================================ HEIGHTS, for every screen: the one block, kept last.
+   The kit holds each section to exactly one or two screens, and a .fill takes what the heading leaves. On a short or
+   narrow screen that left a live panel a few pixels: the console's result 9px, the book's passage 0px. Here a section
+   is at least its screens and grows when its panel's least height does not fit; at 1440x900 each is as it was. */
+
+.sm-editor { overflow: auto !important; }
+.sm-editor > #c-cypher { flex: 0 1 160px; min-height: 100px; }
+.sm-result { min-height: 240px; }
+
+@media (min-width: 1024px) {
+  main > .section:not(.hero), footer.closing { display: flex; flex-direction: column; height: auto; min-height: calc(var(--h, 1) * 100svh); }
+  main > .section:not(.hero) > .wrap, footer.closing > .wrap { flex: 1 0 auto; height: auto; }
+
+  /* each live frame has a least height, and its panes scroll inside it */
+  main > .section > .wrap > .sm-frame.fill, .group > .sm-frame.fill { flex: 1 1 0; }
+  .group > .sm-frame.sm-trace.fill { min-height: 480px; grid-template-rows: minmax(0, 1fr); }
+  main > .section > .wrap > .sm-frame.sm-study.fill { min-height: 500px; grid-template-rows: minmax(0, 1fr); }
+  main > .section > .wrap > .sm-frame.sm-map.fill { min-height: 500px; }
+  main > .section > .wrap > .sm-frame.sm-console.fill { min-height: 584px; grid-template-rows: minmax(0, 1fr); }
+
+  /* the trace's two screens: the frame under its heading, then the evidence and the query. As a grid of two equal
+     rows the pair took the taller one's content, 3,389px at 1024 */
+  main > #trace.section.g2 > .wrap { display: flex; flex-direction: column; row-gap: calc(var(--padt) + var(--padb) + var(--bar)); }
+  main > #trace.section.g2 > .wrap > .group { flex: none; min-height: calc(100svh - var(--padt) - var(--padb) - var(--bar)); }
+  #trace .sm-row2 { flex: none; }
+  #trace .sm-row2 > .sm-card { height: max(520px, calc(100svh - var(--padt) - var(--padb))); }
+
+  /* how it was made: the store's card shows all it holds, its counts two across, and the passage scrolls in the
+     height that gives (contain: size, or the passage's whole text would set the row's height) */
+  #made-body { flex: 1 0 auto; }
+  .sm-made-row { flex: 1 0 auto; min-height: 320px; grid-template-rows: auto; }
+  .sm-made-row > .sm-passage { contain: size; }
+  .sm-made-row > #made-store { overflow: visible; padding-block: 16px; }
+  .sm-store { display: block; }
+  .sm-store tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); column-gap: 20px; }
+  .sm-store tr { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); }
+  .sm-store td { padding-block: 3px; border-bottom: 0; }
+  #made-store .sm-note-line { margin-top: 8px !important; font-size: 13px; line-height: 1.4; }
+
+  /* the checks: their cards grow with their tables */
+  .sm-checks { flex: 1 0 auto; grid-template-rows: auto; }
+  .sm-checks > .sm-card { overflow: visible; }
+  /* six questions in one screen */
+  .faq > .faq__item { padding-block: var(--s-4); }
+  .faq > .faq__item:first-child { padding-top: 0; }
+}
+@media (min-width: 1280px) {
+  /* the two tables end inside the screen at 1440x900; a section's own, closer rows (.sm-checks .sm-table td) win */
+  :where(.sm-checks) .sm-table td { padding-block: 6px; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .sm-made-row > .sm-passage { grid-column: span 7; }
+  .sm-made-row > #made-store { grid-column: span 5; }   /* room for two columns of counts */
+}
+
+/* a laptop's screen: less air above and below, so more of the panel is in view on arrival */
+@media (min-width: 1024px) and (max-height: 859px) {
+  :root { --padt: calc(var(--nav) + 24px); --padb: 32px; --head-gap: 24px; }
+  .closing__cta { gap: var(--s-4); }
+  footer.closing > .wrap { row-gap: var(--s-6); }
+}
+
+/* stacked: nothing shares a screen, so each box says its own height */
+@media (max-width: 1023px) {
+  .sm-row2 > .sm-card--code { height: auto; }
+  .sm-card--code .sm-cypher { flex: none; max-height: 60svh; }
+  .sm-console { grid-template-rows: 220px auto; }
+  .sm-editor { overflow: visible !important; }
+  .sm-editor > #c-cypher { flex: none; height: 220px; }
+  .sm-editor > .sm-result { flex: none; max-height: 420px; }   /* at least the 240px above */
+  .sm-made-row { grid-template-rows: none; }
+  .sm-made-row > .sm-card { height: auto; }
+  .sm-made-row > .sm-passage { height: 420px; }
+}
+@media (max-width: 639px) {
+  .sm-console { grid-template-rows: 180px auto; }
+  /* the study step is as tall as what it holds (a passage can be several screens), and the page scrolls, not the frame */
+  .sm-study { grid-template-rows: auto auto; --sm-stage-flow: visible; }
+  /* the trace's graph: a taller pane, the key across its foot and the zoom buttons on the canvas */
+  .sm-trace { grid-template-rows: auto auto 520px auto; }
+  .sm-trace .sm-legend { grid-column: 1 / -1; gap: 2px 10px; padding: 4px 10px 8px; }
+  .sm-trace .sm-zoom { position: relative; right: auto; bottom: auto; grid-column: 2; grid-row: 2; align-self: end; margin: 0 8px 8px 0; }
+}
+
+/* a phone on its side: a graph never fills the whole screen, and the hero grows past one */
+@media (max-height: 500px) {
+  :root { --padt: calc(var(--nav) + 20px); --padb: 24px; --head-gap: 20px; }
+  main > section.hero { --hgap: 22px; height: auto; min-height: 100svh; }
+  main > section.hero > .wrap { height: auto; }
+  .hero .hero__lead { max-width: none; font-size: 16px; }   /* three lines, so the two buttons are on the first screen */
+}
+@media (max-height: 500px) and (max-width: 1023px) {
+  .sm-trace { grid-template-rows: auto auto 70svh auto; }
+  .sm-map { grid-template-rows: auto 70svh 220px; }
 }

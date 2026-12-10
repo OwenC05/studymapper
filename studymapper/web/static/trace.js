@@ -1,10 +1,12 @@
 // The trace: Sam's last wrong answer, traced back along the prerequisite links to the concept Sam's own
 // answers point to. Every panel is a named query, and the trace is one of them, shown under the graph.
-import { app, run, h, put, $, day, msText, plural, word, Word, lowerFirst, KIND, quote, conceptName, cypherLines, paramsHTML,
-  openInConsole, whereShort, reducedMotion, zoomControls } from "./util.js";
+import { app, run, h, put, raw, $, day, msText, word, Word, lowerFirst, KIND, quote, conceptName, cypherLines, paramsHTML,
+  openInConsole, whereShort, reducedMotion, zoomControls, splitHeader } from "./util.js";
 import { colours, FONT, makeGraph, lines } from "./graph.js";
+import { announce } from "./announce.js";
 
-const T = { asOf: 0, excluded: [], rows: [], top: null, selected: null, question: null, run: null, cy: null, token: 0 };
+const T = { asOf: 0, excluded: [], rows: [], top: null, selected: null, question: null, run: null, cy: null, token: 0,
+  unseen: false };   // unseen: the graph has not been on screen yet, so its chain waits to be lit
 const NEED = 3, CLEAR = 2;   // the trace's $need and $clear, as run here and as the words below give them
 const VERDICT = {
   suspect: ["Suspected", `at least ${word(NEED)} more answers against it than for it`],
@@ -14,10 +16,40 @@ const VERDICT = {
 };
 const ORDER = ["suspect", "unclear", "untested", "cleared"];
 
+// ----- the evidence in words, as the query counts it -----
+// The record splits three ways: `passes` and `fails` are answers to the concept's own questions, and `hits` are
+// wrong choices on other questions that show a misunderstanding about it.
+const against = (r) => r.fails + r.hits;
+function split(r) {
+  const own = r.passes + r.fails;
+  const parts = [own ? `${r.fails} of ${own} on it wrong` : "no answers on its own questions"];
+  if (r.hits) parts.push(`${r.hits} other ${r.hits === 1 ? "mistake points" : "mistakes point"} to it`);
+  return parts;
+}
+// `downstream` is wrong answers less right ones on the concepts that need this one, one or two links on.
+// Half of it is added to the score to rank the rows, so it can decide which suspect is named first.
+const later = (n, answers = false) => `${Math.abs(n)} more ${n > 0 ? "wrong" : "right"}${
+  answers ? (Math.abs(n) === 1 ? " answer" : " answers") : ""} than ${n > 0 ? "right" : "wrong"}`;
+function ranking(r) {
+  const base = `${against(r)} against less ${r.passes} for`;
+  if (!r.downstream) return `Ranked at ${r.score}: ${base}. The concepts that need it add nothing either way.`;
+  return `Ranked at ${r.score + r.downstream / 2}: ${base}, ${r.downstream > 0 ? "plus" : "less"} half of the ${later(r.downstream, true)} on the concepts that need it, one or two links on.`;
+}
+
 // The tree reads left to right, a column for each number of links back. Every concept is a labelled box,
 // as tall as its label needs: the label is measured in the page's own font before anything is placed.
-const W = 168, PAD_X = 10, PAD_Y = 7, FS = 12.5, LH = 1.3, GAP_X = 36, GAP_IN = 8, GAP_FAMILY = 18;
-const labelOf = (r) => (r.verdict === "cleared" ? `✓ ${r.name}` : r.name);
+// The columns stand far enough apart for a lit link to carry its word, "needs". Under 640 px the boxes are
+// narrower and closer, so a chain of three fits a phone at a size that reads; there the links carry no word.
+const PHONE = matchMedia("(max-width: 639px)");
+const SIZES = { wide: { W: 168, PAD_X: 10, GAP_X: 56 }, phone: { W: 108, PAD_X: 6, GAP_X: 16 } };
+let { W, PAD_X, GAP_X } = PHONE.matches ? SIZES.phone : SIZES.wide;
+// The key is open beside the graph; a phone folds it under its word, so the graph keeps the room.
+const foldKey = () => { if ($("t-key")) $("t-key").open = !PHONE.matches; };
+foldKey();
+const PAD_Y = 7, FS = 12.5, LH = 1.3, GAP_IN = 8, GAP_FAMILY = 18;
+// A mark before the name says the verdict again without colour: ✓ ruled out, ? suspected.
+const MARK = { cleared: "✓ ", suspect: "? " };
+const labelOf = (r) => `${MARK[r.verdict] || ""}${r.name}`;
 const bold = (r) => r.hops === 0 || r.verdict === "suspect";
 const heightOf = (r) => Math.round(2 * PAD_Y + FS * LH * lines(labelOf(r), W - 2 * PAD_X, FS, bold(r) ? 500 : 400));
 
@@ -38,11 +70,21 @@ function style() {
     { selector: "node.start", style: { "background-color": c.ink, "border-color": c.ink, color: c.white, "font-weight": 500 } },
     { selector: "node.top", style: { "background-color": c.accent, "border-color": c.accent, color: c.white } },
     { selector: "node.focus", style: { "outline-width": 2, "outline-color": c.ink, "outline-offset": 3, "outline-opacity": 1 } },
+    // a concept under the pointer looks pressable
+    { selector: "node.hover", style: { "underlay-color": c.ink, "underlay-opacity": 0.08, "underlay-padding": 5, "underlay-shape": "round-rectangle" } },
     { selector: "edge", style: {
       width: 1.2, "line-color": c.line, "curve-style": "round-taxi", "taxi-direction": "rightward",
       "taxi-turn": `${GAP_X / 2}px`, "taxi-turn-min-distance": 6, "taxi-radius": 6, "target-arrow-shape": "triangle",
       "target-arrow-color": c.line, "arrow-scale": 0.7 } },
-    { selector: "edge.lit", style: { width: 2.5, "line-color": c.accent, "target-arrow-color": c.accent, "z-index": 10 } },
+    // the chain to the picked concept reads as a path: each of its links says "needs", and the rest steps back
+    { selector: "edge.lit", style: {
+      width: 3, "line-color": c.accent, "target-arrow-color": c.accent, "arrow-scale": 0.9, "z-index": 10,
+      label: PHONE.matches ? "" : "needs", "font-family": FONT, "font-size": 12, "font-weight": 600, color: c.accent,
+      "text-background-color": c.white, "text-background-opacity": 1, "text-background-padding": 3,
+      "text-background-shape": "round-rectangle" } },
+    { selector: ".off", style: { opacity: 0.3 } },
+    // the link whose card is open
+    { selector: "edge.picked", style: { width: 3, "line-color": c.ink, "target-arrow-color": c.ink, opacity: 1, "z-index": 11 } },
   ];
 }
 
@@ -52,10 +94,35 @@ export async function start() {
   renderQuestion();
   renderControls();
   wire();
+  // The chain is lit link by link the first time the graph is on screen, not while it waits below the hero.
+  T.unseen = !reducedMotion() && "IntersectionObserver" in window;
   await retrace(true);
+  PHONE.addEventListener("change", () => {
+    ({ W, PAD_X, GAP_X } = PHONE.matches ? SIZES.phone : SIZES.wide);
+    foldKey();
+    if (!T.cy) return;
+    T.cy.style(style());
+    draw(false);
+  });
+  if (!T.unseen) return;
+  const steps = Array.from({ length: 21 }, (_, i) => i / 20);
+  new IntersectionObserver(([e], io) => {
+    // most of the graph in view, or, where the pane is taller than the screen, much of the screen
+    const tall = e.rootBounds ? e.rootBounds.height : window.innerHeight;
+    if (e.intersectionRatio < 0.6 && e.intersectionRect.height < 0.4 * tall) return;
+    io.disconnect();
+    if (!T.unseen) return;
+    T.unseen = false;
+    light(true);
+  }, { threshold: steps }).observe($("t-graph"));
 }
 
-async function retrace(animate = false) {
+// `change` is set when a link has just been cut or put back: the verdict then says what it pointed to before,
+// the concepts that stay move to their new places, and the page comes back to the verdict.
+// `keep` is set when the same query is run again: the picked concept stays picked.
+async function retrace(animate = false, change = false, keep = false) {
+  const before = change ? { name: T.top ? T.top.name : null } : null;
+  hideLink();
   const params = { student: app.sam.id, attempt: app.last.attempt, asOf: T.asOf, excluded: T.excluded, need: NEED, clear: CLEAR };
   try {
     T.run = await run("trace", params);
@@ -65,22 +132,70 @@ async function retrace(animate = false) {
   }
   T.rows = T.run.rows;
   T.top = T.rows.find((r) => r.verdict === "suspect") || null;
-  T.selected = (T.top || T.rows.find((r) => r.hops === 0) || T.rows[0] || {}).id || null;
+  if (!keep || !T.rows.some((r) => r.id === T.selected)) T.selected = (T.top || T.rows.find((r) => r.hops === 0) || T.rows[0] || {}).id || null;
+  if (!keep) renderPicked(false);
   $("f-ms").textContent = `${msText(T.run.ms)} ms`;
-  renderVerdict();
+  renderVerdict(before);
   renderCandidates();
   renderCuts();
-  draw(animate);
+  draw(animate || change, change);
+  if (change) showChange();
   renderQuery();
   await renderEvidence();
 }
 
+// A link can be cut from the evidence card, a screen below the trace: bring what the cut changed back into
+// view, and leave the keyboard on the control that undoes it (or, once it is undone, the one that cuts again).
+const UNDER_BAR = 88;
+function showChange() {
+  const verdict = $("t-verdict"), whole = verdict.closest(".sm-trace"), pane = verdict.closest(".sm-pane--side");
+  const behavior = reducedMotion() ? "auto" : "smooth";
+  // beside the graph the verdict sits in a pane that scrolls: bring it to the pane's top
+  if (pane && pane.scrollHeight > pane.clientHeight) pane.scrollTo({ top: Math.max(0, verdict.offsetTop - 14), behavior });
+  const stacked = matchMedia("(max-width: 1023px)").matches;
+  const target = !stacked && whole.offsetHeight <= window.innerHeight - UNDER_BAR ? whole : verdict;
+  const box = target.getBoundingClientRect();
+  if (box.top < UNDER_BAR || box.bottom > window.innerHeight) target.scrollIntoView({ block: target === whole ? "center" : "start", behavior });
+  const back = [...$("t-cuts").querySelectorAll("button[data-restore]")].pop();
+  (back || verdict.querySelector("button[data-cut]") || verdict).focus({ preventScroll: true });
+}
+
 function select(id) {
+  T.unseen = false;
   T.selected = id;
-  for (const b of $("t-candidates").querySelectorAll("button[data-id]")) b.setAttribute("aria-pressed", String(b.dataset.id === id));
+  hideLink();
+  for (const b of $("t-candidates").querySelectorAll("button[data-id]")) {
+    b.setAttribute("aria-pressed", String(b.dataset.id === id));
+    if (b.dataset.id === id && b.closest("details")) b.closest("details").open = true;
+  }
+  renderPicked();
+  // a screen reader is told the line renderPicked() draws, and not the whole evidence card
+  const r = T.rows.find((x) => x.id === id);
+  if (r) announce(`${r.name}: ${VERDICT[r.verdict][0]}, ${r.passes} for, ${against(r)} against`);
   light(false);
   frame(true);
   renderEvidence();
+}
+
+// Under 1024 px the evidence is a screen below the graph, so a tap on a concept would seem to do nothing:
+// this line over the graph names what was picked and leads down to it. The stylesheet hides it on wider screens.
+function renderPicked(show = true) {
+  const r = show ? T.rows.find((x) => x.id === T.selected) : null;
+  put($("t-picked"), r ? h`<span><b>${r.name}</b>: ${VERDICT[r.verdict][0]}, ${r.passes} for, ${against(r)} against</span> <a class="sm-link" href="#t-evidence">See why ↓</a>` : "");
+}
+
+// "Run it again" runs the same query on the same answers: the card keeps its place, the keyboard stays on
+// the button, and the new timing is marked and said.
+async function rerun() {
+  const card = $("t-query");
+  const main = card.querySelector(".sm-code-main"), top = main ? main.scrollTop : 0;
+  const head = card.querySelector(".sm-header"), open = Boolean(head && head.open);
+  await retrace(false, false, true);
+  if (open && card.querySelector(".sm-header")) card.querySelector(".sm-header").open = true;
+  if (card.querySelector(".sm-code-main")) card.querySelector(".sm-code-main").scrollTop = top;
+  if ($("t-rerun")) $("t-rerun").focus({ preventScroll: true });
+  for (const t of document.querySelectorAll("#t-query .sm-timing, #t-verdict .sm-timing")) t.classList.add("is-new");
+  setTimeout(() => { if ($("t-copied") && T.run) $("t-copied").textContent = `Ran again in ${msText(T.run.ms)} ms`; }, 60);
 }
 
 // ----- the answer, the verdict and the controls -----
@@ -95,7 +210,7 @@ function renderQuestion() {
     <p class="sm-label">${sam}'s last wrong answer, ${day(a.atMs)}</p>
     <p class="stem">${q.stem}</p>
     ${chosen ? h`<div class="sm-answer sm-answer--sam"><span class="mk" aria-hidden="true">✗</span><div><b>${sam} chose</b> ${chosen.text}
-      ${chosen.aboutName ? h`<p class="belief">A misunderstanding of ${chosen.aboutName}</p>` : ""}</div></div>` : ""}
+      ${chosen.aboutName ? h`<p class="belief">A misunderstanding about ${chosen.aboutName}</p>` : ""}</div></div>` : ""}
     <details class="sm-more"><summary>The right answer, and why</summary>
       ${right ? h`<div class="sm-answer sm-answer--right"><span class="mk" aria-hidden="true">✓</span><div><b>Right</b> ${right.text}</div></div>` : ""}
       <p>${q.reason}</p>${q.quote ? quote(q.quote, q.passageId) : ""}
@@ -103,18 +218,31 @@ function renderQuestion() {
       ${others.map((o) => h`<p class="belief">Also offered: ${o.text}</p>`)}</details>`);
 }
 
-function renderVerdict() {
+// `before` is what the verdict named before a link was cut or put back ({name}, null when it named none).
+function renderVerdict(before = null) {
   const node = $("t-verdict");
   const start = T.rows.find((r) => r.hops === 0);
   const from = start ? start.name : "the question's concept";
   const top = T.top, sam = app.sam;
   const found = h`<p class="verdict-found"><code>trace.cypher</code>, <span class="sm-timing">${msText(T.run.ms)} ms</span>, ${whereShort()}</p>`;
+  const now = top ? top.name : null;
+  const moved = Boolean(before) && before.name !== now;
+  const was = !before ? ""
+    : h`<p class="verdict-was">${moved ? `Before the change it pointed to ${before.name || "no concept"}.` : "The change did not move the verdict."}</p>`;
+  // With a link left out, the planted gap may be out of the walk's reach: the link was what led to it.
+  const cuts = T.excluded.length;
+  const unreached = cuts && !T.rows.some((r) => r.id === sam.gap)
+    ? h`<p class="verdict-check nomatch"><span>With ${cuts === 1 ? "that link" : "those links"} cut, the trace can no longer reach ${conceptName(sam.gap)}, the planted gap. The ${cuts === 1 ? "link" : "links"} carried the diagnosis.</span></p>`
+    : null;
+  // Sam's answers here are the script's: what a visitor answers in the study section is counted there, not here.
+  const scope = h`<p class="verdict-found">Counts ${sam.name}'s scripted answers only. Yours are counted under Study.</p>`;
   node.classList.toggle("none", !top);
   if (!top) {
-    put(node, h`<p class="verdict-lead">Traced back from ${from}, ${sam.name}'s answers point to</p>
-      <h3 class="verdict-name">Not enough answers to tell</h3>
-      <p class="verdict-why">No concept the trace reached counts as suspected${T.asOf < app.asOf ? `, counting up to ${day(T.asOf)}` : ""}: that takes ${word(NEED)} more answers against it than for it, and fewer than ${word(CLEAR)} right ones since the last against it.</p>
-      ${found}`);
+    put(node, h`<p class="verdict-lead">Traced back from ${from}</p>
+      <h3 class="verdict-name${moved ? " is-new" : ""}">${cuts ? "No suspect" : "No suspect yet"}</h3>
+      ${was}
+      <p class="verdict-why">No concept the trace reached is suspected${T.asOf < app.asOf ? `, counting up to ${day(T.asOf)}` : ""}. A suspect has at least ${word(NEED)} more answers against it than for it, and fewer than ${word(CLEAR)} right answers since the last one against it.</p>
+      ${unreached || ""}${found}${scope}`);
     return;
   }
   const lead = top.hops === 0
@@ -122,11 +250,26 @@ function renderVerdict() {
     : `${Word(top.hops)} ${top.hops === 1 ? "link" : "links"} back, ${sam.name}'s answers point to`;
   const planted = top.id === sam.gap
     ? h`<p class="verdict-check"><span aria-hidden="true">✓</span><span>The gap the script planted. The trace is not told which it is.</span></p>`
-    : h`<p class="verdict-check nomatch"><span>The script planted a different gap: ${conceptName(sam.gap)}.</span></p>`;
+    : unreached || h`<p class="verdict-check nomatch"><span>The script planted a different gap: ${conceptName(sam.gap)}.</span></p>`;
+  // The chain in words, for whoever cannot read it off the graph: a screen reader, or a phone that shows part of it.
+  const path = top.hops ? h`<ol class="sm-path" aria-label="From the question to ${top.name}">${top.chain.map((id, i) =>
+    h`<li>${i ? "which needs " : "The question tests "}<b>${conceptName(id)}</b></li>`)}</ol>` : "";
+  // The proof that the links decide the answer, where the answer is: leave out the chain's last link and trace again.
+  const last = top.links[top.links.length - 1];
+  const cut = last ? h`<p class="verdict-cut"><button type="button" class="sm-btn sm-btn--quiet" data-cut="${last.from}>${last.to}">Cut the last link and trace again</button></p>` : "";
+  // The evidence, split as the query counts it; what builds on the concept is said when it adds to the case.
+  const why = [...split(top), ...(top.downstream > 0 ? [`${later(top.downstream)} on what builds on it`] : [])];
+  const said = why.length > 1 ? `${why.slice(0, -1).join(", ")}${why.length > 2 ? "," : ""} and ${why[why.length - 1]}` : why[0];
   put(node, h`<p class="verdict-lead">${lead}</p>
-    <h3 class="verdict-name">${top.name}</h3>
-    <p class="verdict-why">${Word(top.passes)} right ${top.passes === 1 ? "answer" : "answers"} for it, ${plural(top.fails + top.hits, "wrong answer")} against it.</p>
-    ${planted}${found}`);
+    <h3 class="verdict-name${moved ? " is-new" : ""}">${top.name}</h3>
+    ${was}
+    ${path}
+    ${cut}
+    <p class="verdict-why">${said[0].toUpperCase()}${said.slice(1)}.</p>
+    ${planted}
+    <p class="verdict-next">A lead to check, not a verdict. <a class="sm-link" href="#study">Check it with a question</a></p>
+    ${top.hops ? h`<p class="verdict-next"><a class="sm-link" href="#t-evidence">The book's words for each link ↓</a></p>` : ""}
+    ${found}${scope}`);
 }
 
 function asOfText(i) {
@@ -144,11 +287,21 @@ function renderControls() {
 
 function renderCandidates() {
   const groups = ORDER.map((v) => [v, T.rows.filter((r) => r.verdict === v)]).filter(([, rs]) => rs.length);
+  // what orders the suspects, said where there is more than one to order: the first is the one the verdict names
+  const ranked = (v, rs) => (v === "suspect" && rs.length > 1 ? "; ranked by that margin plus half the margin on what builds on each" : "");
+  // for a screen reader, where a concept sits in the tree: how far back, and which concept needs it
+  const place = (r) => (r.hops ? `, ${r.hops} ${r.hops === 1 ? "link" : "links"} back, needed by ${conceptName(r.chain[r.chain.length - 2])}` : "");
+  const list = (rs) => h`<ul>${rs.map((r) => h`<li><button type="button" class="cand" data-id="${r.id}" aria-pressed="${String(r.id === T.selected)}">
+    <span>${r.name}${r.hops === 0 ? " (the question's)" : ""}<span class="sr-only">${place(r)}</span></span>
+    <span class="tally">${r.passes} for, ${against(r)} against</span></button></li>`)}</ul>`;
+  const head = (v, rs) => h`<h4>${VERDICT[v][0]} <span class="count">(${rs.length})</span> <span class="note">${VERDICT[v][1]}${ranked(v, rs)}</span></h4>`;
+  // the ruled-out concepts are the many and the least in question: folded away unless the picked one is among them
+  const fold = (v, rs) => v === "cleared" && groups.length > 1 && rs.length > 3;
   put($("t-candidates"), h`<h3>Every concept the trace reached <span class="count">(${T.rows.length})</span></h3>
-    ${groups.map(([v, rs]) => h`<h4>${VERDICT[v][0]} <span class="note">${VERDICT[v][1]}</span></h4>
-      <ul>${rs.map((r) => h`<li><button type="button" class="cand" data-id="${r.id}" aria-pressed="${String(r.id === T.selected)}">
-        <span>${r.name}${r.hops === 0 ? " (the question's)" : ""}</span>
-        <span class="tally">${r.passes} for, ${r.fails + r.hits} against</span></button></li>`)}</ul>`)}`);
+    <p class="cands-how"><b>For</b>: right answers to its questions. <b>Against</b>: wrong answers to them, and wrong choices on other questions that show a misunderstanding about it.</p>
+    ${groups.map(([v, rs]) => (fold(v, rs)
+      ? h`<details class="cands-more"${rs.some((r) => r.id === T.selected) ? raw(" open") : ""}><summary>${head(v, rs)}</summary>${list(rs)}</details>`
+      : h`${head(v, rs)}${list(rs)}`))}`);
 }
 
 function renderCuts() {
@@ -237,29 +390,45 @@ function layout() {
   return pos;
 }
 
-function draw(animate) {
+function draw(animate, change = false) {
   const els = elements();
+  // after a cut or a put back, the concepts still reached slide from where they were to where they go
+  const from = change && T.cy && !reducedMotion() ? new Map(T.cy.nodes().map((n) => [n.id(), { ...n.position() }])) : null;
   if (!T.cy) {
     const container = $("t-graph");
     T.cy = makeGraph({ container, elements: els, style: style(), maxZoom: 1.4 });
     T.cy.on("tap", "node", (e) => select(e.target.id()));
-    T.cy.on("mouseover", "node", () => { container.style.cursor = "pointer"; });
-    T.cy.on("mouseout", "node", () => { container.style.cursor = ""; });
+    T.cy.on("tap", "edge", (e) => showLink(e.target.id(), e.renderedPosition ? e.renderedPosition.x : 0));
+    T.cy.on("tap", (e) => { if (e.target === T.cy) hideLink(); });
+    T.cy.on("mouseover", "edge", () => { container.style.cursor = "pointer"; });
+    T.cy.on("mouseout", "edge", () => { container.style.cursor = ""; });
+    T.cy.on("mouseover", "node", (e) => { container.style.cursor = "pointer"; e.target.addClass("hover"); });
+    T.cy.on("mouseout", "node", (e) => { container.style.cursor = ""; e.target.removeClass("hover"); });
     zoomControls(container.parentElement, T.cy, () => frame(true, true));
     new ResizeObserver(() => { T.cy.resize(); frame(false); }).observe(container);
   } else {
     T.cy.elements().remove();
     T.cy.add(els);
   }
+  T.cy.nodes().panify();   // a drag that starts on a concept moves the graph, as one on the background does
   const positions = layout();
   T.cy.layout({ name: "preset", positions: (node) => positions.get(node.id()), fit: false, animate: false }).run();
-  frame(false);
+  frame(Boolean(from));
+  if (from) {
+    T.cy.nodes().forEach((n) => {
+      const was = from.get(n.id());
+      if (!was) return;
+      const to = { ...n.position() };
+      n.position(was);
+      n.animate({ position: to }, { duration: 300, easing: "ease-in-out-cubic" });
+    });
+  }
   light(animate);
 }
 
 // Show the whole tree if its labels can be read at that size. If not, zoom in until they can, keep the chain
 // to the picked concept in view, and show as much of the rest as fits around it; a drag moves the rest in.
-const READABLE = 0.8;
+const readable = () => (PHONE.matches ? 0.9 : 1);
 function frame(animate, whole = false) {
   const cy = T.cy;
   if (!cy || cy.elements().empty()) return;
@@ -270,7 +439,8 @@ function frame(animate, whole = false) {
     const el = pane.querySelector(sel);
     return el && getComputedStyle(el).position === "absolute" ? el.offsetHeight + 24 : 20;
   };
-  const pad = { l: 20, r: 20, t: over(".sm-overlay-top"), b: Math.max(over(".sm-legend"), over(".sm-zoom")) };
+  const side = PHONE.matches ? 8 : 20, READABLE = readable();
+  const pad = { l: side, r: side, t: over(".sm-overlay-top"), b: Math.max(over(".sm-legend"), over(".sm-zoom")) };
   const vw = w - pad.l - pad.r, vh = ht - pad.t - pad.b;
   const all = cy.elements().boundingBox();
   const fit = Math.min(vw / all.w, vh / all.h);
@@ -299,7 +469,8 @@ function light(animate) {
   const cy = T.cy;
   if (!cy) return;
   const token = ++T.token;
-  cy.elements().removeClass("lit focus");
+  cy.elements().removeClass("lit focus off");
+  if (T.unseen) return;
   const row = T.rows.find((r) => r.id === T.selected);
   if (!row) return;
   const steps = [];
@@ -307,6 +478,8 @@ function light(animate) {
     steps.push(cy.getElementById(`${l.from}>${l.to}`));
     steps.push(cy.getElementById(row.chain[i + 1]));
   });
+  // everything off the chain steps back, so the chain reads as the answer; the question's own concept has no chain
+  if (steps.length) cy.elements().difference(cy.collection(steps).union(cy.getElementById(row.chain[0]))).addClass("off");
   const finish = () => cy.getElementById(row.id).addClass("focus");
   if (!animate || reducedMotion()) {
     steps.forEach((e) => e.addClass("lit"));
@@ -315,6 +488,34 @@ function light(animate) {
   }
   steps.forEach((e, i) => setTimeout(() => { if (token === T.token) e.addClass("lit"); }, 140 * i + 240));
   setTimeout(() => { if (token === T.token) finish(); }, 140 * steps.length + 320);
+}
+
+// ----- a link, picked in the graph -----
+
+// A click on an arrow shows the link behind it: the relationship as the store holds it, the book's words for
+// it, whether a check judged it, and the control that traces again without it. The evidence card lists the
+// same for each link of the picked chain, where a keyboard reaches it. `x` is where on the graph the click
+// fell: the card takes the other side, so the link stays in sight.
+function showLink(id, x = 0) {
+  const l = T.rows.flatMap((r) => r.links).find((x) => `${x.from}>${x.to}` === id);
+  const box = $("t-link");
+  if (!l || !box) return;
+  T.cy.edges().removeClass("picked");
+  T.cy.getElementById(id).addClass("picked");
+  put(box, h`<p class="sm-linkcard__rel"><code>(${conceptName(l.from)})-[:REQUIRES]-&gt;(${conceptName(l.to)})</code></p>
+    <p class="link-line"><b>${conceptName(l.from)}</b> needs <b>${conceptName(l.to)}</b> <span class="kind">(${KIND[l.kind] || l.kind})</span></p>
+    ${CHECKED[l.origin] ? h`<p class="link-check link-check--${l.origin}">${CHECKED[l.origin]}</p>` : ""}
+    ${quote(l.quote, l.passageId)}
+    <p class="sm-actions"><button type="button" class="sm-btn sm-btn--quiet" data-cut="${id}">Trace again without this link</button><button type="button" class="sm-go" data-close>Close</button></p>`);
+  box.classList.toggle("at-left", x > T.cy.width() / 2);
+  box.hidden = false;
+}
+function hideLink() {
+  const box = $("t-link");
+  if (!box || box.hidden) return;
+  box.hidden = true;
+  put(box, "");
+  if (T.cy) T.cy.edges().removeClass("picked");
 }
 
 // ----- the evidence -----
@@ -330,8 +531,16 @@ async function renderEvidence() {
   const ev = await run("evidence", { student: app.sam.id, concept: r.id, asOf: T.asOf });
   if (T.selected !== r.id) return;
   const sam = app.sam.name;
+  // The counts behind the verdict, in the query's own terms: the split, what has come since, and, for a
+  // suspect, what its place among the suspects owes to the concepts that need it.
+  const touched = r.passes + against(r) > 0;
+  const counts = `${split(r).join("; ")}${r.since > 0 && against(r) > 0 ? `; ${r.since} right since the last one against it` : ""}.`;
+  const facts = !touched ? "" : h`<p class="ev-split">${counts[0].toUpperCase()}${counts.slice(1)}${
+    r.verdict === "suspect" ? ` ${ranking(r)}`
+      : r.downstream ? ` On the concepts that need it, one or two links on, ${sam} has ${later(r.downstream, true)}: that orders the list and does not change this verdict.` : ""}</p>`;
   put(node, h`<h3>${r.name}</h3>
-    <p class="chip v-${r.verdict}">${VERDICT[r.verdict][0]}: ${r.passes} for, ${r.fails + r.hits} against${r.since > 0 && r.fails + r.hits > 0 ? `; ${r.since} right since the last one against` : ""}</p>
+    <p class="chip v-${r.verdict}">${VERDICT[r.verdict][0]}: ${r.passes} for, ${against(r)} against</p>
+    ${facts}
     ${r.hops === 0 ? h`<h4>The concept the question tests</h4>` : h`
       <h4>How the trace got here</h4>
       <ol class="sm-chain">${r.links.map((l) => h`<li>
@@ -351,18 +560,48 @@ function record(x) {
   return h`<li class="${right ? "for" : "against"}"><span class="mark" role="img" aria-label="${right ? "right" : "wrong"}">${right ? "✓" : "✗"}</span><div>
     <p class="when">${head}</p><p>${x.stem}</p>
     ${right ? "" : h`<p class="chose">Chose: ${x.chose}</p>`}
-    ${!right && x.kind === "elsewhere" && x.misconception ? h`<p class="belief">The answer of a student who ${lowerFirst(x.misconception)}</p>` : ""}</div></li>`;
+    ${!right && x.kind === "elsewhere" && x.misconception ? h`<p class="belief">Misunderstanding: ${lowerFirst(x.misconception)}</p>` : ""}</div></li>`;
 }
 
 // ----- the query -----
 
+// The card opens on the query's code: the comment the file starts with says what it does, and waits one
+// click away. Copy takes the whole file, comment and all.
 function renderQuery() {
   const r = T.run, sam = app.sam.name;
+  const [header, code] = splitHeader(r.text);
   put($("t-query"), h`<h3>The query behind the trace</h3>
-    <p><code>trace.cypher</code> ran in <span class="sm-timing">${msText(r.ms)} ms</span>, ${whereShort()}. It walks back from the question's concept along the prerequisite links in use, at most four, keeps one shortest chain to each concept it reaches, and counts ${sam}'s answers on each.</p>
-    <p class="sm-actions"><button type="button" class="sm-btn" id="t-rerun">Run it again</button><button type="button" class="sm-btn sm-btn--quiet" id="t-open">Open it in the console</button></p>
-    <pre class="sm-cypher sm-cypher--wrap" tabindex="0" aria-label="trace.cypher"><code>${cypherLines(r.text)}</code></pre>
+    <p><code>trace.cypher</code> ran in <span class="sm-timing">${msText(r.ms)} ms</span>, ${whereShort()}. It walks back from the question's concept along the prerequisite links in use, at most four, keeps one shortest chain to each concept it reaches, and counts ${sam}'s answers on each, and on the concepts that need it.</p>
+    <p class="sm-actions"><button type="button" class="sm-btn" id="t-rerun">Run it again</button><button type="button" class="sm-btn sm-btn--quiet" id="t-open">Open it in the console</button><button type="button" class="sm-btn sm-btn--quiet" id="t-copy">Copy the query</button><span class="sr-only" role="status" id="t-copied"></span></p>
+    ${header ? h`<details class="sm-more sm-header"><summary>What the query does, in its own comment</summary>
+      <pre class="sm-cypher sm-cypher--wrap" tabindex="0" role="group" aria-label="The comment trace.cypher starts with"><code>${cypherLines(header.trimEnd())}</code></pre></details>` : ""}
+    <pre class="sm-cypher sm-cypher--wrap sm-code-main" tabindex="0" role="group" aria-label="trace.cypher, from its first MATCH"><code>${cypherLines(code.trimEnd())}</code></pre>
     <p class="sm-params" aria-label="Its parameters">${paramsHTML(r.params)}</p>`);
+  renderCore(code.trimEnd());
+}
+
+// The "one Cypher query" screen shows how the query starts, down to the end of its ALL SHORTEST pattern,
+// cut from the file the trace has just run, so the two cannot drift apart.
+function renderCore(code) {
+  const box = $("st-figure"), pre = $("st-core");
+  if (!box || !pre) return;
+  const all = code.split("\n");
+  const at = all.findIndex((l) => l.includes("ALL SHORTEST"));
+  let end = at + 1;
+  while (at >= 0 && end < all.length && /^\s/.test(all[end])) end += 1;   // the lines the pattern runs on to
+  if (at < 0) end = Math.min(all.length, 5);
+  put(pre, h`<code>${cypherLines(all.slice(0, end).join("\n"))}</code>`);
+  $("st-lines").textContent = `The first ${end} of the query's ${all.length} lines, after its opening comment.`;
+  box.hidden = false;
+}
+
+async function copyQuery(button) {
+  let done = true;
+  try { await navigator.clipboard.writeText(T.run.text); } catch (error) { done = false; }
+  const said = done ? "Copied" : "Could not copy: select the text";
+  button.textContent = said;
+  if ($("t-copied")) $("t-copied").textContent = done ? "trace.cypher copied" : said;
+  setTimeout(() => { if (button.isConnected) button.textContent = "Copy the query"; }, 1800);
 }
 
 function wire() {
@@ -370,13 +609,18 @@ function wire() {
     const b = e.target.closest("button[data-id]");
     if (b) select(b.dataset.id);
   });
-  $("t-evidence").addEventListener("click", (e) => {
+  // a link is cut beside the verdict (its chain's last) or on the evidence card (any link of the picked chain)
+  const cut = (e) => {
     const b = e.target.closest("button[data-cut]");
-    if (b && !T.excluded.includes(b.dataset.cut)) { T.excluded.push(b.dataset.cut); retrace(); }
-  });
+    if (b && !T.excluded.includes(b.dataset.cut)) { T.excluded.push(b.dataset.cut); retrace(false, true); }
+  };
+  $("t-verdict").addEventListener("click", cut);
+  $("t-evidence").addEventListener("click", cut);
+  $("t-link").addEventListener("click", (e) => { if (e.target.closest("[data-close]")) hideLink(); else cut(e); });
+  $("t-link").addEventListener("keydown", (e) => { if (e.key === "Escape") hideLink(); });
   $("t-cuts").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-restore]");
-    if (b) { T.excluded = T.excluded.filter((c) => c !== b.dataset.restore); retrace(); }
+    if (b) { T.excluded = T.excluded.filter((c) => c !== b.dataset.restore); retrace(false, true); }
   });
   $("t-controls").addEventListener("input", (e) => {
     if (e.target.id === "t-asof") $("t-asof-out").textContent = asOfText(Number(e.target.value));
@@ -389,7 +633,8 @@ function wire() {
     retrace();
   });
   $("t-query").addEventListener("click", (e) => {
-    if (e.target.id === "t-rerun") retrace();
+    if (e.target.id === "t-rerun") rerun();
     if (e.target.id === "t-open") openInConsole("trace", T.run.params);
+    if (e.target.id === "t-copy") copyQuery(e.target);
   });
 }

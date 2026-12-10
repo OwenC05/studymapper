@@ -1,6 +1,7 @@
 // The map: every concept, one column per module in course order. Picking a concept lights what it rests on
 // and shows everything the store holds about it; Sam's answers can colour it instead.
 import { app, run, h, put, $, msText, KIND, quote, conceptName, BOOK, reducedMotion, openInConsole, zoomControls } from "./util.js";
+import { announce } from "./announce.js";
 import { colours, FONT, makeGraph, mix } from "./graph.js";
 
 const M = { cy: null, selected: null, column: 0, overlay: "modules", mastery: null, ready: null, mods: [], restsOn: 0 };
@@ -122,7 +123,7 @@ export async function start() {
   wire();
   renderNote();
   // Open on the concept the script planted as Sam's gap, near enough to read; the whole map is a button away.
-  select(app.sam.gap, false);
+  select(app.sam.gap, false, false);
 }
 
 // A box under the mouse is shaded, and far out, where it carries no name, says its name beside it.
@@ -245,7 +246,8 @@ function frameSelected(animate) {
   frame(node, node.union(direct.targets()).union(dependents.sources()), animate);
 }
 
-function select(id, animate = true) {
+// say: a visitor picked it, so a screen reader is told its name and counts; the pick as the map opens is not said
+function select(id, animate = true, say = true) {
   const cy = M.cy, node = cy.getElementById(id);
   if (node.empty()) return;
   // a link in the panel or the key is about to be drawn over: a keyboard goes on from the new concept's name
@@ -272,9 +274,10 @@ function select(id, animate = true) {
   M.restsOn = all.nodes.length;
   renderNote();
   frameSelected(animate);
-  renderDetail(id).then(() => {
+  renderDetail(id).then((words) => {
     const title = followed && $("m-detail").querySelector("h3");
     if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
+    if (say && words) announce(words);
   });
 }
 
@@ -286,6 +289,7 @@ function clear() {
   whole(true);
   renderNote();
   put($("m-detail"), h`<h3>The whole map</h3><p class="summary">${app.map.concepts.length} concepts, a column for each module in course order. An arrow points from a concept to one it needs. Pick one to light up what it rests on.</p>`);
+  announce(`The whole map: ${app.map.concepts.length} concepts`);
 }
 
 // ----- the picked concept -----
@@ -313,9 +317,10 @@ function relationLine(c, r, outgoing) {
     : h`<li><button type="button" class="sm-go" data-go="${r.id}">${r.name}</button> ${verb} ${c.name}${words}</li>`;
 }
 
+// Draws the picked concept's panel and gives back its one line for a screen reader, from the panel's own counts.
 async function renderDetail(id) {
   const res = await run("concept", { concept: id });
-  if (M.selected !== id) return;
+  if (M.selected !== id) return "";
   const c = res.rows[0];
   const active = c.requires.filter((r) => r.status === "active");
   const rejected = c.requires.filter((r) => r.status !== "active");
@@ -342,6 +347,7 @@ async function renderDetail(id) {
     <p class="sm-tally"><code>concept.cypher</code>, ${msText(res.ms)} ms. <button type="button" class="sm-go" data-console="${id}">Open it in the console</button></p>`);
   showStanding();
   $("m-detail").scrollTop = 0;
+  return `${c.name}: needs ${active.length}, needed by ${neededBy.length}`;
 }
 
 // ----- the key, and Sam's answers on the map -----
