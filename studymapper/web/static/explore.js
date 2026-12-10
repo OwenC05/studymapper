@@ -437,6 +437,8 @@ function wire() {
   $("m-detail").addEventListener("click", go);
   $("m-overlay-note").addEventListener("click", go);
   for (const b of document.querySelectorAll("[data-overlay]")) b.addEventListener("click", () => overlay(b.dataset.overlay));
+  // The study loop wrote an answer and says so with this event: Sam's colours and standing are read again.
+  window.addEventListener("studymapper:wrote", () => { if (M.overlay === "sam") overlay("sam"); });
   $("m-whole").addEventListener("click", (e) => {
     said.textContent = "";
     clear();
