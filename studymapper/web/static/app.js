@@ -137,7 +137,10 @@ function engineLine() {
 function facts() {
   const e = app.engine;
   $("f-relate").textContent = e.relate;
-  if (e.kind !== "wasm") $("f-relate").previousElementSibling.textContent = "Relate, embedded in Python";
+  if (e.kind !== "wasm") {
+    $("f-relate").previousElementSibling.textContent = "Relate, embedded in Python";
+    $("f-ms").previousElementSibling.textContent = "The trace, timed in Python";
+  }
 }
 
 async function fontsLoaded() {
