@@ -1,99 +1,81 @@
 # Study with your own assistant
 
-Tell your own Claude what you keep getting wrong: StudyMapper's course graph chooses a few questions, names the earlier idea you're likely missing and gives you the book's words to learn it from. Your answers are kept on your computer, so the next chat starts from what this one found.
+Tell your own Claude what you keep getting wrong. StudyMapper's course graph chooses a few questions, names the earlier idea you're likely missing and gives you the book's words for it; your answers are kept on your computer for the next chat.
 
-StudyMapper calls no model. Your assistant does the talking; Cypher queries in Relate choose the questions, name the gap and keep your answers.
+StudyMapper calls no model: your assistant does the talking, and Cypher queries in Relate choose the questions, name the gap and keep your answers.
 
-## Add it to Claude Desktop
+## Set it up in Claude Desktop
 
-**The bundle.** Open [StudyMapper.mcpb](https://github.com/OwenC05/studymapper/raw/main/dist/StudyMapper.mcpb) once downloaded. Claude Desktop installs it and asks where to keep your answers. In a new chat, pick "I'm stuck on a topic" from the + menu.
-<!-- check: dist/StudyMapper.mcpb is on main at this address, opens in Claude Desktop, installs with nothing else to install, asks for the folder ("Where StudyMapper keeps your answers"); the two prompts show in the + menu. -->
+1. **Add StudyMapper.** Either open [StudyMapper.mcpb](https://github.com/OwenC05/studymapper/raw/main/dist/StudyMapper.mcpb) once downloaded: Claude Desktop installs it and asks where to keep your answers, with no settings file. Or, from a clone ([Setup and run](../README.md#setup-and-run)), run `uv run --locked python -m studymapper desktop`: it prints the entry for Claude Desktop's settings file and where that file is (Settings > Developer > Edit Config opens it). On Windows it is `%APPDATA%\Claude\claude_desktop_config.json`, except in the Microsoft Store build: `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc\claude_desktop_config.json`.
+2. **Add one line** under Settings > Your Claude > Instructions. It applies to all your chats.
 
-**From a clone** ([Setup and run](../README.md#setup-and-run)):
+   > When I'm stuck on something I'm studying or keep getting it wrong, use StudyMapper first to find the earlier idea I'm missing, then teach me from the book.
 
-```sh
-uv run --locked python -m studymapper desktop
-```
+3. **Restart Claude Desktop** so it reads the change: quit it fully (on Windows, from the tray icon), then open it.
 
-It prints the entry for Claude Desktop's settings file, which Settings > Developer > Edit Config opens. Paste it in, then quit Claude Desktop fully (on Windows, from the tray icon) and open it again.
-<!-- check: `desktop` is merged and prints the entry, the settings file's place and these steps. -->
+<!-- check: the bundle installs from this address with nothing else to install and asks for the folder ("Where StudyMapper keeps your answers"). -->
 
-**Claude Code**, from the root of the clone:
+**Claude Code**, from the clone's root:
 
 ```sh
 claude mcp add studymapper -- uv run --locked --directory "$PWD" python -m studymapper mcp
 ```
 
-## A chat, played by a script
+## Start a chat
 
-<!-- check: the picture of the user's real chat goes here once docs/assistant-chat.png is in the repository (the link test fails on a missing file). Its alt text: "A student's chat in Claude Desktop with StudyMapper: questions chosen by the course graph, the gap it named, and the chain back to it in the book's words." -->
+Use a plain chat: in our tests, a Claude Desktop project ran the work in a background thread, with no cards. Say what you keep getting wrong, for example "I keep getting Dijkstra's running time wrong. Can you help me find out why?"
 
-Lines from [`tests/rehearsal.txt`](../tests/rehearsal.txt), others left out. A script played both sides through the same server, and no model was called; `uv run --locked python -m studymapper rehearse` plays it again.
+- **You see** each question as a card. After a few, a card names the likely gap and draws the chain back from your topic, with the book's words on each link.
+- **To answer,** click an option: Claude Desktop puts its letter in your message box, under its own banner ("Use caution before running this prompt..."); press Enter. Or type the letter.
+- **Then** your assistant teaches the gap from the book, has you explain it back, says which key points you covered, and checks you back up the chain.
+- **Another day,** ask "What should I study today?". It starts from what was kept.
 
-The graph picks the first question:
+<!-- check: the picture of the user's own chat goes here once docs/assistant-chat.png is in the repository (the link test fails on a missing file). Its alt text: "A student's chat in Claude Desktop with StudyMapper: questions chosen by the course graph, the gap it named, and the chain back to it in the book's words." -->
 
-```text
-Student: I keep getting questions on dijkstra running time wrong, and I do not know why. What am I missing?
-Assistant calls next_question {"target": "dijkstra-running-time"}
-    Relate ran find_gap_next.cypher and question.cypher in N ms: 31 concepts in reach could still hold the gap, and a right answer here rules out 14 of them.
-    Question id: binary-heap-q1
-    On: BinaryHeap (binary-heap)
-```
+## What our test chats showed
 
-Six answers later it names the gap, with the book's words for each step:
+Claude Desktop 6.28899 on Windows (Microsoft Store build), Sonnet 5.5 with extended thinking, 10 December. The student was role-played, not real: each answer was one a student without the heap property would choose.
 
-```text
-    Likely gap: Heap property (heap-property)
-    Questions asked: 6. Concepts in reach: 31.
-    Dijkstra running time with a binary heap needs BinaryHeap (uses it). Not yet checked.
-      "if we implement the underlying priority queue using a standard binary heap, which supports each operation in O(log V) time, Dijkstra runs in O(E log V) time." (Algorithms, 8.6 Best-First: Dijkstra’s Algorithm (part 2))
-    BinaryHeap needs Heap property (uses it). Not yet checked.
-      "At this point, all that remains is to ensure that we maintain the heap property." (Open Data Structures, 10.1 BinaryHeap: An Implicit Binary Tree)
-    Read next: ods-10.1 (Open Data Structures, 10.1 BinaryHeap: An Implicit Binary Tree)
-```
+- The Dijkstra sentence above, without the instructions line: Claude's own explanation, no call to StudyMapper, 2 chats of 2. With the line: StudyMapper at once, 1 of 1.
+- "Can you use StudyMapper for this?" got it at once, 1 of 1; so did "What should I study today?" without the line, 1 of 1.
+- The role-played run: six questions found the heap property, two links back. Claude taught it from Open Data Structures 10.1, then asked for an explanation, recorded as covering 3 of 4 key points; Claude named the missed one. Questions on BinaryHeap and Dijkstra followed. A new chat, "What should I study today?", opened with "Go back to the heap property."
 
-The assistant teaches it from that passage; the student explains it back (`1 of 4 key points covered`). Right answers on the heap property and BinaryHeap send the search back up the chain to `Likely gap: none left`, and a fresh question on Dijkstra's running time is answered right. A second chat, later:
+These are a handful of chats, not a rate.
 
-```text
-Student: What should I study today?
-    Search: Dijkstra running time with a binary heap (dijkstra-running-time), DAY to DAY: no gap left; latest answer on it right.
-    Wrong before, right since: BinaryHeap (binary-heap); Heap property (heap-property)
-```
-
-In Claude Desktop, questions show as cards with buttons, and the chain is drawn.
-<!-- check: the study view renders in Claude Desktop, and a click sends the letter. -->
+<!-- check: after the user's own session, add what it showed here, a miss included. -->
 
 ## Behind each step
 
-Every result's first line names each file Relate ran. The main ones, in `studymapper/queries/`:
+Each result's first line names the queries Relate ran, in `studymapper/queries/`:
 
 | Step | Tool | Query | Written to your store |
 |---|---|---|---|
 | Your topic | `find_concept` | `mcp/find_concept.cypher` | nothing |
-| Each question | `next_question`, `answer` | `find_gap_next.cypher`, `mcp/write_search_answer.cypher` | an `Attempt` in this chat's `Session`, with `target`, the topic searched |
+| Each question | `next_question`, `answer` | `find_gap_next.cypher`, `mcp/write_search_answer.cypher` | an `Attempt`, with `target`, the topic searched |
 | The gap | `answer`, `gap` | `find_gap_result.cypher` | nothing |
 | The lesson | `concept`, `passage` | `concept.cypher`, `passage.cypher` | nothing |
-| Explaining back | `record_explanation` | `mcp/write_explanation.cypher`, `mcp/write_covers.cypher` | an `Explanation` of your words that `COVERS` the key points your assistant marked |
+| Explaining back | `record_explanation` | `mcp/write_explanation.cypher`, `mcp/write_covers.cypher` | an `Explanation` that `COVERS` the key points your assistant marked |
 | The check | `question_on`, `answer` | `mcp/question_on.cypher`, `write_attempts.cypher` | an `Attempt` with no target |
 | Another day | `progress` | `mcp/searches.cypher`, `mastery.cypher` | nothing |
 
-`find_gap_next.cypher` asks the question that splits what is left most evenly, the way `git bisect` does; the latest answer on a concept counts. A tenth tool, `cypher`, reads anything else.
+`find_gap_next.cypher` asks the question that splits what is left most evenly, the way `git bisect` does. A tenth tool, `cypher`, reads anything else.
+
+`uv run --locked python -m studymapper rehearse` plays the journey with a script on both sides and no model ([its output](../tests/rehearsal.txt)).
 
 ## Where your answers live
 
-- From the bundle: in the folder you chose when you installed it.
-  <!-- check: the bundle passes the chosen folder to the server as its store. -->
-- From a clone: `work/my-store`, which git ignores, copied from `store/example` at the first start. Sam's scripted answers come with it; yours are under the id `you`.
+- From the bundle: in `my-store`, inside the folder you chose (by default `StudyMapper` in your home folder).
+- From a clone: `work/my-store` (git ignores it), copied from `store/example` at the first start, Sam's scripted answers included; yours are under the id `you`.
 - One chat at a time can record.
 
-StudyMapper's server makes no network request. Your assistant sends what the tools return, your answers and explanation among it, to its own model, like everything else in the chat. Nothing else leaves your computer.
+StudyMapper's server makes no network request. Your assistant sends what the tools return, your answers among it, to its own model, as with the rest of the chat. Nothing else leaves your computer.
 
 ## Limits
 
-- Your assistant chooses its own words. The graph chooses the questions and names the gap; the server tells the assistant not to name one itself, but cannot force it.
-- Your assistant, not a person or a query, marks which key points you covered.
-- A right answer rules out everything that concept needs, so a lucky guess can hide a gap.
-- 270 of the 373 links are "Not yet checked", both on the chain above among them. Claude models, not a person, judged the others. A model wrote the questions.
+- Without the instructions line, your assistant may never call StudyMapper (2 chats of 2 in our tests).
+- Your assistant chooses its own words, and it, not a person or a query, marks which key points you covered. The server tells it not to name a gap itself, but cannot force it.
+- A lucky right answer rules out everything that concept needs, and can hide a gap.
+- 270 of the 373 links are unchecked, both on Dijkstra's chain among them; Claude models, not a person, judged the others. A model wrote the questions.
 - One course from two books; a search reaches four links back.
-- A script played the chat above. One real student's session will be reported here as it went, a miss included.
+- The test chats were role-played. No real student's session is reported yet.
 <!-- check: after the user's session, replace the last line with what happened. -->
