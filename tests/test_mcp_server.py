@@ -18,7 +18,7 @@ import unittest
 from pathlib import Path
 
 from studymapper.graph import QUERY_DIR, Graph
-from studymapper.mcp import TOOL_NAMES
+from studymapper.mcp import CARDS, TOOL_NAMES, UI_EXTENSION, UI_MIME, UI_TOOLS, UI_URI
 from studymapper.rehearse import Client, ScriptedStudent, server_command
 
 REPO = Path(__file__).resolve().parent.parent
@@ -100,12 +100,15 @@ class ProtocolTest(unittest.TestCase):
                              ("2024-11-05", "2024-11-05"), ("1999-01-01", "2025-06-18")):
             result = self.client.initialize(asked)["result"]
             self.assertEqual(result["protocolVersion"], given)
-        self.assertEqual(result["capabilities"], {"tools": {"listChanged": False}})
+        self.assertEqual(result["capabilities"], {"tools": {"listChanged": False}, "prompts": {"listChanged": False},
+                                                  "resources": {}})
         self.assertEqual(result["serverInfo"], {"name": "studymapper", "title": "StudyMapper", "version": "0.1.0"})
         said = result["instructions"]
         self.assertIn(f"{self.counts['concepts']} concepts from two open textbooks", said)
         self.assertIn(f"{self.counts['questions']} multiple-choice questions", said)
         self.assertIn("Never invent a link, a quote, a question or a number.", said)
+        self.assertEqual(said.count("\n\n"), 4)  # five paragraphs: a host that draws no cards gets them as before
+        self.assertNotIn(CARDS, said)
 
     def test_ping_and_a_notification(self):
         self.client.notify("notifications/initialized")
@@ -115,7 +118,8 @@ class ProtocolTest(unittest.TestCase):
         self.assertEqual(reply, {"jsonrpc": "2.0", "id": "p-1", "result": {}})
 
     def test_other_methods_get_method_not_found_at_once(self):
-        for method in ("server/discover", "resources/list", "prompts/list", "no/such/method"):
+        for method in ("server/discover", "resources/subscribe", "completion/complete", "logging/setLevel",
+                       "no/such/method"):
             began = time.monotonic()
             reply = self.client.request(method)
             self.assertLess(time.monotonic() - began, 5)
@@ -180,6 +184,21 @@ class ProtocolTest(unittest.TestCase):
                 self.assertTrue(notes["title"])
         self.assertEqual(sorted(tools[-1]["inputSchema"]["properties"]), ["parameters", "statement"])
         self.assertIn("Examples:", tools[-1]["description"])
+        # each says first when a model should reach for it, in the student's situation; the first names StudyMapper
+        opens = {t["name"]: t["description"].split(":")[0].split(",")[0] for t in tools}
+        self.assertIn("StudyMapper course", tools[0]["description"])
+        self.assertEqual(opens, {
+            "find_concept": "When a student names a topic they are stuck on or keep getting wrong in data structures "
+                            "or graph algorithms (Dijkstra",
+            "next_question": "To find which earlier idea a stuck student is missing",
+            "answer": "When the student has chosen an option",
+            "gap": "When the student asks why they keep getting a topic wrong",
+            "question_on": "To check one concept after teaching it",
+            "concept": "To teach a concept from the book",
+            "passage": "To quote the book while teaching",
+            "progress": "At the start of any study chat",
+            "record_explanation": "After the student explains a concept back in their own words",
+            "cypher": "For a question about the course or the student's answers that no other tool answers"})
 
 
 class SittingTest(unittest.TestCase):
@@ -291,7 +310,8 @@ class SittingTest(unittest.TestCase):
         try:
             failed, text = client.call("progress", {})
             self.assertFalse(failed, text)
-            self.assertEqual(first_line_files(text), ["mcp/searches.cypher", "find_gap_result.cypher", "mastery.cypher",
+            self.assertEqual(first_line_files(text), ["mcp/searches.cypher", "find_gap_result.cypher",
+                                                      "mcp/find_gap_reach.cypher", "mastery.cypher",
                                                       "ready_next.cypher", "answers.cypher"])
             self.assertRegex(text, r"\nSearch: Dijkstra running time with a binary heap \(dijkstra-running-time\), "
                                    r"\w+ \d+ \w+ to \w+ \d+ \w+: no gap left; no answer on it yet\.\n")
@@ -315,7 +335,8 @@ class SittingTest(unittest.TestCase):
         finally:
             self.assertEqual(client.close(), 0)
 
-    def test_3_two_chats_at_once_the_second_reads_and_does_not_record(self):
+    def test_3_two_chats_at_once_both_record_and_each_sees_the_others_answers(self):
+        # Claude Desktop starts two processes on one store at once; whichever serves the chat, every answer is kept.
         first = start(self.store)
         second = None
         try:
@@ -324,19 +345,28 @@ class SittingTest(unittest.TestCase):
             self.assertFalse(failed, text)
             self.assertTrue(field(text, "Answers").startswith("9 over 2 sessions"), text)
             failed, text = second.call("answer", {"question": "priority-queue-q2", "choice": "A"})
-            self.assertTrue(failed)
-            self.assertIn("Another chat has this store open for writing", text)
-            failed, text = second.call("record_explanation", {"concept": GAP, "text": "words", "covered": []})
-            self.assertTrue(failed)
-            self.assertIn("Another chat has this store open for writing", text)
-            # the first records, and the second sees it at its next call
-            failed, text = first.call("answer", {"question": "priority-queue-q2", "choice": "A"})
             self.assertFalse(failed, text)
-            self.assertEqual(count(second, "MATCH (a:Attempt {id: 'tester-a010'}) RETURN count(a) AS n"), 1)
+            self.assertEqual(field(text, "Attempt id"), "tester-a010")
+            failed, text = first.call("answer", {"question": "priority-queue-q1", "choice": "A"})
+            self.assertFalse(failed, text)
+            self.assertEqual(field(text, "Attempt id"), "tester-a011")  # numbered after the other process's
+            failed, text = second.call("record_explanation", {"concept": GAP, "text": "words", "covered": [1]})
+            self.assertFalse(failed, text)
+            self.assertEqual(field(text, "Explanation id"), "tester-e002")
+            # each sees the other's at its next read
+            both = "MATCH (a:Attempt) WHERE a.id IN ['tester-a010', 'tester-a011'] RETURN count(a) AS n"
+            self.assertEqual(count(first, both), 2)
+            self.assertEqual(count(second, both), 2)
+            self.assertEqual(count(first, "MATCH (:Explanation {id: 'tester-e002'})-[:COVERS]->(p) "
+                                          "RETURN count(p) AS n"), 1)
+            self.assertEqual(count(first, "MATCH (:Student {id: 'tester'})-[:HAD]->(s:Session) RETURN count(s) AS n"),
+                             4)  # each chat its own session
         finally:
             if second is not None:
                 self.assertEqual(second.close(), 0)
             self.assertEqual(first.close(), 0)
+        self.assertFalse(any("read-only" in line for line in first.stderr + second.stderr),
+                         first.stderr + second.stderr)
 
     def test_4_cypher_refuses_the_four_writes_and_the_store_is_unchanged(self):
         client = start(self.store)
@@ -419,6 +449,342 @@ def normalised(text):
     text = re.sub(r"\b\d+ ms\b", "N ms", text)
     return re.sub(r"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b",
                   "DAY", text)
+
+
+class SharedStoreTest(unittest.TestCase):
+    """What Claude Desktop showed and the independent review found: any number of processes share one store, a new
+    student starts a real search, one student action is one transaction, and progress says what gap says."""
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp(prefix="sm-mcp-shared-")
+        self.store = copy_of_example(self.folder)
+
+    def tearDown(self):
+        shutil.rmtree(self.folder, ignore_errors=True)
+
+    def students(self, client, student):
+        return count(client, f"MATCH (s:Student {{id: '{student}'}}) RETURN count(s) AS n")
+
+    def test_a_new_student_starts_a_search_with_another_chat_open_on_the_store(self):
+        other = start(self.store, "tester")
+        try:
+            client = start(self.store, "newcomer")
+            try:
+                failed, text = client.call("next_question", {"target": TARGET})
+                self.assertFalse(failed, text)
+                self.assertNotIn("Search over.", text)
+                self.assertTrue(field(text, "Question id"), text)
+                self.assertEqual(self.students(other, "newcomer"), 1)  # made by the new chat, seen by the other
+            finally:
+                self.assertEqual(client.close(), 0)
+        finally:
+            self.assertEqual(other.close(), 0)
+
+    def test_an_answer_that_cannot_get_the_writer_records_nothing_and_a_retry_records_it_whole(self):
+        import relate
+
+        client = start(self.store, "waiter")
+        try:
+            client.call("progress", {})  # a tool call waits until the server has made its student, which writes
+            held = relate.connect(str(self.store), read_only=False)  # another process mid-write, for 10 s and more
+            try:
+                began = time.monotonic()
+                failed, text = client.call("answer", {"question": "heap-property-q1", "choice": "A"})
+                waited = time.monotonic() - began
+            finally:
+                held.close()
+            self.assertTrue(failed, text)
+            self.assertIn("kept this store busy for 10 s, so nothing was recorded", text)
+            self.assertGreaterEqual(waited, 9.5)
+            sessions = "MATCH (:Student {id: 'waiter'})-[:HAD]->(s:Session) RETURN count(s) AS n"
+            self.assertEqual(count(client, sessions), 0)  # no session left without its answer
+            failed, text = client.call("answer", {"question": "heap-property-q1", "choice": "A"})
+            self.assertFalse(failed, text)
+            self.assertEqual(first_line_files(text), ["question.cypher", "mcp/write_session.cypher",
+                                                      "write_attempts.cypher"])
+            self.assertEqual(count(client, sessions), 1)
+            self.assertEqual(count(client, "MATCH (:Student {id: 'waiter'})-[:HAD]->()-[:INCLUDES]->(a:Attempt) "
+                                           "RETURN count(a) AS n"), 1)
+        finally:
+            self.assertEqual(client.close(), 0)
+
+    def test_each_tool_call_writes_one_line_to_standard_error_without_the_students_words(self):
+        client = start(self.store, "logged")
+        client.call("find_concept", {"words": "my private words"})
+        client.call("next_question", {"target": TARGET})
+        client.call("record_explanation", {"concept": GAP, "text": "MY OWN EXPLANATION", "covered": []})
+        client.call("question_on", {"concept": "no-such-concept"})
+        client.call("cypher", {"statement": "RETURN 'A STATEMENT' AS s"})
+        self.assertEqual(client.close(), 0)
+        calls = [line for line in client.stderr if re.search(r": \d+ ms, (ok|error)$", line)]
+        self.assertEqual(len(calls), 5, client.stderr)
+        self.assertRegex(calls[0], r"^studymapper mcp: find_concept: \d+ ms, ok$")
+        self.assertRegex(calls[1], r"^studymapper mcp: next_question target=dijkstra-running-time: \d+ ms, ok$")
+        self.assertRegex(calls[2], r"^studymapper mcp: record_explanation concept=heap-property: \d+ ms, ok$")
+        self.assertRegex(calls[3], r"^studymapper mcp: question_on concept=no-such-concept: \d+ ms, error$")
+        self.assertRegex(calls[4], r"^studymapper mcp: cypher: \d+ ms, ok$")
+        said = "\n".join(client.stderr)
+        for private in ("my private words", "MY OWN EXPLANATION", "A STATEMENT"):
+            self.assertNotIn(private, said)
+
+    def test_progress_says_for_each_search_what_gap_says(self):
+        client = start(self.store, "searcher")
+        try:
+            said = []
+            failed, text = client.call("next_question", {"target": TARGET})
+            for _ in range(3):  # the review's case first: one answer into a search, then two more
+                question = field(text, "Question id")
+                if question is None:
+                    break
+                failed, text = client.call("answer", {"question": question, "choice": "D", "target": TARGET})
+                failed, gap = client.call("gap", {"target": TARGET})
+                failed, progress = client.call("progress", {})
+                verdict = field(gap, "Likely gap")
+                line = field(progress, "Search")
+                expected = {"none yet": "likely gap: none yet", "none left": "no gap left"}.get(
+                    verdict, f"likely gap: {verdict}")
+                self.assertIn(f": {expected}; ", line, (gap, progress))
+                said.append(verdict)
+                text = text.split("\n\n")[-1]  # the next question, after the recorded answer
+            self.assertTrue(said)
+        finally:
+            self.assertEqual(client.close(), 0)
+
+
+class OneActionOneTransactionTest(unittest.TestCase):
+    """In this process, so a failure can be made half way through a student action."""
+
+    def setUp(self):
+        from studymapper.mcp import Store, Tools
+
+        self.folder = tempfile.mkdtemp(prefix="sm-mcp-atomic-")
+        self.store = Store(copy_of_example(self.folder), "solo", True)
+        self.tools = Tools(self.store)
+        self.store.wait()
+
+    def tearDown(self):
+        self.store.close()
+        shutil.rmtree(self.folder, ignore_errors=True)
+
+    def count(self, statement):
+        self.store.fresh()
+        return self.store.read_only_handle().run(statement)[0]["n"]
+
+    def test_an_explanation_and_its_covers_are_kept_together_or_not_at_all(self):
+        from unittest import mock
+
+        from studymapper import graph
+
+        real = graph.query_text
+
+        def broken(name):
+            return "THIS IS NOT CYPHER" if name == "mcp/write_covers" else real(name)
+
+        with mock.patch("studymapper.graph.query_text", broken):
+            with self.assertRaises(Exception):
+                self.tools.record_explanation(GAP, "Every parent is no bigger than its children.", [1, 2])
+        self.assertEqual(self.count("MATCH (e:Explanation) WHERE e.id STARTS WITH 'solo-' RETURN count(e) AS n"), 0)
+        self.assertEqual(self.count("MATCH (:Student {id: 'solo'})-[:HAD]->(s) RETURN count(s) AS n"), 0)
+        text = self.tools.record_explanation(GAP, "Every parent is no bigger than its children.", [1, 2])
+        explanation = field(text, "Explanation id")
+        self.assertEqual(self.count(f"MATCH (:Explanation {{id: '{explanation}'}})-[:COVERS]->(p) "
+                                    "RETURN count(p) AS n"), 2)
+        self.assertEqual(self.count("MATCH (e:Explanation) WHERE e.id STARTS WITH 'solo-' RETURN count(e) AS n"), 1)
+
+    def test_a_saved_answer_is_said_to_be_saved_when_the_next_question_cannot_be_read(self):
+        from unittest import mock
+
+        from studymapper.mcp import ToolError, Tools
+
+        with mock.patch.object(Tools, "_next", side_effect=RuntimeError("the read failed")):
+            text = self.tools.answer("heap-property-q1", "A", TARGET)
+        attempt = field(text, "Attempt id")
+        self.assertIn(f"The answer is saved ({attempt}), but the next question could not be read: the read failed. "
+                      f"Call next_question with target \"{TARGET}\" to go on.", text)
+        self.assertEqual(self.count(f"MATCH (a:Attempt {{id: '{attempt}', target: '{TARGET}'}}) "
+                                    "RETURN count(a) AS n"), 1)
+        with self.assertRaises(ToolError) as refused:  # the same answer again is the one already kept
+            self.tools.answer("heap-property-q1", "A", TARGET)
+        self.assertIn(f"answered already in this chat ({attempt}", str(refused.exception))
+        self.assertIn("Question id:", self.tools.next_question(TARGET))
+
+
+# The prompts, the study view and the switches, for a host such as Claude Desktop.
+
+UI_HOST = {"extensions": {UI_EXTENSION: {"mimeTypes": [UI_MIME]}}}  # what a host that draws MCP Apps declares
+STAND_IN = "<!DOCTYPE html>\n<title>stand-in</title>\n<p>A stand-in for the study view: é, ✓.</p>\n"
+PLAIN = "Put it to the student word for word, with the lettered options, and wait for their choice."
+
+
+def closing(text):
+    return text.rstrip("\n").split("\n")[-1]
+
+
+class PromptsAndViewTest(unittest.TestCase):
+    """prompts/list and prompts/get, the study view as a resource, _meta.ui, cards for a host that draws them,
+    --no-ui and STUDYMAPPER_NO_UI, and STUDYMAPPER_STORE. The view is studymapper/assistant_ui/study.html, another
+    builder's file: these servers run from a copy of the package holding a stand-in, so the checkout is untouched."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = Path(tempfile.mkdtemp(prefix="sm-mcp-ui-"))
+        cls.store = copy_of_example(cls.folder)
+        cls.code = cls.folder / "code"  # python -m studymapper, run here, imports this copy first
+        shutil.copytree(str(REPO / "studymapper"), str(cls.code / "studymapper"),
+                        ignore=shutil.ignore_patterns("__pycache__", "assistant_ui"))
+        cls.view = cls.code / "studymapper" / "assistant_ui" / "study.html"
+        cls.view.parent.mkdir()
+        cls.view.write_bytes(STAND_IN.encode("utf-8"))
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(str(cls.folder), ignore_errors=True)
+
+    def serve(self, *flags, env=None, store=True, capabilities=None):
+        command = [sys.executable, "-m", "studymapper", "mcp", "--student", "tester", "--scripted"] + list(flags)
+        if store:
+            command += ["--store", str(self.store)]
+        client = Client(command, cwd=self.code, env=dict({"STUDYMAPPER_STORE": None, "STUDYMAPPER_NO_UI": None},
+                                                         **(env or {})))
+        self.addCleanup(lambda: self.assertEqual(client.close(), 0))
+        reply = client.initialize(capabilities=capabilities)
+        return client, reply["result"]
+
+    def test_the_two_prompts_are_the_students_words_then_the_journey(self):
+        client, result = self.serve()
+        self.assertEqual(result["capabilities"]["prompts"], {"listChanged": False})
+        listed = client.request("prompts/list")["result"]["prompts"]
+        self.assertEqual([(p["name"], p["title"]) for p in listed],
+                         [("stuck", "I'm stuck on a topic"), ("today", "What should I study today?")])
+        self.assertEqual(listed[0]["arguments"], [{"name": "topic", "required": True,
+                                                   "description": "What you keep getting wrong, in your own words"}])
+        self.assertEqual(listed[1]["arguments"], [])
+        journey = result["instructions"].split("\n\n", 1)[1]  # every paragraph after the one about the course
+        self.assertTrue(journey.startswith("At the start of a chat, call progress"))
+        got = client.request("prompts/get", {"name": "stuck", "arguments": {"topic": "  Dijkstra's\nrunning time "}})
+        message = got["result"]["messages"]
+        self.assertEqual([m["role"] for m in message], ["user"])
+        self.assertEqual(message[0]["content"]["text"],
+                         "I keep getting Dijkstra's running time wrong. Use StudyMapper to find the earlier idea I'm "
+                         "missing: ask me its questions one at a time, then teach me what I'm missing from the book "
+                         "and check I've got it.\n\n" + journey)
+        got = client.request("prompts/get", {"name": "today"})
+        self.assertEqual(got["result"]["messages"][0]["content"]["text"],
+                         "What should I study today? Start from what StudyMapper has kept of my earlier sessions.\n\n"
+                         + journey)
+        for params in ({"name": "explain"}, {"name": "stuck"}, {"name": "stuck", "arguments": {"topic": "  "}},
+                       {"name": "stuck", "arguments": ["heaps"]}, {}):
+            with self.subTest(params=params):
+                self.assertEqual(client.request("prompts/get", params)["error"]["code"], -32602)
+        self.assertIn("The prompts are stuck and today.",
+                      client.request("prompts/get", {"name": "explain"})["error"]["message"])
+
+    def test_the_view_is_one_resource_read_from_its_file_when_asked(self):
+        client, result = self.serve()
+        self.assertEqual(result["capabilities"]["resources"], {})
+        listed = client.request("resources/list")["result"]["resources"]
+        self.assertEqual([(r["uri"], r["mimeType"], r["_meta"]) for r in listed],
+                         [(UI_URI, "text/html;profile=mcp-app", {"ui": {"prefersBorder": True}})])
+        self.assertEqual(client.request("resources/templates/list")["result"], {"resourceTemplates": []})
+        read = client.request("resources/read", {"uri": UI_URI})["result"]
+        self.assertEqual(read, {"contents": [{"uri": UI_URI, "mimeType": UI_MIME, "text": STAND_IN,
+                                              "_meta": {"ui": {"prefersBorder": True}}}]})
+        self.assertEqual(client.request("resources/read", {"uri": "ui://studymapper/other"})["error"]["code"], -32602)
+        # read at request time: a changed file is served changed, and a missing one is an error that says so
+        self.view.write_bytes(b"<!DOCTYPE html><p>changed</p>")
+        try:
+            read = client.request("resources/read", {"uri": UI_URI})["result"]
+            self.assertEqual(read["contents"][0]["text"], "<!DOCTYPE html><p>changed</p>")
+            self.view.unlink()
+            error = client.request("resources/read", {"uri": UI_URI})["error"]
+            self.assertEqual(error["code"], -32603)
+            self.assertIn("The study view is missing: there is no ", error["message"])
+            self.assertIn("study.html", error["message"])
+            failed, text = client.call("progress", {})  # the tools go on without it
+            self.assertFalse(failed, text)
+        finally:
+            self.view.write_bytes(STAND_IN.encode("utf-8"))
+
+    def test_five_tools_name_the_view_and_the_other_five_do_not(self):
+        client, _ = self.serve()
+        tools = client.request("tools/list")["result"]["tools"]
+        self.assertEqual([t["name"] for t in tools], TOOL_NAMES)
+        for tool in tools:
+            with self.subTest(tool=tool["name"]):
+                if tool["name"] in ("next_question", "answer", "gap", "question_on", "progress"):
+                    self.assertEqual(tool["_meta"], {"ui": {"resourceUri": "ui://studymapper/study"}})
+                else:
+                    self.assertNotIn("_meta", tool)
+        self.assertEqual(len(UI_TOOLS), 5)
+
+    def test_a_host_that_draws_cards_is_told_so_and_one_that_does_not_sees_the_text_as_before(self):
+        client, result = self.serve(capabilities=UI_HOST)
+        paragraphs = result["instructions"].split("\n\n")
+        self.assertEqual(len(paragraphs), 6)
+        self.assertTrue(paragraphs[2].startswith("When the student is stuck on a topic"))
+        self.assertEqual(paragraphs[3], "The student sees each question as a card with its options and can click "
+                                        "one; do not write the question out again, ask them to choose, and wait.")
+        failed, text = client.call("next_question", {"target": TARGET})
+        self.assertFalse(failed, text)
+        question = field(text, "Question id")
+        self.assertEqual(closing(text), "The student sees each question as a card with its options and can click "
+                                        "one; do not write the question out again, ask them to choose, and wait for "
+                                        f"their choice. Then call answer with question \"{question}\", their letter "
+                                        f"and target \"{TARGET}\".")
+        failed, text = client.call("question_on", {"concept": GAP})
+        self.assertTrue(closing(text).startswith("The student sees each question as a card"), text)
+        self.assertTrue(closing(text).endswith("and their letter, without a target."), text)
+        got = client.request("prompts/get", {"name": "today"})["result"]["messages"][0]["content"]["text"]
+        self.assertIn("\n\n" + CARDS + "\n\n", got)
+        # a host that declares the extension for other kinds of view only, and one that declares nothing
+        for capabilities in ({"extensions": {UI_EXTENSION: {"mimeTypes": ["text/uri-list"]}}}, {},
+                             {"extensions": {"io.example/other": {}}}):
+            with self.subTest(capabilities=capabilities):
+                client, result = self.serve(capabilities=capabilities)
+                self.assertNotIn(CARDS, result["instructions"])
+                failed, text = client.call("next_question", {"target": TARGET})
+                self.assertTrue(closing(text).startswith(PLAIN), text)
+
+    def test_no_ui_by_flag_or_by_the_environment_leaves_out_the_view_and_every_meta(self):
+        for flags, env in ((["--no-ui"], None), ([], {"STUDYMAPPER_NO_UI": "1"})):
+            with self.subTest(flags=flags, env=env):
+                client, result = self.serve(*flags, env=env, capabilities=UI_HOST)
+                self.assertEqual(result["capabilities"], {"tools": {"listChanged": False},
+                                                          "prompts": {"listChanged": False}})
+                self.assertNotIn(CARDS, result["instructions"])
+                tools = client.request("tools/list")["result"]["tools"]
+                self.assertEqual([t for t in tools if "_meta" in t], [])
+                for method, params in (("resources/list", {}), ("resources/read", {"uri": UI_URI})):
+                    self.assertEqual(client.request(method, params)["error"]["code"], -32601)
+                offered = client.request("resources/list")["error"]["message"].split("This server offers ")[1]
+                self.assertEqual(offered, "initialize, ping, tools/list, tools/call, prompts/list and prompts/get.")
+                failed, text = client.call("next_question", {"target": TARGET})
+                self.assertTrue(closing(text).startswith(PLAIN), text)
+                self.assertEqual(len(client.request("prompts/list")["result"]["prompts"]), 2)
+                self.assertEqual(client.close(), 0)
+                self.assertTrue(any(line.endswith("over stdio, without the study view.") for line in client.stderr),
+                                client.stderr)
+        client, result = self.serve(env={"STUDYMAPPER_NO_UI": "0"})  # 0 means no switch
+        self.assertIn("resources", result["capabilities"])
+
+    def test_the_store_can_come_from_STUDYMAPPER_STORE_and_the_flag_wins(self):
+        client, _ = self.serve(env={"STUDYMAPPER_STORE": str(self.store)}, store=False)
+        failed, text = client.call("question_on", {"concept": "binary-heap"})
+        question = field(text, "Question id")
+        failed, text = client.call("answer", {"question": question, "choice": "A"})
+        self.assertFalse(failed, text)
+        attempt = field(text, "Attempt id")
+        client.close()
+        with Graph(self.store, read_only=True) as graph:  # the answer is in the store the variable named
+            rows = graph.run(f"MATCH (a:Attempt {{id: '{attempt}'}}) RETURN count(a) AS n")
+        self.assertEqual(rows[0]["n"], 1)
+        self.assertTrue(any(f"Serving {self.store} for the student tester over stdio." in line
+                            for line in client.stderr), client.stderr)
+        not_a_store = self.folder / "not-a-store"
+        not_a_store.mkdir(exist_ok=True)
+        client, _ = self.serve(env={"STUDYMAPPER_STORE": str(not_a_store)})  # --store is given, and wins
+        failed, text = client.call("progress", {})
+        self.assertFalse(failed, text)
 
 
 if __name__ == "__main__":

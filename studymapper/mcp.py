@@ -40,6 +40,22 @@ MAX_TEXT = 16000       # characters of one cypher result: JSON at about 3 charac
                        # tokens, well under the 10,000 a host warns at (the longest concept result is 9,452)
 SHOWN = 0.6            # web/static/explore.js: the mastery score that reads as shown
 OPEN_WAIT_S = 20.0     # how long initialize waits for the store's counts
+LOCK_WAIT_S = 10.0     # how long a write waits for another process's writer to close
+LOGGED = ("target", "concept", "id", "question", "choice")  # the arguments a tool call's log line may show
+
+# The study view, for hosts with the MCP Apps extension (specification 2026-01-26): one HTML file, read when asked.
+UI_EXTENSION = "io.modelcontextprotocol/ui"
+UI_URI = "ui://studymapper/study"
+UI_MIME = "text/html;profile=mcp-app"
+UI_META = {"ui": {"prefersBorder": True}}
+UI_TOOLS = ("next_question", "answer", "gap", "question_on", "progress")
+STUDY_VIEW = Path(__file__).resolve().parent / "assistant_ui" / "study.html"
+UI_RESOURCE = {"uri": UI_URI, "name": "study", "title": "StudyMapper study view",
+               "description": "Each question as a card with its options, the chain from a topic back to the gap, "
+                              "and progress, drawn from the text of the tools' results.",
+               "mimeType": UI_MIME, "_meta": UI_META}
+CARDS = ("The student sees each question as a card with its options and can click one; do not write the question out "
+         "again, ask them to choose, and wait.")
 
 PERSON = {"name": "You", "about": "A person, answering through their own assistant over MCP.", "invented": False}
 SCRIPT = {"name": "A scripted student", "about": "Invented: a script gave every answer.", "invented": True}
@@ -100,52 +116,61 @@ def _tool(name: str, title: str, description: str, properties: Dict[str, Any], r
 CONCEPT_ID = {"type": "string", "description": "a concept id, such as heap-property (find_concept gives ids)"}
 TOOLS = [
     _tool("find_concept", "Find a concept",
-          "Find concepts by words in their name, id or summary, up to eight, each with its id, where the book "
-          "introduces it and how many concepts it needs within four links. With no words: the concepts with the "
-          "most behind them, the best targets for next_question.",
+          "When a student names a topic they are stuck on or keep getting wrong in data structures or graph "
+          "algorithms (Dijkstra, heaps, binary search trees, linked lists, BFS and DFS, topological sort, shortest "
+          "paths), call this first to find it in their StudyMapper course. Gives up to eight matching concepts, each "
+          "with its id, where the book introduces it and how many concepts it needs. With no words: the concepts "
+          "with the most behind them.",
           {"words": {"type": "string", "description": "words the student used for the topic"}}, []),
     _tool("next_question", "Next question",
-          "The question a Relate query chooses next to find what this student is missing under a target concept, "
-          "with its lettered options. Ask it word for word, then record the choice with answer and the same "
-          "target. When the search is over it says so and names the likely gap.",
+          "To find which earlier idea a stuck student is missing: gives the one question from their course that "
+          "best narrows it down, with its lettered options. Ask it word for word and wait for their letter, then "
+          "record it with answer and the same target. When the search is over it says so and names the likely gap.",
           {"target": dict(CONCEPT_ID, description="the concept the student finds hard")}, ["target"]),
     _tool("answer", "Record an answer",
-          "Record the student's choice on a question in their store: right or wrong, the right answer and why, "
-          "in the book's words. With target, it then gives the next question for that target, or the gap.",
+          "When the student has chosen an option: records it in their store and says right or wrong, the right "
+          "answer and why, in the book's words. With the search's target, it then gives the next question, or the "
+          "gap.",
           {"question": {"type": "string", "description": "the question id"},
            "choice": {"type": "string", "description": "the letter the student chose, A to D, or the option's id"},
            "target": dict(CONCEPT_ID, description="the target of the search, as given to next_question")},
           ["question", "choice"], writes=True),
     _tool("gap", "Likely gap",
-          "What this student's answers say so far about a target: the likely gap, the chain of prerequisite links "
-          "from the target back to it with the book's words for each, and the passage to read next.",
+          "When the student asks why they keep getting a topic wrong, or a search is over: the likely gap under "
+          "that target so far, the chain of prerequisite links from the target back to it with the book's words "
+          "for each, and the passage to read next.",
           {"target": dict(CONCEPT_ID, description="the target of the search")}, ["target"]),
     _tool("question_on", "Question on a concept",
-          "A question on one concept, to check it after teaching: one this student has not answered, else the one "
-          "they answered longest ago. Record the choice with answer, without a target.",
+          "To check one concept after teaching it, or when the student wants to practise it: a question this "
+          "student has not answered, else the one they answered longest ago. Record the choice with answer, "
+          "without a target.",
           {"concept": CONCEPT_ID}, ["concept"]),
     _tool("concept", "Concept",
-          "One concept from the book: its summary, the passage that introduces it in the book's words, its key "
-          "points, what it needs and what needs it (each link with the book's words and whether it was checked), "
-          "and its question ids.",
+          "To teach a concept from the book, the gap above all: its summary, the passage that introduces it in the "
+          "book's words, its key points, what it needs and what needs it (each link with the book's words and "
+          "whether it was checked), and its question ids.",
           {"id": CONCEPT_ID}, ["id"]),
     _tool("passage", "Passage",
-          "One passage of the course text, whole: heading, book, address and licence.",
+          "To quote the book while teaching: one passage of the course text, whole, with heading, book, address "
+          "and licence.",
           {"id": {"type": "string", "description": "a passage id, such as ods-10.1"}}, ["id"]),
     _tool("progress", "Progress",
-          "What this student has shown, from every answer in their store: answers and sessions, the concepts whose "
-          "latest answer was wrong, the concepts shown, the concepts ready to learn next, and the last answers.",
+          "At the start of any study chat, or when the student asks what to study: what this student worked on "
+          "before and what is still open. Each earlier search and what the graph says of it now, answers and "
+          "sessions, what was wrong and is right since, the concepts shown and those ready next.",
           {}, []),
     _tool("record_explanation", "Record an explanation",
-          "Record the student's own explanation of a concept, in their words, with the key points it covers "
-          "(by position, from concept). The result names the points covered and not covered.",
+          "After the student explains a concept back in their own words: records the explanation in their store "
+          "with the key points it covers (by position, from concept). The result names the points covered and not "
+          "covered.",
           {"concept": CONCEPT_ID,
            "text": {"type": "string", "description": "the student's own words, as they wrote them"},
            "covered": {"type": "array", "items": {"type": "integer"},
                        "description": "the positions of the key points the explanation covers"}},
           ["concept", "text", "covered"], writes=True),
     _tool("cypher", "Read with Cypher",
-          "Run one read-only Cypher statement on this student's store, which holds every answer written so far. "
+          "For a question about the course or the student's answers that no other tool answers: one read-only "
+          "Cypher statement on this student's store, which holds every answer written so far. "
           "At most 50 rows, each a JSON object; long strings are cut. Writes are refused. $student is this "
           "student's id when not given. " + CYPHER_SCHEMA,
           {"statement": {"type": "string", "description": "one Cypher statement that only reads"},
@@ -154,6 +179,35 @@ TOOLS = [
 ]
 TOOL_NAMES = [tool["name"] for tool in TOOLS]
 SCHEMAS = {tool["name"]: tool["inputSchema"] for tool in TOOLS}
+TOOLS_UI = [dict(tool, _meta={"ui": {"resourceUri": UI_URI}}) if tool["name"] in UI_TOOLS else tool for tool in TOOLS]
+
+
+def instructions(counts: Dict[str, Any], cards: bool) -> List[str]:
+    """The instructions' paragraphs; with cards, the sentence for a host that draws the questions follows the search."""
+    paragraphs = INSTRUCTIONS.format(concepts=counts.get("concepts", "its"),
+                                     questions=counts.get("questions", "its")).split("\n\n")
+    if cards:
+        paragraphs.insert(3, CARDS)
+    return paragraphs
+
+
+# The prompts: the student's own words, then how to run the journey, since a host may not give the model the
+# instructions.
+PROMPTS = [
+    {"name": "stuck", "title": "I'm stuck on a topic",
+     "description": "Find the earlier idea you are missing under a topic you keep getting wrong, then learn it from "
+                    "the book.",
+     "arguments": [{"name": "topic", "description": "What you keep getting wrong, in your own words",
+                    "required": True}]},
+    {"name": "today", "title": "What should I study today?",
+     "description": "Start from what StudyMapper has kept of your earlier sessions.", "arguments": []},
+]
+PROMPT_NAMES = [prompt["name"] for prompt in PROMPTS]
+PROMPT_OPENINGS = {
+    "stuck": "I keep getting {topic} wrong. Use StudyMapper to find the earlier idea I'm missing: ask me its questions "
+             "one at a time, then teach me what I'm missing from the book and check I've got it.",
+    "today": "What should I study today? Start from what StudyMapper has kept of my earlier sessions.",
+}
 
 
 class ToolError(Exception):
@@ -209,14 +263,22 @@ def _log(text: str) -> None:
 class Store:
     """The student's store, opened on a thread of its own when the server starts, and what it says of them."""
 
+    """One student's view of one store, shared with any number of other processes.
+
+    No process holds the writer: reads go to a read-only handle, a snapshot opened again whenever the store's files
+    change, and each student action is written through a writer opened for it, waiting for the lock if another
+    process is writing, and closed straight after. So two chats on one store both record, and each sees the other's
+    answers at its next call.
+    """
+
     def __init__(self, path: Path, student: str, scripted: bool) -> None:
         self.path, self.student, self.scripted = path, student, scripted
-        self.graph: Optional[Graph] = None      # the writer, or a read-only handle when another chat writes
-        self.reader: Optional[Graph] = None     # a read-only handle for the cypher tool
-        self.reader_stale = True
-        self.writable = False
-        self.shared = False                     # another chat holds the writer
+        self.kind = SCRIPT if scripted else PERSON
+        self.graph: Optional[Graph] = None      # read-only, a snapshot of the files as `seen` says they were
+        self.seen: Optional[List[Tuple[str, int, int]]] = None
+        self.writable = True
         self.why_not = ""                       # why answers cannot be recorded here, when they cannot
+        self.student_known = False              # the Student node is in the store
         self.counts: Dict[str, Any] = {}
         self.names: Dict[str, str] = {}
         self.session: Optional[str] = None
@@ -224,69 +286,78 @@ class Store:
         self.last_ms = 0
         self.answered: Dict[str, Tuple[str, bool]] = {}  # question -> (attempt id, right) in this chat's session
         self.error: Optional[BaseException] = None
-        self.ready = threading.Event()
+        self.ready = threading.Event()   # the counts are read: initialize can answer
+        self.opened = threading.Event()  # the student is found or made: tools can run
         self._thread = threading.Thread(target=self._open, name="studymapper-open", daemon=True)
         self._thread.start()
 
     def _open(self) -> None:
         try:
-            import relate
-
-            from studymapper.graph import Graph
-
-            try:
-                self.graph = Graph(self.path, read_only=False)
-                self.writable = True
-            except relate.OperationalError as error:
-                if "locked" not in str(error):
-                    raise
-                self.graph = Graph(self.path, read_only=True)
-                self.shared = True
-                self.why_not = ("Another chat has this store open for writing, so this one can only read: answers "
-                                "and explanations are not recorded here. Record them in the other chat, or close "
-                                "it and start this one again.")
-                _log("Another process is writing to this store; opened it read-only. Answers are not recorded here.")
+            self._reopen()
+            assert self.graph is not None
             self.counts = self.graph.run_named("counts")[0]
             self.names = {row["id"]: row["name"] for row in self.graph.run_named("mcp/concept_names")}
-            if self.writable:
-                kind = SCRIPT if self.scripted else PERSON
-                found = self.graph.run_named("mcp/write_student_once", dict(kind, id=self.student))[0]
-                if bool(found["invented"]) != kind["invented"]:
-                    self.writable = False
-                    self.why_not = (f"The student {self.student} in this store is "
-                                    + ("invented: a script gave their answers" if found["invented"] else "a person")
-                                    + ", so this chat does not record answers under that id. Start the server "
-                                    "again with --student and another id.")
-                    _log(self.why_not)
-                self._numbers()
+            self.ready.set()
+            found = self.graph.run_named("mcp/student", {"id": self.student})
+            if found and bool(found[0]["invented"]) != self.kind["invented"]:
+                self.writable = False
+                self.why_not = (f"The student {self.student} in this store is "
+                                + ("invented: a script gave their answers" if found[0]["invented"] else "a person")
+                                + ", so this chat does not record answers under that id. Start the server "
+                                "again with --student and another id.")
+                _log(self.why_not)
+            self.student_known = bool(found)
+            if not found:  # made now, so a first search has a student to start from
+                try:
+                    self.write(Steps(), "the student", lambda _: [], session=False)
+                except ToolError as error:  # the first search or answer makes it instead
+                    _log(f"The student {self.student} is not made yet: {error}")
         except BaseException as error:  # told to every tool call, so the student hears of it
             self.error = error
             _log(f"Could not open the store at {self.path}: {error}")
         finally:
             self.ready.set()
+            self.opened.set()
 
-    def _numbers(self) -> None:
-        assert self.graph is not None
-        state = self.graph.run_named("mcp/student_state", {"student": self.student, "prefix": self.student + "-"})[0]
+    def _signature(self) -> List[Tuple[str, int, int]]:
+        """The store's files, their sizes and times: a write by any process changes them."""
+        found = []
+        for folder, _, files in os.walk(str(self.path)):
+            for name in files:
+                try:
+                    stat = os.stat(os.path.join(folder, name))
+                except OSError:  # a file a writer is replacing at this moment
+                    continue
+                found.append((os.path.relpath(os.path.join(folder, name), str(self.path)), stat.st_size,
+                              stat.st_mtime_ns))
+        return sorted(found)
+
+    def _reopen(self) -> None:
+        from studymapper.graph import Graph
+
+        seen = self._signature()  # taken first: a write in between only makes the next call open it again
+        new = Graph(self.path, read_only=True, timeout_s=10.0)
+        old, self.graph, self.seen = self.graph, new, seen
+        if old is not None:
+            old.close()
+
+    def _numbers(self, state: Row) -> None:
+        """Number new nodes after every one the store holds, whichever process wrote it."""
         for key, ids in (("s", state["sessions"]), ("a", state["attempts"]), ("e", state["explanations"])):
             pattern = re.compile(re.escape(self.student) + "-" + key + r"(\d+)$")
-            self.numbers[key] = max([int(m.group(1)) for m in map(pattern.match, ids) if m] or [0])
-        self.last_ms = max([t for t in state["times"] if t is not None] or [0])
+            self.numbers[key] = max([self.numbers[key]] + [int(m.group(1)) for m in map(pattern.match, ids) if m])
+        self.last_ms = max([self.last_ms] + [t for t in state["times"] if t is not None])
 
     def wait(self) -> None:
-        self.ready.wait()
+        self.opened.wait()
         if self.error is not None:
             raise ToolError(f"StudyMapper could not open the store at {self.path}: {self.error}. Tell the student; "
                             "the server's log on standard error says more.")
 
     def fresh(self) -> None:
-        """A read-only store is a snapshot taken when it opened: open it again to see the other chat's answers."""
-        if not self.shared or self.graph is None:
-            return
-        from studymapper.graph import Graph
-
-        old, self.graph = self.graph, Graph(self.path, read_only=True)
-        old.close()
+        """The read-only handle is a snapshot: open it again if any process has written since."""
+        if self.graph is None or self._signature() != self.seen:
+            self._reopen()
 
     def now(self) -> int:
         """The real time in milliseconds, later than any time this student's nodes already hold."""
@@ -298,55 +369,91 @@ class Store:
         return f"{self.student}-{key}{self.numbers[key]:{'02d' if key == 's' else '03d'}}"
 
     def read(self, steps: Steps, name: str, params: Dict[str, Any]) -> List[Row]:
-        assert self.graph is not None
+        graph = self.read_only_handle()
         began = time.perf_counter()
-        rows = self.graph.run_named(name, params)
+        rows = graph.run_named(name, params)
         steps.seconds += time.perf_counter() - began
         steps.add("ran", name)
         return rows
 
-    def write(self, steps: Steps, what: str, name: str, params: Dict[str, Any]) -> None:
-        assert self.graph is not None
+    def write(self, steps: Steps, what: str, build: Callable[[Optional[str]], List[Tuple[str, Dict[str, Any]]]],
+              session: bool = True) -> Optional[str]:
+        """Write one student action in one transaction: the student and this chat's session first if they are not in
+        the store yet, then the queries ``build(session id)`` gives. Returns the session id.
+
+        The writer is opened for this and closed after, waiting up to LOCK_WAIT_S for another process's writer to
+        close. New ids are numbered from what the store holds once the lock is held, so two processes writing for
+        the same student never give two nodes one id."""
+        import relate
+
+        from studymapper.graph import query_text
+
         began = time.perf_counter()
-        self.graph.write(name, [params])
+        deadline = time.monotonic() + LOCK_WAIT_S
+        while True:
+            try:
+                conn = relate.connect(str(self.path), read_only=False)
+                break
+            except relate.OperationalError as error:
+                if "locked" not in str(error):
+                    raise
+                if time.monotonic() >= deadline:
+                    raise ToolError(f"Another chat kept this store busy for {LOCK_WAIT_S:.0f} s, so nothing was "
+                                    "recorded. Try the same call again in a moment.") from None
+                time.sleep(0.1)
+        opened: Optional[str] = None
+        parts: List[Tuple[str, Dict[str, Any]]] = []
+        try:
+            conn.statement_timeout = 30.0
+            state = conn.execute(query_text("mcp/student_state"),
+                                 {"student": self.student, "prefix": self.student + "-"}).fetchall()[0].to_dict()
+            self._numbers(state)
+            if not self.student_known:
+                parts.append(("mcp/write_student_once", dict(self.kind, id=self.student)))
+            if session and self.session is None:
+                opened = self.next_id("s")
+                parts.append(("mcp/write_session", {"student": self.student, "session": opened,
+                                                    "startMs": self.now()}))
+            parts += build(self.session or opened)
+            conn.autocommit = False
+            try:
+                for name, params in parts:
+                    conn.execute(query_text(name), params)
+                conn.commit()
+            except BaseException:
+                conn.rollback()
+                raise
+        finally:
+            conn.close()
+        # Recorded: only now does this chat count the student and its session as there.
+        self.student_known = True
+        if opened is not None:
+            self.session = opened
+        self.seen = None  # the next read opens the store again, and sees this
         steps.seconds += time.perf_counter() - began
-        steps.add("wrote", name, what)
-        self.reader_stale = True
+        for name, _ in parts:
+            steps.add("wrote", name, what)
+        return self.session
 
     def need_writable(self) -> None:
         if not self.writable:
-            raise ToolError(self.why_not or "This store is open read-only, so nothing can be recorded here.")
-
-    def ensure_session(self, steps: Steps, what: str) -> str:
-        if self.session is None:
-            session = self.next_id("s")
-            self.write(steps, what, "mcp/write_session", {"student": self.student, "session": session,
-                                                       "startMs": self.now()})
-            self.session = session
-        return self.session
+            raise ToolError(self.why_not or "This store cannot be written, so nothing can be recorded here.")
 
     def read_only_handle(self) -> Graph:
-        """A read-only handle on this store that sees every answer written so far, for the cypher tool."""
-        from studymapper.graph import Graph
-
-        if self.graph is not None and self.graph.read_only:
-            return self.graph
-        if self.reader is None or self.reader_stale:
-            if self.reader is not None:
-                self.reader.close()
-            self.reader = Graph(self.path, read_only=True, timeout_s=10.0)
-            self.reader_stale = False
-        return self.reader
+        """The read-only handle, opened again first if this chat has written since it was opened."""
+        if self.graph is None or self.seen is None:
+            self._reopen()
+        assert self.graph is not None
+        return self.graph
 
     def close(self) -> None:
         self._thread.join()
-        for graph in (self.reader, self.graph):
-            if graph is not None:
-                try:
-                    graph.close()
-                except Exception as error:  # closing is the last thing done; say so and go on
-                    _log(f"Closing the store: {error}")
-        self.reader = self.graph = None
+        if self.graph is not None:
+            try:
+                self.graph.close()
+            except Exception as error:  # closing is the last thing done; say so and go on
+                _log(f"Closing the store: {error}")
+        self.graph = None
 
 
 # The words of results.
@@ -381,6 +488,13 @@ class Tools:
 
     def __init__(self, store: Store) -> None:
         self.store = store
+        self.cards = False  # the host draws each question as a card: set at initialize, for this connection
+
+    def _ask(self, question: str, rest: str) -> str:
+        """A question result's closing line: how to put it to the student, then how to record the choice."""
+        first = (CARDS[:-len("and wait.")] + "and wait for their choice." if self.cards else
+                 "Put it to the student word for word, with the lettered options, and wait for their choice.")
+        return f"{first} Then call answer with question \"{question}\"{rest}"
 
     def name(self, concept: str) -> str:
         return self.store.names.get(concept, concept)
@@ -420,6 +534,10 @@ class Tools:
 
     def _next(self, steps: Steps, target: str) -> Tuple[str, List[str]]:
         """(what was weighed, the lines) of next_question for this target, the first line left to the caller."""
+        if not self.store.student_known and self.store.writable:
+            # A student not in the store yet would have no answers to search from, and the search would read as
+            # over before it began: make them first.
+            self.store.write(steps, "the student", lambda _: [], session=False)
         rows = self.store.read(steps, "find_gap_next", {"student": self.store.student, "target": target})
         if not rows:
             weighed, lines = self._gap(steps, target, over=True)
@@ -428,9 +546,7 @@ class Tools:
         q = self._question(steps, row["question"])
         weighed = (f"{_plural(row['open'], 'concept')} in reach could still hold the gap, and a right answer here "
                    f"rules out {row['below']} of them")
-        lines = _question_lines(q) + [
-            f"Put it to the student word for word, with the lettered options, and wait for their choice. Then call "
-            f"answer with question \"{q['id']}\", their letter and target \"{target}\"."]
+        lines = _question_lines(q) + [self._ask(q["id"], f", their letter and target \"{target}\".")]
         return weighed, lines
 
     def next_question(self, target: str) -> str:
@@ -508,14 +624,19 @@ class Tools:
             raise ToolError(f"{choice!r} is not one of this question's options. Pass the letter the student chose, "
                             f"{LETTERS[0]} to {LETTERS[len(options) - 1]}.")
         option = options[index]
-        session = store.ensure_session(steps, "your answer")
-        attempt = store.next_id("a")
-        row = {"id": attempt, "session": session, "question": question, "option": option["id"],
-               "correct": bool(option["correct"]), "atMs": store.now()}
-        if target is None:
-            store.write(steps, "your answer", "write_attempts", {"attempts": [row]})
-        else:  # the search it was given in is kept on the answer, for progress in a later chat
-            store.write(steps, "your answer", "mcp/write_search_answer", {"attempts": [dict(row, target=target)]})
+        made: Dict[str, str] = {}
+
+        def build(session: Optional[str]) -> List[Tuple[str, Dict[str, Any]]]:
+            made["attempt"] = store.next_id("a")  # numbered once the writer is held
+            row = {"id": made["attempt"], "session": session, "question": question, "option": option["id"],
+                   "correct": bool(option["correct"]), "atMs": store.now()}
+            if target is None:
+                return [("write_attempts", {"attempts": [row]})]
+            # the search it was given in is kept on the answer, for progress in a later chat
+            return [("mcp/write_search_answer", {"attempts": [dict(row, target=target)]})]
+
+        store.write(steps, "your answer", build)  # with this chat's session, if it is the first, in one transaction
+        attempt = made["attempt"]
         store.answered[question] = (attempt, bool(option["correct"]))
         right = next(i for i, o in enumerate(options) if o["correct"])
         lines = [f"Recorded: {'right' if option['correct'] else 'wrong'}", f"Attempt id: {attempt}",
@@ -526,7 +647,13 @@ class Tools:
             lines.append(f"Misunderstanding: {option['misconception']} (about {option.get('aboutName')})")
         if target is not None:
             nested = Steps()
-            weighed, more = self._next(nested, target)
+            try:
+                weighed, more = self._next(nested, target)
+            except Exception as error:  # the answer is saved all the same: say so, and how to go on
+                _log(f"answer: the next question after {attempt} could not be read: {error}")
+                lines += ["", f"The answer is saved ({attempt}), but the next question could not be read: {error}. "
+                              f"Call next_question with target \"{target}\" to go on."]
+                return "\n".join([steps.line()] + lines)
             steps.seconds += nested.seconds
             for kind, what, files in nested.parts:
                 for file in files:
@@ -551,9 +678,7 @@ class Tools:
         q = self._question(steps, row["question"])
         weighed = "a question this student has never answered" if row["last"] < 0 else \
             "this student has answered every question on it before, and this one longest ago"
-        lines = _question_lines(q) + [
-            f"Put it to the student word for word, with the lettered options, and wait for their choice. Then call "
-            f"answer with question \"{q['id']}\" and their letter, without a target."]
+        lines = _question_lines(q) + [self._ask(q["id"], " and their letter, without a target.")]
         return "\n".join([steps.line(weighed)] + lines)
 
     def concept(self, id: str) -> str:  # noqa: A002 - the tool's argument is called id
@@ -613,9 +738,15 @@ class Tools:
         store, steps = self.store, Steps()
         searches = store.read(steps, "mcp/searches", {"student": store.student})
         said_now = []
-        for search in searches:  # what find_gap_result says for each search, as of now
-            found = store.read(steps, "find_gap_result", {"student": store.student, "target": search["target"]})
-            now = ("likely gap: " + " and ".join(f"{r['name']} ({r['id']})" for r in found)) if found else "no gap left"
+        for search in searches:  # what gap would say for each search, as of now, from the same queries
+            asked = {"student": store.student, "target": search["target"]}
+            found = store.read(steps, "find_gap_result", asked)
+            if found:
+                now = "likely gap: " + " and ".join(f"{r['name']} ({r['id']})" for r in found)
+            elif store.read(steps, "mcp/find_gap_reach", asked)[0]["wrong"]:
+                now = "no gap left"  # gap says "none left": everything got wrong in reach is right since
+            else:
+                now = "likely gap: none yet"  # gap says "none yet": no wrong answer in reach
             last_on = search["onTarget"][0] if search["onTarget"] else None
             on_it = "no answer on it yet" if last_on is None else \
                 f"latest answer on it {'right' if last_on else 'wrong'}"
@@ -676,12 +807,18 @@ class Tools:
         if unknown:
             raise ToolError(f"{self.name(concept)} has no key point {_and([str(n) for n in unknown])}; its points are "
                             f"{_and([str(n) for n in positions]) if positions else 'none'}. Call concept to see them.")
-        session = store.ensure_session(steps, "the explanation")
-        explanation = store.next_id("e")
-        store.write(steps, "the explanation", "mcp/write_explanation", {
-            "session": session, "concept": concept, "id": explanation, "atMs": store.now(), "text": text})
-        if covered:
-            store.write(steps, "the explanation", "mcp/write_covers", {"id": explanation, "covered": sorted(set(covered))})
+        made: Dict[str, str] = {}
+
+        def build(session: Optional[str]) -> List[Tuple[str, Dict[str, Any]]]:
+            made["id"] = store.next_id("e")  # numbered once the writer is held
+            parts = [("mcp/write_explanation", {"session": session, "concept": concept, "id": made["id"],
+                                                "atMs": store.now(), "text": text})]
+            if covered:  # with its links, in the same transaction
+                parts.append(("mcp/write_covers", {"id": made["id"], "covered": sorted(set(covered))}))
+            return parts
+
+        store.write(steps, "the explanation", build)
+        explanation = made["id"]
         lines = [steps.line(f"{len(set(covered))} of {_plural(len(points), 'key point')} covered"),
                  f"Explanation id: {explanation}", f"On: {self.name(concept)} ({concept})"]
         lines += [f"Covered: Point {p['position']}: {p['text']}" for p in points if p["position"] in covered]
@@ -775,8 +912,9 @@ def _check_arguments(name: str, arguments: Any) -> Dict[str, Any]:
 class Server:
     """MCP over stdio: one JSON-RPC message a line, in and out."""
 
-    def __init__(self, store: Store, out: IO[bytes]) -> None:
+    def __init__(self, store: Store, out: IO[bytes], ui: bool = True) -> None:
         self.store, self.out = store, out
+        self.ui = ui  # offer the study view: off with --no-ui or STUDYMAPPER_NO_UI=1
         self.tools = Tools(store)
 
     def send(self, message: Dict[str, Any]) -> None:
@@ -817,29 +955,89 @@ class Server:
         if not has_id:
             return None  # a notification, notifications/initialized among them: never answered
         method, params = message["method"], message.get("params") or {}
+        if not isinstance(params, dict):
+            return self.error(id_, -32602, "Invalid params: params is an object.")
         if method == "initialize":
             return {"jsonrpc": "2.0", "id": id_, "result": self.initialize(params)}
         if method == "ping":
             return {"jsonrpc": "2.0", "id": id_, "result": {}}
         if method == "tools/list":
-            return {"jsonrpc": "2.0", "id": id_, "result": {"tools": TOOLS}}
+            return {"jsonrpc": "2.0", "id": id_, "result": {"tools": TOOLS_UI if self.ui else TOOLS}}
         if method == "tools/call":
-            name = params.get("name") if isinstance(params, dict) else None
+            name = params.get("name")
             if name not in TOOL_NAMES:
                 return self.error(id_, -32602, f"Unknown tool: {name}. The tools are {_and(TOOL_NAMES)}.")
             return {"jsonrpc": "2.0", "id": id_, "result": self.call(name, params.get("arguments"))}
-        return self.error(id_, -32601, f"Method not found: {method}. This server offers initialize, ping, "
-                                       "tools/list and tools/call.")
+        if method == "prompts/list":
+            return {"jsonrpc": "2.0", "id": id_, "result": {"prompts": PROMPTS}}
+        if method == "prompts/get":
+            reply = self.prompt(id_, params)
+            _log(f"prompts/get {params.get('name')}: {'error' if 'error' in reply else 'ok'}")
+            return reply
+        if self.ui and method == "resources/list":
+            return {"jsonrpc": "2.0", "id": id_, "result": {"resources": [UI_RESOURCE]}}
+        if self.ui and method == "resources/templates/list":
+            return {"jsonrpc": "2.0", "id": id_, "result": {"resourceTemplates": []}}
+        if self.ui and method == "resources/read":
+            reply = self.resource(id_, params)
+            _log(f"resources/read {params.get('uri')}: {'error' if 'error' in reply else 'ok'}")
+            return reply
+        offered = ["initialize", "ping", "tools/list", "tools/call", "prompts/list", "prompts/get"] + \
+            (["resources/list", "resources/read"] if self.ui else [])
+        return self.error(id_, -32601, f"Method not found: {method}. This server offers {_and(offered)}.")
 
-    def initialize(self, params: Any) -> Dict[str, Any]:
-        asked = params.get("protocolVersion") if isinstance(params, dict) else None
+    def initialize(self, params: Dict[str, Any]) -> Dict[str, Any]:
+        asked = params.get("protocolVersion")
+        capabilities = params.get("capabilities")
+        extensions = capabilities.get("extensions") if isinstance(capabilities, dict) else None
+        declared = extensions.get(UI_EXTENSION) if isinstance(extensions, dict) else None
+        mimes = declared.get("mimeTypes") if isinstance(declared, dict) else None
+        # The host draws the questions only if it says it shows this server's kind of view, and the view is offered.
+        self.tools.cards = self.ui and isinstance(declared, dict) and (
+            not isinstance(mimes, list) or UI_MIME in mimes)
         self.store.ready.wait(OPEN_WAIT_S)
-        counts = self.store.counts
-        text = INSTRUCTIONS.format(concepts=counts.get("concepts", "its"), questions=counts.get("questions", "its"))
-        return {"protocolVersion": asked if asked in PROTOCOLS else PROTOCOLS[0],
-                "capabilities": {"tools": {"listChanged": False}}, "serverInfo": SERVER_INFO, "instructions": text}
+        offered: Dict[str, Any] = {"tools": {"listChanged": False}, "prompts": {"listChanged": False}}
+        if self.ui:
+            offered["resources"] = {}
+        return {"protocolVersion": asked if asked in PROTOCOLS else PROTOCOLS[0], "capabilities": offered,
+                "serverInfo": SERVER_INFO,
+                "instructions": "\n\n".join(instructions(self.store.counts, self.tools.cards))}
+
+    def prompt(self, id_: Any, params: Dict[str, Any]) -> Dict[str, Any]:  # noqa: A002 - JSON-RPC calls it id
+        name, given = params.get("name"), params.get("arguments") or {}
+        if name not in PROMPT_NAMES:
+            return self.error(id_, -32602, f"Unknown prompt: {name}. The prompts are {_and(PROMPT_NAMES)}.")
+        if not isinstance(given, dict):
+            return self.error(id_, -32602, "Invalid params: a prompt's arguments are an object of strings.")
+        opening = PROMPT_OPENINGS[name]
+        if name == "stuck":
+            topic = given.get("topic")
+            if not isinstance(topic, str) or not topic.strip():
+                return self.error(id_, -32602, "The prompt stuck needs its argument topic: what you keep getting "
+                                               "wrong, in your own words.")
+            opening = opening.format(topic=" ".join(topic.split()))
+        journey = instructions(self.store.counts, self.tools.cards)[1:]
+        prompt = PROMPTS[PROMPT_NAMES.index(name)]
+        return {"jsonrpc": "2.0", "id": id_, "result": {
+            "description": prompt["description"],
+            "messages": [{"role": "user", "content": {"type": "text", "text": "\n\n".join([opening] + journey)}}]}}
+
+    def resource(self, id_: Any, params: Dict[str, Any]) -> Dict[str, Any]:  # noqa: A002 - JSON-RPC calls it id
+        uri = params.get("uri")
+        if uri != UI_URI:
+            return self.error(id_, -32602, f"Unknown resource: {uri}. The one resource is {UI_URI}.")
+        try:
+            html = STUDY_VIEW.read_bytes().decode("utf-8")
+        except FileNotFoundError:
+            return self.error(id_, -32603, f"The study view is missing: there is no {STUDY_VIEW}. The tools work "
+                                           "without it, as text.")
+        except (OSError, UnicodeDecodeError) as error:
+            return self.error(id_, -32603, f"The study view could not be read from {STUDY_VIEW}: {error}")
+        return {"jsonrpc": "2.0", "id": id_, "result": {
+            "contents": [{"uri": UI_URI, "mimeType": UI_MIME, "text": html, "_meta": UI_META}]}}
 
     def call(self, name: str, arguments: Any) -> Dict[str, Any]:
+        began = time.perf_counter()
         try:
             given = _check_arguments(name, arguments)
             self.store.wait()
@@ -850,6 +1048,12 @@ class Server:
         except Exception as error:  # a failure never stops the server: the student hears of it instead
             _log(f"{name} failed: {type(error).__name__}: {error}")
             text, failed = f"{name} failed: {error}. Tell the student; this is StudyMapper's fault, not theirs.", True
+        # One line a call, for a host's log: the tool, its id-like arguments only, the time, ok or error. Never the
+        # student's words (an explanation, find_concept's words) nor a Cypher statement.
+        shown = arguments if isinstance(arguments, dict) else {}
+        said = " ".join(f"{key}={shown[key]}" for key in LOGGED if isinstance(shown.get(key), str))
+        _log(f"{name}{' ' + said if said else ''}: {_ms(time.perf_counter() - began)} ms, "
+             f"{'error' if failed else 'ok'}")
         return {"content": [{"type": "text", "text": text}], "isError": failed}
 
 
@@ -893,12 +1097,16 @@ def cmd_mcp(args: argparse.Namespace) -> int:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", args.student or ""):
         _log(f"{args.student!r} is not a student id: use letters, digits, dots, dashes and underscores.")
         return 2
-    folder = _store_folder(args.store)
+    # --store wins; else STUDYMAPPER_STORE, which a host's configuration can set; else work/my-store
+    given = args.store or os.environ.get("STUDYMAPPER_STORE", "").strip() or None
+    folder = _store_folder(os.path.expanduser(given) if given else None)
     if folder is None:
         return 2
+    ui = not (args.no_ui or os.environ.get("STUDYMAPPER_NO_UI", "").strip() not in ("", "0"))
     store = Store(folder, args.student, args.scripted)
-    _log(f"Serving {folder} for the student {args.student} over stdio.")
-    return Server(store, out).serve(sys.stdin.buffer)
+    _log(f"Serving {folder} for the student {args.student} over stdio"
+         + ("." if ui else ", without the study view."))
+    return Server(store, out, ui=ui).serve(sys.stdin.buffer)
 
 
 def cmd_rehearse(args: argparse.Namespace) -> int:
@@ -913,24 +1121,30 @@ def register(commands: Any) -> None:
 
     run = f"{_python()} -m studymapper"
 
+    mcp_help = "serve the graph to your own assistant over MCP: it asks, Relate remembers (no key)"
     parser = commands.add_parser(
-        "mcp", help="serve the graph to your own assistant over MCP: it asks, Relate remembers (no key)",
-        description=_wrap("Speaks MCP over stdio, for an assistant such as Claude Code: ten tools over the queries "
-                          "in studymapper/queries, with your answers written to your own copy of the store "
-                          "(work/my-store unless --store is given). StudyMapper calls no model; your assistant does "
-                          "the talking."),
+        "mcp", help=mcp_help,
+        description=_wrap(mcp_help[0].upper() + mcp_help[1:] + ". It speaks MCP over stdio, for an assistant such "
+                          "as Claude Code or Claude Desktop: ten tools over the queries in studymapper/queries, two "
+                          "prompts, and a study view for hosts that draw one, with your answers written to your own "
+                          "copy of the store. StudyMapper calls no model; your assistant does the talking."),
         epilog=_examples(f"{run} mcp", f"{run} mcp --store work/my-store --student you"))
     parser.add_argument("--store", metavar="FOLDER", default=None,
-                        help="your store (default: work/my-store, made as a copy of store/example)")
+                        help="your store (default: STUDYMAPPER_STORE if set, else work/my-store; made as a copy of "
+                             "store/example if it is not there)")
     parser.add_argument("--student", metavar="ID", default="you", help="whose answers these are (default: you)")
+    parser.add_argument("--no-ui", action="store_true",
+                        help="offer no study view to the host, only text (also STUDYMAPPER_NO_UI=1)")
     parser.add_argument("--scripted", action="store_true", help=argparse.SUPPRESS)
     parser.set_defaults(func=cmd_mcp)
 
+    rehearse_help = "play a scripted chat through the MCP server, to see what the tools do (no model)"
     rehearsal = commands.add_parser(
-        "rehearse", help="play a scripted chat through the MCP server, to see what the tools do (no model)",
-        description=_wrap("Starts the MCP server on a copy of store/example and plays a scripted chat over its "
-                          "pipes: a script plays the student and the assistant, and no model is called. It prints "
-                          "each tool call and what came back, and exits with 0 when the gap found is --gap."),
+        "rehearse", help=rehearse_help,
+        description=_wrap(rehearse_help[0].upper() + rehearse_help[1:] + ". It starts the MCP server on a copy of "
+                          "store/example and plays a scripted chat over its pipes: a script plays the student and the "
+                          "assistant, and no model is called. It prints each tool call and what came back, and exits "
+                          "with 0 when the gap found is --gap."),
         epilog=_examples(f"{run} rehearse", f"{run} rehearse --target dijkstra-running-time --gap heap-property"))
     rehearsal.add_argument("--store", metavar="FOLDER", default=None,
                            help="a store to use (default: a copy of store/example in a temporary folder)")
