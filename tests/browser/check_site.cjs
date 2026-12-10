@@ -160,6 +160,11 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         const text = async (selector) => (await page.innerText(selector)).replace(/\s+/g, " ").trim();
         const texts = (selector) => page.$$eval(selector, (els) => els.map((e) => e.textContent.trim()));
         const saying = (start) => page.waitForFunction((s) => document.querySelector("#m-miss").textContent.startsWith(s), start, { timeout: 30000 });
+        // what announce() told a screen reader, in #sr-say
+        const said = async (words, where) => {
+          const heard = await page.waitForFunction((w) => document.querySelector("#sr-say").textContent === w, words, { timeout: 5000 }).then(() => true, () => false);
+          check(heard, `${where}: a screen reader is told “${await page.textContent("#sr-say")}”, not “${words}”`);
+        };
 
         await page.evaluate(() => { location.hash = "map"; });
         await page.fill("#m-search", "no such concept");
@@ -172,6 +177,12 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         await page.press("#m-search", "Enter");
         await saying("2 of ");
         await page.waitForFunction((was) => document.querySelector("#m-detail h3").textContent !== was, firstMatch, { timeout: 30000 });
+        // a screen reader is told one line, the picked concept's name and the panel's two counts, and not the panel
+        const [picked] = await texts("#m-detail h3");
+        const counts = (await texts("#m-detail h4 .count")).map((c) => c.replace(/[()]/g, ""));
+        const pickSaid = `${picked}: needs ${counts[0]}, needed by ${counts[1]}`;
+        await said(pickSaid, "#map: picking a concept");
+        check(!(await page.getAttribute("#m-detail", "aria-live")), "#map: the whole panel is still read out on every pick");
         await page.click('[data-overlay="sam"]');
         await page.waitForSelector("#m-overlay-note .sm-legend__ready", { timeout: 30000 });
         const mastery = await ask("mastery", { student: expected.params.student, asOf: 8640000000000000 });
@@ -199,10 +210,16 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         const name = (await texts("#c-result tbody td"))[0];
         const summary = (await texts("#c-result td details summary"))[0];
         check(heads.join() === "name,node" && summary === `(:Concept "${name}")`, `#query: a node is drawn as ${heads.join()} | ${summary}`);
+        // a screen reader is told the result's first line, the rows and the time, or the error
+        const rowsLine = await page.textContent("#c-result .summary-line");
+        check(/^1 row in [\d.,]+ ms/.test(rowsLine), `#query: the result's first line is “${rowsLine}”`);
+        await said(rowsLine, "#query: after a run");
         await page.fill("#c-cypher", "MATCH (c RETURN c");
         await page.click("#c-run");
         await page.waitForSelector("#c-result .error", { timeout: 30000 });
         check((await page.textContent("#c-result .error")).startsWith("Relate refused it"), "#query: a broken query is not said to be refused");
+        await said(await page.textContent("#c-result .error"), "#query: after a query Relate refused");
+        check(!(await page.getAttribute("#c-result", "aria-live")), "#query: the whole result is still read out on every run");
 
         await page.evaluate(() => { location.hash = "checks"; });
         await page.waitForSelector("#checks-bench table", { timeout: 30000 });

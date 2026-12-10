@@ -1,6 +1,7 @@
 // The console: any Cypher, run where the page's own queries run. The examples include every named query
 // the other sections use, and a few that show more of what Relate does.
 import { app, h, put, $, queryText, msText, whereShort, splitHeader, reducedMotion } from "./util.js";
+import { announce } from "./announce.js";
 
 function examples() {
   const sam = app.sam.name, student = app.sam.id, asOf = app.asOf;
@@ -104,11 +105,12 @@ async function load(example, button = null, how = "") {
   box.scrollTop = box.scrollLeft = 0;
   // opened from another section: the keyboard goes where the query is (on touch, not into a field)
   if (how === "open") $(matchMedia("(pointer: coarse)").matches ? "c-result" : "c-cypher").focus({ preventScroll: true });
-  await runTyped(how === "tap");
+  await runTyped(how === "tap", how !== "");
 }
 
-// byHand: a press on Run or an example, which the result should answer where it can be seen
-async function runTyped(byHand = false) {
+// byHand: a press on Run or an example, which the result should answer where it can be seen.
+// say: a visitor asked for this run, so a screen reader is told how it ended; the run as the page loads is not said
+async function runTyped(byHand = false, say = byHand) {
   const turn = ++latest;
   const cypher = $("c-cypher").value;
   const button = $("c-run");
@@ -117,12 +119,15 @@ async function runTyped(byHand = false) {
     params = JSON.parse($("c-params").value.trim() || "{}");
   } catch (error) {
     button.disabled = false;
-    answered(h`<p class="error">The parameters are not valid JSON: ${error.message}</p>`, byHand);
+    answered(h`<p class="error">The parameters are not valid JSON: ${error.message}</p>`, byHand, say);
     return;
   }
   const hadFocus = document.activeElement === button;
   button.disabled = true;
-  const slow = setTimeout(() => put($("c-result"), h`<p class="summary-line">Running…</p>`), 150);
+  const slow = setTimeout(() => {
+    put($("c-result"), h`<p class="summary-line">Running…</p>`);
+    if (say) announce($("c-result").textContent);
+  }, 150);
   // let the greyed button paint first: Relate in this tab may hold this thread while it works
   await new Promise((r) => setTimeout(r, 30));
   let content;
@@ -135,13 +140,15 @@ async function runTyped(byHand = false) {
   if (turn !== latest) return;
   button.disabled = false;
   if (hadFocus && document.activeElement === document.body) button.focus({ preventScroll: true });
-  answered(content, byHand);
+  answered(content, byHand, say);
 }
 
-function answered(content, byHand) {
+function answered(content, byHand, say) {
   const result = $("c-result");
   put(result, content);
   result.scrollTop = result.scrollLeft = 0;
+  // the panel's own first line: how many rows and how long, or the error
+  if (say) announce(result.firstElementChild.textContent);
   if (!byHand) return;
   result.firstElementChild.classList.add("is-new");
   reveal(result);
