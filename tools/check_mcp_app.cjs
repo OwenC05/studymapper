@@ -253,6 +253,12 @@ async function main() {
   await frame.locator(".sent", { hasText: "Sent C to the chat." }).waitFor({ timeout: 5000 });
   const keyed = await messagesSince(keyFrom);
   check(keyed.length === 1 && keyed[0].content[0].text === "C", 'the key C sends "C"');
+  await page.evaluate(() => window.tellView("ui/notifications/host-context-changed", { theme: "dark" }));
+  await page.waitForTimeout(100);
+  const themed = await inView(() => [document.documentElement.getAttribute("data-theme"),
+    getComputedStyle(document.body).backgroundColor]);
+  check(themed[0] === "dark" && themed[1] === "rgb(38, 38, 36)",
+    `it takes a new theme from ui/notifications/host-context-changed (${themed.join(", ")})`);
   const ping = await page.evaluate(() => window.askView("ping"));
   check(ping.result && Object.keys(ping.result).length === 0 && !ping.error, "it answers ping with {}");
   const teardown = await page.evaluate(() => window.askView("ui/resource-teardown", { reason: "check" }));

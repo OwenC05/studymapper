@@ -144,6 +144,11 @@ window.hostLog = [];
       send({ jsonrpc: "2.0", id: id, method: method, params: params || {} });
     });
   };
+  // Tell the view something, as a host does when its theme changes.
+  window.tellView = function (method, params) {
+    log({ from: "host", method: method });
+    send({ jsonrpc: "2.0", method: method, params: params || {} });
+  };
 })();
 </script>
 </body>
