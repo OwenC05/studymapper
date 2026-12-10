@@ -950,12 +950,39 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
       // that needs Relate says why, with a way to try again; the checks need no Relate.
       for (const kind of live ? [] : ["lose", "short"]) {
         fault = kind;
-        const faulty = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-        faulty.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
-        watch(faulty, `the page with the "${kind}" fault`);
-        await faulty.goto(base);
-        await faulty.waitForFunction(() => window.__studymapper && (window.__studymapper.ready || window.__studymapper.error),
-          null, { timeout: 120000 });
+        // The page with the fault has 30 s to say ready or error. If it says neither, the log gets what it shows
+        // and what it was still fetching, the page is closed and a fresh one is tried, once. So one stall is seen
+        // in the log and costs half a minute, and a second one fails the run. (The page waits on its worker with
+        // no time limit: a fetch or a start in the worker that never settles leaves it saying neither.)
+        let faulty = null;
+        for (let attempt = 1; attempt <= 2 && !faulty; attempt += 1) {
+          const tried = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+          const fetching = new Set();
+          tried.on("request", (r) => fetching.add(r.url()));
+          for (const over of ["requestfinished", "requestfailed"]) tried.on(over, (r) => fetching.delete(r.url()));
+          tried.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
+          watch(tried, `the page with the "${kind}" fault${attempt > 1 ? ", second try" : ""}`);
+          await tried.goto(base);
+          const started = await tried.waitForFunction(() => window.__studymapper && (window.__studymapper.ready || window.__studymapper.error),
+            null, { timeout: 30000 }).then(() => true, () => false);
+          if (started) { faulty = tried; break; }
+          const shows = await Promise.race([
+            tried.evaluate(() => ({
+              engine: (document.getElementById("engine")?.textContent || "").replace(/\s+/g, " ").trim(),
+              state: window.__studymapper === undefined ? "undefined" : JSON.stringify(window.__studymapper),
+            })),
+            new Promise((r) => setTimeout(() => r({ engine: "(the page did not answer in 5 s)", state: "not read" }), 5000)),
+          ]).catch((e) => ({ engine: "(not read)", state: `not read: ${told(e)}` }));
+          const open = [...fetching].map((u) => new URL(u).pathname).join(", ") || "nothing it had asked for from the page";
+          console.log(`    the page with the "${kind}" fault said neither ready nor error in 30 s (try ${attempt} of 2): #engine reads “${shows.engine}”, window.__studymapper is ${shows.state}, and it was still fetching ${open}`);
+          tried.removeAllListeners("close");   // the script closes this one itself
+          await tried.close();
+        }
+        if (!faulty) {
+          fail(`the page with the "${kind}" fault did not start: twice it said neither ready nor error in 30 s`);
+          fault = null;
+          continue;
+        }
         if (kind === "lose") {
           const copy = await faulty.evaluate(() => window.__studymapper.checked);
           const shown = await faulty.textContent("#engine");
