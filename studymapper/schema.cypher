@@ -47,6 +47,8 @@ CREATE CONSTRAINT related_to_passage IF NOT EXISTS FOR ()-[r:RELATED_TO]-() REQU
 CREATE CONSTRAINT related_to_phrase IF NOT EXISTS FOR ()-[r:RELATED_TO]-() REQUIRE r.phrase IS NOT NULL;
 CREATE CONSTRAINT mentions_quote IF NOT EXISTS FOR ()-[r:MENTIONS]-() REQUIRE r.quote IS NOT NULL;
 
-// Search: words in a passage's heading or text, and a student's answers by time.
+// Search: words in a passage's heading or text. The index on an answer's time is for finding answers by
+// time alone, across students. No query here uses it yet: each one reaches a student's answers from the
+// student and filters by time after that.
 CREATE FULLTEXT INDEX passage_text IF NOT EXISTS FOR (n:Passage) ON EACH [n.heading, n.text];
 CREATE INDEX attempt_at IF NOT EXISTS FOR (n:Attempt) ON (n.atMs);

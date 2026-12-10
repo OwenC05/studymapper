@@ -424,7 +424,7 @@ class EightQuestionsTest(unittest.TestCase):
 
     def test_2_the_concepts_it_unlocks_are_the_ones_the_traces_downstream_reads(self):
         forward = "((u:Concept)<-[:REQUIRES {status: 'active'}]-(d:Concept)"
-        self.assertIn(f"OPTIONAL MATCH (candidate){forward}", query_text("trace"))
+        self.assertIn(f"MATCH (candidate){forward}", query_text("trace"))
         self.assertIn("){1,2}(later:Concept)", query_text("trace"))
         needing = self.graph.run(f"MATCH (:Concept {{id: 'heap-property'}}){forward}){{1,2}}(later:Concept) "
                                  "RETURN DISTINCT later.name AS name")

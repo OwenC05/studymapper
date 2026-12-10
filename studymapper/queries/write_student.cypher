@@ -1,4 +1,4 @@
-// A student and their study sessions. `invented` is true for the example's student, Sam.
+// A student and their study sessions. Every student written here is marked `invented: true`: all are made up.
 CREATE (s:Student {id: $student.id, name: $student.name, about: $student.about, invented: true})
 WITH s
 UNWIND $sessions AS se
