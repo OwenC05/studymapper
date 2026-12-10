@@ -105,7 +105,7 @@ export const plural = (n, one, many = `${one}s`) => `${word(n)} ${n === 1 ? one 
 export const Word = (n) => { const w = word(n); return w[0].toUpperCase() + w.slice(1); };
 export const lowerFirst = (s) => (s ? s[0].toLowerCase() + s.slice(1) : s);
 export const BOOK = { ods: "Open Data Structures", erickson: "Algorithms" };
-export const KIND = { uses: "uses it", assumes: "assumes it is known" };
+export const KIND = { uses: "the text uses it", assumes: "the text assumes it" };
 export function conceptName(id) { const c = app.concepts.get(id); return c ? c.name : id; }
 export const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 

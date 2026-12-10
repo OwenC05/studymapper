@@ -168,20 +168,31 @@
             <div class="sm-overlay-top">
               <div id="t-controls" class="sm-controls"></div>
               <p id="t-cuts" class="sm-cuts" aria-live="polite"></p>
+              <p id="t-picked" class="sm-picked"></p>
             </div>
+            <!-- the key: always open beside the graph; on a phone trace.js folds it under its word, to leave the graph room -->
+            <details class="sm-key" id="t-key" open>
+            <summary>Key</summary>
             <ul class="sm-legend" aria-label="Key">
               <li><i class="k k--start"></i>The question's concept</li>
-              <li><i class="k k--suspect"></i>Suspected</li>
+              <li><i class="k k--top"></i>The likely gap</li>
+              <li><i class="k k--suspect"></i>? Suspected</li>
               <li><i class="k k--unclear"></i>Unclear</li>
-              <li><i class="k k--cleared"></i>Ruled out</li>
+              <li><i class="k k--untested"></i>No answers yet</li>
+              <li><i class="k k--cleared"></i>✓ Ruled out</li>
+              <li><i class="k k--arrow"></i>Arrow: points to what is needed</li>
               <li><i class="k k--lit"></i>The chain to the picked one</li>
             </ul>
+            </details>
           </div>
         </div>
       </div>
-      <div class="grid sm-row2">
-        <article class="span-7 sm-card sm-card--scroll" id="t-evidence" aria-live="polite" tabindex="0" aria-label="The evidence for the picked concept"></article>
-        <article class="span-5 sm-card sm-card--code" id="t-query" tabindex="-1"></article>
+      <div class="group">
+        <p class="sm-row2-lead">Why the picked concept: each link to it in the book's words, Sam's answers about it, and the query that found it.</p>
+        <div class="grid sm-row2">
+          <article class="span-7 sm-card sm-card--scroll" id="t-evidence" aria-live="polite" tabindex="0" aria-label="The evidence for the picked concept"></article>
+          <article class="span-5 sm-card sm-card--code" id="t-query" tabindex="-1"></article>
+        </div>
       </div>
     </div>
   </section>

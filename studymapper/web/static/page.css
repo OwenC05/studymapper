@@ -99,7 +99,7 @@
 .sm-frame :where(button) { cursor: pointer; }
 .sm-frame :where(p, h3, h4) { margin: 0; }
 .sm-frame :where(code) { font-family: var(--font-mono); font-size: .92em; }
-.sm-trace { grid-template-columns: minmax(0, 3.3fr) minmax(0, 8.7fr); }
+.sm-trace { grid-template-columns: minmax(0, 3.7fr) minmax(0, 8.3fr); }   /* the side holds the chain in words and the cut */
 .sm-study { grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); }
 .sm-map { grid-template-columns: minmax(0, 8.4fr) minmax(0, 3.6fr); grid-template-rows: auto minmax(0, 1fr); }
 .sm-map > .sm-toolbar { grid-column: 1 / -1; }
@@ -135,8 +135,10 @@
 .sm-quote figcaption a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--sm-line-2); }
 
 /* ---------------------------------------------------------------- the trace */
-.sm-pane--side { padding: 18px 18px 24px; display: flex; flex-direction: column; gap: 18px; }
-.sm-question .stem { font-size: 15px; line-height: 1.5; margin-top: 6px; }
+/* kept close, so that at 1440 by 900 the first screen holds the question, the verdict, its chain, the cut
+   and the line that says the gap is the planted one */
+.sm-pane--side { padding: 14px 18px 24px; display: flex; flex-direction: column; gap: 14px; }
+.sm-question .stem { font-size: 14.5px; line-height: 1.5; margin-top: 6px; }
 .sm-answers { display: grid; gap: 6px; margin-top: 12px; }
 .sm-answer { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; padding: 8px 10px; border-radius: 10px; font-size: 13.5px; line-height: 1.45; box-shadow: inset 0 0 0 1px var(--u-line); }
 .sm-answer b { font-weight: 500; }
@@ -145,30 +147,32 @@
 .sm-answer--right { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--p-accent) 45%, transparent); }
 .sm-answer--right .mk { background: var(--p-accent); color: #ffffff; }
 .sm-answer .belief { color: var(--p-muted); margin-top: 4px; font-size: 13px; }
-.sm-more { margin-top: 8px; font-size: 13px; }
+.sm-more { margin-top: 6px; font-size: 13px; }
 .sm-more summary { color: var(--p-accent); cursor: pointer; font-weight: 500; width: fit-content; }
 .sm-more[open] summary { margin-bottom: 6px; }
 .sm-more p + p { margin-top: 6px; }
 
-.sm-verdict { padding-top: 16px; border-top: 1px solid var(--u-line); }
+.sm-verdict { padding-top: 12px; border-top: 1px solid var(--u-line); }
 .sm-verdict .verdict-lead { font-size: 13px; color: var(--p-muted); }
-.sm-verdict .verdict-name { font: var(--display-weight) 30px/1.08 var(--font-display); letter-spacing: -0.025em; color: var(--p-accent); margin: 6px 0 8px; }
+.sm-verdict .verdict-name { font: var(--display-weight) 30px/1.08 var(--font-display); letter-spacing: -0.025em; color: var(--p-accent); margin: 4px 0 6px; }
 .sm-verdict.none .verdict-name { color: var(--p-ink); font-size: 24px; }
-.sm-verdict .verdict-why { font-size: 14px; }
-.sm-verdict .verdict-check { display: flex; gap: 8px; margin-top: 10px; padding: 8px 10px; border-radius: 10px; font-size: 13.5px; background: var(--sm-tint); }
+.sm-verdict .verdict-why { margin-top: 6px; font-size: 13.5px; }
+.sm-verdict .verdict-check { display: flex; gap: 8px; margin-top: 8px; padding: 5px 10px; border-radius: 10px; font-size: 13px; line-height: 1.4; background: var(--sm-tint); }
 .sm-verdict .verdict-check.nomatch { background: var(--sm-fill); }
 .sm-verdict .verdict-found { margin-top: 10px; font-size: 13px; color: var(--p-muted); }
 /* the chain in words under the verdict: a line for the question's concept, then one for each link back */
-.sm-path { margin: 0 0 8px; padding: 0; list-style: none; font-size: 13.5px; line-height: 1.4; }
+.sm-path { margin: 0; padding: 0; list-style: none; font-size: 13.5px; line-height: 1.4; }
 .sm-path li { position: relative; padding-left: 18px; }
-.sm-path li + li { margin-top: 3px; }
+.sm-path li + li { margin-top: 2px; }
 .sm-path li + li::before { content: "↓"; content: "↓" / ""; position: absolute; left: 2px; color: var(--p-accent); font-weight: 500; }
 .sm-path b { font-weight: 500; }
 .sm-path li:last-child b { color: var(--p-accent); }
 .sm-verdict .verdict-next { margin-top: 8px; font-size: 13.5px; }
-.sm-verdict .verdict-cut { margin-top: 10px; }
+.sm-verdict .verdict-cut { margin-top: 8px; }
+.sm-verdict .verdict-cut .sm-btn { height: 30px; padding: 0 12px; font-size: 13px !important; }
+@media (pointer: coarse) { .sm-verdict .verdict-cut .sm-btn { height: 44px; padding: 0 16px; } }   /* a thumb's target */
 /* after a link is cut or put back: what the verdict was, and a tint on the name that fades as it is read */
-.sm-verdict .verdict-was { margin: -2px 0 8px; font-size: 13px; color: var(--p-muted); }
+.sm-verdict .verdict-was { margin: -2px 0 6px; font-size: 13px; color: var(--p-muted); }
 .sm-verdict .verdict-name.is-new { border-radius: 6px; animation: sm-flag 1400ms ease-out; }
 @keyframes sm-flag { 0%, 35% { background-color: var(--sm-tint-2); } 100% { background-color: transparent; } }
 .sm-verdict:focus { outline: none; }
@@ -184,14 +188,21 @@
 .sm-controls label { font-size: 13px; color: var(--p-muted); white-space: nowrap; }
 .sm-controls input[type="range"] { width: 170px; margin: 0; accent-color: var(--p-accent); cursor: pointer; }
 .sm-controls output { min-width: 17ch; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sm-question .sm-answer--sam { margin-top: 10px; }
+.sm-question .sm-answer--sam { margin-top: 8px; }
 .sm-more .sm-answer { margin: 2px 0 8px; }
 
 .sm-cands h3 { font-size: 14px; font-weight: 500; padding-top: 16px; border-top: 1px solid var(--u-line); }
 .sm-cands h3 .count, .sm-cands h4 .note { color: var(--p-muted); font-weight: 400; }
+/* what "for" and "against" count, said once over the list that uses them */
+.sm-cands .cands-how { margin-top: 6px; font-size: 13px; color: var(--p-muted); }
+.sm-cands .cands-how b { font-weight: 500; color: var(--p-ink); }
 .sm-cands h4 { font-size: 13px; font-weight: 500; margin: 14px 0 4px; }
 .sm-cands h4 .note { display: block; font-size: 13px; }
 .sm-cands ul { display: grid; gap: 2px; }
+/* the ruled-out concepts, folded under their heading until asked for */
+.sm-cands .cands-more > summary { margin: 14px 0 4px; cursor: pointer; }
+.sm-cands .cands-more > summary h4 { display: inline; margin: 0; }
+@media (pointer: coarse) { .sm-cands .cands-more > summary { padding: 8px 0; } }
 .cand { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; padding: 6px 8px; border-radius: 8px; text-align: left; font-size: 13.5px; line-height: 1.35;
   transition: background-color 140ms ease, transform 140ms var(--ease-out); }
 .cand .tally { color: var(--p-muted); font-size: 13px; white-space: nowrap; }
@@ -203,14 +214,30 @@
 .sm-legend { position: absolute; left: 12px; bottom: 12px; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px 14px; max-width: calc(100% - 150px);
   margin: 0; padding: 7px 12px; list-style: none; border-radius: 10px; background: rgb(255 255 255 / .92); box-shadow: 0 0 0 1px var(--u-line); font-size: 13px; color: var(--p-muted); }
 .sm-legend li { display: inline-flex; align-items: center; gap: 6px; }
+/* the trace's key is a list that a phone folds away; anywhere wider it has no word to press */
+.sm-key > summary { display: none; }
 .k { display: inline-block; width: 18px; height: 12px; border-radius: 6px; border: 1px solid #c9ccd3; background: #ffffff; }
 .k--start { background: var(--p-ink); border-color: var(--p-ink); }
 .k--suspect { background: var(--sm-tint); border: 1.5px solid var(--p-accent); }
-.k--unclear { border-color: #8d9098; }
+/* the trace's key takes the graph's own line colours, mixed as graph.js mixes them */
+.k--unclear { border-color: color-mix(in srgb, var(--p-ink) 65%, #ffffff); }
 .k--cleared { background: #f2f3f5; border-color: #f2f3f5; }
 .k--lit { height: 0; border: 0; border-top: 2.5px solid var(--p-accent); border-radius: 0; }
+.k--top { background: var(--p-accent); border-color: var(--p-accent); }
+.k--untested { border-style: dashed; border-color: color-mix(in srgb, var(--p-ink) 50%, #ffffff); }
+.k--arrow { position: relative; width: 20px; height: 0; margin-right: 3px; border: 0; border-top: 1.5px solid color-mix(in srgb, var(--p-ink) 50%, #ffffff); border-radius: 0; }
+.k--arrow::after { content: ""; position: absolute; right: -3px; top: -4.25px; border: 3.5px solid transparent; border-right: 0; border-left: 6px solid color-mix(in srgb, var(--p-ink) 50%, #ffffff); }
 .sm-cuts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; font-size: 13px; }
 .sm-cuts:empty { display: none; }
+.sm-cuts .sm-go { white-space: nowrap; }
+/* what a tap on the graph picked, and the way down to its evidence: shown where the evidence is a screen below */
+.sm-picked { display: none; }
+@media (max-width: 1023px) {
+  .sm-picked:not(:empty) { display: flex; flex-wrap: wrap; gap: 2px 12px; flex: 1 1 100%; margin: 0; padding: 7px 12px; border-radius: 14px; font-size: 13px; background: #ffffff; box-shadow: 0 0 0 1px var(--u-line), 0 6px 16px -10px rgb(16 32 80 / .35); }
+  .sm-picked b { font-weight: 500; }
+  .sm-picked a { position: relative; white-space: nowrap; }
+  .sm-picked a::after { content: ""; position: absolute; inset: -12px -8px; }
+}
 .sm-cuts .cut { display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 14px; background: #ffffff; box-shadow: 0 0 0 1px var(--u-line), 0 6px 16px -10px rgb(16 32 80 / .35); }
 
 .sm-row2 { margin-top: 0; }
@@ -221,6 +248,10 @@
 .sm-card--scroll { overflow: auto; overscroll-behavior: contain; }
 .sm-card .chip { display: inline-flex; margin-top: 8px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 500; background: #ffffff; box-shadow: inset 0 0 0 1px var(--sm-line); }
 .sm-card .chip.v-suspect { color: var(--p-accent); box-shadow: inset 0 0 0 1.5px var(--p-accent); }
+/* the counts behind the chip, split as the query counts them */
+.sm-card .ev-split { max-width: 74ch; margin-top: 10px; font-size: 14px; }
+/* one line over the second screen's two cards, saying what they are */
+.sm-row2-lead { margin: 0 0 var(--s-4); font-size: 15px; color: var(--muted); }
 .sm-chain { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
 .sm-chain .link-line b { font-weight: 500; }
 .sm-chain .link-line .kind { color: var(--p-muted); }
@@ -256,6 +287,7 @@
 .sm-params .p b { font-weight: 500; color: var(--p-accent); }
 .sm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .sm-timing { font-variant-numeric: tabular-nums; }
+.sm-timing.is-new { border-radius: 4px; animation: sm-flag 1400ms ease-out; }   /* the query has just run again */
 
 /* ---------------------------------------------------------------- the statement */
 .sm-statement__host { max-width: none; }
@@ -580,6 +612,10 @@ button.sm-go { background: none; }
   .sm-controls input[type="range"] { flex: 1 1 120px; width: auto; height: 44px; }
   .sm-legend { position: static; grid-column: 1; grid-row: 3; max-width: none; margin: 0; border-radius: 0; box-shadow: none; padding: 8px 12px; background: transparent; }
   .sm-zoom { position: static; grid-column: 2; grid-row: 3; align-self: end; margin: 0 10px 10px 0; }
+  /* the trace's key: its word beside the zoom buttons, its list under the word when asked for */
+  .sm-key { grid-column: 1; grid-row: 3; align-self: end; min-width: 0; font-size: 13px; }
+  .sm-key > summary { display: list-item; width: fit-content; min-height: 44px; padding: 0 14px; line-height: 44px; font-weight: 500; cursor: pointer; }
+  .sm-key > .sm-legend { padding: 0 12px 10px 14px; }
   .sm-study { grid-template-rows: auto 500px; }
   .sm-stage { padding: 18px 16px 24px; }
   .sm-stage .stem { font-size: 19px; }
