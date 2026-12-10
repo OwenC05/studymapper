@@ -1,6 +1,6 @@
 // The page: start Relate, load what every section needs, then start each section as it comes near the
 // screen (or as its address is opened), so the first screen is not kept waiting by the last.
-import { app, fetchJSON, run, put, h, $, msText, reducedMotion } from "./util.js";
+import { app, fetchJSON, run, put, h, $, msText } from "./util.js";
 import { startEngine, CopyError } from "./engine.js";
 import * as trace from "./trace.js";
 import * as study from "./study.js";
@@ -109,19 +109,10 @@ function reachedFigure() {
 }
 reachedFigure();
 
-// The query itself, on that screen, is for the trace view to fill and show.
-if (!$("st-core")) {
-  const core = document.createElement("pre");
-  core.id = "st-core";
-  core.className = "sm-cypher sm-cypher--wrap";
-  core.hidden = true;
-  document.querySelector("#statement .sm-facts").before(core);
-}
-
 // A time of a second or more reads better in seconds.
 const took = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${msText(ms)} ms`);
 
-// Once Relate is ready: what runs the page, and, quietly, that its copy of the store was checked.
+// Once Relate is ready: what runs the page, and, quietly, that its copy's counts were checked.
 function engineLine() {
   const e = app.engine;
   if (e.kind === "wasm") {
@@ -180,7 +171,7 @@ function watch() {
 // openInConsole() in util.js: the console loads the query, then comes into view.
 window.addEventListener("studymapper:open", async () => {
   if (started.has("query")) consoleView.shown(); else await ensure("query");
-  $("query").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+  $("query").scrollIntoView({ behavior: "auto", block: "start" });   // thousands of pixels: jump, do not glide
   history.replaceState(null, "", "#query");
 });
 
