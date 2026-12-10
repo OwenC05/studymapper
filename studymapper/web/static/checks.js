@@ -31,12 +31,21 @@ const METHODS = {
   evidenceEarlier: "the trace's counts on earlier concepts, no links",
 };
 
+// A lead that the figures do not hold up: each share lies inside the other's 95% interval. Said from the
+// two counts and their intervals, so it goes when the benchmark's figures no longer say it.
+function level(a, b) {
+  const inside = (x, y) => y.wilson95 && x.count / x.of >= y.wilson95[0] && x.count / x.of <= y.wilson95[1];
+  const lead = Math.abs(a.count - b.count);
+  if (!lead || !inside(a, b) || !inside(b, a)) return "";
+  return `. About level: a lead of ${lead} ${lead === 1 ? "student" : "students"}, and the 95% intervals overlap (${band(a)} and ${band(b)})`;
+}
+
 // One case as a row: what the trace found, and the best any other method did on the same students.
 function caseRow(methods, label) {
   const { trace, ...others } = methods;
   const most = Math.max(...Object.values(others).map((m) => m.found.count));
   const [first, ...tied] = Object.keys(others).filter((k) => others[k].found.count === most);
-  return h`<tr><td>${label}</td><td class="num">${trace.found.count}</td><td><b>${most}</b>, ${METHODS[first] || first}${tied.length ? ` (${tied.length} more tie)` : ""}</td></tr>`;
+  return h`<tr><td>${label}</td><td class="num">${trace.found.count}</td><td><b>${most}</b>, ${METHODS[first] || first}${tied.length ? ` (${tied.length} more tie)` : ""}${level(trace.found, others[first].found)}</td></tr>`;
 }
 
 // The trace against counting misunderstandings, worked out from the two figures. A lead is never shown bare:
@@ -53,7 +62,7 @@ export async function start() {
     fetchJSON("data/review/links-1.json"), fetchJSON("data/review/links-2.json"),
     fetchJSON("data/review/recall-1.json"), fetchJSON("data/benchmark/results.json"),
   ]);
-  const r = recall.result;
+  const r = recall.result, dropped = counted(second.droppedResult);
   put($("checks-links"), h`<h3>The links, judged by three models</h3>
     <p class="lede">Opus 5.5, Sonnet 5.5 and Fable 5.2 each judged random samples of the links against the passage they come from, without seeing one another's verdicts; the majority decides. After the first check the prompt was made stricter and the map made again.</p>
     <table class="sm-table"><thead><tr><th scope="col">Sample</th><th scope="col">Judged right</th><th scope="col">95% interval</th></tr></thead><tbody>
@@ -61,6 +70,7 @@ export async function start() {
       ${row("Stricter prompt", counted(second.result))}
       ${row("Links the stricter prompt dropped", counted(second.droppedResult), true)}
     </tbody></table>
+    <p class="sm-note-line">The third row is not a failure rate. Of the ${dropped.of} sampled links that the stricter prompt dropped, the models judged ${dropped.of - dropped.count} wrong and ${dropped.count} right: most of what it dropped was wrong.</p>
     <p class="sm-note-line">For ${recall.concepts.length} concepts drawn at random, the same models listed what each needs first, without seeing the map. Of the ${r.reference} needs at least two agreed on, the map links ${r.linked} directly and reaches ${r.reached} along its links in use.</p>
     <p class="sm-note-line">These are models' checks, not a person's, and a Claude model also proposed the links, so the figures may flatter the map. Every vote and reason is in <code>data/review/</code>.</p>`);
 

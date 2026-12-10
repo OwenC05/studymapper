@@ -405,6 +405,8 @@ footer.closing > .wrap { grid-template-columns: minmax(0, 1fr); }   /* or the cl
 .sm-pane--detail .muted { color: var(--p-muted); font-size: 14px; margin-top: 10px; }
 .sm-links { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .sm-links details summary { font-size: 13px; color: var(--p-muted); cursor: pointer; width: fit-content; }
+/* the link picked on the graph: its row in the panel, on a pale ground */
+#m-detail .is-picked { border-radius: 6px; background: color-mix(in oklab, var(--p-accent) 9%, transparent); box-shadow: 0 0 0 6px color-mix(in oklab, var(--p-accent) 9%, transparent); }
 .sm-go { padding: 0; font-weight: 500; color: var(--p-accent) !important; text-decoration: underline !important; text-underline-offset: 3px; text-decoration-color: color-mix(in oklab, var(--p-accent) 35%, transparent) !important; text-align: left; }
 @media (hover: hover) and (pointer: fine) { .sm-go:hover { text-decoration-color: currentColor !important; } }
 .sm-inline { line-height: 1.7; }
@@ -447,7 +449,8 @@ footer.closing > .wrap { grid-template-columns: minmax(0, 1fr); }   /* or the cl
 .sm-passage h3 { font-size: 20px; }
 .sm-passage .uses { position: absolute; left: 24px; right: 24px; bottom: 16px; font-size: 13px; color: var(--p-muted); }
 /* a quote the map keeps is underlined, so the passage still reads as one */
-.sm-passage mark { background: none; color: inherit; text-decoration: underline; text-decoration-color: var(--p-accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+/* a quote the map keeps: shaded, never underlined, so that it is not taken for a link */
+.sm-passage mark { background: color-mix(in oklab, var(--p-accent) 13%, transparent); color: inherit; text-decoration: none; border-radius: 2px; padding-block: 1px; cursor: help; }
 .sm-store { width: 100%; border-collapse: collapse; font-size: 14px; }
 .sm-store td { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .sm-store td.num { text-align: right; font-variant-numeric: tabular-nums; }
