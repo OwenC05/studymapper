@@ -304,10 +304,8 @@ a.hero__art:focus-visible { border-radius: var(--r-lg); }
    rest of the screen: the bar, the headline and its two lines, the buttons, the three figures and the edges. */
 .sm-core .sm-cypher { padding: 18px 22px; font-size: clamp(12.5px, 1.25vw, 18px); background: var(--sm-fill); box-shadow: inset 0 0 0 1px var(--sm-line);
   max-height: max(236px, calc(100svh - 566px)); overflow-y: auto; }
-.sm-core__note { margin: 10px 0 0; font-size: var(--t-small); color: var(--muted); }
-/* under those lines: the two ways on, and beside them how much of the query the lines are */
-.sm-core__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); margin-top: var(--s-4); }
-.sm-core__acts > .btn-row, .sm-core__acts > .sm-core__note { margin: 0; }
+/* under those lines, the two ways on: the console, and the whole query in the trace's row */
+.sm-core__acts { margin: var(--s-4) 0 0; }
 .sm-facts { margin: auto 0 0; padding-top: var(--s-5); padding-bottom: 6px; }   /* the stats' glyphs reach 3px under their line box */
 
 .sm-facts dt { font-size: var(--t-small); color: var(--muted); }
