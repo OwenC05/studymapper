@@ -127,10 +127,11 @@ class StudyWritesTest(unittest.TestCase):
     def test_an_explanation_is_kept_on_its_session_and_concept_and_nothing_counts_it(self):
         before = self.read()
         write = page_statement("WRITE_EXPLANATION")
-        # with two points ticked, and with none: the node and its two links are written either way
-        for number, covered in ((1, [1, 3]), (2, [])):
+        # saved as it is compared; then two points ticked on the first, and none on the second
+        for number in (1, 2):
             self.rows(write, {"session": "visit", "concept": SAM["gap"], "id": f"visit-{number}", "atMs": self.later,
-                              "text": "No value is smaller than its parent's.", "covered": covered})
+                              "text": "No value is smaller than its parent's."})
+        self.rows(page_statement("WRITE_COVERS"), {"id": "visit-1", "covered": [1, 3]})
         kept = self.rows(
             "MATCH (:Student {id: $s})-[:HAD]->(se:Session)-[:WROTE]->(e:Explanation)-[:EXPLAINS]->(c:Concept) "
             "RETURN e.id AS id, se.id AS session, c.id AS concept, e.text AS text, "
@@ -140,6 +141,53 @@ class StudyWritesTest(unittest.TestCase):
                          [("visit-1", "visit", SAM["gap"], [1, 3]), ("visit-2", "visit", SAM["gap"], [])])
         self.assertEqual(kept[0]["text"], "No value is smaller than its parent's.")
         self.assertEqual(self.read(), before)
+
+
+def static(name):
+    return (STATIC_DIR / name).read_text(encoding="utf-8")
+
+
+def first_group(pattern, source):
+    """The first group of a pattern that has to be there."""
+    match = re.search(pattern, source)
+    assert match, f"{pattern} is not in the file"
+    return match.group(1)
+
+
+def stated(source, name):
+    """A number study.js or explore.js holds under a name."""
+    return float(first_group(rf"\b{name} = ([0-9.]+)", source))
+
+
+class StudyWordsTest(unittest.TestCase):
+    """What the study section says about rules that live elsewhere, held to where they live."""
+
+    def test_the_sentences_about_the_trace_take_their_numbers_from_its_parameters(self):
+        code = "\n".join(re.sub(r"(^|\s)//.*", "", line) for line in static("study.js").splitlines())
+        # no count the rule turns on is written into a sentence: the page says the $need and $clear it passed
+        self.assertEqual(re.findall(r"(?i)\b(?:two|three)\b|\b[2-9] (?:more|right|wrong|answers?)\b", code), [])
+        for said in("S.need = params.need", "S.clear = params.clear", "word(S.need)", "word(S.clear)"):
+            self.assertIn(said, code)
+
+    def test_the_figures_it_quotes_are_the_ones_in_force(self):
+        study = static("study.js")
+        self.assertEqual(stated(study, "SHOWN"), stated(static("explore.js"), "SHOWN"))
+        step = stated(study, "SCORE_STEP")
+        self.assertIn(f"{1 - step:g} * score + {step:g} * x", query_text("mastery"))
+        self.assertIn(f"[0..{stated(study, 'READY_LAST'):g}]", query_text("ready_next"))
+
+    def test_a_link_is_labelled_as_the_trace_labels_it(self):
+        labels = re.findall(r'"([^"]+)"', first_group(r"const CHECKED = \{([^}]*)\};", static("study.js")))
+        self.assertEqual(len(labels), 2)
+        for label in labels:
+            self.assertIn(label, static("trace.js"))
+
+    def test_every_quote_the_reading_step_underlines_is_in_its_passage(self):
+        with Graph(EXAMPLE_STORE, read_only=True) as graph:
+            rows = graph.run("MATCH (p:Passage)-[i:INTRODUCES]->(c:Concept) "
+                             "RETURN c.id AS concept, p.text AS text, i.quote AS quote")
+        self.assertTrue(rows)
+        self.assertEqual([r["concept"] for r in rows if r["quote"] not in r["text"]], [])
 
 
 class LinkCheckTest(unittest.TestCase):
