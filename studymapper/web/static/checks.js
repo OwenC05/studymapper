@@ -39,12 +39,13 @@ function caseRow(methods, label) {
   return h`<tr><td>${label}</td><td class="num">${trace.found.count}</td><td><b>${most}</b>, ${METHODS[first] || first}${tied.length ? ` (${tied.length} more tie)` : ""}</td></tr>`;
 }
 
-// What the walk adds over counting misunderstandings, worked out from the two figures.
+// The trace against counting misunderstandings, worked out from the two figures. A lead is never shown bare:
+// where it comes from and how its rule was chosen follow it.
 function againstTheCount(walk, count) {
   const adds = "the walk adds the chain and the book's words for each link.";
   if (walk === count) return `That count finds as many; ${adds}`;
-  if (walk > count) return `Walking back finds ${walk - count} more ${walk - count === 1 ? "gap" : "gaps"} than that count.`;
-  return `That count finds ${count - walk} more than walking back does; ${adds}`;
+  if (walk < count) return `That count finds ${count - walk} more than the trace does; ${adds}`;
+  return h`The trace finds ${walk - count} more ${walk - count === 1 ? "gap" : "gaps"} than that count. <span class="sm-caveat">Read that lead with care: it comes from how the trace ranks suspects, a rule chosen after the first run, and every invented student here is scripted in the way that ranking rewards. <a class="sm-link" href="https://github.com/OwenC05/studymapper/blob/main/docs/benchmark.md#how-the-rule-was-chosen">Where the lead comes from</a></span>`;
 }
 
 export async function start() {
@@ -79,5 +80,5 @@ export async function start() {
       <thead><tr><th scope="col">Case</th><th scope="col">Trace</th><th scope="col">Best other method</th></tr></thead>
       <tbody>${added.map(([name, label]) => caseRow(bench.cases[name].methods, label))}</tbody></table>` : ""}
     <p class="sm-note-line">With no gap planted, the right result is to suspect nothing: the trace did so for ${none.declined.count} of ${none.declined.of} and wrongly suspected a concept for ${none.accused.count}. Where only one route led to the gap, cutting a link on it changed the result for ${cut.diagnosisChanged.count === cut.cuts ? `all ${cut.cuts}` : `${cut.diagnosisChanged.count} of ${cut.cuts}`} students.</p>
-    <p class="sm-note-line">The students are made from the map the trace reads, so these figures are for answers built around planted gaps, not for real students. <a class="sm-link" href="https://github.com/OwenC05/studymapper#how-well-the-trace-finds-a-gap">The full benchmark</a></p>`);
+    <p class="sm-note-line">The students are made from the map the trace reads, so these figures are for answers built around planted gaps, not for real students. <a class="sm-link" href="https://github.com/OwenC05/studymapper#how-well-it-finds-a-gap">The full benchmark</a></p>`);
 }

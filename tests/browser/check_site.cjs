@@ -7,16 +7,20 @@
 // <site dir> is what `python -m studymapper build-site` made; it is served on 127.0.0.1. A URL, such as
 // https://owenc05.github.io/studymapper/, checks the published page instead. <page answers json> is what
 // page_answers.py printed. Once Relate has rebuilt the store in the tab, the page must have counted its copy
-// and found Python's totals; every page query is run by name with the Python run's parameters and its rows
-// compared; the trace must name the gap the script planted;
-// the map, how it was made and the console must draw; and an answer given in the study section must be
-// written into the tab's store and read back by the page's own query. Exits 1 on any difference, page
-// error or timeout.
+// and found Python's totals, and its trace frame must have shown the rebuild's progress; every page query is
+// run by name with the Python run's parameters and its rows compared; the trace must name the gap the script
+// planted; the map, how it was made and the console must draw; the page must go on drawing while the console
+// runs a slow query; a site folder's page must catch a fault put into Relate; and an answer given in the study
+// section must be written into the tab's store and read back by the page's own query. Exits 1 on any
+// difference, page error or timeout.
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const [modulesDir, site, answersFile, ...wanted] = process.argv.slice(2);
+const [modulesDir, site, answersFile, ...given] = process.argv.slice(2);
+// engine=page, after the browsers, opens the page with ?engine=page: Relate on the page's own thread, no worker.
+const ownThread = given.includes("engine=page");
+const wanted = given.filter((a) => a !== "engine=page");
 const browsers = wanted.length ? wanted : ["webkit"];
 const pw = require(path.resolve(modulesDir, "playwright"));
 const live = /^https?:\/\//.test(site);
@@ -27,6 +31,32 @@ const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
   ".wasm": "application/wasm", ".woff2": "font/woff2", ".cypher": "text/plain; charset=utf-8", ".txt": "text/plain",
 };
+// Two faults for the page's self-check, put into what is served:
+//   "lose"   at the end of relate.js: the first write of the prerequisite links drops a row without an error;
+//   "short"  data/store.json with one link taken out, so every statement writes what it was given and only the
+//            counts can tell.
+let fault = null;
+const LOSE = `
+const __execute = RelateDb.prototype.execute;
+let __lost = false;
+RelateDb.prototype.execute = function (query, params) {
+  if (!__lost && params && query.includes("[:REQUIRES")) {
+    __lost = true;
+    const given = JSON.parse(params);
+    params = JSON.stringify({ ...given, rows: given.rows.slice(1) });
+  }
+  return __execute.call(this, query, params);
+};
+`;
+function served(pathname, data) {
+  if (fault === "lose" && pathname === "/relate/relate.js") return Buffer.concat([data, Buffer.from(LOSE)]);
+  if (fault === "short" && pathname === "/data/store.json") {
+    const store = JSON.parse(data);
+    store.steps.find((step) => step.of === "REQUIRES").p.rows.pop();
+    return Buffer.from(JSON.stringify(store));
+  }
+  return data;
+}
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://localhost");
   let file = path.resolve(root, "." + decodeURIComponent(url.pathname));
@@ -35,7 +65,7 @@ const server = http.createServer((req, res) => {
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); res.end(); return; }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
-    res.end(data);
+    res.end(served(url.pathname, data));
   });
 });
 
@@ -52,20 +82,49 @@ const TARGETS = {
 const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query", "#c-result table"]];
 
 (async () => {
-  let failed = false;
-  const fail = (text) => { failed = true; console.log(`    FAILED: ${text}`); };
+  let failed = false, fails = 0;
+  const fail = (text) => { failed = true; fails += 1; console.log(`    FAILED: ${text}`); };
   if (!live) await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  const base = live ? site.replace(/\/?$/, "/") : `http://127.0.0.1:${server.address().port}/`;
+  const base = (live ? site.replace(/\/?$/, "/") : `http://127.0.0.1:${server.address().port}/`)
+    + (ownThread ? "?engine=page" : "");
   for (const key of browsers) {
     const [label, type, opts] = TARGETS[key] || [];
     if (!label) { console.log(`unknown browser: ${key}`); failed = true; continue; }
     let browser;
+    // What the browser itself did, with times, printed when a run goes wrong: which page crashed or closed, whether
+    // the browser went away, console errors, failed requests and Relate's worker coming and going.
+    const events = [], died = new Set(), before = fails;
+    let broke = false;
+    const watch = (p, name) => {
+      const since = Date.now();   // just before its goto
+      const note = (text) => events.push(`+${Date.now() - since} ms after goto, ${name}: ${text}`);
+      p.on("crash", () => { died.add(`${name} crashed`); note("crashed"); });
+      p.on("close", () => { died.add(`${name} closed`); note("closed"); });
+      p.on("console", (m) => { if (m.type() === "error") note(`console error: ${m.text().slice(0, 300)}`); });
+      p.on("pageerror", (e) => note(`page error: ${String(e).slice(0, 300)}`));
+      p.on("requestfailed", (r) => note(`request failed: ${r.url()} ${r.failure()?.errorText || ""}`));
+      p.on("worker", (w) => { note("worker started"); w.on("close", () => note("worker closed")); });
+    };
     try {
       browser = await type().launch({ headless: true, ...opts });
+      const launched = Date.now();
+      browser.on("disconnected", () => {
+        died.add("the browser disconnected");
+        events.push(`+${Date.now() - launched} ms after launch, the browser disconnected`);
+      });
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      watch(page, "the page");
       const notes = [];
       page.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
       page.on("response", (r) => { if (r.status() >= 400) notes.push(`${r.status()} ${r.url()}`); });
+      // what the trace frame says while Relate loads
+      await page.addInitScript(() => {
+        window.__waits = [];
+        new MutationObserver(() => {
+          const said = document.querySelector("#t-question .sm-wait")?.textContent;
+          if (said && said !== window.__waits[window.__waits.length - 1]) window.__waits.push(said);
+        }).observe(document, { subtree: true, childList: true });
+      });
       const t0 = Date.now();
       await page.goto(base);
       await page.waitForFunction(() => window.__studymapper && (window.__studymapper.ready || window.__studymapper.error),
@@ -74,6 +133,8 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         checked: window.__studymapper.checked }));
       console.log(`${label} ${browser.version()}: ${state.error ? "Relate did not start" : `ready in ${Date.now() - t0} ms, engine ${state.engine}`}`);
       if (state.error) { fail(state.error); continue; }
+      if (page.workers().length !== (ownThread ? 0 : 1)) fail(`${page.workers().length} workers are running`);
+      else if (ownThread) console.log("    Relate runs on the page's own thread: no worker was started");
 
       // The page counts its copy of the store as it loads it: its totals must be Python's, and it must say so.
       const total = (name) => expected.results[name].reduce((sum, row) => sum + row.count, 0);
@@ -86,6 +147,10 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
       } else {
         fail(`the tab's copy was not checked: ${JSON.stringify(c)}; the page says: ${line}`);
       }
+      const waits = await page.evaluate(() => window.__waits);
+      const progress = waits.filter((w) => /^Rebuilding the example store in this tab: \d+ of \d+…$/.test(w));
+      if (progress.length) console.log(`    the trace frame showed the rebuild's progress (${progress.length} times)`);
+      else fail(`the trace frame never showed the rebuild's progress: ${JSON.stringify(waits)}`);
 
       const names = Object.keys(expected.results);
       let same = 0;
@@ -100,6 +165,75 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
       const verdict = (await page.textContent("#t-verdict .verdict-name")).trim();
       if (verdict === expected.verdict) console.log(`    the trace names ${verdict}, the gap the script planted`);
       else fail(`the trace names ${verdict}, not ${expected.verdict}`);
+
+      // The verdict gives its chain in words. Cutting the chain's last link moves the verdict and says what it
+      // pointed to before; putting the link back brings the planted gap back.
+      const chain = await page.$$eval("#t-verdict .sm-path li b", (bs) => bs.map((b) => b.textContent.trim()));
+      if (chain.length >= 2 && chain[chain.length - 1] === expected.verdict) console.log(`    its chain in words: ${chain.join(", which needs ")}`);
+      else fail(`the verdict's chain does not end at ${expected.verdict}: ${JSON.stringify(chain)}`);
+      try {
+        await page.click("#t-verdict button[data-cut]");
+        await page.waitForSelector("#t-verdict .verdict-was", { timeout: 30000 });
+        const after = (await page.textContent("#t-verdict .verdict-name")).trim();
+        const was = (await page.textContent("#t-verdict .verdict-was")).trim();
+        if (after !== expected.verdict && was.includes(expected.verdict)) console.log(`    with that chain's last link cut it names ${after}, and says it pointed to ${expected.verdict}`);
+        else fail(`after a cut the verdict reads "${after}" and "${was}"`);
+        await page.click("#t-cuts button[data-restore]");
+        await page.waitForFunction((name) => {
+          const n = document.querySelector("#t-verdict .verdict-name");
+          return n && n.textContent.trim() === name && !document.querySelector("#t-cuts button[data-restore]");
+        }, expected.verdict, { timeout: 30000 });
+        console.log(`    with the link put back it names ${expected.verdict} again`);
+      } catch (e) {
+        fail(`cutting a link and putting it back: ${e.message.split("\n")[0]}`);
+      }
+
+      // An older reply must not replace a newer one. Hold the trace's reply for the first session, ask for the
+      // last session and let it show, then let the first go: the verdict and the slider stay the last session's.
+      try {
+        await page.evaluate(async () => {
+          // the page's own copy of util.js, by the address the page loaded it from
+          const loaded = performance.getEntriesByType("resource").map((e) => e.name).find((n) => /\/util\.js(\?|$)/.test(n));
+          const { app } = await import(loaded || new URL("util.js", document.baseURI).href);
+          const engine = app.engine, real = engine.run;
+          const first = app.sessions[0].end;
+          window.__held = null;
+          window.__unhold = () => { engine.run = real; };
+          engine.run = function (text, params) {
+            const reply = real.call(engine, text, params);
+            if (window.__held || !params || params.asOf !== first || params.need === undefined) return reply;
+            return new Promise((resolve, reject) => { window.__held = () => reply.then(resolve, reject); });
+          };
+        });
+        const slide = (i) => page.evaluate((v) => {
+          const s = document.getElementById("t-asof");
+          s.value = String(v);
+          s.dispatchEvent(new Event("input", { bubbles: true }));
+          s.dispatchEvent(new Event("change", { bubbles: true }));
+        }, i);
+        const last = await page.evaluate(() => Number(document.getElementById("t-asof").max));
+        await page.evaluate(() => { document.querySelector("#t-verdict .verdict-name").dataset.old = "1"; });
+        await slide(1);
+        await page.waitForFunction(() => typeof window.__held === "function", null, { timeout: 30000 });
+        await slide(last);
+        // the last session's reply is on the page once the verdict has been drawn again
+        await page.waitForFunction(() => { const n = document.querySelector("#t-verdict .verdict-name"); return n && !n.dataset.old; }, null, { timeout: 30000 });
+        await page.evaluate(() => { window.__held(); });
+        await page.waitForTimeout(800);
+        const shown = await page.evaluate(() => ({
+          verdict: document.querySelector("#t-verdict .verdict-name").textContent.trim(),
+          slider: document.getElementById("t-asof-out").textContent.trim(),
+          evidence: (document.querySelector("#t-evidence h3") || { textContent: "" }).textContent.trim(),
+        }));
+        await page.evaluate(() => { window.__unhold(); });
+        if (shown.verdict === expected.verdict && shown.evidence === expected.verdict && /\ball\b/.test(shown.slider)) {
+          console.log(`    a held reply for the first session, let go after the last session's, changes nothing: ${shown.verdict}, ${shown.slider}`);
+        } else {
+          fail(`an older reply replaced a newer one: the slider says "${shown.slider}", the verdict "${shown.verdict}", the evidence "${shown.evidence}"`);
+        }
+      } catch (e) {
+        fail(`holding an older trace reply: ${e.message.split("\n")[0]}`);
+      }
 
       for (const [view, selector] of VIEWS) {
         await page.evaluate((v) => { location.hash = v; }, view);
@@ -121,6 +255,16 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         const text = async (selector) => (await page.innerText(selector)).replace(/\s+/g, " ").trim();
         const texts = (selector) => page.$$eval(selector, (els) => els.map((e) => e.textContent.trim()));
         const saying = (start) => page.waitForFunction((s) => document.querySelector("#m-miss").textContent.startsWith(s), start, { timeout: 30000 });
+        // what announce() told a screen reader, in #sr-say
+        const said = async (words, where) => {
+          const heard = await page.waitForFunction((w) => document.querySelector("#sr-say").textContent === w, words, { timeout: 5000 }).then(() => true, () => false);
+          check(heard, `${where}: a screen reader is told “${await page.textContent("#sr-say")}”, not “${words}”`);
+        };
+
+        // the trace: a pick tells a screen reader the line drawn over the graph, and not the evidence card
+        await page.click('#t-candidates button[data-id]:not([aria-pressed="true"]):visible');
+        await said((await page.textContent("#t-picked span")).trim(), "#trace: picking a concept");
+        check(!(await page.getAttribute("#t-evidence", "aria-live")), "#trace: the whole evidence card is still read out on every pick");
 
         await page.evaluate(() => { location.hash = "map"; });
         await page.fill("#m-search", "no such concept");
@@ -133,6 +277,12 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         await page.press("#m-search", "Enter");
         await saying("2 of ");
         await page.waitForFunction((was) => document.querySelector("#m-detail h3").textContent !== was, firstMatch, { timeout: 30000 });
+        // a screen reader is told one line, the picked concept's name and the panel's two counts, and not the panel
+        const [picked] = await texts("#m-detail h3");
+        const counts = (await texts("#m-detail h4 .count")).map((c) => c.replace(/[()]/g, ""));
+        const pickSaid = `${picked}: needs ${counts[0]}, needed by ${counts[1]}`;
+        await said(pickSaid, "#map: picking a concept");
+        check(!(await page.getAttribute("#m-detail", "aria-live")), "#map: the whole panel is still read out on every pick");
         await page.click('[data-overlay="sam"]');
         await page.waitForSelector("#m-overlay-note .sm-legend__ready", { timeout: 30000 });
         const mastery = await ask("mastery", { student: expected.params.student, asOf: 8640000000000000 });
@@ -160,10 +310,16 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         const name = (await texts("#c-result tbody td"))[0];
         const summary = (await texts("#c-result td details summary"))[0];
         check(heads.join() === "name,node" && summary === `(:Concept "${name}")`, `#query: a node is drawn as ${heads.join()} | ${summary}`);
+        // a screen reader is told the result's first line, the rows and the time, or the error
+        const rowsLine = await page.textContent("#c-result .summary-line");
+        check(/^1 row in [\d.,]+ ms/.test(rowsLine), `#query: the result's first line is “${rowsLine}”`);
+        await said(rowsLine, "#query: after a run");
         await page.fill("#c-cypher", "MATCH (c RETURN c");
         await page.click("#c-run");
         await page.waitForSelector("#c-result .error", { timeout: 30000 });
         check((await page.textContent("#c-result .error")).startsWith("Relate refused it"), "#query: a broken query is not said to be refused");
+        await said(await page.textContent("#c-result .error"), "#query: after a query Relate refused");
+        check(!(await page.getAttribute("#c-result", "aria-live")), "#query: the whole result is still read out on every run");
 
         await page.evaluate(() => { location.hash = "checks"; });
         await page.waitForSelector("#checks-bench table", { timeout: 30000 });
@@ -171,6 +327,11 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         const card = await text("#checks-bench");
         const found = bench.trace.found;
         check(card.includes(`${found.count} of ${found.of}, `), "#checks: the trace's figure is not the file's");
+        // a lead over the count of misunderstandings is never shown without its caveat, and nothing else carries one
+        const lead = found.count - bench.baselines.mostMistakesByMisunderstanding.count;
+        const caveat = await page.isVisible("#checks-bench .sm-caveat");
+        check(caveat === lead > 0 && (!caveat || card.includes(`${lead} more ${lead === 1 ? "gap" : "gaps"} than that count. Read that lead with care`)),
+          `#checks: the trace's lead over the count is ${lead}, and the caveat is ${caveat ? "shown" : "not shown"}`);
         const cases = await texts("#checks-bench .sm-table--cases td.num");
         const filed = ["twoGaps", "noLabels", "randomOptions"].map((k) => String(bench.cases[k].methods.trace.found.count));
         check(cases.join() === filed.join(), `#checks: the added cases show ${cases.join()}, the file has ${filed.join()}`);
@@ -184,6 +345,76 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         else console.log("    the map's search and colours, the console's cells and errors, and the checks and made figures agree with their sources");
       } catch (e) {
         fail(`the map, console, checks or made panels did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
+      }
+
+      // Relate runs in a worker: while the console works through a query of a few seconds, the page still draws.
+      await page.fill("#c-cypher", "MATCH (a:Option), (b:Option) RETURN count(*) AS pairs");
+      await page.fill("#c-params", "{}");
+      const frames = await page.evaluate(() => new Promise((done) => {
+        let n = 0;
+        const tick = () => {
+          if (document.querySelector("#c-result th")?.textContent === "pairs") done(n);
+          else if (document.querySelector("#c-result .error") || n > 7200) done(-1);
+          else { n += 1; requestAnimationFrame(tick); }
+        };
+        document.getElementById("c-result").textContent = "";   // an earlier error must not read as this one's
+        document.getElementById("c-run").click();
+        requestAnimationFrame(tick);
+      }));
+      if (ownThread && frames >= 0) console.log("    the slow query ran; on the page's own thread it holds the page, so drawing is not checked");
+      else if (frames >= 5) console.log(`    the page drew ${frames} frames while the console ran a slow query`);
+      else fail(`the page did not go on drawing while the console ran a slow query (${frames} frames)`);
+
+      // A query nested past a worker's stack locks Relate's store. The page must still answer the next one.
+      const typed = async (cypher) => {
+        await page.fill("#c-cypher", cypher);
+        await page.evaluate(() => {
+          document.getElementById("c-result").textContent = "";
+          document.getElementById("c-run").click();
+        });
+        await page.waitForSelector("#c-result th, #c-result .error", { timeout: 60000 });
+        return page.textContent("#c-result");
+      };
+      await typed(`RETURN ${"(".repeat(480)}1${")".repeat(480)} AS x`);
+      const after = await typed("MATCH (c:Concept) RETURN count(*) AS still");
+      if (/still\s*\d+/.test(after)) console.log("    after a query nested too deeply to run, the console still answers");
+      else fail(`after a deeply nested query the console no longer answers: ${after.replace(/\s+/g, " ").slice(0, 160)}`);
+
+      // The self-check, with the faults above (only a page served from here can be given one). Lost once, the
+      // first copy is thrown away and the second used. A link short every time, no answer is shown and each panel
+      // that needs Relate says why, with a way to try again; the checks need no Relate.
+      for (const kind of live ? [] : ["lose", "short"]) {
+        fault = kind;
+        const faulty = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        faulty.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
+        watch(faulty, `the page with the "${kind}" fault`);
+        await faulty.goto(base);
+        await faulty.waitForFunction(() => window.__studymapper && (window.__studymapper.ready || window.__studymapper.error),
+          null, { timeout: 120000 });
+        if (kind === "lose") {
+          const copy = await faulty.evaluate(() => window.__studymapper.checked);
+          const shown = await faulty.textContent("#engine");
+          if (copy?.first.length && shown.includes(`${said}; a first copy differed and was thrown away`)) {
+            console.log(`    a link lost once: the copy was thrown away and rebuilt (${copy.first[0]})`);
+          } else fail(`a link lost once was not caught: ${JSON.stringify(copy)}; the page says: ${shown}`);
+        } else {
+          await faulty.waitForSelector("#checks-bench table", { timeout: 30000 });
+          const state = await faulty.evaluate(() => ({
+            ready: Boolean(window.__studymapper.ready),
+            why: window.__studymapper.error || "",
+            silent: [".sm-trace", ".sm-study", ".sm-map", ".sm-console", "#made-passage", "#made-store"]
+              .filter((frame) => !document.querySelector(`${frame} [data-retry]`)),
+            answered: Boolean(document.querySelector("#t-verdict .verdict-name, #m-detail h3, #c-result table")),
+            checks: /could not start|did not match/.test(document.getElementById("checks").textContent),
+          }));
+          const counted = /REQUIRES[^;]*: \d+, not \d+/.test(state.why);
+          if (!state.ready && counted && !state.silent.length && !state.answered && !state.checks) {
+            console.log(`    a store.json one link short: refused on the counts (${state.why}); no answer shown, and every live panel says why and offers to try again`);
+          } else fail(`a store.json one link short: ${JSON.stringify(state)}`);
+        }
+        faulty.removeAllListeners("close");   // the script closes this one itself
+        await faulty.close();
+        fault = null;
       }
 
       // The study section. A wrong first answer is not given the right one; each answer is written into the tab's
@@ -369,8 +600,15 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
       if (notes.length) fail(notes.join("\n      "));
     } catch (e) {
       failed = true;
+      broke = true;
       console.log(`${label}: FAILED TO RUN: ${String((e && e.message) || e).split("\n")[0]}`);
     } finally {
+      // No retry: a retry would hide a real crash. Say what the browser did instead.
+      if (broke || fails > before) {
+        await new Promise((r) => setTimeout(r, 2000));   // a crash or disconnect may still be on its way
+        console.log(`    what the browser did: ${died.size ? [...died].join(", ") : "no crash, close or disconnect was reported"}`);
+        for (const event of events) console.log(`      ${event}`);
+      }
       if (browser) await browser.close();
     }
   }

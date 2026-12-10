@@ -1,6 +1,6 @@
 // The page: start Relate, load what every section needs, then start each section as it comes near the
 // screen (or as its address is opened), so the first screen is not kept waiting by the last.
-import { app, fetchJSON, run, put, h, $, msText, reducedMotion } from "./util.js";
+import { app, fetchJSON, run, put, h, $, msText } from "./util.js";
 import { startEngine, CopyError } from "./engine.js";
 import * as trace from "./trace.js";
 import * as study from "./study.js";
@@ -18,6 +18,7 @@ function ensure(name) {
   const section = SECTIONS[name];
   if (!section || started.has(name)) return started.get(name);
   if (!ready && !NEEDS_NO_ENGINE.has(name)) return null;
+  $(`${name}-wait`)?.remove();   // the line the map or the console was given below
   const p = section.start().catch((error) => failed(name, error));
   started.set(name, p);
   return p;
@@ -29,17 +30,96 @@ function failed(name, error) {
   box.className = "sm-failed";
   box.setAttribute("role", "alert");
   box.textContent = `This part of the page could not load: ${error && error.message ? error.message : error}`;
+  // where something in the section still waits, say it there; otherwise under its frame
+  const [first, ...rest] = document.querySelectorAll(`#${name} .sm-wait`);
+  if (first) {
+    first.replaceWith(box);
+    for (const w of rest) w.textContent = "Not shown.";
+    return;
+  }
   const where = document.querySelector(`#${name} .sm-frame`) || document.querySelector(`#${name} .sm-head`);
   if (where) where.after(box);
 }
 
+// ----- while Relate starts, and if it does not -----
+
+// The map and the console draw nothing until Relate is ready: give each a line to say so in, taken out
+// again as the section starts.
+for (const [name, where] of [["map", "#map .sm-pane--graph"], ["query", "#query .sm-editor"]]) {
+  const line = document.createElement("p");
+  line.className = "sm-wait";
+  line.id = `${name}-wait`;
+  line.textContent = "Starting Relate in this tab…";
+  document.querySelector(where).prepend(line);
+}
+
+// Everything that waits on Relate. The checks read data/ only, so they are never told about it.
+const waiting = () => [...document.querySelectorAll(".sm-wait")].filter((w) => !w.closest("#checks"));
+
+function say(text) {
+  $("engine").textContent = text;
+  for (const w of waiting()) {
+    w.setAttribute("aria-live", "off");   // the line in #engine is the one read out
+    w.textContent = text;
+  }
+}
+
+const SERVE = h`The same page runs on your own computer with <code>uv run <span class="sm-nw">--locked</span> python -m studymapper serve</code>.`;
+
+// Relate did not start, or its copy of the store was wrong: every panel that needs it says so, with the
+// reason and a button to try again.
+function down(error) {
+  console.error(error);
+  const why = error.message || String(error);
+  const wrongCopy = error instanceof CopyError;
+  const status = $("engine");
+  status.classList.add("failed");
+  put(status, h`<span class="sm-failed" style="display:block">${wrongCopy
+    ? h`This tab's copy of the store does not match the one it was built from, twice over (${why}), so the page shows no answers from it. Reload to try again.`
+    : h`Relate could not start here: ${why}.`} ${SERVE}</span>`);
+  const title = wrongCopy ? "Not shown: this tab's copy of the store did not match." : "Relate could not start in this tab.";
+  for (const [i, w] of waiting().entries()) {
+    const box = document.createElement("div");
+    box.className = "sm-wait";
+    box.style.color = "var(--p-ink)";
+    if (i === 0) box.setAttribute("role", "alert");
+    put(box, h`<p class="sm-failed" style="overflow-wrap:anywhere"><b>${title}</b> ${why}</p>
+      <p style="margin:12px 0"><button type="button" class="sm-btn" data-retry>Try again</button></p>
+      <p class="sm-hint">${SERVE}</p>`);
+    w.replaceWith(box);
+  }
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-retry]")) location.reload(); });
+  for (const id of ["f-ms", "f-steps"]) $(id).textContent = "not run";
+}
+
+// ----- the screen that says the trace is one query -----
+
+// Its middle figure is the trace's own: the concepts it reached, counted from the list the trace section
+// draws, so it follows a link left out or an earlier date. All three read as facts, not headlines.
+function reachedFigure() {
+  const figure = $("f-steps");
+  figure.previousElementSibling.textContent = "Concepts this trace reached";
+  figure.textContent = "…";
+  const list = $("t-candidates");
+  new MutationObserver(() => {
+    const n = list.querySelectorAll("button[data-id]").length;
+    if (n) figure.textContent = String(n);
+  }).observe(list, { childList: true, subtree: true });
+}
+reachedFigure();
+
+// A time of a second or more reads better in seconds.
+const took = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${msText(ms)} ms`);
+
+// Once Relate is ready: what runs the page, and, quietly, that its copy's counts were checked.
 function engineLine() {
   const e = app.engine;
   if (e.kind === "wasm") {
     const n = (x) => x.toLocaleString("en-GB");
     const c = e.checked;
     const again = c.first.length ? "; a first copy differed and was thrown away" : "";
-    return h`No model runs in it. Relate ${e.relate}, compiled to WebAssembly, rebuilt the store in this tab from ${e.steps} statements in ${msText(e.loadMs)} ms (checked: ${n(c.nodes)} nodes and ${n(c.relationships)} relationships, as built${again}), and every panel on this page is a query on it.`;
+    return h`No model runs in it. Relate ${e.relate}, compiled to WebAssembly, runs in this tab${e.thread === "page" ? " on the page's own thread" : ""}, and every panel on this page is a query on it.
+      <span style="display:block;margin-top:12px;font-size:var(--t-small);color:var(--muted)">Store rebuilt here in ${took(e.loadMs)} (checked: ${n(c.nodes)} nodes and ${n(c.relationships)} relationships, as built${again}).</span>`;
   }
   return h`No model runs in it. Relate ${e.relate} is embedded in the Python process that serves this page, with <code>${e.store}</code> open read-only, and every panel on this page is a query on it.`;
 }
@@ -47,12 +127,11 @@ function engineLine() {
 function facts() {
   const e = app.engine;
   $("f-relate").textContent = e.relate;
-  if (e.kind === "wasm") {
-    $("f-steps").textContent = String(e.steps);
-  } else {
+  if (e.kind !== "wasm") {
     $("f-relate").previousElementSibling.textContent = "Relate, embedded in Python";
-    $("f-steps").previousElementSibling.textContent = "The store, opened read-only";
-    $("f-steps").textContent = String(e.store).split(/[\\/]/).slice(-2).join("/");
+    $("f-ms").previousElementSibling.textContent = "The trace, timed in Python";
+    // the hero says where Relate runs, and under `serve` that is not the browser
+    $("hero-proof").textContent = $("hero-proof").textContent.replace("Runs in your browser", "Runs in Python on this machine");
   }
 }
 
@@ -93,15 +172,15 @@ function watch() {
 // openInConsole() in util.js: the console loads the query, then comes into view.
 window.addEventListener("studymapper:open", async () => {
   if (started.has("query")) consoleView.shown(); else await ensure("query");
-  $("query").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+  $("query").scrollIntoView({ behavior: "auto", block: "start" });   // thousands of pixels: jump, do not glide
   history.replaceState(null, "", "#query");
 });
 
 async function main() {
-  const status = $("engine");
   ensure("checks");
   try {
-    app.engine = await startEngine((text) => { status.textContent = text; });
+    app.engine = await startEngine(say);
+    say("Reading the course and Sam's answers from the store…");
     const [sam, passages, map] = await Promise.all([fetchJSON("data/sam.json"), run("passages"), run("map"), fontsLoaded()]);
     app.sam = sam;
     for (const p of passages.rows) app.passages.set(p.id, p);
@@ -110,20 +189,11 @@ async function main() {
     app.links = app.map.links;
     baseline((await run("answers", { student: sam.id })).rows);
   } catch (error) {
-    console.error(error);
-    status.classList.add("failed");
-    const wrongCopy = error instanceof CopyError;
-    const here = h`The same page runs on your own computer with <code>uv run <span class="sm-nw">--locked</span> python -m studymapper serve</code>.`;
-    put(status, wrongCopy
-      ? h`This tab's copy of the store does not match the one it was built from, twice over (${error.message}), so the page shows no answers from it. Reload to try again. ${here}`
-      : h`Relate could not start here: ${error.message || error}. ${here}`);
-    for (const w of document.querySelectorAll(".sm-wait")) {
-      w.textContent = wrongCopy ? "Not shown: this tab's copy of the store did not match." : "Relate could not start in this tab.";
-    }
+    down(error);
     window.__studymapper = { error: String((error && error.message) || error) };
     return;
   }
-  put(status, engineLine());
+  put($("engine"), engineLine());
   facts();
   ready = true;
   // For the browser check in CI: run any of the page's queries here, by name.

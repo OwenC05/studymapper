@@ -67,16 +67,20 @@ export const $ = (id) => document.getElementById(id);
 const KEYWORDS = new Set(("MATCH OPTIONAL WHERE WITH RETURN ORDER BY DESC ASC LIMIT SKIP UNWIND AS AND OR XOR NOT " +
   "IN IS NULL CASE WHEN THEN ELSE END COUNT COLLECT ANY ALL SHORTEST DISTINCT CREATE MERGE SET DELETE DETACH " +
   "REMOVE CALL YIELD SHOW CONSTRAINTS INDEXES EXISTS TRUE FALSE STARTS ENDS CONTAINS").split(" "));
+// A colon and a name is a node label or a relationship type where it opens a ( or a [, follows the variable
+// that does, or follows another label: (s:Student), [:HAD], (:A:B). After a map's key, {id: 1}, it is not.
+const LABEL_BEFORE = /(?:[(\[|]\s*(?:[A-Za-z_]\w*)?|:[A-Za-z_]\w*)$/;
 export function cypherHTML(text) {
-  const re = /(\/\/[^\n]*)|('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")|(\$[A-Za-z_]\w*)|([A-Za-z_]\w*)/g;
+  const re = /(\/\/[^\n]*)|('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")|(\$[A-Za-z_]\w*)|(:[A-Za-z_]\w*)|([A-Za-z_]\w*)/g;
   let html = "", last = 0, m;
   while ((m = re.exec(text))) {
     html += out(text.slice(last, m.index));
     if (m[1]) html += `<span class="c-comment">${out(m[1])}</span>`;
     else if (m[2]) html += `<span class="c-string">${out(m[2])}</span>`;
     else if (m[3]) html += `<span class="c-param">${out(m[3])}</span>`;
-    else if (KEYWORDS.has(m[4])) html += `<span class="c-key">${m[4]}</span>`;
-    else html += out(m[4]);
+    else if (m[4]) html += LABEL_BEFORE.test(text.slice(0, m.index)) ? `:<span class="c-label">${out(m[4].slice(1))}</span>` : out(m[4]);
+    else if (KEYWORDS.has(m[5])) html += `<span class="c-key">${m[5]}</span>`;
+    else html += out(m[5]);
     last = re.lastIndex;
   }
   return raw(html + out(text.slice(last)));
@@ -105,7 +109,7 @@ export const plural = (n, one, many = `${one}s`) => `${word(n)} ${n === 1 ? one 
 export const Word = (n) => { const w = word(n); return w[0].toUpperCase() + w.slice(1); };
 export const lowerFirst = (s) => (s ? s[0].toLowerCase() + s.slice(1) : s);
 export const BOOK = { ods: "Open Data Structures", erickson: "Algorithms" };
-export const KIND = { uses: "uses it", assumes: "assumes it is known" };
+export const KIND = { uses: "the text uses it", assumes: "the text assumes it" };
 export function conceptName(id) { const c = app.concepts.get(id); return c ? c.name : id; }
 export const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 

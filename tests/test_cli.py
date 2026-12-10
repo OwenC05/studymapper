@@ -179,6 +179,68 @@ def documented_commands():
     return found
 
 
+OWN = ["demo", "serve", "benchmark", "build-example", "build-site", "extract", "review-sample"]  # cli.py's own
+
+
+class RegisteredCommandsTest(unittest.TestCase):
+    """The commands that live in their own modules and add themselves with ``register(commands)``."""
+
+    FROM_MODULES = {"context": "print a cited tutor pack for a wrong answer, without sending it to a model",
+                    "check-course": "check a hand-written course folder",
+                    "build-course": "build a Relate store from a checked course folder",
+                    "trace": "trace a student's answer in a Relate store"}
+
+    def test_they_are_listed_in_the_help_with_the_line_each_gave(self):
+        out, err, code = said("--help")
+        self.assertEqual((code, err), (0, ""))
+        names = cli._parser()[1]
+        self.assertEqual(sorted(names), sorted(OWN + list(self.FROM_MODULES)))
+        self.assertEqual(names[:3], ["demo", "serve", "benchmark"])  # the README's first commands still come first
+        listing = " ".join(out.split("commands:\n")[1].split("\n\n")[0].split())
+        for name, line in self.FROM_MODULES.items():
+            self.assertIn(f"{name} {line}", listing)
+        self.assertEqual(too_wide(out), [])
+
+    def test_each_has_help_that_says_what_it_does_in_lines_that_fit(self):
+        for name, line in self.FROM_MODULES.items():
+            with self.subTest(command=name):
+                out, err, code = said(name, "--help")
+                self.assertEqual((code, err), (0, ""))
+                self.assertTrue(out.startswith(f"usage: python -m studymapper {name} [-h] "), out)
+                self.assertIn(line[0].upper() + line[1:] + ".", " ".join(out.split()))
+                self.assertEqual(too_wide(out), [])
+
+    def test_wrong_arguments_get_the_commands_own_usage_and_never_a_traceback(self):
+        # check-course, build-course and trace need arguments; context needs none, so its option is what is wrong.
+        for name in self.FROM_MODULES:
+            with self.subTest(command=name):
+                out, err, code = said(name, "--no-such-option")
+                self.assertEqual((out, code), ("", 2))
+                self.assertTrue(err.startswith(f"usage: python -m studymapper {name} [-h] "), err)
+                self.assertTrue(err.endswith(f"\n  uv run --locked python -m studymapper {name} --help\n"), err)
+                self.assertEqual(too_wide(err), [])
+        self.assertIn("context: error: unrecognized arguments: --no-such-option", said("context", "--no-such-option")[1])
+
+    def test_another_module_needs_one_call_to_register(self):
+        """What a third module's register does, in place of one of the two calls cli.py makes."""
+        def register(commands):
+            parser = commands.add_parser("find-gap", help="find your own gap: answer a few questions (no key)")
+            parser.add_argument("--target", metavar="T")
+            parser.set_defaults(func=lambda args: print(f"target {args.target}") or 0)
+
+        with mock.patch.object(cli, "register_course", register):
+            names = cli._parser()[1]
+            self.assertEqual(names[names.index("context") + 1], "find-gap")  # listed where it was registered
+            self.assertIn("\n  find-gap       find your own gap: answer a few questions (no key)\n", said("--help")[0])
+            self.assertEqual(said("find-gap", "--target", "heap"), ("target heap\n", "", 0))
+            self.assertIn("\n\nFind your own gap: answer a few questions (no key).\n\n", said("find-gap", "--help")[0])
+            out, err, code = said("find-gap", "--targte", "heap")
+            self.assertEqual((out, code), ("", 2))
+            self.assertTrue(err.startswith("usage: python -m studymapper find-gap [-h] [--target T]\n"), err)
+            self.assertIn("unrecognized arguments: --targte heap", err)
+            self.assertIn("there is no command 'trace'.", said("trace")[1])  # course's commands are not there now
+
+
 class HelpTest(unittest.TestCase):
     """`--help` says in a line what each command does, and each command's own help gives an example to copy."""
 
@@ -201,7 +263,7 @@ class HelpTest(unittest.TestCase):
 
     def test_each_commands_help_says_what_it_does_and_gives_an_example_that_parses(self):
         parser = cli._parser()[0]
-        for name in self.names:
+        for name in OWN:
             with self.subTest(command=name):
                 out, err, code = said(name, "--help")
                 self.assertEqual((code, err), (0, ""))
@@ -251,10 +313,11 @@ class HelpTest(unittest.TestCase):
         self.assertEqual(said("help", "serve"), said("serve", "--help"))
 
     def test_a_command_that_does_not_exist_gets_the_ones_that_do(self):
-        out, err, code = said("trace")
+        out, err, code = said("launch")
         self.assertEqual((out, code), ("", 2))
-        self.assertIn("there is no command 'trace'. The commands are demo, serve, benchmark, build-example, "
-                      "build-site, extract and review-sample.", " ".join(err.split()))
+        self.assertIn(f"there is no command 'launch'. The commands are {', '.join(self.names[:-1])} and "
+                      f"{self.names[-1]}.", " ".join(err.split()))
+        self.assertTrue(set(OWN) < set(self.names))
         self.assertTrue(err.endswith("\n  uv run --locked python -m studymapper --help\n"), err)
         self.assertEqual(too_wide(err), [])
         self.assertIn("there is no command 'demos'. Did you mean demo?", said("demos")[1])

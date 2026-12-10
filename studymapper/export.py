@@ -2,10 +2,10 @@
 
 Relate's browser build keeps a store in memory and cannot open a directory store, so the page rebuilds
 the example from an export: the schema's statements, then every node and relationship, written by
-generic statements in batches. The export also carries what the store holds, counted here; the page
-counts the same in its copy and shows no answers from a copy that differs. A test replays the export
-into an in-memory Relate and checks that the page's queries give the same answers as the committed
-store; CI checks the browser build against Python.
+generic statements in batches. The export also carries the store's counts, taken here; the page counts
+the same in its copy and shows no answers from a copy whose counts differ. Counts only: not each value,
+nor which nodes a link joins. A test replays the export into an in-memory Relate and checks that the
+page's queries give the same answers as the committed store; CI checks the browser build against Python.
 """
 
 from __future__ import annotations
@@ -89,8 +89,9 @@ def replay(export: Dict[str, Any]) -> Any:
 def build_site(store: Path, wasm_package: Path, out: Path) -> Path:
     """The folder GitHub Pages serves: the page, the queries, the data it reads, the export and Relate's browser build."""
     from studymapper.build import WORK_DIR
+    from studymapper.outputs import checked_output
 
-    out = out.resolve()
+    out = checked_output(out, store)  # before anything is removed or written
     if out.exists():
         if WORK_DIR.resolve() not in out.parents:
             raise SystemExit(f"Refusing to overwrite {out}: build into a new folder or one under work/.")

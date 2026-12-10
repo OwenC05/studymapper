@@ -16,7 +16,7 @@ import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Optional, Type
+from typing import Any, Dict, Optional, Type
 from urllib.parse import urlparse
 
 import relate
@@ -118,12 +118,14 @@ def make_handler(graph: Graph, store_label: str) -> Type[BaseHTTPRequestHandler]
             else:
                 cypher = str(body.get("cypher") or "")
             started = time.perf_counter()
+            report: Dict[str, Any] = {}
             try:
-                columns, rows = graph.run_table(cypher, params)
+                columns, rows = graph.run_table(cypher, params, report)
             except relate.Error as error:  # a Cypher error, a refused write or a timeout: the page shows it
                 self._json({"error": str(error)})
                 return
-            self._json({"columns": columns, "rows": rows, "ms": round(1000 * (time.perf_counter() - started), 2)})
+            ms = round(1000 * (time.perf_counter() - started), 2)
+            self._json({"columns": columns, "rows": rows, "ms": ms, **report})
 
     return Handler
 

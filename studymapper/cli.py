@@ -14,6 +14,8 @@ from pathlib import Path
 from typing import Any, List, NoReturn, Optional, Tuple
 
 from studymapper import __version__
+from studymapper.context import register as register_context
+from studymapper.course import register as register_course
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 EXAMPLE_STORE = REPO_DIR / "store" / "example"
@@ -441,7 +443,7 @@ def _run(given: List[str]) -> int:
         return 2
     word = next((a for a in given if not a.startswith("-")), None)
     if word is not None and word not in names:
-        near = difflib.get_close_matches(word, names, n=1, cutoff=0.8)  # `demos`, not a guess at `trace`
+        near = difflib.get_close_matches(word, names, n=1, cutoff=0.8)  # `demos`, not a far guess
         parser.error(f"there is no command {word!r}." + (f" Did you mean {near[0]}?" if near else "")
                      + f" The commands are {', '.join(names[:-1])} and {names[-1]}.")
     args, unknown = parser.parse_known_args(given)
@@ -498,8 +500,31 @@ class _Parser(argparse.ArgumentParser):
 
     def error(self, message: str) -> "NoReturn":
         self.print_usage(sys.stderr)
-        self.exit(2, _wrap(f"{self.prog}: error: {message}") + "\nFor what it does, its options and an example:\n"
+        self.exit(2, _wrap(f"{self.prog}: error: {message}") + "\nFor what it does and its options:\n"
                   f"  {_python()}{self.prog[len('python'):]} --help\n")
+
+
+class _Commands:
+    """What a command is added through, by this file and by a module's ``register(commands)``.
+
+    It has argparse's ``add_parser``. A command added through it is accepted by name, listed in --help with
+    the line it gave as ``help``, laid out in lines of at most WIDTH, and refused in this file's words, with
+    its own usage, when its arguments are wrong.
+    """
+
+    def __init__(self, subparsers: Any) -> None:
+        self._subparsers = subparsers
+        self.listed: List[Tuple[str, str]] = []  # each command's name and its one line, in the order added
+
+    def add_parser(self, name: str, **options: Any) -> argparse.ArgumentParser:
+        summary = options.get("help") or ""
+        self.listed.append((name, summary))
+        options.setdefault("formatter_class", _Help)
+        if summary:  # a command that gives no description says at least its one line in its own help
+            options.setdefault("description", _wrap(summary[0].upper() + summary[1:].rstrip(".") + "."))
+        sub = self._subparsers.add_parser(name, **options)
+        sub.set_defaults(parser=sub)  # the parser to refuse a mistyped option with: see _run
+        return sub
 
 
 def _examples(*commands: str) -> str:
@@ -513,14 +538,13 @@ def _parser() -> Tuple[argparse.ArgumentParser, List[str]]:
     parser = _Parser(prog=PROG, usage="%(prog)s [-h] [--version] <command> ...", formatter_class=_Help)
     parser.add_argument("--version", action="version", version=f"StudyMapper {__version__}")
     # The commands are listed in the description below, one line each, so argparse's own list is left out.
-    commands = parser.add_subparsers(dest="command", metavar="<command>", prog=PROG, help=argparse.SUPPRESS)
-    commands.required = True
-    listed: List[Tuple[str, str]] = []
+    subparsers = parser.add_subparsers(dest="command", metavar="<command>", prog=PROG, help=argparse.SUPPRESS)
+    subparsers.required = True
+    commands = _Commands(subparsers)
 
     def command(name: str, summary: str, about: str, examples: List[str], func: Any) -> argparse.ArgumentParser:
-        listed.append((name, summary))
-        sub = commands.add_parser(name, description=_wrap(about), epilog=_examples(*examples), formatter_class=_Help)
-        sub.set_defaults(func=func, parser=sub)
+        sub = commands.add_parser(name, help=summary, description=_wrap(about), epilog=_examples(*examples))
+        sub.set_defaults(func=func)
         return sub
 
     demo = command(
@@ -555,6 +579,11 @@ def _parser() -> Tuple[argparse.ArgumentParser, List[str]]:
                        help="where to build the copies of the store the students go into (default: work/benchmark)")
     bench.add_argument("--write", action="store_true", help="write the figures to data/benchmark/results.json "
                        "(without it, check that a full run gives the figures already there)")
+
+    # The commands that live in their own modules add themselves here, and --help lists them at this place.
+    # Another module's commands take one import at the top of this file and one call below.
+    register_context(commands)
+    register_course(commands)
 
     build = command(
         "build-example", "rebuild the example store from data/, into work/example",
@@ -599,9 +628,12 @@ def _parser() -> Tuple[argparse.ArgumentParser, List[str]]:
     review.add_argument("--seed", metavar="N", type=int, default=20261207,
                         help="the draw (default: 20261207, the second check; the first used 20261206)")
 
-    pad = max(len(name) for name, _ in listed)
+    pad = max(len(name) for name, _ in commands.listed)
     parser.description = "\n".join(
-        [_wrap(ABOUT), "", "commands:", *(f"  {name:<{pad}}  {summary}" for name, summary in listed), "",
+        [_wrap(ABOUT), "", "commands:",
+         # a line a module gave that is too long for the column goes on under its own first word
+         *(_wrap(summary, f"  {name:<{pad}}  ", " " * (pad + 4)) if summary else f"  {name}"
+           for name, summary in commands.listed), "",
          _wrap("Only extract needs a key, an account or the network.")])
     parser.epilog = _examples(f"{run} demo", f"{run} serve", f"{run} serve --help")
-    return parser, [name for name, _ in listed]
+    return parser, [name for name, _ in commands.listed]
