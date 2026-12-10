@@ -149,3 +149,6 @@ export function zoomControls(pane, cy, fit) {
   });
   pane.appendChild(box);
 }
+
+// The query's leading comment lines, and the code after them.
+export const splitHeader = (t) => { const m = t.match(/^(?:\s*\/\/[^\n]*\n)+/); return m ? [m[0], t.slice(m[0].length)] : ["", t]; };

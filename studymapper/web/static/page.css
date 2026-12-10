@@ -232,7 +232,10 @@
 .sm-tally { margin-top: 16px !important; font-size: 13px; color: var(--p-muted); }
 
 .sm-card--code { display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
-.sm-card--code .sm-cypher { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.sm-card--code > .sm-cypher { flex: 1 1 auto; min-height: 0; overflow: auto; }
+/* the comment the file starts with, one click away: it opens over the code and scrolls in its own box */
+.sm-card--code > .sm-header { flex: none; margin-top: 0; }
+.sm-card--code > .sm-header .sm-cypher { max-height: 200px; margin-top: 6px; overflow: auto; }
 .sm-cypher { margin: 0; padding: 14px 16px; border-radius: 12px; background: #ffffff; box-shadow: inset 0 0 0 1px var(--sm-line);
   font: 400 12.5px/1.6 var(--font-mono); color: var(--p-ink); white-space: pre; tab-size: 2; }
 .sm-cypher .c-key { color: var(--p-accent); font-weight: 500; }
@@ -250,8 +253,13 @@
 
 /* ---------------------------------------------------------------- the statement */
 .sm-statement__host { max-width: none; }
-.sm-statement__host h2 { margin: 0; max-width: 12ch; font-size: clamp(52px, 7.6vw, 112px); line-height: .98; letter-spacing: var(--display-tracking-xl); }
-.sm-statement__line { margin: var(--s-6) 0 0; max-width: 54ch; font-size: var(--t-lead); line-height: 1.55; }
+/* the headline is a section's, not the page's: it stays under the hero's h1, and the query under it is the picture */
+.sm-statement__host h2 { margin: 0; max-width: none; font-size: clamp(40px, 4.4vw, 64px); line-height: 1.04; letter-spacing: var(--display-tracking-xl); }
+.sm-statement__line { margin: var(--s-5) 0 0; max-width: 54ch; font-size: var(--t-lead); line-height: 1.55; }
+/* how trace.cypher starts, set large enough to read from across a table */
+.sm-core { margin-top: var(--s-5); max-width: 1080px; }
+.sm-core .sm-cypher { padding: 18px 22px; font-size: clamp(12.5px, 1.25vw, 18px); background: var(--sm-fill); box-shadow: inset 0 0 0 1px var(--sm-line); }
+.sm-core__note { margin: 10px 0 0; font-size: var(--t-small); color: var(--muted); }
 .sm-facts { margin: auto 0 0; padding-top: var(--s-5); padding-bottom: 6px; }   /* the stats' glyphs reach 3px under their line box */
 
 /* the closing name: "StudyMapper" is 11 letters where the kit sizes the word for 8, so it is sized from its
@@ -259,7 +267,7 @@
 .closing__cta { container-type: inline-size; }
 .closing__cta > .close__word { font-size: 16.8cqi; line-height: 1; overflow: visible; min-width: 0; }
 .sm-facts dt { font-size: var(--t-small); color: var(--muted); }
-.sm-facts dd { margin: var(--s-2) 0 0; font: var(--display-weight) var(--t-stat)/1.1 var(--font-display); letter-spacing: var(--display-tracking); font-variant-numeric: tabular-nums; }
+.sm-facts dd { margin: var(--s-1, 4px) 0 0; font: var(--display-weight) 20px/1.3 var(--font-display); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 
 /* ---------------------------------------------------------------- the study loop */
 .sm-steps { margin: 0; padding: 12px !important; display: flex; flex-direction: column; gap: 4px; counter-reset: step; background: var(--sm-fill); }
@@ -576,7 +584,6 @@ button.sm-go { background: none; }
   .sm-map { grid-template-rows: auto 440px 260px; }
   .sm-console { grid-template-rows: 180px 440px; }
   .sm-made-steps > li { grid-column: 1 / -1; padding: 14px 16px; }
-  .sm-statement__host h2 { font-size: clamp(40px, 12vw, 56px); }
   .sm-facts > div { grid-column: 1 / -1; }
   .sm-card { padding: 18px 18px; }
   .sm-marquee { font-size: 20px; }

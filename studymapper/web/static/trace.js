@@ -1,7 +1,7 @@
 // The trace: Sam's last wrong answer, traced back along the prerequisite links to the concept Sam's own
 // answers point to. Every panel is a named query, and the trace is one of them, shown under the graph.
 import { app, run, h, put, $, day, msText, plural, word, Word, lowerFirst, KIND, quote, conceptName, cypherLines, paramsHTML,
-  openInConsole, whereShort, reducedMotion, zoomControls } from "./util.js";
+  openInConsole, whereShort, reducedMotion, zoomControls, splitHeader } from "./util.js";
 import { colours, FONT, makeGraph, lines } from "./graph.js";
 
 const T = { asOf: 0, excluded: [], rows: [], top: null, selected: null, question: null, run: null, cy: null, token: 0,
@@ -388,13 +388,43 @@ function record(x) {
 
 // ----- the query -----
 
+// The card opens on the query's code: the comment the file starts with says what it does, and waits one
+// click away. Copy takes the whole file, comment and all.
 function renderQuery() {
   const r = T.run, sam = app.sam.name;
+  const [header, code] = splitHeader(r.text);
   put($("t-query"), h`<h3>The query behind the trace</h3>
-    <p><code>trace.cypher</code> ran in <span class="sm-timing">${msText(r.ms)} ms</span>, ${whereShort()}. It walks back from the question's concept along the prerequisite links in use, at most four, keeps one shortest chain to each concept it reaches, and counts ${sam}'s answers on each.</p>
-    <p class="sm-actions"><button type="button" class="sm-btn" id="t-rerun">Run it again</button><button type="button" class="sm-btn sm-btn--quiet" id="t-open">Open it in the console</button></p>
-    <pre class="sm-cypher sm-cypher--wrap" tabindex="0" aria-label="trace.cypher"><code>${cypherLines(r.text)}</code></pre>
+    <p><code>trace.cypher</code> ran in <span class="sm-timing">${msText(r.ms)} ms</span>, ${whereShort()}. It walks back from the question's concept along the prerequisite links in use, at most four, keeps one shortest chain to each concept it reaches, and counts ${sam}'s answers on each, and on the concepts that need it.</p>
+    <p class="sm-actions"><button type="button" class="sm-btn" id="t-rerun">Run it again</button><button type="button" class="sm-btn sm-btn--quiet" id="t-open">Open it in the console</button><button type="button" class="sm-btn sm-btn--quiet" id="t-copy">Copy the query</button><span class="sr-only" role="status" id="t-copied"></span></p>
+    ${header ? h`<details class="sm-more sm-header"><summary>What the query does, in its own comment</summary>
+      <pre class="sm-cypher sm-cypher--wrap" tabindex="0" role="group" aria-label="The comment trace.cypher starts with"><code>${cypherLines(header.trimEnd())}</code></pre></details>` : ""}
+    <pre class="sm-cypher sm-cypher--wrap sm-code-main" tabindex="0" role="group" aria-label="trace.cypher, from its first MATCH"><code>${cypherLines(code.trimEnd())}</code></pre>
     <p class="sm-params" aria-label="Its parameters">${paramsHTML(r.params)}</p>`);
+  renderCore(code.trimEnd());
+}
+
+// The "one Cypher query" screen shows how the query starts, down to the end of its ALL SHORTEST pattern,
+// cut from the file the trace has just run, so the two cannot drift apart.
+function renderCore(code) {
+  const box = $("st-figure"), pre = $("st-core");
+  if (!box || !pre) return;
+  const all = code.split("\n");
+  const at = all.findIndex((l) => l.includes("ALL SHORTEST"));
+  let end = at + 1;
+  while (at >= 0 && end < all.length && /^\s/.test(all[end])) end += 1;   // the lines the pattern runs on to
+  if (at < 0) end = Math.min(all.length, 5);
+  put(pre, h`<code>${cypherLines(all.slice(0, end).join("\n"))}</code>`);
+  $("st-lines").textContent = `The first ${end} of the query's ${all.length} lines, after its opening comment.`;
+  box.hidden = false;
+}
+
+async function copyQuery(button) {
+  let done = true;
+  try { await navigator.clipboard.writeText(T.run.text); } catch (error) { done = false; }
+  const said = done ? "Copied" : "Could not copy: select the text";
+  button.textContent = said;
+  if ($("t-copied")) $("t-copied").textContent = done ? "trace.cypher copied" : said;
+  setTimeout(() => { if (button.isConnected) button.textContent = "Copy the query"; }, 1800);
 }
 
 function wire() {
@@ -423,5 +453,6 @@ function wire() {
   $("t-query").addEventListener("click", (e) => {
     if (e.target.id === "t-rerun") retrace();
     if (e.target.id === "t-open") openInConsole("trace", T.run.params);
+    if (e.target.id === "t-copy") copyQuery(e.target);
   });
 }

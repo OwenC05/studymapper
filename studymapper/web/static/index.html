@@ -192,6 +192,11 @@
         <h2 id="statement-h" class="mo-lt__type">The trace is one Cypher query</h2>
         <p class="sm-statement__line" id="engine" role="status" aria-live="polite">No model runs in it. Relate is starting in this tab.</p>
       </div>
+      <!-- how the query starts, cut from queries/trace.cypher by trace.js once the trace has run -->
+      <div class="sm-core" id="st-figure" hidden>
+        <pre class="sm-cypher sm-cypher--wrap" id="st-core" tabindex="0" role="group" aria-label="The start of trace.cypher"></pre>
+        <p class="sm-core__note"><span id="st-lines"></span> <a class="sm-link" href="#t-query">Read all of it</a></p>
+      </div>
       <dl class="grid sm-facts">
         <div class="span-4"><dt>Relate, compiled to WebAssembly</dt><dd id="f-relate">1.5.0</dd></div>
         <div class="span-4"><dt>Statements that rebuild the store here</dt><dd id="f-steps">69</dd></div>
