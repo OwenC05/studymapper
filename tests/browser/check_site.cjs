@@ -744,6 +744,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
       } catch (e) {
         fail(`the rows did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
       }
+      await page.bringToFront();   // the rows' page is gone: this one is the one in view again
 
       // The self-check, with the faults above (only a page served from here can be given one). Lost once, the
       // first copy is thrown away and the second used. A link short every time, no answer is shown and each panel
@@ -782,6 +783,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         await faulty.close();
         fault = null;
       }
+      await page.bringToFront();   // so are the pages with a fault
 
       // The study section. A wrong first answer is not given the right one; each answer is written into the tab's
       // copy of the store as an Attempt of Sam's, the explanation as a node on the session and the concept as it
@@ -1052,7 +1054,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         await page.reload();
         await study();
         check((await holds()) === was.holds, "after a reload the answers, or the scores from them, read differently");
-        check((await page.textContent("#t-verdict .verdict-name")) === was.top, "the trace at the top counts kept answers");
+        check((await page.textContent("#t-verdict .verdict-name")) === was.top, "the full trace counts kept answers");
         check(canon(await listed()) === canon(was.listed), `after a reload the writes listed are ${(await listed()).length}, not the ${was.listed.length} made`);
         check((await line()) === was.line, `after a reload the line says "${await line()}"`);
         await answerOne();
@@ -1143,6 +1145,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
       } catch (e) {
         fail(`kept answers did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
       }
+      await page.bringToFront();   // the pages with their own storage are gone
 
       // The benchmark card also shows the second student model, the result that flatters the trace least, with
       // the figures of the file the page reads. The card's row may be closed until its address is opened.
