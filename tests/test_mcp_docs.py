@@ -3,7 +3,8 @@
 The MCP section, CI and tools/check_mcp.py stay in step: CI runs the README's install steps word for
 word, and both pin the release that uv.lock pins for relate-db. No block meant to be pasted holds a
 comment (a stock Mac's zsh does not take one), every studymapper command runs through uv, the queries
-under "Ask the store yourself" give the rows printed under them, and the links lead somewhere.
+under "Ask the store yourself" give the rows printed under them, two of the limits the README states are
+true of the store, and the links lead somewhere.
 """
 
 import json
@@ -140,6 +141,41 @@ class PasteTest(unittest.TestCase):
     def test_the_pattern_shown_is_the_traces_own(self):
         pattern = re.search(r"```cypher\n(.*?)\n```", section_text(ASK), re.S).group(1)
         self.assertIn(" ".join(pattern.split()), " ".join(query_text("trace").split()))
+
+    def test_the_trace_from_a_right_answer_to_the_same_question_names_the_same_concept(self):
+        # Limitations: "The diagnosis rests on the whole record, not on the answer it starts from".
+        limits = section_text("## Limitations")
+        other = re.search(r"The diagnosis rests on the whole record, not on the answer it starts from: the trace from "
+                          r"`(sam-a\d+)`, a right answer to the same question, also names the heap property\.", limits).group(1)
+        with Graph(EXAMPLE_STORE, read_only=True) as graph:
+            last = sams_last_wrong_answer(graph)
+            asked = {row["id"]: row for row in graph.run(
+                "MATCH (a:Attempt)-[:ANSWERS]->(q:Question) WHERE a.id IN $ids "
+                "RETURN a.id AS id, a.correct AS correct, a.atMs AS atMs, q.id AS question", {"ids": [other, last["id"]]})}
+            self.assertTrue(asked[other]["correct"])
+            self.assertEqual(asked[other]["question"], asked[last["id"]]["question"])
+
+            def trace(attempt, as_of):
+                return graph.run(query_text("trace"), {"student": "sam", "attempt": attempt, "asOf": as_of,
+                                                       "excluded": [], "need": benchmark.NEED, "clear": benchmark.CLEAR})
+
+            from_the_wrong_answer = trace(last["id"], last["atMs"])
+            self.assertEqual(from_the_wrong_answer[0]["id"], "heap-property")
+            self.assertEqual(trace(other, last["atMs"]), from_the_wrong_answer)  # the same record: the same rows
+            first = trace(other, asked[other]["atMs"])[0]  # and on the record as it stood at the right answer
+            self.assertEqual((first["id"], first["verdict"]), ("heap-property", "suspect"))
+
+    def test_each_concept_has_three_questions_and_a_round_of_the_study_loop_takes_two(self):
+        # Limitations: "from the second round it asks questions the student has already worked through".
+        self.assertIn("Each concept has three questions and a round of the study loop asks two, so from the second "
+                      "round it asks questions the student has already worked through.", section_text("## Limitations"))
+        with Graph(EXAMPLE_STORE, read_only=True) as graph:
+            counts = graph.run("MATCH (c:Concept) WITH c, COUNT { (:Question)-[:TESTS]->(c) } AS questions "
+                               "RETURN DISTINCT questions")
+        self.assertEqual(counts, [{"questions": 3}])
+        # The page takes questions 2n and 2n + 1 of the concept's in round n, going round to the first again.
+        study = read(REPO_DIR / "studymapper" / "web" / "static" / "study.js")
+        self.assertIn("S.questions[(2 * S.round + (step === 0 ? 0 : 1)) % S.questions.length]", study)
 
     def test_the_links_between_the_documents_lead_somewhere(self):
         for path in documents():

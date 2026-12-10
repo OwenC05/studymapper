@@ -161,10 +161,12 @@ In the latest sample 74 of the 80 links were judged right (92%), though for 24 o
 - Links are checked by models only, and 270 of the 373 not at all.
 - The walk's lead over a count of misunderstandings (40 against 35 on the benchmark's main case) comes from a ranking chosen after the first run, on invented students whose script feeds it. Without that ranking the two are level.
 - With no gap planted, the trace still names one for 7 of 53 students.
+- The diagnosis rests on the whole record, not on the answer it starts from: the trace from `sam-a224`, a right answer to the same question, also names the heap property.
 - The same misunderstanding is not merged across questions: each of the 1,053 wrong options has its own.
 - The trace takes about 90 ms for Sam on the laptop it was timed on, where its first version took about 25. It no longer slows as a store fills: with 107 or 160 students in one store it took the same, where the first version took about 290 and 440 ms. Nothing larger was timed.
 - "Explain it back" is marked by you against the key points, and no query of the page counts it.
 - The study loop's second question comes minutes after reading, so a concept can be ruled out on fresh memory. Two right answers can be luck, and there is no delayed re-check.
+- Each concept has three questions and a round of the study loop asks two, so from the second round it asks questions the student has already worked through.
 
 ## Ask it from a coding agent (MCP)
 Relate's command line serves the store over MCP (the Model Context Protocol), with none of this repository's code between. With `--read-only` it offers `read_cypher` and `get_schema`, and refuses writes.
