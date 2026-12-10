@@ -157,7 +157,7 @@
     <div class="wrap">
       <div class="sm-statement__host" data-moment="liquid-type" data-moment-opts='{"strength": 0.8}'>
         <h2 id="statement-h" class="mo-lt__type">The trace is one Cypher query</h2>
-        <p class="sm-statement__line" id="engine" role="status" aria-live="polite">No model runs in it. Relate is starting in this tab.</p>
+        <p class="sm-statement__line" id="engine" role="status" aria-live="polite">No model runs in it. Relate is starting.</p>
       </div>
       <!-- the query's walk back and its verdict, cut from queries/trace.cypher by trace.js once the trace has run -->
       <div class="sm-core" id="st-figure" hidden>
@@ -299,13 +299,13 @@
         <div class="sm-row">
           <button type="button" class="sm-row__head" aria-expanded="false" aria-controls="query" aria-labelledby="row-query" aria-describedby="row-query-line">
             <span class="sm-row__title" id="row-query">The Cypher console</span>
-            <span class="sm-row__line" id="row-query-line">Run the page's queries, or your own, on the store in this tab.</span>
+            <span class="sm-row__line" id="row-query-line">Run the page's queries, or your own, on the store<span data-console-location hidden> in this tab</span>.</span>
             <span class="sm-row__mark" aria-hidden="true"></span>
           </button>
           <section class="sm-detail" id="query" aria-labelledby="query-h" hidden>
             <div class="grid sm-head">
               <h2 id="query-h" class="span-5">Ask the store in Cypher</h2>
-              <p class="span-6 start-7">The page's own queries, and any you write, run on the same store in this tab. A coding agent can ask the committed store too, through Relate's own MCP server, opened read-only. <a class="link" href="https://github.com/OwenC05/studymapper#ask-it-from-a-coding-agent-mcp">Set up the MCP server</a></p>
+              <p class="span-6 start-7">The page's own queries, and any you write, run on the same store<span data-console-location hidden> in this tab</span>. A coding agent can ask the committed store too, through Relate's own MCP server, opened read-only. <a class="link" href="https://github.com/OwenC05/studymapper#ask-it-from-a-coding-agent-mcp">Set up the MCP server</a></p>
             </div>
             <div class="ui app sm-frame sm-console fill">
               <div class="app__pane sm-pane sm-examples" id="c-examples"></div>

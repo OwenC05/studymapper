@@ -1,6 +1,6 @@
 # How well the trace finds a gap
 
-The [README](../README.md#how-well-it-finds-a-gap) gives the table. This page has Sam, the method, every figure with its interval, the controls, the cases added later, how the trace's rule was chosen, students from a second model, why the graph is walked at all, how long the trace takes, and what the figures do not show.
+The [README](../README.md#how-well-it-finds-a-gap) compares the trace with a count of misunderstandings on both simulations. This page has Sam, the method, every figure with its interval, the controls, the cases added later, how the trace's rule was chosen, students from a second model, why the graph is walked at all, how long the trace takes, and what the figures do not show.
 
 ## Sam
 
@@ -11,6 +11,15 @@ Sam is invented. `studymapper/student.py` answers the questions as a student who
 Sam shows the trace finding one planted gap. `uv run --locked python -m studymapper benchmark` asks how often it does, against two methods that never walk the prerequisite links. It makes 53 invented students, one for each concept that has a question two or three links after it. Each is made by Sam's script, with a seed of its own, Sam's chances of a right answer, a gap planted on a different concept, and a last answer that is a scripted wrong one to a question two or three links after the gap. The trace runs on each as the demo runs it (`$need` 3, `$clear` 2, nothing excluded, every answer up to the last counted) and is not told the gap. A student counts as found when the first suspect is the planted gap. Each figure is a count with its 95% Wilson interval, written (percent, low to high). The run is offline, gives the same figures every time and writes nothing into `store/example`. `data/benchmark/results.json` holds the figures, the settings and a row for each student, and the command checks that a run gives exactly those figures.
 
 The trace's rule is not the one this benchmark first ran with. Its threshold and its ranking were chosen after seeing the first run ([how](#how-the-rule-was-chosen)), so the figures below describe a rule fitted to students like these, not a test of one fixed in advance.
+
+| Method | Found | First or second | No gap, accused | Cut off, accused |
+|---|---|---|---|---|
+| The trace | 40 of 53 | 47 of 53 | 7 of 53 | 5 of 53 |
+| Count of misunderstandings | 35 of 53 | not measured | 21 of 53 | 9 of 53 |
+| Most wrong answers | 21 of 53 | not measured | 5 of 53 | 0 of 53 |
+| Text search, then the record | 4 of 53 | not measured | 1 of 53 | 0 of 53 |
+
+“No gap, accused” counts students for whom the method named a gap when none was planted. “Cut off, accused” counts those for whom it named a gap before their record showed any evidence for or against the planted one.
 
 - **The trace finds the gap for 40 of 53 students (75%, 62% to 85%).** It declined for 4 of 53 (8%, 3% to 18%). Of the 13 it missed, those 4 it declined, 8 got a concept nearer the question than the gap, 8 of 53 (15%, 8% to 27%), and 1 a farther one, 1 of 53 (2%, 0% to 10%). A concept between the gap and the question collects the gap's wrong answers too, and when it outranks the gap the trace blames it. For a gap planted on the priority queue it named Dijkstra's algorithm, one link back, with 3 wrong answers to its own questions and 2 wrong options that show a misunderstanding of it, against the priority queue's 1 right answer, 2 wrong answers and 3 such options. In 9 of the 13 misses the gap was not even a suspect, with fewer than three more answers against it than for it. The gap was first or second of the concepts the trace ranked for 47 of 53 (89%, 77% to 95%). With the gap two links before the question it was found for 27 of 39 (69%, 54% to 81%), and with the gap three links before it for 13 of 14 (93%, 68% to 99%).
 - **Where its lead comes from.** The trace finds 5 more gaps than the count of misunderstandings in (a), and all of that lead comes from its ranking, which adds to a suspect's score half of the wrong answers, less the right ones, on the concepts that need it. With the same suspects ranked by score alone it finds 34 here, one fewer than that count. The script that makes these students makes the concepts after a gap go wrong more often, which is exactly what that ranking looks for. So the lead shows that the ranking fits how these students are made. It is not evidence about real students.
