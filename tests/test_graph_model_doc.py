@@ -318,7 +318,7 @@ class PiecesDiagramTest(unittest.TestCase):
             self.assertTrue((REPO_DIR / path).is_dir(), path)
 
     def test_each_arrow_is_a_command_and_the_code_does_what_it_draws(self):
-        commands = set(re.findall(r'add_parser\(\s*"([\w-]+)"', inspect.getsource(cli.main)))
+        commands = set(cli._parser()[1])  # the command line's commands, as its help lists them
         mcp = read(README).split(SECTION, 1)[1].split("\n## ", 1)[0]
         # For each arrow, the line of the code, or of the README's MCP section, that makes it true.
         evidence = {
