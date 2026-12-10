@@ -47,7 +47,7 @@ export async function start() {
   ];
   put($("made-passage"), h`<h3>${p.heading}</h3>
     <div class="text" tabindex="0" aria-label="The passage's text, with the quotes the map keeps marked">${marked(p.text, quotes)}</div>
-    <p class="uses">From <i>${BOOK[p.book] || p.book}</i> (<a href="${p.locator}" rel="noopener">the original page</a>). The map keeps ${p.introduces.length} concepts and ${p.links.length} prerequisite links from it; each mark is a quote one of them keeps. Read by <code>passage.cypher</code> in ${msText(passage.ms)} ms.</p>`);
+    <p class="uses">From <i>${BOOK[p.book] || p.book}</i> (<a href="${p.locator}" rel="noopener">the original page</a>). The map keeps ${p.introduces.length} concepts and ${p.links.length} prerequisite links from it; each shaded run of words is a quote one of them keeps, not a link to follow. Hover one to see which concept or link it backs. Read by <code>passage.cypher</code> in ${msText(passage.ms)} ms.</p>`);
 
   put($("made-store"), h`<h3>What the store holds</h3>
     <table class="sm-store"><caption class="sr-only">Nodes in the store, by label</caption><tbody>
