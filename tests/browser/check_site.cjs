@@ -360,7 +360,8 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           console.log(`    #study: ${round.now.name} is ruled out, the missed question was answered again`
             + `${round.suspect ? `, and the trace suspects ${round.suspect.name}` : ""}`);
         } else {
-          console.log(`    #study: after three rounds of right answers the trace says ${round.now.name} is ${round.now.verdict}, and so does the page`);
+          // Two right answers since the last one against a concept rule it out, and these rounds give more.
+          check(false, `after three rounds of right answers the trace says ${round.now.name} is ${round.now.verdict}, not ruled out`);
         }
       } catch (e) {
         fail(`#study did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
