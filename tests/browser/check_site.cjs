@@ -171,6 +171,11 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         const card = await text("#checks-bench");
         const found = bench.trace.found;
         check(card.includes(`${found.count} of ${found.of}, `), "#checks: the trace's figure is not the file's");
+        // a lead over the count of misunderstandings is never shown without its caveat, and nothing else carries one
+        const lead = found.count - bench.baselines.mostMistakesByMisunderstanding.count;
+        const caveat = await page.isVisible("#checks-bench .sm-caveat");
+        check(caveat === lead > 0 && (!caveat || card.includes(`${lead} more ${lead === 1 ? "gap" : "gaps"} than that count. Read that lead with care`)),
+          `#checks: the trace's lead over the count is ${lead}, and the caveat is ${caveat ? "shown" : "not shown"}`);
         const cases = await texts("#checks-bench .sm-table--cases td.num");
         const filed = ["twoGaps", "noLabels", "randomOptions"].map((k) => String(bench.cases[k].methods.trace.found.count));
         check(cases.join() === filed.join(), `#checks: the added cases show ${cases.join()}, the file has ${filed.join()}`);
