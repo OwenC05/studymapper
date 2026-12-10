@@ -178,7 +178,7 @@ async function ask(row = F.next.rows[0]) {      // checkIdea() brings its own ro
 function renderQuestion() {
   const q = F.q, a = F.answer, row = F.row;
   const where = row.hops === 0 ? "the topic itself" : `${row.hops} ${row.hops === 1 ? "link" : "links"} back from the topic`;
-  put($("y-body"), h`<p class="sm-label">${row.check ? h`A fresh question on <b>${row.name}</b>, after the reading.` : h`Question ${F.log.length + (a && !a.error ? 0 : 1)}, on <b>${row.name}</b>: ${where}.`}</p>
+  put($("y-body"), h`<p class="sm-label">${row.check ? h`A fresh question on <b>${row.name}</b>.` : h`Question ${F.log.length + (a && !a.error ? 0 : 1)}, on <b>${row.name}</b>: ${where}.`}</p>
     <p class="stem">${q.stem}</p>
     <div class="sm-options ${a ? "is-answered" : ""}" role="group" aria-label="The options">${F.options.map((o, i) => {
       const mine = a && a.option === o.id;
@@ -276,7 +276,7 @@ async function finish(result) {
     // with no gap, an idea missed earlier has been answered right since, in a check
     const missed = [...new Set(F.log.filter((x) => !x.correct).map((x) => x.name))];
     const how = !missed.length ? `Every answer was right, and together they rule out all ${ideas(F.reach)}`
-      : `${missed.length === 1 ? `You missed ${missed[0]} at first and answered it` : `You missed ${ideas(missed.length)} at first and answered them`} right after the reading, and your latest answers rule out all ${ideas(F.reach)}`;
+      : `${missed.length === 1 ? `You missed ${missed[0]} at first and got a fresh question on it` : `You missed ${ideas(missed.length)} at first and got a fresh question on each of them`} right, and your latest answers rule out all ${ideas(F.reach)}`;
     put($("y-body"), h`<h3 class="sm-stage__title fg-name fg-name--none" id="y-result">No gap shown on the way to <span id="y-gap">${t.name}</span></h3>
       ${count(asked, F.reach)}
       <p class="fg-def">${how}: that shows no gap, but does not prove there is none, since a right answer can be a lucky guess.</p>
@@ -328,7 +328,7 @@ async function harder() {
   await pick(other.id);
 }
 
-// ----- check: one fresh question on the named gap, after the reading -----
+// ----- check: one fresh question on the named gap -----
 
 // A question on a concept that this visitor has not answered, read from their own answers in the tab's store.
 const FRESH = "MATCH (s:Student {id: $student})\n" +

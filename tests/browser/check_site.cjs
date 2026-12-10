@@ -1804,7 +1804,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         check((await answers()).length === before.length && !(await page.$("#y-stage .sm-option.is-chosen")), `a double click on it answered the question (${after} ms after it was drawn)`);
         const q = await shown();
         check(q.concept === first.id && !before.some((a) => a.question === q.id), `the check asks ${q.id}, not a fresh question on ${first.id}`);
-        check((await flat("#y-body > .sm-label")) === `A fresh question on ${first.name}, after the reading.`, `its label says “${await flat("#y-body > .sm-label")}”`);
+        check((await flat("#y-body > .sm-label")) === `A fresh question on ${first.name}.`, `its label says “${await flat("#y-body > .sm-label")}”`);
         const side = await flat("#y-side");
         check(side.includes("Asked to see whether your answers still stop at this idea.") && !/rules out/.test(side.split("How it works")[0]),
           "beside it the panel does not say why it is asked, or still counts what a right answer rules out");
@@ -1864,7 +1864,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         await next();
         await toResult(true);
         const ending = await flat("#y-body .fg-def");
-        check(ending.startsWith(`You missed ${missed.name} at first and answered it right after the reading, and your latest answers rule out all `)
+        check(ending.startsWith(`You missed ${missed.name} at first and got a fresh question on it right, and your latest answers rule out all `)
           && ending.endsWith("since a right answer can be a lucky guess."), `the end says “${ending}”`);
         await press("#y-stage [data-again]");
         console.log(`    #you, the check: a fresh question on ${first.name}; wrong keeps it, right moves where the answers stop and opens ${opened} ideas; "No gap shown" says what was missed`);
