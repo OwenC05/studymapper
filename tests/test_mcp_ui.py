@@ -144,6 +144,23 @@ class TestStudyView(unittest.TestCase):
         self.assertIn('"Teach me " + name + " from the book, then let me explain it back."', self.script)
         self.assertIn('"Type " + letter + " in the chat."', self.script)
 
+    def test_never_says_a_message_was_sent(self):
+        """A host answers ui/message with {} whether it sent the message, put it in the student's message box
+        (Claude Desktop does, under a warning: seen 10 December 2026, when the card said "Sent A to the chat."),
+        or dropped it. So no status claims the chat got it, and the one after {} holds in all three cases."""
+        self.assertIsNone(re.search(r'"(?:Sent|Sending|Asked) ', self.script), "no status says it was sent or asked")
+        self.assertNotIn("to teach", self.script)
+        then = re.search(r'request\("ui/message", .*?\.then\(function \(result\) \{(.*?)\}\)\.catch', self.script, re.S)
+        if then is None:
+            self.fail("the view reads the host's answer to ui/message")
+        self.assertIn('say("sent ask", given);', then.group(1), "after {} it says what to do, not what happened")
+        letter = ('"If " + letter + " is in your message box, send it to answer. '
+                  'If it is not there or in the chat, type " + letter + "."')
+        teach = '"If your request is in your message box, send it. If it is not there or in the chat, type: " + ask'
+        for given in (letter, teach):
+            self.assertIn(given, self.script)
+        self.assertIn('"No word from the chat yet. " + given', self.script)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -12,7 +12,8 @@
 // hostContext, sends each result, and records what the view says. The checks: the view starts as the
 // specification says and sends only its methods; it reports its height and the frame follows; a question card at
 // 640 px is under 360 px tall; a click on B sends "B" to the chat with ui/message, marks B and disables the
-// buttons; a refused message says "Type B in the chat."; a letter key chooses too; a wrong answer shows only
+// buttons, then says what to do whether the host sent B, put it in the message box or dropped it, never that it
+// was sent; a refused message says "Type B in the chat."; a letter key chooses too; a wrong answer shows only
 // "Wrong" with the rest closed, then the next question; the gap draws the chain from the topic back to Heap
 // property with a quote on each link, and "Teach me this" sends its sentence; progress shows the search and what
 // the graph says now; every card ends with the result's first line; what the view cannot read is shown as plain
@@ -226,7 +227,10 @@ async function main() {
   await picture("1-question-light-640.png");
   const before = (await page.evaluate(() => window.hostLog.length));
   await frame.locator('button.option[data-letter="B"]').click();
-  await frame.locator(".sent", { hasText: "Sent B to the chat." }).waitFor({ timeout: 5000 });
+  await frame.locator(".sent", { hasText: "If B is in your message box" }).waitFor({ timeout: 5000 });
+  const said = await inView(() => document.querySelector(".question .sent").textContent);
+  check(said === "If B is in your message box, send it to answer. If it is not there or in the chat, type B.",
+    `after the host's {} it says what to do whether the host sent, staged or dropped it (${said})`);
   const sent = await messagesSince(before);
   check(sent.length === 1 && sent[0].role === "user" && Array.isArray(sent[0].content) && sent[0].content[0].type === "text"
     && sent[0].content[0].text === "B", `a click on B sends "B" with ui/message (${JSON.stringify(sent)})`);
@@ -250,7 +254,7 @@ async function main() {
   const focused = await inView(() => document.activeElement && document.activeElement.matches(":focus-visible, button.option"));
   check(focused, "a button takes the keyboard's focus");
   await page.keyboard.press("c");
-  await frame.locator(".sent", { hasText: "Sent C to the chat." }).waitFor({ timeout: 5000 });
+  await frame.locator(".sent", { hasText: "If C is in your message box" }).waitFor({ timeout: 5000 });
   const keyed = await messagesSince(keyFrom);
   check(keyed.length === 1 && keyed[0].content[0].text === "C", 'the key C sends "C"');
   await page.evaluate(() => window.tellView("ui/notifications/host-context-changed", { theme: "dark" }));
@@ -309,7 +313,11 @@ async function main() {
   await picture("5-gap-light-640.png");
   const teachFrom = await page.evaluate(() => window.hostLog.length);
   await frame.locator(".readnext button").click();
-  await frame.locator(".sent", { hasText: "Asked the chat" }).waitFor({ timeout: 5000 });
+  await frame.locator(".gap .sent", { hasText: "If your request is in your message box" }).waitFor({ timeout: 5000 });
+  const teachSaid = await inView(() => document.querySelector(".gap .sent").textContent);
+  check(teachSaid === "If your request is in your message box, send it. If it is not there or in the chat, type: "
+    + "Teach me Heap property from the book, then let me explain it back.",
+    `after "Teach me this" it says what to do, not that the chat was asked (${teachSaid})`);
   const taught = await messagesSince(teachFrom);
   check(g.teach === "Teach me this" && taught.length === 1
     && taught[0].content[0].text === "Teach me Heap property from the book, then let me explain it back.",

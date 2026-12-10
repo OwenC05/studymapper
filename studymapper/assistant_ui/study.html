@@ -470,29 +470,27 @@ pre.plain {
     button.classList.add("chosen");
     button.setAttribute("aria-pressed", "true");
     activeQuestion = null;
-    status.className = "sent quiet";
-    status.textContent = "Sending " + letter + " to the chat.";
-    sendToChat(letter, status, "Sent " + letter + " to the chat.", "Type " + letter + " in the chat.");
+    sendToChat(letter, status, "Passing " + letter + " to the chat.",
+      "If " + letter + " is in your message box, send it to answer. If it is not there or in the chat, type " + letter + ".",
+      "Type " + letter + " in the chat.");
   }
-  function sendToChat(text, status, done, instead) {
+  // After ui/message the view cannot tell what the host did. Its {} comes back whether it sent the message, put it
+  // in the student's message box to send (Claude Desktop does, under a warning), or let it go (as a host may while
+  // Claude is still replying). So the status says what to do in each case, and never that it was sent.
+  function sendToChat(text, status, passing, given, instead) {
     var settled = false;
+    function say(className, words) { status.className = className; status.textContent = words; sendSize(); }
+    say("sent quiet", passing);
     var slow = setTimeout(function () {
-      if (settled) return;
-      status.className = "sent ask";
-      status.textContent = "No word from the chat yet. If it does not show there, " + instead.charAt(0).toLowerCase() + instead.slice(1);
-      sendSize();
+      if (!settled) say("sent ask", "No word from the chat yet. " + given);
     }, 8000);
     request("ui/message", { role: "user", content: [{ type: "text", text: text }] }).then(function (result) {
       settled = true; clearTimeout(slow);
       if (result && result.isError) throw result;
-      status.className = "sent quiet";
-      status.textContent = done;
-      sendSize();
+      say("sent ask", given);
     }).catch(function () {
       settled = true; clearTimeout(slow);
-      status.className = "sent ask";
-      status.textContent = instead;
-      sendSize();
+      say("sent ask", instead);
     });
   }
   // A letter key chooses, as a click does, while the question waits for a choice.
@@ -625,7 +623,9 @@ pre.plain {
       var ask = "Teach me " + name + " from the book, then let me explain it back.";
       teach.addEventListener("click", function () {
         teach.disabled = true;
-        sendToChat(ask, status, "Asked the chat to teach " + name + ".", "Type in the chat: " + ask);
+        sendToChat(ask, status, "Passing your request to the chat.",
+          "If your request is in your message box, send it. If it is not there or in the chat, type: " + ask,
+          "Type in the chat: " + ask);
       });
       out.appendChild(el("div", { className: "readnext" },
         el("p", { className: "where" },
