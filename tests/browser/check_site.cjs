@@ -380,6 +380,13 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         await page.fill("#m-search", "heap");
         await page.press("#m-search", "Enter");
         await saying("1 of ");
+        // The panel is drawn one query after the search's line, and a pick ends by telling a screen reader the
+        // concept's name and counts. Read sooner, the heading is still the concept shown before the search; when
+        // that concept is also the second match, the wait below for the heading to change could never end.
+        await page.waitForFunction(() => {
+          const title = document.querySelector("#m-detail h3"), told = document.querySelector("#sr-say").textContent;
+          return title && told.startsWith(`${title.textContent}: needs `);
+        }, null, { timeout: 30000 });
         const [firstMatch] = await texts("#m-detail h3");
         await page.press("#m-search", "Enter");
         await saying("2 of ");
