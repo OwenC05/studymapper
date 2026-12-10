@@ -227,12 +227,23 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         await page.press("#m-search", "Enter");
         await page.waitForFunction((name) => document.querySelector("#m-detail h3").textContent === name, picked, { timeout: 30000 });
         await page.waitForTimeout(600);
+        // The framing is animated, and one move can wait behind another. A link's place is read only once the
+        // picture has stood still for two looks: read sooner, the click falls beside the link, on a module's box.
+        await page.waitForFunction(() => {
+          const cy = document.querySelector("#m-graph")._cyreg.cy;
+          const now = JSON.stringify([cy.zoom(), cy.pan()]);
+          const still = !cy.animated() && window.__mapStill === now;
+          window.__mapStill = now;
+          return still;
+        }, null, { timeout: 30000, polling: 400 });
         const link = await page.evaluate(() => {
           const el = document.querySelector("#m-graph"), cy = el._cyreg.cy, box = el.getBoundingClientRect();
           const focus = cy.nodes(".focus").id();
           const seen = (p) => p.x > 20 && p.y > 20 && p.x < box.width - 20 && p.y < box.height - 20;
           const top = (p) => { const hit = document.elementFromPoint(box.left + p.x, box.top + p.y); return Boolean(hit && el.contains(hit)); };
-          const e = cy.edges(".active").filter((x) => x.source().id() !== focus && seen(x.renderedMidpoint()) && top(x.renderedMidpoint()))[0];
+          // and it is a link Cytoscape itself finds at its midpoint, not one that runs under a box there
+          const own = (x) => { const m = x.midpoint(), hit = cy.renderer().findNearestElement(m.x, m.y, true, false); return Boolean(hit) && hit.id() === x.id(); };
+          const e = cy.edges(".active").filter((x) => x.source().id() !== focus && seen(x.renderedMidpoint()) && top(x.renderedMidpoint()) && own(x))[0];
           if (!e) return null;
           const p = e.renderedMidpoint();
           return { x: box.left + p.x, y: box.top + p.y, from: e.source().data("name"), to: e.target().id(), toName: e.target().data("name") };
