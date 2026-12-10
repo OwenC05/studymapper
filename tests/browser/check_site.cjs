@@ -839,6 +839,24 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         fail(`kept answers did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
       }
 
+      // The benchmark card also shows the second student model, the result that flatters the trace least, with
+      // the figures of the file the page reads. The card's row may be closed until its address is opened.
+      try {
+        await page.evaluate(() => { location.hash = "checks"; });
+        await page.waitForSelector("#checks-bench table", { state: "visible", timeout: 30000 });
+        const second = (await page.evaluate(async () => (await fetch("data/benchmark/results.json")).json())).secondModel;
+        const pair = (run) => [run.methods.trace.found.count, run.methods.mostMistakesByMisunderstanding.found.count];
+        const [walk, count] = pair(second.main), [held, heldCount] = pair(second.heldBack);
+        const way = walk < count ? "fewer gaps than" : walk > count ? "more gaps than" : "as many gaps as";
+        const wanted = `On ${second.main.students} students from a second model, written by a different AI coding tool from a brief that held only `
+          + `the course data and the task, the trace found ${way} the count of misunderstandings (${walk} against ${count}; ${held} against ${heldCount} on a held-back seed).`;
+        const shown = (await page.innerText("#checks-bench")).replace(/\s+/g, " ");
+        if (!shown.includes(wanted)) fail(`#checks: the second student model's result is not shown with the file's figures (${walk} against ${count}; ${held} against ${heldCount})`);
+        else console.log(`    #checks: the second student model's result is on the card, ${walk} against ${count} and ${held} against ${heldCount}, as in the file`);
+      } catch (e) {
+        fail(`#checks: the second student model's result did not show: ${String((e && e.message) || e).split("\n")[0]}`);
+      }
+
       // Find your own gap. The first topic on offer is picked, and the questions are answered as a student who
       // lacks exactly one concept in its reach would: wrong on that concept and on whatever needs it, right on the
       // rest. The result must name that concept, having asked fewer questions than there are concepts in reach;
@@ -851,8 +869,10 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         const flat = (value) => value.replace(/\s+/g, " ").trim();
         // With the study loop: one answer is given there first, so this browser keeps an answer of Sam's while the
         // visitor's search runs. The search must count only the visitor's own; after a reload the kept answer must
-        // be back and the visitor's gone, as the section says they will be.
-        await page.waitForSelector("#s-stage .sm-option:not(:disabled)", { timeout: 30000 });
+        // be back and the visitor's gone, as the section says they will be. The study loop's row may be closed
+        // until its address is opened.
+        await page.evaluate(() => { location.hash = "study"; });
+        await page.waitForSelector("#s-stage .sm-option:not(:disabled)", { state: "visible", timeout: 30000 });
         await page.waitForTimeout(450);
         await page.click("#s-stage .sm-option:not(:disabled)");
         await page.waitForSelector("#s-stage [data-next]", { timeout: 30000 });
@@ -896,11 +916,24 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           await page.waitForSelector("#y-stage [data-next]", { timeout: 30000 });
           check(await page.evaluate(() => document.activeElement.classList.contains("sm-feedback")), "the focus is not on the feedback after an answer");
           const after = Number(flat(await page.innerText("#y-state")).match(/(\d+) still possible/)[1]);
-          check(after < before, `an answer on ${q.concept} left ${after} possible of ${before}`);
+          // a right answer rules out its own concept at least; a wrong one keeps its concept among the possible
+          check(right ? after < before : after <= before && after >= 1, `a ${right ? "right" : "wrong"} answer on ${q.concept} left ${after} possible of ${before}`);
           check(Boolean(await page.$("#y-side details.fg-query .sm-cypher")), "the query that picked the question is not shown");
+          // Nothing of the answered question is cut: the frame does not scroll it, and the question, the options,
+          // the feedback and the way on are all between the page's bar and the foot of the screen.
+          await page.waitForTimeout(600);                 // the page may be gliding the stage into view
+          const seen = await page.evaluate(() => {
+            const stage = document.getElementById("y-stage"), body = document.getElementById("y-body");
+            const top = body.firstElementChild.getBoundingClientRect().top, foot = body.querySelector("[data-next]").getBoundingClientRect().bottom;
+            return { scrolled: stage.scrollTop, hidden: stage.scrollHeight - stage.clientHeight, top: Math.round(top), foot: Math.round(foot),
+              bar: Math.round(document.querySelector("header.nav").getBoundingClientRect().bottom), screen: innerHeight };
+          });
+          check(seen.scrolled === 0 && seen.hidden <= 1 && seen.top >= seen.bar && seen.foot <= seen.screen,
+            `after an answer on ${q.concept} the question is not all in view: ${JSON.stringify(seen)}`);
           await page.click("#y-stage [data-next]");
         }
         await page.waitForSelector("#y-result", { timeout: 30000 });
+        check(await page.evaluate(() => document.activeElement.id === "y-result"), "the focus is not on the result as it arrives");
         const named = flat(await page.innerText("#y-gap"));
         const wanted = (await ask("concept", { concept: gap }))[0].name;
         const student = await page.getAttribute("#y-stage", "data-student");
@@ -912,7 +945,14 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         check((await ask("answers", { student: expected.params.student })).length === sams, "an answer was written as Sam's");
         check(found.length > 0 && found[0].id === gap && found[0].asked === asked, `find_gap_result says ${JSON.stringify(found[0] || null).slice(0, 160)}`);
         check((await page.$$eval("#y-stage .sm-chain .sm-quote blockquote", (els) => els.length)) === far, `the chain does not quote the book on each of its ${far} links`);
-        check(flat(await page.innerText("#y-body .sm-label")).startsWith(`Asked ${asked} of ${hops.size}`), "the result does not say how many were asked of how many");
+        check(flat(await page.innerText("#y-count")).startsWith(`Asked ${asked} of ${hops.size}`), "the result does not say how many were asked of how many");
+        // Beside a named gap the panel says what the query's rows say is left: the ideas it names and any under
+        // them that no question is left on. Never "0 still possible" next to the gap.
+        const left = found.length ? found.length + found[0].open : 0;
+        const line = flat(await page.innerText("#y-state")), last = flat(await page.innerText("#y-side .fg-log li:last-child"));
+        check(line.includes(`${left} left`) && !/still possible/.test(line) && last.endsWith(`then ${left}`) && left >= 1,
+          `beside the result the panel says “${line}” and its last answer “${last}”, and the query's rows leave ${left}`);
+        check((await page.$$eval("#y-side .fg-mark.is-gap", (els) => els.length)) === found.length, "the marks do not show the named gap");
         if (check(named === wanted && asked < hops.size, `the result names ${named} after ${asked} questions; the student lacked ${wanted}, with ${hops.size} concepts in reach`)) {
           console.log(`    #you: a student lacking ${wanted} was found in ${asked} questions, with ${hops.size} concepts in reach, and the store holds the ${rows.length} answers as ${student}`);
         }

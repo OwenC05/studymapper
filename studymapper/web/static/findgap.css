@@ -2,15 +2,53 @@
    feedback, the chain and the Cypher block are the study loop's and the trace's own classes. */
 .sm-find { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); }
 .sm-frame.ui.sm-find { overflow: clip; }
-.sm-find .sm-stage { padding-bottom: 0; }
+.sm-find .sm-stage { padding-top: 22px; padding-bottom: 0; }
 .sm-find .sm-stage__body { padding-bottom: 20px; }
-.sm-find .sm-stage__body > .sm-next { margin-bottom: -20px; }   /* the way on stays at the foot of the stage */
+.sm-find .sm-stage__body > .sm-next { margin-bottom: -20px; padding: 8px 0 12px; }   /* the way on stays at the foot of the stage */
 .sm-find .sm-stage__body > .sm-chain { max-width: 760px; }
+.sm-find .stem { max-width: 760px; text-wrap: pretty; }          /* the question is as wide as its options */
 .sm-find .stem:focus-visible, .sm-find .sm-stage__title:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 4px; border-radius: 4px; }
 
-/* the topics: two across, the circle holds how many earlier ideas the topic rests on */
+/* the start: one filled button for whoever does not know the course, then the topics */
+.fg-first { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.fg-first .sm-btn { height: 44px; padding: 0 22px; font-size: 16px !important; }
+.sm-find .fg-first .stem { margin: 0; font: 400 15px/1.4 var(--font-text); letter-spacing: 0; color: var(--p-muted); }
+.sm-find .sm-stage__body > .fg-topics { margin-top: 16px; }
+/* two across, the circle holds how many earlier ideas the topic rests on */
 .fg-topics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .fg-topics .sm-option em { font-weight: 400; color: var(--p-muted); }
+
+/* after an answer the options keep their places: what each one was is said at its right, and the two that
+   are neither the choice nor the right answer step back */
+.sm-find .is-answered .sm-option:not(.is-right):not(.is-chosen) { color: var(--p-muted); }
+@media (min-width: 640px) {
+  .sm-find .is-answered .sm-option { grid-template-columns: 26px minmax(0, 1fr) auto; }
+  .sm-find .is-answered .sm-option em { grid-column: 3; grid-row: 1; align-self: center; white-space: nowrap; }
+}
+
+/* the result: the name first and large, how few questions it took under it, then the chain */
+.sm-find .fg-name { max-width: 24ch; font-size: clamp(28px, 2.9vw, 40px); line-height: 1.08; letter-spacing: -0.025em; text-wrap: balance; }
+.fg-name small { display: block; margin-bottom: 8px; font: 400 13px/1.4 var(--font-text); letter-spacing: 0; color: var(--p-muted); }
+.fg-name small::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--p-accent); }
+.fg-name--none small::before { display: none; }
+.sm-find .sm-stage__body > .fg-count { margin-top: 10px; font-size: 15px; color: var(--p-muted); }
+.fg-count b { font-weight: 500; font-size: 17px; color: var(--p-ink); }
+/* the chain at a glance, in the hero's colours: the topic, what it needs, and the gap */
+.fg-path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; max-width: 760px; font-size: 13px; line-height: 1.3; }
+.fg-path span { padding: 5px 11px; border-radius: 999px; background: var(--sm-fill); }
+.fg-path span.is-topic { background: var(--p-ink); color: #ffffff; }
+.fg-path span.is-gap { background: var(--p-accent); color: #ffffff; font-weight: 500; }
+.fg-path i { padding: 0 7px; font: 500 12px/1 var(--font-mono); color: color-mix(in oklab, var(--p-accent) 60%, #000); }
+.fg-path i::after { content: " \2192"; }
+.sm-find .sm-stage__body > h4 { margin-top: 20px; }
+.sm-find .sm-stage__body > .sm-chain { margin-top: 8px; gap: 12px; }
+.sm-find .sm-chain b.is-gap { color: var(--p-accent); }
+.sm-find .sm-chain .link-check { margin-top: 6px; font-size: 12.5px; }
+/* the one piece of motion: the name lands, then the count and the chain, and it stops */
+.sm-find .fg-name, .sm-find .fg-count, .sm-find .fg-path { transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out); }
+.sm-find .fg-count { transition-delay: 60ms; }
+.sm-find .fg-path { transition-delay: 110ms; }
+@starting-style { .sm-find .fg-name, .sm-find .fg-count, .sm-find .fg-path { opacity: 0; transform: translateY(8px); } }
 
 /* beside the stage: what is left */
 .fg-side { padding: 24px; background: var(--sm-fill); font-size: 14px; line-height: 1.5; }
@@ -18,17 +56,46 @@
 .fg-side h3 { font: var(--display-weight) 22px/1.2 var(--font-display); letter-spacing: -0.015em; }
 .fg-side .sm-label + h3 { margin-top: 2px; }
 .fg-side b { font-weight: 500; }
+#y-state { color: var(--p-muted); }
+#y-state b { color: var(--p-ink); }
 /* one mark for each concept in reach: filled while the gap can still be there, blue for the one found */
 .fg-marks { display: flex; flex-wrap: wrap; gap: 5px; }
-.fg-mark { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--sm-line-2); }
-.fg-mark.is-open { background: var(--p-ink); box-shadow: none; }
-.fg-mark.is-gap { background: var(--p-accent); box-shadow: none; }
+.fg-mark { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--sm-line-2);
+  transition: background-color 220ms ease, box-shadow 220ms ease; }
+.fg-mark.is-open { background: var(--p-ink); box-shadow: inset 0 0 0 1.5px var(--p-ink); }
+.fg-mark.is-gap { background: var(--p-accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--p-accent) 24%, transparent); }
+.fg-marks + .sm-hint { margin-top: 8px; }
 .fg-log { margin-bottom: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
 .fg-log li { padding: 6px 10px; border-radius: 8px; background: #ffffff; }
+.fg-side .sm-log__cypher { margin-top: 12px; }
+.fg-side .sm-log__cypher + .sm-log__cypher { margin-top: 6px; }
 .fg-query .sm-params { margin-top: 6px; }
+.fg-query > .sm-hint:first-of-type, .fg-more p { margin-top: 8px; }
+.fg-more p { color: var(--p-muted); }
 
+/* along the foot of the frame: what this is and is not, small, on one line where there is room */
+.fg-foot { grid-column: 1 / -1; padding: 9px 24px 10px; border-top: 1px solid var(--u-line); background: var(--sm-fill);
+  font-size: 12.5px; line-height: 1.45; color: var(--p-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-mark, .sm-find .fg-name, .sm-find .fg-count, .sm-find .fg-path { transition: none; }
+}
+
+/* side by side: a question and its feedback are never cut by the frame. The frame grows to hold them and the
+   page scrolls; only the result, which can run to a whole passage, scrolls inside the stage. The side takes
+   the height the stage gives it (contain: size, or an open query would set the row's height). */
 @media (min-width: 1024px) {
-  main > .section > .wrap > .sm-frame.sm-find.fill { min-height: 500px; grid-template-rows: minmax(0, 1fr); }
+  main > .section > .wrap > .sm-frame.sm-find.fill { flex: 1 0 auto; min-height: 500px; grid-template-rows: minmax(min-content, 1fr) auto; }
+  main > .section > .wrap > .sm-frame.sm-find.fill[data-state="result"] { flex: 1 1 0; grid-template-rows: minmax(0, 1fr) auto; }
+  .sm-find > .fg-side { contain: size; }
+}
+/* a laptop's screen: the question closes up, so it and its feedback fit under the page's bar */
+@media (min-width: 1024px) and (max-height: 859px) {
+  .sm-find .sm-stage { padding-top: 16px; }
+  .sm-find .stem { font-size: 20px; }
+  .sm-find .fg-first .stem { font-size: 15px; }
+  .sm-find .sm-option { padding-block: 9px; }
+  .sm-find .sm-feedback { padding-block: 11px; }
 }
 /* stacked: the stage is as tall as what it holds, and the page scrolls, not the frame */
 @media (max-width: 1023px) {
@@ -38,4 +105,6 @@
 @media (max-width: 639px) {
   .fg-topics { grid-template-columns: minmax(0, 1fr); }
   .sm-find .sm-stage, .fg-side { padding-inline: 16px; }
+  .fg-foot { padding-inline: 16px; }
+  .fg-first .sm-btn { width: 100%; }
 }

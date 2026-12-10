@@ -2,8 +2,9 @@
 // queries/find_gap_next.cypher, picks each question from the prerequisite links and the visitor's answers so
 // far, so that a right answer rules out as near to half of what is left as the graph allows. Each answer is
 // written into this tab's copy of the store as the visitor's own Attempt, never Sam's, with the same graph
-// pattern as the study loop's. When no question is left, queries/find_gap_result.cypher names the likely gap
-// and the chain of links back to it, each with the book's words.
+// pattern as the study loop's. After each answer queries/find_gap_result.cypher says where the answers stop;
+// when no question is left, its first row is the likely gap, with the chain of links back to it, each with
+// the book's words.
 import { app, run, h, put, $, msText, quote, conceptName, KIND, BOOK, reducedMotion, cypherLines, paramsHTML } from "./util.js";
 
 // The two statements that do the choosing, by their names in queries/.
@@ -28,7 +29,6 @@ const WRITE_ATTEMPT = "MATCH (se:Session {id: $session})\nMATCH (q:Question {id:
 const LOST = "This tab's store was rebuilt after an error, and your answers here went with it.";
 
 const PUBLISHED = "https://owenc05.github.io/studymapper/#you";
-const HONEST = "A quick check, not an exam. One right answer rules out everything that idea rests on, and a right answer can be a lucky guess.";
 const MADE = "The questions and the map were written by a model from two open textbooks.";
 // What the store records of a link, in the trace's words (trace.js).
 const CHECKED = { reviewed: "Judged right in a check by Claude models, not by a person", extracted: "Not yet checked" };
@@ -36,7 +36,7 @@ const CHECKED = { reviewed: "Judged right in a check by Claude models, not by a 
 const F = {
   writable: true, topics: [], topic: null, busy: false,
   student: null, session: null, seq: 0, clock: 0,   // the visitor; the session comes with the first answer
-  reach: 0, open: 0,                                 // concepts in reach of the topic; those the gap can still be
+  reach: 0, left: 0,                                 // concepts in reach of the topic; those the gap can still be
   next: null, row: null, q: null, options: [],       // the query's answer, its first row, that row's question
   answer: null, after: null, result: null, log: [],
 };
@@ -46,6 +46,15 @@ const rand8 = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) =>
 const params = () => ({ student: F.student, target: F.topic.id });
 const choose = () => run(NEXT, params());
 const tick = () => { F.clock = Math.max(F.clock + 1000, Date.now()); return F.clock; };   // Relate wants a whole number
+const frame = () => $("y-stage").parentElement;
+
+// What the gap can still be, counted from the two queries' rows: the concepts still open, and the ones the
+// answers stop at. find_gap_result gives a row for each of those and does not count them as open, so a
+// search that has named its gap has one idea left, not none.
+function leftOf(next, result) {
+  const open = next.rows.length ? next.rows[0].open : result.rows.length ? result.rows[0].open : 0;
+  return open + result.rows.length;
+}
 
 function shuffled(options) {
   const list = [...options];
@@ -56,18 +65,38 @@ function shuffled(options) {
   return list;
 }
 
+// Bring the step into view without a sliced line. If it is all in view, nothing moves. If not, the stage's
+// top goes under the page's bar, which shows all of a step that fits the screen and the head of a new one
+// that does not. An answered step too tall for the screen shows its foot, the feedback and the way on, with
+// the top of the screen on the first block that leaves the foot in.
+function reveal(footFirst) {
+  const bar = document.querySelector("header.nav");
+  const top = (bar ? bar.getBoundingClientRect().bottom : 0) + 8, bottom = window.innerHeight - 8;
+  const box = $("y-stage").getBoundingClientRect();
+  let by = 0;
+  if (!footFirst || box.height <= bottom - top) {
+    if (box.top < top || box.bottom > bottom) by = box.top - top;
+  } else {
+    const heads = [...$("y-body").children].map((n) => n.getBoundingClientRect().top);
+    const head = heads.find((y) => box.bottom - y <= bottom - top);
+    by = head === undefined ? box.bottom - bottom : head - top;
+  }
+  if (Math.abs(by) > 1) window.scrollBy({ top: by, behavior: reducedMotion() ? "auto" : "smooth" });
+}
+
 // Put the focus on what has just appeared, so it is read out once and Tab goes on from there.
-function land(node) {
-  if (!node) return;
-  node.tabIndex = -1;
-  node.focus({ preventScroll: true });
-  node.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
+function land(node, footFirst) {
+  if (node) {
+    if (!node.matches("button, a[href], summary")) node.tabIndex = -1;
+    node.focus({ preventScroll: true });
+  }
+  reveal(footFirst);
 }
 
 // A new question, or the result, starts at the top of the stage.
 function arrive(node) {
   $("y-stage").scrollTop = 0;
-  land(node);
+  land(node, false);
 }
 
 // While something is written or read, the stage takes no second click.
@@ -82,6 +111,7 @@ async function once(work) {
     console.error(error);
     put($("y-body"), h`<p class="sm-failed" role="alert">This could not be worked out: ${error.message || String(error)}</p>
       <div class="sm-next"><button type="button" class="sm-btn" data-again>Start again</button></div>`);
+    land($("y-body").querySelector(".sm-failed"), false);
   } finally {
     F.busy = false;
     for (const b of off) if (b.isConnected) b.disabled = false;
@@ -104,16 +134,16 @@ export async function start() {
 // ----- start: the topics -----
 
 function begin(focus) {
-  Object.assign(F, { topic: null, student: null, session: null, seq: 0, reach: 0, open: 0, next: null, row: null, q: null,
+  Object.assign(F, { topic: null, student: null, session: null, seq: 0, reach: 0, left: 0, next: null, row: null, q: null,
     options: [], answer: null, after: null, result: null, log: [] });
   delete $("y-stage").dataset.student;
-  put($("y-body"), h`<p class="sm-label">Answer as yourself. Nothing here is counted as ${app.sam.name}'s.</p>
-    <p class="stem">Which of these do you find hard?</p>
+  frame().dataset.state = "start";
+  put($("y-body"), h`<div class="fg-first"><button type="button" class="sm-btn sm-btn--accent" data-topic="?">Pick one for me</button>
+      <p class="stem">or choose one you find hard</p></div>
     <div class="sm-options fg-topics" role="group" aria-label="Topics">${F.topics.map((t) => h`<button type="button" class="sm-option" data-topic="${t.id}">
-      <span class="ltr" aria-hidden="true">${t.rests}</span><span>${t.name}</span><em>rests on ${t.rests} earlier ${t.rests === 1 ? "idea" : "ideas"}</em></button>`)}</div>
-    <div class="sm-next"><button type="button" class="sm-btn sm-btn--quiet" data-topic="?">Pick one for me</button></div>`);
+      <span class="ltr" aria-hidden="true">${t.rests}</span><span>${t.name}</span><em>rests on ${t.rests} earlier ${t.rests === 1 ? "idea" : "ideas"}</em></button>`)}</div>`);
   renderSide();
-  if (focus) arrive($("y-body").querySelector(".stem"));
+  if (focus) arrive($("y-body").querySelector("[data-topic]"));
 }
 
 async function pick(id) {
@@ -124,7 +154,7 @@ async function pick(id) {
   $("y-stage").dataset.student = F.student;
   F.next = await choose();
   F.reach = F.next.rows.length ? F.next.rows[0].open : F.topic.rests + 1;   // nothing answered: all of it is open
-  F.open = F.reach;
+  F.left = F.reach;
   if (F.next.rows.length) await ask();
   else await finish(await run(RESULT, params()));
 }
@@ -137,6 +167,7 @@ async function ask() {
   F.options = shuffled(F.q.options);
   F.answer = null;
   F.after = null;
+  frame().dataset.state = "ask";
   renderQuestion();
   renderSide();
   arrive($("y-body").querySelector(".stem"));
@@ -147,7 +178,7 @@ function renderQuestion() {
   const where = row.hops === 0 ? "the topic itself" : `${row.hops} ${row.hops === 1 ? "link" : "links"} back from the topic`;
   put($("y-body"), h`<p class="sm-label">Question ${F.log.length + (a && !a.error ? 0 : 1)}, on <b>${row.name}</b>: ${where}.</p>
     <p class="stem">${q.stem}</p>
-    <div class="sm-options" role="group" aria-label="The options">${F.options.map((o, i) => {
+    <div class="sm-options ${a ? "is-answered" : ""}" role="group" aria-label="The options">${F.options.map((o, i) => {
       const mine = a && a.option === o.id;
       const state = mine ? (a.correct ? "Your answer, right" : "Your answer, wrong") : a && !a.error && o.correct ? "Right answer" : "";
       return h`<button type="button" class="sm-option ${a && !a.error && o.correct ? "is-right" : ""} ${mine ? "is-chosen" : ""}"
@@ -157,18 +188,20 @@ function renderQuestion() {
     ${a ? h`<div class="sm-next"><button type="button" class="sm-btn" ${a.error ? h`data-again` : h`data-next`}>${a.error ? "Start again" : F.after.next.rows.length ? "Next question" : "See the result"}</button></div>` : ""}`);
 }
 
-// What the answer ruled out, counted from what the query said was open before it and after it.
+// What the answer ruled out, counted from what the queries said was left before it and after it. A right
+// answer rules out its concept and what that rests on. A wrong one keeps its concept, and rules out the rest.
 function feedback() {
   const a = F.answer, row = F.row, q = F.q;
   if (a.error) return h`<div class="sm-feedback"><p><b>The store refused the answer.</b> ${a.error}</p></div>`;
   const last = F.log[F.log.length - 1];
-  const others = Math.max(0, last.before - last.after - 1);   // ruled out besides the concept asked about
-  const left = last.after ? `${last.after} left.` : "Nothing is left to check.";
+  const out = last.before - last.after;
+  const left = last.after ? `${last.after} left.` : "Nothing is left.";
   const says = a.correct
-    ? h`<b>Right.</b> That rules out ${row.name}${others ? ` and ${ideas(others)} it rests on` : ""}. ${left}`
-    : h`<b>Not this one.</b> ${row.name} is marked as missed${others ? `, which rules out ${ideas(others)} it does not rest on` : ""}. ${left}`;
+    ? h`<b>Right.</b> That rules out ${row.name}${out > 1 ? ` and ${ideas(out - 1)} it rests on` : ""}. ${left}`
+    : h`<b>Not this one.</b> ${row.name} is marked as missed${out > 0 ? `, which rules out ${ideas(out)} it does not rest on` : ""}. ${left}`;
+  // the right option is marked in its place above; the words are here once more for whoever has it read out
   return h`<div class="sm-feedback ${a.correct ? "right" : ""}"><p>${says}</p>
-    <p>${a.correct ? "" : h`The right answer: ${q.options.find((o) => o.correct).text} `}${q.reason}</p></div>`;
+    <p>${a.correct ? "" : h`<span class="sr-only">The right answer: ${q.options.find((o) => o.correct).text} </span>`}${q.reason}</p></div>`;
 }
 
 async function openSession() {
@@ -187,22 +220,20 @@ async function answer(optionId) {
     F.seq += 1;
     const wrote = await app.engine.run(WRITE_ATTEMPT, { session: F.session, question: q.id, option: o.id, id: `${F.session}-${F.seq}`, atMs: a.atMs, correct: a.correct });
     if (!wrote.rows[0] || wrote.rows[0].made !== 1) throw new Error(LOST);
-    const next = await choose();
-    after = { next, result: next.rows.length ? null : await run(RESULT, params()) };
+    after = { next: await choose(), result: await run(RESULT, params()) };
   } catch (error) {
     a.error = error.message || String(error);
   }
   if (!a.error) {
-    const { next, result } = after;
-    const open = next.rows.length ? next.rows[0].open : result.rows.length ? result.rows[0].open : 0;
-    F.log.push({ name: F.row.name, correct: a.correct, before: F.open, after: open });
-    F.open = open;
+    const left = leftOf(after.next, after.result);
+    F.log.push({ name: F.row.name, correct: a.correct, before: F.left, after: left });
+    F.left = left;
   }
   F.after = after;
   F.answer = a;
   renderQuestion();
   renderSide();
-  land($("y-feedback").querySelector(".sm-feedback"));
+  land($("y-feedback").querySelector(".sm-feedback"), true);
 }
 
 async function advance() {
@@ -221,14 +252,19 @@ function passageHTML(text) {
     : part.split(/\n\s*\n/).filter((p) => p.trim()).map((p) => h`<p>${p.trim()}</p>`)));
 }
 
+// How few questions it took, under the name.
+const count = (asked, reach) => h`<p class="fg-count" id="y-count"><b>Asked ${asked} of ${reach}</b>: ${asked} ${asked === 1 ? "question" : "questions"}, where one on every idea in reach would be ${reach}.</p>`;
+
 async function finish(result) {
   F.result = result;
   F.row = null;
+  F.left = leftOf({ rows: [] }, result);
   const t = F.topic, gap = result.rows[0], asked = F.log.length;
   const kept = h`<p class="sm-hint">Your answers are in this tab's store, as <code>(:Student {id: "${F.student}"})</code>, and are gone on reload.</p>`;
+  frame().dataset.state = "result";
   if (!gap) {
-    put($("y-body"), h`<p class="sm-label">Asked ${asked} of ${F.reach}: ${asked} ${asked === 1 ? "question" : "questions"}, where one on every idea in reach would be ${F.reach}.</p>
-      <h3 class="sm-stage__title" id="y-result">No gap shown on the way to <span id="y-gap">${t.name}</span></h3>
+    put($("y-body"), h`<h3 class="sm-stage__title fg-name fg-name--none" id="y-result">No gap shown on the way to <span id="y-gap">${t.name}</span></h3>
+      ${count(asked, F.reach)}
       <p>Every answer was right, and together they rule out all ${ideas(F.reach)}. That shows no gap; it does not prove there is none, since a right answer can be a lucky guess.</p>
       ${kept}
       <div class="sm-next"><button type="button" class="sm-btn" data-harder>Try a harder one</button>
@@ -237,18 +273,20 @@ async function finish(result) {
     const concept = (await run("concept", { concept: gap.id })).rows[0];
     const passage = (await run("passage", { passage: concept.passageId })).rows[0];
     const also = result.rows.slice(1).map((r) => r.name);
-    put($("y-body"), h`<p class="sm-label">Asked ${gap.asked} of ${gap.reach}: ${gap.asked} ${gap.asked === 1 ? "question" : "questions"}, where one on every idea in reach would be ${gap.reach}.</p>
-      <h3 class="sm-stage__title" id="y-result">Your likely gap: <span id="y-gap">${gap.name}</span></h3>
-      <p>${concept.summary}</p>
+    const end = gap.chain.length - 1;
+    put($("y-body"), h`<h3 class="sm-stage__title fg-name" id="y-result"><small>Your likely gap</small><span id="y-gap">${gap.name}</span></h3>
+      ${count(gap.asked, gap.reach)}
+      ${gap.links.length ? h`<p class="fg-path" aria-hidden="true">${gap.chain.map((id, i) => h`${i ? h`<i>needs</i>` : ""}<span class="${i === end ? "is-gap" : i ? "" : "is-topic"}">${conceptName(id)}</span>`)}</p>
+        <h4>From ${t.name} back to it, in the book's words</h4>
+        <ol class="sm-chain">${gap.links.map((l, i) => h`<li>
+          <p class="link-line"><b>${conceptName(l.from)}</b> needs <b class="${i === end - 1 ? "is-gap" : ""}">${conceptName(l.to)}</b> <span class="kind">(${KIND[l.kind] || l.kind})</span></p>
+          ${quote(l.quote, l.passageId)}
+          ${CHECKED[l.origin] ? h`<p class="link-check link-check--${l.origin}">${CHECKED[l.origin]}</p>` : ""}</li>`)}</ol>`
+        : h`<p class="sm-hint">It is the topic itself: no link back is needed.</p>`}
       ${also.length ? h`<p class="sm-hint">The answers also stop at: ${also.join(", ")}.</p>` : ""}
       ${gap.open ? h`<p class="sm-hint">${ideas(gap.open)} under it could not be asked about: no question is left on them.</p>` : ""}
-      ${gap.links.length ? h`<h4>From ${t.name} back to it, in the book's words</h4>
-        <ol class="sm-chain">${gap.links.map((l) => h`<li>
-          <p class="link-line"><b>${conceptName(l.from)}</b> needs <b>${conceptName(l.to)}</b> <span class="kind">(${KIND[l.kind] || l.kind})</span></p>
-          ${CHECKED[l.origin] ? h`<p class="link-check link-check--${l.origin}">${CHECKED[l.origin]}</p>` : ""}
-          ${quote(l.quote, l.passageId)}</li>`)}</ol>`
-        : h`<p class="sm-hint">It is the topic itself: no link back is needed.</p>`}
-      <h4>The passage to read</h4>
+      <h4>What it is, and the passage to read</h4>
+      <p>${concept.summary}</p>
       <p><i>${BOOK[passage.book] || passage.book}</i>, ${passage.heading}${passage.locator ? h`. <a class="sm-link" href="${passage.locator}" rel="noopener">Read it in the book</a>` : ""}</p>
       ${quote(concept.quote, concept.passageId)}
       <details class="sm-how"><summary>Read the passage here</summary><div class="sm-text">${passageHTML(passage.text)}</div>
@@ -269,37 +307,73 @@ async function harder() {
   await pick(other.id);
 }
 
-// ----- beside the stage: what is left, in the graph's terms, and the query that chose -----
+// ----- beside the stage: what is left, in the graph's terms; the rest is one click away -----
 
-function sight(summary, answer, open) {
+function sight(summary, why, answer, open) {
   return h`<details class="sm-log__cypher fg-query" ${open ? "open" : ""}><summary>${summary}</summary>
+    ${why ? h`<p class="sm-hint">${why}</p>` : ""}
     <pre class="sm-cypher sm-cypher--wrap" tabindex="0" aria-label="${answer.name}.cypher"><code>${cypherLines(answer.text)}</code></pre>
     <p class="sm-params" aria-label="Its parameters">${paramsHTML(answer.params)}</p>
     <p class="sm-hint"><code>${answer.name}.cypher</code> answered in ${msText(answer.ms)} ms, in this tab.</p></details>`;
 }
 
+// The line that counts what is left. At the result it says which ideas those are.
+function state() {
+  const reach = `${ideas(F.reach)} in reach`;
+  if (!F.result) return h`${reach}, <b>${F.left} still possible</b>`;
+  const named = F.result.rows.length, open = named ? F.result.rows[0].open : 0;
+  if (!named) return h`${reach}, <b>none left</b>`;
+  return h`${reach}, <b>${F.left} left</b>: ${named === 1 ? "the one named" : `the ${named} the answers stop at`}${open ? `, and ${open} under ${named === 1 ? "it" : "them"} with no question left` : ""}`;
+}
+
+// One mark for each concept in reach: filled while the gap can still be there, blue for a gap that is named.
+function mark(i) {
+  const named = F.result ? F.result.rows.length : 0;
+  return `fg-mark${i < named ? " is-gap" : i < F.left ? " is-open" : ""}`;
+}
+
+// The marks that changed are drawn as they were and then let go, last first, so the row is seen to empty.
+function settle(side, before) {
+  const marks = [...side.querySelectorAll(".fg-mark")];
+  if (reducedMotion() || before.length !== marks.length) return;
+  const moved = marks.map((m, i) => ({ m, was: before[i], now: m.className })).filter((x) => x.was !== x.now);
+  for (const x of moved) x.m.className = x.was;
+  void side.offsetWidth;
+  moved.forEach((x, k) => {
+    x.m.style.transitionDelay = `${Math.min((moved.length - 1 - k) * 12, 180)}ms`;
+    x.m.className = x.now;
+  });
+}
+
 function renderSide() {
   const side = $("y-side"), t = F.topic;
-  const wasOpen = Boolean(side.querySelector("details.fg-query")?.open);
-  const honest = h`<p class="sm-hint">${HONEST}</p><p class="sm-hint">${MADE} <a class="sm-link" href="#made">How it was made</a></p>`;
+  const isOpen = (name) => Boolean(side.querySelector(`details.${name}`)?.open);
+  const queryOpen = isOpen("fg-query"), moreOpen = isOpen("fg-more");
+  const before = [...side.querySelectorAll(".fg-mark")].map((m) => m.className);
+  // what was beside the question in full, kept one click away
+  const rests = "A topic rests on earlier ideas: everything it needs within four prerequisite links. The gap can be any of them, or the topic itself.";
+  const more = (first) => h`<details class="sm-log__cypher fg-more" ${moreOpen ? "open" : ""}><summary>How it works, and who wrote the questions</summary>
+    ${first ? h`<p>${first}</p>` : ""}
+    ${F.writable ? h`<p>${rests}</p>
+      <p>Each answer is written to this tab's store, and the query reads it back. Nothing here is counted as ${app.sam.name}'s.</p>` : ""}
+    <p>${MADE} <a class="sm-link" href="#made">How it was made</a></p></details>`;
   if (!t) {
     put(side, h`<h3>How it looks for a gap</h3>
-      <p>A topic rests on earlier ideas: everything it needs within four prerequisite links. The gap can be any of them, or the topic itself.</p>
-      ${F.writable ? h`<p>One Cypher query picks each question so that a right answer rules out about half of what is left. Each answer is written to this tab's store, and the query reads it back.</p>` : ""}
-      ${honest}`);
+      <p>${F.writable ? "One Cypher query picks each question so that a right answer rules out about half of what is left." : rests}</p>
+      ${more("")}`);
     return;
   }
-  const gap = F.result && F.result.rows[0];
-  const marks = Array.from({ length: F.reach }, (_, i) => h`<i class="fg-mark ${i < F.open ? "is-open" : gap && i === F.open ? "is-gap" : ""}"></i>`);
   const row = F.row, picked = row && !F.answer;
+  const why = picked ? `This question is on ${row.name} because a right answer rules out ${row.below} of the ${F.left} still possible: the most even split there is.` : "";
   put(side, h`<p class="sm-label">${F.result ? "Looked for a gap on the way to" : "Looking for a gap on the way to"}</p>
     <h3>${t.name}</h3>
-    <p id="y-state"><b>${ideas(F.reach)} in reach:</b> this one and the ${F.reach - 1} it rests on. <b>${F.open} still possible.</b></p>
-    <p class="fg-marks" role="img" aria-label="${F.open} of ${F.reach} still possible">${marks}</p>
-    ${picked ? h`<p class="sm-hint">This question is on ${row.name} because a right answer rules out ${row.below} of the ${row.open} still possible: the most even split there is.</p>` : ""}
+    <p id="y-state">${state()}</p>
+    <p class="fg-marks" role="img" aria-label="${F.left} of ${F.reach} ${F.result ? "left" : "still possible"}">${Array.from({ length: F.reach }, (_, i) => h`<i class="${mark(i)}"></i>`)}</p>
+    ${picked ? h`<p class="sm-hint">A right answer to this one rules out ${row.below} of the ${F.left}.</p>` : ""}
     ${F.log.length ? h`<ol class="fg-log">${F.log.map((x) => h`<li><b>${x.name}</b> ${x.correct ? "right" : "wrong"}: ${x.before} possible, then ${x.after}</li>`)}</ol>` : ""}
-    ${honest}
-    ${F.result ? sight("The query that named the result", F.result, wasOpen) : F.next ? sight("The query that picked this question", F.next, wasOpen) : ""}`);
+    ${F.result ? sight("The query that named the result", "", F.result, queryOpen) : F.next ? sight("The query that picked this question", why, F.next, queryOpen) : ""}
+    ${more(`${ideas(F.reach)} in reach: ${t.name} and the ${F.reach - 1} it rests on.`)}`);
+  settle(side, before);
 }
 
 // ----- clicks on the stage -----
