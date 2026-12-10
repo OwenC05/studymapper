@@ -4,8 +4,9 @@
 // for Relate, which is ready at once there). When Relate is ready, trace.js runs the same query and says so
 // ("studymapper:trace"): the receipt then gives that run's own count and time, and if its first suspect or
 // its chain is not the file's, the run is what is drawn and window.__studymapper.heroDiffers says how.
+// From then on one button asks Relate one more thing: the same trace without the chain's last link.
 // No concept, count or evidence line is written here or in index.html: all of it comes from the rows.
-import { app, $, day, msText, reducedMotion } from "./util.js";
+import { app, $, day, msText, reducedMotion, run } from "./util.js";
 
 const FILE = "data/hero.json";
 const PHONE = matchMedia("(max-width: 639px)");
@@ -14,7 +15,11 @@ const PHONE = matchMedia("(max-width: 639px)");
 // lengths of a lit link that has room for its word on it, and beside it.
 const SIZES = { wide: { gap: 50, unit: 84, dot: 10, cap: 26, edge: 6, lit: 1.5, word: 24, side: 16 }, phone: { gap: 28, unit: 44, dot: 7, cap: 20, edge: 4, lit: 1.8, word: 999, side: 16 } };
 
-const H = { art: null, graph: null, rows: null, meta: null, m: null, live: null, seen: false, played: false, timer: 0, total: 0 };
+const H = { art: null, graph: null, rows: null, meta: null, m: null, live: null, seen: false, played: false, timer: 0, total: 0,
+  params: null,   // the parameters of the run in this tab, once there has been one
+  whole: null,    // while the chain's last link is cut: the trace with every link, to put back
+  busy: false, cutAt: -1e9 };
+const CUT_PAUSE = 400;   // ms in which a second click on the cut button is taken for a double click (as in trace.js)
 
 // ----- the rows as a tree -----
 // Every row's chain is one shortest chain, and the chains share their beginnings (trace.js draws the same
@@ -138,7 +143,7 @@ function draw() {
     verdict.append(wait(p, ms));
   };
   if (top) {
-    line("sm-hero__kicker", "Likely gap", VERDICT + 60);
+    line("sm-hero__kicker", H.whole ? "Likely gap, link cut" : "Likely gap", VERDICT + 60);
     line("sm-hero__name", top.name, VERDICT + 110, "hero-name");
     line("sm-hero__why", evidence(top), VERDICT + 230, "hero-why");
   } else {
@@ -155,6 +160,7 @@ function draw() {
     ? `${H.meta.name}'s wrong answer on ${start.name}, traced back to ${top.name}. Open the full trace`
     : `The trace of ${H.meta.name}'s wrong answer on ${start.name}. Open the full trace`);
   receipt();
+  control();
   place();
 }
 
@@ -283,10 +289,13 @@ const named = (rows) => { const top = rows.find((r) => r.verdict === "suspect");
 
 function ranHere(reply) {
   const p = reply && reply.params;
-  if (H.live || !p || !reply.rows || !reply.rows.length || (p.excluded && p.excluded.length) || p.asOf !== app.asOf) return;
+  if (H.params || !p || !reply.rows || !reply.rows.length || (p.excluded && p.excluded.length) || p.asOf !== app.asOf) return;
+  H.params = p;
   H.live = { ms: reply.ms };
   if (H.rows && sameRows(H.rows, reply.rows)) {
+    H.rows = reply.rows;   // the same trace, with its links
     receipt();
+    control();
   } else {
     if (H.rows && named(H.rows) !== named(reply.rows) && window.__studymapper) {
       window.__studymapper.heroDiffers = { file: named(H.rows), here: named(reply.rows) };
@@ -304,12 +313,63 @@ function ranHere(reply) {
   }
 }
 
+// ----- cutting the chain's last link -----
+// The proof that the links decide the answer, on the first screen: the same trace without the chain's last link,
+// run when asked for (the trace view's "Cut the last link and trace again" asks the same, with the same
+// parameters). The picture plays what comes back; "Put it back" shows the whole trace again. It is
+// offered once Relate has run the trace here, and it leaves the trace view as it was.
+const suspect = (rows) => rows.find((r) => r.verdict === "suspect") || null;
+
+function control() {
+  const button = $("hero-cut");
+  const top = H.rows ? suspect(H.rows) : null;
+  button.hidden = !H.params || !(H.whole || (top && top.chain.length > 1));
+  if (H.whole) { button.textContent = "Put it back"; return; }
+  const more = document.createElement("span");   // a phone's card has room for the first three words
+  more.textContent = " and trace again";
+  button.replaceChildren("Cut that link", more);
+}
+
+async function cut() {
+  // The button says the opposite once it has been pressed, in the same place: a double click's second click
+  // must not undo the first (the trace view's cut button waits as long).
+  if (H.busy || !H.params || !H.rows || performance.now() - H.cutAt < CUT_PAUSE) return;
+  H.cutAt = performance.now();
+  if (H.whole) {
+    ({ rows: H.rows, live: H.live } = H.whole);
+    H.whole = null;
+    draw();
+    play();
+    return;
+  }
+  const top = suspect(H.rows);
+  if (!top || top.chain.length < 2) return;
+  const last = top.links && top.links[top.links.length - 1];
+  const link = last ? `${last.from}>${last.to}` : top.chain.slice(-2).join(">");
+  H.busy = true;
+  try {
+    const reply = await run("trace", { ...H.params, excluded: [link] });
+    if (!reply.rows || !reply.rows.length) return;
+    H.whole = { rows: H.rows, live: H.live };
+    H.rows = reply.rows;
+    H.live = { ms: reply.ms };
+    H.cutAt = performance.now();   // the button changes now
+    draw();
+    play();
+  } catch (error) {
+    console.error(error);   // the picture stays as it was
+  } finally {
+    H.busy = false;
+  }
+}
+
 export function start() {
   H.art = $("hero-art");
   H.graph = $("hero-graph");
   if (!H.art || !H.graph) return;
   window.addEventListener("studymapper:trace", (e) => ranHere(e.detail));
   $("hero-replay").addEventListener("click", () => { if (H.m) play(); });
+  $("hero-cut").addEventListener("click", cut);
   new ResizeObserver(place).observe(H.graph);
   PHONE.addEventListener("change", place);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);   // the boxes were measured in a fallback font
