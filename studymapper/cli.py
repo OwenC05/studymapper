@@ -156,7 +156,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
                 print(f"    {BOOKS.get(p['book'], p['book'])}, {p['heading']}" if p else f"    {link['passageId']}")
     print()
     print(f"One read query, queries/trace.cypher, worked this out in {ms:.0f} ms, with no model.")
-    print("See it drawn, with the evidence and the query: python -m studymapper serve")
+    print("See it drawn, with the evidence and the query: uv run --locked python -m studymapper serve")
     return 0
 
 
