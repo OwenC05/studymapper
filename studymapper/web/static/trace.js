@@ -7,7 +7,9 @@ import { announce } from "./announce.js";
 
 const T = { asOf: 0, excluded: [], rows: [], top: null, selected: null, question: null, run: null, cy: null, token: 0,
   unseen: false,     // unseen: the graph has not been on screen yet, so its chain waits to be lit
-  asked: 0, askedEvidence: 0 };   // the number of the newest trace and evidence requests: older replies are dropped
+  asked: 0, askedEvidence: 0,     // the number of the newest trace and evidence requests: older replies are dropped
+  cutAt: -1e9 };                  // when a link was last cut, or its answer drawn (performance.now())
+const CUT_PAUSE = 400;            // ms in which a second click on a cut button is taken for a double click
 const NEED = 3, CLEAR = 2;   // the trace's $need and $clear, as run here and as the words below give them
 const VERDICT = {
   suspect: ["Suspected", `at least ${word(NEED)} more answers against it than for it`],
@@ -150,7 +152,7 @@ async function retrace(animate = false, change = false, keep = false) {
   renderCandidates();
   renderCuts();
   draw(animate || change, change);
-  if (change) showChange();
+  if (change) { T.cutAt = performance.now(); showChange(); }   // the new cut button is on the page from now
   renderQuery();
   await renderEvidence();
   return true;
@@ -521,9 +523,13 @@ function showLink(id, x = 0) {
     <p class="sm-actions"><button type="button" class="sm-btn sm-btn--quiet" data-cut="${id}">Trace again without this link</button><button type="button" class="sm-go" data-close>Close</button></p>`);
   box.classList.toggle("at-left", x > T.cy.width() / 2);
   box.hidden = false;
+  document.addEventListener("keydown", escapeLink);
 }
+// Escape closes the card wherever the keyboard is: a card opened with the mouse leaves focus on the graph.
+const escapeLink = (e) => { if (e.key === "Escape") hideLink(); };
 function hideLink() {
   const box = $("t-link");
+  document.removeEventListener("keydown", escapeLink);
   if (!box || box.hidden) return;
   box.hidden = true;
   put(box, "");
@@ -624,14 +630,18 @@ function wire() {
     if (b) select(b.dataset.id);
   });
   // a link is cut beside the verdict (its chain's last) or on the evidence card (any link of the picked chain)
+  // A cut draws a new "Cut the last link" button where the old one was, so the second click of a double click
+  // would cut a second link: a click within 400 ms of the last cut, or of its answer being drawn, is ignored.
   const cut = (e) => {
     const b = e.target.closest("button[data-cut]");
-    if (b && !T.excluded.includes(b.dataset.cut)) { T.excluded.push(b.dataset.cut); retrace(false, true); }
+    if (!b || T.excluded.includes(b.dataset.cut) || performance.now() - T.cutAt < CUT_PAUSE) return;
+    T.cutAt = performance.now();
+    T.excluded.push(b.dataset.cut);
+    retrace(false, true);
   };
   $("t-verdict").addEventListener("click", cut);
   $("t-evidence").addEventListener("click", cut);
   $("t-link").addEventListener("click", (e) => { if (e.target.closest("[data-close]")) hideLink(); else cut(e); });
-  $("t-link").addEventListener("keydown", (e) => { if (e.key === "Escape") hideLink(); });
   $("t-cuts").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-restore]");
     if (b) { T.excluded = T.excluded.filter((c) => c !== b.dataset.restore); retrace(false, true); }

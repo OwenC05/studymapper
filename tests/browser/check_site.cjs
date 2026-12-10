@@ -168,6 +168,13 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
       try {
         await page.click("#t-verdict button[data-cut]");
         await page.waitForSelector("#t-verdict .verdict-was", { timeout: 30000 });
+        // A double click: its second click lands on the new cut button, drawn where the old one was. It is
+        // clicked here the moment it is drawn, and must cut nothing more.
+        await page.evaluate(() => { document.querySelector("#t-verdict button[data-cut]").click(); });
+        await page.waitForTimeout(700);
+        const cuts = await page.$$eval("#t-cuts button[data-restore]", (bs) => bs.length);
+        if (cuts === 1) console.log("    a second click on the cut button, as in a double click, cuts nothing more: one link is left out");
+        else fail(`a double click on the cut button left ${cuts} links out, not one`);
         const after = (await page.textContent("#t-verdict .verdict-name")).trim();
         const was = (await page.textContent("#t-verdict .verdict-was")).trim();
         if (after !== expected.verdict && was.includes(expected.verdict)) console.log(`    with that chain's last link cut it names ${after}, and says it pointed to ${expected.verdict}`);
@@ -180,6 +187,25 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         console.log(`    with the link put back it names ${expected.verdict} again`);
       } catch (e) {
         fail(`cutting a link and putting it back: ${e.message.split("\n")[0]}`);
+      }
+
+      // A link's card, opened from the graph with the keyboard's focus elsewhere, closes on Escape.
+      try {
+        const opened = await page.evaluate(() => {
+          const reg = document.getElementById("t-graph")._cyreg;   // Cytoscape's own note of its instance
+          if (!reg || !reg.cy || reg.cy.edges().empty()) return null;
+          reg.cy.edges()[0].emit("tap");
+          return !document.getElementById("t-link").hidden;
+        });
+        if (opened === null) console.log("    NOTE: the graph's instance was not found, so the link card's Escape was not checked");
+        else {
+          await page.keyboard.press("Escape");
+          const closed = await page.evaluate(() => document.getElementById("t-link").hidden);
+          if (opened && closed) console.log("    a link's card opened from the graph closes on Escape");
+          else fail(`a link's card: opened ${opened}, closed by Escape ${closed}`);
+        }
+      } catch (e) {
+        fail(`the link card and Escape: ${e.message.split("\n")[0]}`);
       }
 
       // An older reply must not replace a newer one. Hold the trace's reply for the first session, ask for the
