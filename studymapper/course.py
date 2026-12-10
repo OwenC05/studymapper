@@ -10,6 +10,7 @@ from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+
 class Entry:
     """A JSON object and its location, carried through every field check."""
 
@@ -28,7 +29,7 @@ class Entry:
         if not isinstance(value, str) or not value.strip():
             self.error(f"{field} needs some text")
             return ""
-        return value.strip()
+        return value
 
     def milliseconds(self, field):
         value = self.data.get(field)
@@ -49,10 +50,39 @@ def entries(value, where, problems):
         if not isinstance(data, dict):
             problems.append(f"{where} [item {number}]: expected an object")
             continue
-        label = data.get("id") or f"item {number}"
+        label = data.get("id")
         if "from" in data or "to" in data:
             label = f"{data.get('from', '?')} -> {data.get('to', '?')}"
-        yield Entry(data, f"{where} [{label}]", problems)
+        location = f"{where} item {number}" + (f" [{label}]" if label else "")
+        yield Entry(data, location, problems)
+
+
+def cycles(requires):
+    """Show every link in a cycle, including cycles that share a link."""
+    try:
+        TopologicalSorter(requires).prepare()
+        return
+    except CycleError:
+        pass
+    # Only an invalid map needs the extra walks. A -> B closes a loop if B can reach A.
+    needed_by = defaultdict(list)
+    for source, targets in requires.items():
+        for target in targets:
+            needed_by[target].append(source)
+    for source, targets in requires.items():
+        toward_source = {source: None}
+        pending = [source]
+        while pending:
+            here = pending.pop()
+            for later in needed_by[here]:
+                if later not in toward_source:
+                    toward_source[later] = here
+                    pending.append(later)
+        for target in sorted(targets.intersection(toward_source)):
+            path = [source, target]
+            while path[-1] != source:
+                path.append(toward_source[path[-1]])
+            yield source, target, path
 
 
 class CourseFolder:
@@ -179,15 +209,8 @@ class CourseFolder:
                     row.error("this prerequisite link is used twice")
                 requires[source].add(target)
             cmap.links.append(Link(source, target, kind, pid, quote, origin="authored"))
-        # Remove one edge of each reported loop and keep looking for independent cycles.
-        while True:
-            try:
-                TopologicalSorter(requires).prepare()
-                break
-            except CycleError as error:
-                cycle = list(reversed(error.args[1]))
-                self.problems.append(f"links.json [{' -> '.join(cycle)}]: the links form a cycle")
-                requires[cycle[0]].remove(cycle[1])
+        for source, target, path in cycles(requires):
+            self.problems.append(f"links.json [{source} -> {target}]: the links form a cycle ({' -> '.join(path)})")
         return cmap
 
     def read_questions(self):
@@ -267,7 +290,8 @@ def cmd_course(args):
         return 0
 
     out = args.out.resolve()
-    if out == build.EXAMPLE_STORE or build.EXAMPLE_STORE in out.parents:
+    example = build.EXAMPLE_STORE.resolve()
+    if out == example or example in out.parents:
         print("Refusing to write into store/example. Choose another output folder.", file=sys.stderr)
         return 1
     try:
@@ -317,7 +341,8 @@ def cmd_trace(args):
         print(f"{args.store}: no Relate store at this path.", file=sys.stderr)
         return 1
     with Graph(args.store, read_only=True) as graph:
-        student = graph.run("MATCH (s:Student {id: $id}) RETURN s.name AS name", {"id": args.student})
+        student = graph.run("MATCH (s:Student {id: $id}) RETURN s.name AS name, s.invented AS invented",
+                            {"id": args.student})
         if not student:
             print(f"Unknown student {args.student}.", file=sys.stderr)
             return 1
@@ -338,6 +363,8 @@ def cmd_trace(args):
                                          "asOf": answer["atMs"], "excluded": [], "need": NEED, "clear": CLEAR})
     asked = answer["conceptName"]
     result = "right" if answer["correct"] else "wrong"
+    if student[0]["invented"]:
+        print(f"{who} is an invented student.")
     print(f"{who}'s answer {answer['attempt']} on {asked} was {result}.")
     print(_wrap(answer["stem"], "  "))
     print(_wrap(f"Chose: {answer['chose']}", "  "))
