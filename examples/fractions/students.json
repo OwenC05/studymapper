@@ -1,0 +1,69 @@
+[
+  {
+    "id": "mina",
+    "name": "Mina",
+    "about": "Mina is an invented student in the fractions example.",
+    "sessions": [
+      {
+        "id": "mina-day-one",
+        "startMs": 1793613600000,
+        "answers": [
+          {
+            "id": "mina-a1",
+            "question": "place-tens",
+            "option": "place-tens-b",
+            "atMs": 1793613660000
+          },
+          {
+            "id": "mina-a2",
+            "question": "read-three",
+            "option": "read-three-a",
+            "atMs": 1793613720000
+          },
+          {
+            "id": "mina-a3",
+            "question": "equivalent-eighths",
+            "option": "equivalent-eighths-a",
+            "atMs": 1793613780000
+          },
+          {
+            "id": "mina-a4",
+            "question": "equivalent-fifteenths",
+            "option": "equivalent-fifteenths-c",
+            "atMs": 1793613840000
+          }
+        ]
+      },
+      {
+        "id": "mina-day-two",
+        "startMs": 1793700000000,
+        "answers": [
+          {
+            "id": "mina-a5",
+            "question": "common-rewrite",
+            "option": "common-rewrite-a",
+            "atMs": 1793700060000
+          },
+          {
+            "id": "mina-a6",
+            "question": "like-fifths",
+            "option": "like-fifths-a",
+            "atMs": 1793700120000
+          },
+          {
+            "id": "mina-a7",
+            "question": "unlike-twelfths",
+            "option": "unlike-twelfths-c",
+            "atMs": 1793700180000
+          },
+          {
+            "id": "mina-a8",
+            "question": "unit-slice",
+            "option": "unit-slice-c",
+            "atMs": 1793700240000
+          }
+        ]
+      }
+    ]
+  }
+]
