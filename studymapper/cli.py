@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from studymapper import __version__
+from studymapper.course import register as register_course
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 EXAMPLE_STORE = REPO_DIR / "store" / "example"
@@ -289,6 +290,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--version", action="version", version=f"StudyMapper {__version__}")
     commands = parser.add_subparsers(dest="command", metavar="<command>")
     commands.required = True
+    register_course(commands)
 
     demo = commands.add_parser("demo", help="print what the example store holds (no key, read-only)")
     demo.add_argument("--store", default=str(EXAMPLE_STORE), help="a Relate store folder (default: store/example)")
