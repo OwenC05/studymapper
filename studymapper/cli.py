@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, List, NoReturn, Optional, Tuple
 
 from studymapper import __version__
+from studymapper.bundle import register as register_bundle
 from studymapper.context import register as register_context
 from studymapper.course import register as register_course
 from studymapper.findgap import register as register_findgap
@@ -588,6 +589,7 @@ def _parser() -> Tuple[argparse.ArgumentParser, List[str]]:
     register_course(commands)
     register_findgap(commands)
     register_mcp(commands)
+    register_bundle(commands)
 
     build = command(
         "build-example", "rebuild the example store from data/, into work/example",
