@@ -1,5 +1,5 @@
-// Concepts a student is ready to learn next, as of $asOf: not yet shown, while every prerequisite in use is.
-// A concept counts as shown when its last two answers, up to $asOf, were right.
+// Concepts a student is ready to learn next, as of $asOf: this one's last two answers were not both right,
+// while for every prerequisite in use they were. This is not the map's score.
 MATCH (s:Student {id: $student})
 MATCH (c:Concept)
 OPTIONAL MATCH (s)-[:HAD]->(:Session)-[:INCLUDES]->(a:Attempt)-[:ANSWERS]->(:Question)-[:TESTS]->(c)
