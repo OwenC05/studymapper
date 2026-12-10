@@ -99,11 +99,12 @@ function arrive(node) {
   land(node, false);
 }
 
-// While something is written or read, the stage takes no second click.
+// While something is written or read, the stage takes no second click. The button that has the focus is
+// left as it is, since a disabled button drops the focus; a second press of it is turned away above.
 async function once(work) {
   if (F.busy) return;
   F.busy = true;
-  const off = [...document.querySelectorAll("#y-stage button:not(:disabled)")];
+  const off = [...document.querySelectorAll("#y-stage button:not(:disabled)")].filter((b) => b !== document.activeElement);
   for (const b of off) b.disabled = true;
   try {
     await work();
@@ -352,7 +353,7 @@ function renderSide() {
   const before = [...side.querySelectorAll(".fg-mark")].map((m) => m.className);
   // what was beside the question in full, kept one click away
   const rests = "A topic rests on earlier ideas: everything it needs within four prerequisite links. The gap can be any of them, or the topic itself.";
-  const more = (first) => h`<details class="sm-log__cypher fg-more" ${moreOpen ? "open" : ""}><summary>How it works, and who wrote the questions</summary>
+  const more = (first) => h`<details class="sm-log__cypher fg-more" ${moreOpen ? "open" : ""}><summary>${F.writable ? "How it works, and who wrote the questions" : "Who wrote the questions"}</summary>
     ${first ? h`<p>${first}</p>` : ""}
     ${F.writable ? h`<p>${rests}</p>
       <p>Each answer is written to this tab's store, and the query reads it back. Nothing here is counted as ${app.sam.name}'s.</p>` : ""}
