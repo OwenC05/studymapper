@@ -36,7 +36,8 @@ SERVER_INFO = {"name": "studymapper", "title": "StudyMapper", "version": __versi
 LETTERS = "ABCDEFGH"
 MAX_ROWS = 50          # rows the cypher tool shows
 MAX_STRING = 400       # characters of one string the cypher tool shows
-MAX_TEXT = 24000       # characters of one cypher result, well under the 10,000 tokens a host warns at
+MAX_TEXT = 16000       # characters of one cypher result: JSON at about 3 characters a token stays near 5,000
+                       # tokens, well under the 10,000 a host warns at (the longest concept result is 9,452)
 SHOWN = 0.6            # web/static/explore.js: the mastery score that reads as shown
 OPEN_WAIT_S = 20.0     # how long initialize waits for the store's counts
 

@@ -352,12 +352,17 @@ class SittingTest(unittest.TestCase):
             self.assertEqual(count(client, "MATCH (c:Concept {id: 'check-mcp-must-not-exist'}) RETURN count(c) AS n"), 0)
             self.assertEqual(count(client, "MATCH (c:Concept {id: 'heap-property'}) "
                                            "RETURN CASE WHEN c.name = 'Heap property' THEN 1 ELSE 0 END AS n"), 1)
-            failed, text = client.call("cypher", {"statement": "MATCH (p:Passage) RETURN p.text AS text"})
+            failed, text = client.call("cypher", {"statement": "MATCH (c:Concept) RETURN c.id AS id"})
             self.assertFalse(failed, text)
             lines = text.split("\n")
             self.assertEqual(len(lines), 52)  # the first line, 50 rows and the count
-            self.assertRegex(lines[-1], r"^Rows: \d+ \(the first 50 shown\)$")
-            self.assertIn("characters in all]", lines[1])
+            self.assertEqual(lines[-1], "Rows: 117 (the first 50 shown)")
+            failed, text = client.call("cypher", {"statement": "MATCH (p:Passage {id: 'ods-10.1'}) RETURN p.text AS t"})
+            self.assertRegex(text.split("\n")[1], r"\.\.\. \[cut: \d+ characters in all\]\"\}$")
+            failed, text = client.call("cypher", {"statement": "MATCH (n) RETURN n"})  # every node, whole
+            self.assertFalse(failed, text)
+            self.assertLessEqual(len(text), 16100)
+            self.assertRegex(text.split("\n")[-1], r"^Rows: \d+ \(the first \d+ shown\)$")
         finally:
             self.assertEqual(client.close(), 0)
 
