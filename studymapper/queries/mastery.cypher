@@ -3,14 +3,14 @@
 // (1 right, 0 wrong); streak counts the right answers since the last wrong one; tier says how much evidence.
 // The answers are read once, walking out from this one student, so other students in the store cost nothing.
 MATCH (s:Student {id: $student})
-WITH COLLECT {
-  MATCH (s)-[:HAD]->(:Session)-[:INCLUDES]->(a:Attempt)-[:ANSWERS]->(:Question)-[:TESTS]->(t:Concept)
-  WHERE a.atMs <= $asOf
-  WITH t, a ORDER BY a.atMs
-  WITH t, collect(CASE WHEN a.correct THEN 1.0 ELSE 0.0 END) AS answers
-  RETURN {id: t.id, answers: answers} } AS seen
-MATCH (c:Concept)
-WITH c, coalesce([x IN seen WHERE x.id = c.id | x.answers][0], []) AS answers
+// One row for each answer, and one empty row for each concept, so that a concept with no answers still appears.
+UNWIND COLLECT {
+         MATCH (s)-[:HAD]->(:Session)-[:INCLUDES]->(a:Attempt)-[:ANSWERS]->(:Question)-[:TESTS]->(c:Concept)
+         WHERE a.atMs <= $asOf
+         RETURN [c, a.atMs, CASE WHEN a.correct THEN 1.0 ELSE 0.0 END] }
+     + COLLECT { MATCH (c:Concept) RETURN [c, null, null] } AS row
+WITH row[0] AS c, row[1] AS atMs, row[2] AS x ORDER BY atMs
+WITH c, collect(x) AS answers
 RETURN c.id AS concept, size(answers) AS answered,
   round(reduce(score = 0.0, x IN answers | 0.6 * score + 0.4 * x), 3) AS score,
   reduce(run = 0, x IN answers | CASE WHEN x = 1.0 THEN run + 1 ELSE 0 END) AS streak,
