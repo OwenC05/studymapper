@@ -3,7 +3,7 @@ Maps what a student has shown they understand, then relates each wrong answer to
 
 **Try it in your browser: https://owenc05.github.io/studymapper/** (Relate runs in the tab, compiled to WebAssembly; nothing to install).
 
-![The trace on the page: a student's wrong answer on Dijkstra's running time, traced two links back to the heap property.](docs/trace-view.png)
+![The page's first screen: a scripted student's wrong answer on Dijkstra's running time, traced two links back through BinaryHeap to the heap property, which one Cypher query names the likely gap after weighing 31 concepts.](docs/trace-view.png)
 
 [Relate](https://relatedb.ai/), Neo4j's embedded graph database, holds a course, its questions and a student's answers as one graph, and one Cypher query walks it backwards from a wrong answer to the likely gap, with the textbook's words on every link.
 
