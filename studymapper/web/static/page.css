@@ -50,7 +50,7 @@ a.hero__art:focus-visible { border-radius: var(--r-lg); }
 .sm-hnode--top { padding-block: 20px; background: var(--p-accent); color: #ffffff; }
 .sm-hnode--top b { font: var(--display-weight) 32px/1.15 var(--font-display); letter-spacing: -0.02em; }
 /* an arrow down to what the box above needs, with the word on it */
-.sm-hlink { position: relative; display: flex; align-items: center; width: 100%; height: 56px; margin: 0; padding-left: calc(50% + 14px); font: 500 14px/1 var(--font-mono); color: var(--p-accent); }
+.sm-hlink { position: relative; display: flex; align-items: center; width: 100%; height: 56px; margin: 0; padding-left: calc(50% + 14px); font: 500 14px/1 var(--font-mono); color: color-mix(in oklab, var(--p-accent) 60%, #000); }   /* 4.5:1 and more on the lit ground */
 .sm-hlink::before { content: ""; position: absolute; left: calc(50% - 1.5px); top: 0; bottom: 8px; width: 3px; background: var(--p-accent); }
 .sm-hlink::after { content: ""; position: absolute; left: calc(50% - 7px); bottom: 1px; border: 7px solid transparent; border-top: 9px solid var(--p-accent); border-bottom: 0; }
 @media (hover: hover) and (pointer: fine) { a.hero__art:hover .sm-hnode--top { transform: translateY(-3px); } }
@@ -562,6 +562,10 @@ button.sm-go { background: none; }
   .sm-checks .sm-band::before { content: "95% interval " / ""; }
   .sm-checks .sm-bar-cell { flex-wrap: wrap; row-gap: 4px; }
   .sm-checks .sm-bar { min-width: 96px; }
+  /* the table of added cases: its name and the trace's figure on one line, the best other method under them */
+  .sm-table--cases caption { display: block; }
+  .sm-table--cases td.num::before { content: "Trace " / ""; color: var(--muted); font-weight: 400; }
+  .sm-table--cases td:last-child::before { content: "Best other: " / ""; color: var(--muted); }
 }
 /* under 360 the name, the button and the menu button do not fit one bar: the button waits in the menu's sheet,
    and the hero's own "Get the code" is on the first screen */
@@ -580,7 +584,7 @@ main > .section, footer.closing { scroll-margin-top: calc(-1 * (var(--nav) + 8px
 .sm-frame > .app__pane:focus-visible, .sm-result:focus-visible { outline-offset: -3px; }
 
 /* ---------------------------------------------------------------- controls answer a pointer and a press */
-code, pre, .sm-code, .sm-cypher, .sm-params, .sm-result table { font-variant-ligatures: none; }   /* ->, <= and != as typed */
+code, pre, .sm-code, .sm-cypher, .sm-params, .sm-result table, .sm-result .error, .sm-about p { font-variant-ligatures: none; }   /* ->, <= and != as typed */
 button.sm-btn, button.sm-go { cursor: pointer; }
 .sm-seg button:active { transform: scale(0.97); }
 .sm-go:active { opacity: .6; }
@@ -639,9 +643,19 @@ button.sm-btn, button.sm-go { cursor: pointer; }
   #trace .sm-row2 { flex: none; }
   #trace .sm-row2 > .sm-card { height: max(520px, calc(100svh - var(--padt) - var(--padb))); }
 
-  /* how it was made and the checks: their cards keep a readable height */
+  /* how it was made: the store's card shows all it holds, its counts two across, and the passage scrolls in the
+     height that gives (contain: size, or the passage's whole text would set the row's height) */
   #made-body { flex: 1 0 auto; }
-  .sm-made-row { flex: 1 1 0; min-height: 320px; }
+  .sm-made-row { flex: 1 0 auto; min-height: 320px; grid-template-rows: auto; }
+  .sm-made-row > .sm-passage { contain: size; }
+  .sm-made-row > #made-store { overflow: visible; padding-block: 16px; }
+  .sm-store { display: block; }
+  .sm-store tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); column-gap: 20px; }
+  .sm-store tr { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); }
+  .sm-store td { padding-block: 3px; border-bottom: 0; }
+  #made-store .sm-note-line { margin-top: 8px !important; font-size: 13px; line-height: 1.4; }
+
+  /* the checks: their cards grow with their tables */
   .sm-checks { flex: 1 0 auto; grid-template-rows: auto; }
   .sm-checks > .sm-card { overflow: visible; }
   /* six questions in one screen */
@@ -649,7 +663,12 @@ button.sm-btn, button.sm-go { cursor: pointer; }
   .faq > .faq__item:first-child { padding-top: 0; }
 }
 @media (min-width: 1280px) {
-  .sm-checks .sm-table td { padding-block: 6px; }   /* the two tables end inside the screen at 1440x900 */
+  /* the two tables end inside the screen at 1440x900; a section's own, closer rows (.sm-checks .sm-table td) win */
+  :where(.sm-checks) .sm-table td { padding-block: 6px; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .sm-made-row > .sm-passage { grid-column: span 7; }
+  .sm-made-row > #made-store { grid-column: span 5; }   /* room for two columns of counts */
 }
 
 /* a laptop's screen: less air above and below, so more of the panel is in view on arrival */
@@ -666,13 +685,15 @@ button.sm-btn, button.sm-go { cursor: pointer; }
   .sm-console { grid-template-rows: 220px auto; }
   .sm-editor { overflow: visible !important; }
   .sm-editor > #c-cypher { flex: none; height: 220px; }
-  .sm-editor > .sm-result { flex: none; min-height: 180px; max-height: 420px; }
+  .sm-editor > .sm-result { flex: none; max-height: 420px; }   /* at least the 240px above */
   .sm-made-row { grid-template-rows: none; }
   .sm-made-row > .sm-card { height: auto; }
   .sm-made-row > .sm-passage { height: 420px; }
 }
 @media (max-width: 639px) {
   .sm-console { grid-template-rows: 180px auto; }
+  /* the study step is as tall as what it holds (a passage can be several screens), and the page scrolls, not the frame */
+  .sm-study { grid-template-rows: auto auto; --sm-stage-flow: visible; }
   /* the trace's graph: a taller pane, the key across its foot and the zoom buttons on the canvas */
   .sm-trace { grid-template-rows: auto auto 520px auto; }
   .sm-trace .sm-legend { grid-column: 1 / -1; gap: 2px 10px; padding: 4px 10px 8px; }
