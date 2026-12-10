@@ -175,7 +175,7 @@ class PasteTest(unittest.TestCase):
         self.assertEqual(counts, [{"questions": 3}])
         # The page takes questions 2n and 2n + 1 of the concept's in round n, going round to the first again.
         study = read(REPO_DIR / "studymapper" / "web" / "static" / "study.js")
-        self.assertIn("S.questions[(2 * S.round + (step === 0 ? 0 : 1)) % S.questions.length]", study)
+        self.assertIn("S.questions[(2 * S.round + (slot === 0 ? 0 : 1)) % S.questions.length]", study)
 
     def test_the_links_between_the_documents_lead_somewhere(self):
         for path in documents():
