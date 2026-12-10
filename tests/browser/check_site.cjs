@@ -17,7 +17,10 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const [modulesDir, site, answersFile, ...wanted] = process.argv.slice(2);
+const [modulesDir, site, answersFile, ...given] = process.argv.slice(2);
+// engine=page, after the browsers, opens the page with ?engine=page: Relate on the page's own thread, no worker.
+const ownThread = given.includes("engine=page");
+const wanted = given.filter((a) => a !== "engine=page");
 const browsers = wanted.length ? wanted : ["webkit"];
 const pw = require(path.resolve(modulesDir, "playwright"));
 const live = /^https?:\/\//.test(site);
@@ -82,7 +85,8 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
   let failed = false, fails = 0;
   const fail = (text) => { failed = true; fails += 1; console.log(`    FAILED: ${text}`); };
   if (!live) await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  const base = live ? site.replace(/\/?$/, "/") : `http://127.0.0.1:${server.address().port}/`;
+  const base = (live ? site.replace(/\/?$/, "/") : `http://127.0.0.1:${server.address().port}/`)
+    + (ownThread ? "?engine=page" : "");
   for (const key of browsers) {
     const [label, type, opts] = TARGETS[key] || [];
     if (!label) { console.log(`unknown browser: ${key}`); failed = true; continue; }
@@ -129,6 +133,8 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         checked: window.__studymapper.checked }));
       console.log(`${label} ${browser.version()}: ${state.error ? "Relate did not start" : `ready in ${Date.now() - t0} ms, engine ${state.engine}`}`);
       if (state.error) { fail(state.error); continue; }
+      if (page.workers().length !== (ownThread ? 0 : 1)) fail(`${page.workers().length} workers are running`);
+      else if (ownThread) console.log("    Relate runs on the page's own thread: no worker was started");
 
       // The page counts its copy of the store as it loads it: its totals must be Python's, and it must say so.
       const total = (name) => expected.results[name].reduce((sum, row) => sum + row.count, 0);
@@ -281,7 +287,8 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         document.getElementById("c-run").click();
         requestAnimationFrame(tick);
       }));
-      if (frames >= 5) console.log(`    the page drew ${frames} frames while the console ran a slow query`);
+      if (ownThread && frames >= 0) console.log("    the slow query ran; on the page's own thread it holds the page, so drawing is not checked");
+      else if (frames >= 5) console.log(`    the page drew ${frames} frames while the console ran a slow query`);
       else fail(`the page did not go on drawing while the console ran a slow query (${frames} frames)`);
 
       // A query nested past a worker's stack locks Relate's store. The page must still answer the next one.
