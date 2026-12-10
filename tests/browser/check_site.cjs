@@ -1696,6 +1696,8 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         const ask = (name, params) => page.evaluate(([n, p]) => window.__studymapper.run(n, p), [name, params]);
         const check = (ok, text) => { if (!ok) fail(`#you, a double click: ${text}`); return ok; };
         await page.evaluate(() => { location.hash = "you"; });
+        // the step before may leave a question answered: "Choose another topic" goes back to the topics
+        if (!(await page.$("#y-stage .fg-topics"))) { await page.waitForTimeout(450); await page.click("#y-stage [data-again]"); }
         await page.waitForSelector("#y-stage .fg-topics [data-topic]", { timeout: 30000 });
         await page.waitForTimeout(450);
         const option = ".sm-option[data-option]:not(:disabled)";
