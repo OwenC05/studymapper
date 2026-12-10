@@ -232,12 +232,13 @@ class ExportTest(unittest.TestCase):
                 last = graph.run("MATCH (a:Attempt) RETURN a.id AS id, a.atMs AS atMs ORDER BY a.atMs DESC LIMIT 1")[0]
                 params = {"student": SAM["id"], "attempt": last["id"], "asOf": last["atMs"], "excluded": [],
                           "need": 3, "clear": 2, "question": SAM["review"]["lastQuestion"],
-                          "concept": SAM["gap"], "passage": "ods-10.1"}
+                          "concept": SAM["gap"], "passage": "ods-10.1", "target": "dijkstra-running-time"}
                 for name in PAGE_QUERIES:
                     with self.subTest(query=name):
                         expected = graph.run_named(name, params)
                         got = [row.to_dict() for row in conn.execute(query_text(name), params).fetchall()]
-                        self.assertTrue(expected, name)
+                        # Sam has answered every concept, so find_gap_next has nothing left to ask.
+                        self.assertTrue(expected or name == "find_gap_next", name)
                         self.assertEqual(json.dumps(got, sort_keys=True), json.dumps(expected, sort_keys=True))
                 self.assertEqual(export["counts"], graph.run_named("counts")[0])
         finally:
