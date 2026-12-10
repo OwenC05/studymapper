@@ -340,6 +340,15 @@
 .sm-legend--map:empty { display: none; }
 .sm-legend__ready { display: block !important; flex-basis: 100%; color: var(--p-ink); }
 .sm-swatch { width: 18px; height: 12px; border-radius: 6px; border: 1px solid #c9ccd3; flex: none; }
+/* names that are also links take at least 24px, so they can be hit */
+.sm-legend__ready .sm-go, .sm-links .sm-go { display: inline-block; min-height: 24px; }
+.sm-standing:empty { display: none; }
+.sm-standing { margin-top: 8px !important; font-size: 13.5px; }
+.sm-standing b { font-weight: 500; }
+/* the name of a box under the mouse, when the map is too far out to carry names */
+.sm-tip { position: absolute; z-index: 4; width: max-content; max-width: 260px; transform: translate(-50%, calc(-100% - 6px));
+  padding: 4px 10px; border-radius: 8px; background: var(--p-ink); color: #ffffff; font-size: 13px; line-height: 1.35; pointer-events: none; }
+.sm-tip--below { transform: translate(-50%, 6px); }
 
 /* ---------------------------------------------------------------- how it was made */
 .sm-made-steps { margin: 0 0 var(--s-5); padding: 0; list-style: none; }
@@ -588,6 +597,9 @@ button.sm-go { background: none; }
   .sm-controls input[type="range"] { flex: 1 1 120px; width: auto; height: 44px; }
   .sm-legend { position: static; grid-column: 1; grid-row: 3; max-width: none; margin: 0; border-radius: 0; box-shadow: none; padding: 8px 12px; background: transparent; }
   .sm-zoom { position: static; grid-column: 2; grid-row: 3; align-self: end; margin: 0 10px 10px 0; }
+  /* the map's key is long: it takes the full width, and the zoom buttons sit on the corner of the map */
+  .sm-map .sm-pane--graph > .sm-legend { grid-column: 1 / -1; }
+  .sm-map .sm-pane--graph > .sm-zoom { position: relative; grid-row: 2; align-self: start; margin: 6px 6px 0 0; background: #ffffff; }
   .sm-study { grid-template-rows: auto 500px; }
   .sm-stage { padding: 18px 16px 24px; }
   .sm-stage .stem { font-size: 19px; }
