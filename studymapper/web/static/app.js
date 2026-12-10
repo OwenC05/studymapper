@@ -100,7 +100,6 @@ function reachedFigure() {
   const figure = $("f-steps");
   figure.previousElementSibling.textContent = "Concepts this trace reached";
   figure.textContent = "…";
-  for (const dd of document.querySelectorAll("#statement .sm-facts dd")) dd.style.fontSize = "20px";
   const list = $("t-candidates");
   new MutationObserver(() => {
     const n = list.querySelectorAll("button[data-id]").length;

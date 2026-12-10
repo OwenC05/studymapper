@@ -3,6 +3,7 @@
 import { app, run, h, put, raw, $, day, msText, word, Word, lowerFirst, KIND, quote, conceptName, cypherLines, paramsHTML,
   openInConsole, whereShort, reducedMotion, zoomControls, splitHeader } from "./util.js";
 import { colours, FONT, makeGraph, lines } from "./graph.js";
+import { announce } from "./announce.js";
 
 const T = { asOf: 0, excluded: [], rows: [], top: null, selected: null, question: null, run: null, cy: null, token: 0,
   unseen: false };   // unseen: the graph has not been on screen yet, so its chain waits to be lit
@@ -168,6 +169,9 @@ function select(id) {
     if (b.dataset.id === id && b.closest("details")) b.closest("details").open = true;
   }
   renderPicked();
+  // a screen reader is told the line renderPicked() draws, and not the whole evidence card
+  const r = T.rows.find((x) => x.id === id);
+  if (r) announce(`${r.name}: ${VERDICT[r.verdict][0]}, ${r.passes} for, ${against(r)} against`);
   light(false);
   frame(true);
   renderEvidence();

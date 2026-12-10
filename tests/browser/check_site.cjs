@@ -79,17 +79,37 @@ const TARGETS = {
 const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query", "#c-result table"]];
 
 (async () => {
-  let failed = false;
-  const fail = (text) => { failed = true; console.log(`    FAILED: ${text}`); };
+  let failed = false, fails = 0;
+  const fail = (text) => { failed = true; fails += 1; console.log(`    FAILED: ${text}`); };
   if (!live) await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const base = live ? site.replace(/\/?$/, "/") : `http://127.0.0.1:${server.address().port}/`;
   for (const key of browsers) {
     const [label, type, opts] = TARGETS[key] || [];
     if (!label) { console.log(`unknown browser: ${key}`); failed = true; continue; }
     let browser;
+    // What the browser itself did, with times, printed when a run goes wrong: which page crashed or closed, whether
+    // the browser went away, console errors, failed requests and Relate's worker coming and going.
+    const events = [], died = new Set(), before = fails;
+    let broke = false;
+    const watch = (p, name) => {
+      const since = Date.now();   // just before its goto
+      const note = (text) => events.push(`+${Date.now() - since} ms after goto, ${name}: ${text}`);
+      p.on("crash", () => { died.add(`${name} crashed`); note("crashed"); });
+      p.on("close", () => { died.add(`${name} closed`); note("closed"); });
+      p.on("console", (m) => { if (m.type() === "error") note(`console error: ${m.text().slice(0, 300)}`); });
+      p.on("pageerror", (e) => note(`page error: ${String(e).slice(0, 300)}`));
+      p.on("requestfailed", (r) => note(`request failed: ${r.url()} ${r.failure()?.errorText || ""}`));
+      p.on("worker", (w) => { note("worker started"); w.on("close", () => note("worker closed")); });
+    };
     try {
       browser = await type().launch({ headless: true, ...opts });
+      const launched = Date.now();
+      browser.on("disconnected", () => {
+        died.add("the browser disconnected");
+        events.push(`+${Date.now() - launched} ms after launch, the browser disconnected`);
+      });
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      watch(page, "the page");
       const notes = [];
       page.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
       page.on("response", (r) => { if (r.status() >= 400) notes.push(`${r.status()} ${r.url()}`); });
@@ -187,6 +207,11 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           const heard = await page.waitForFunction((w) => document.querySelector("#sr-say").textContent === w, words, { timeout: 5000 }).then(() => true, () => false);
           check(heard, `${where}: a screen reader is told “${await page.textContent("#sr-say")}”, not “${words}”`);
         };
+
+        // the trace: a pick tells a screen reader the line drawn over the graph, and not the evidence card
+        await page.click('#t-candidates button[data-id]:not([aria-pressed="true"]):visible');
+        await said((await page.textContent("#t-picked span")).trim(), "#trace: picking a concept");
+        check(!(await page.getAttribute("#t-evidence", "aria-live")), "#trace: the whole evidence card is still read out on every pick");
 
         await page.evaluate(() => { location.hash = "map"; });
         await page.fill("#m-search", "no such concept");
@@ -308,6 +333,7 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         fault = kind;
         const faulty = await browser.newPage({ viewport: { width: 1440, height: 900 } });
         faulty.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
+        watch(faulty, `the page with the "${kind}" fault`);
         await faulty.goto(base);
         await faulty.waitForFunction(() => window.__studymapper && (window.__studymapper.ready || window.__studymapper.error),
           null, { timeout: 120000 });
@@ -332,6 +358,7 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
             console.log(`    a store.json one link short: refused on the counts (${state.why}); no answer shown, and every live panel says why and offers to try again`);
           } else fail(`a store.json one link short: ${JSON.stringify(state)}`);
         }
+        faulty.removeAllListeners("close");   // the script closes this one itself
         await faulty.close();
         fault = null;
       }
@@ -519,8 +546,15 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
       if (notes.length) fail(notes.join("\n      "));
     } catch (e) {
       failed = true;
+      broke = true;
       console.log(`${label}: FAILED TO RUN: ${String((e && e.message) || e).split("\n")[0]}`);
     } finally {
+      // No retry: a retry would hide a real crash. Say what the browser did instead.
+      if (broke || fails > before) {
+        await new Promise((r) => setTimeout(r, 2000));   // a crash or disconnect may still be on its way
+        console.log(`    what the browser did: ${died.size ? [...died].join(", ") : "no crash, close or disconnect was reported"}`);
+        for (const event of events) console.log(`      ${event}`);
+      }
       if (browser) await browser.close();
     }
   }
