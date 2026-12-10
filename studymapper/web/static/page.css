@@ -737,9 +737,10 @@ button.sm-go { background: none; }
   .sm-controls input[type="range"] { flex: 1 1 120px; width: auto; height: 44px; }
   .sm-legend { position: static; grid-column: 1; grid-row: 3; max-width: none; margin: 0; border-radius: 0; box-shadow: none; padding: 8px 12px; background: transparent; }
   .sm-zoom { position: static; grid-column: 2; grid-row: 3; align-self: end; margin: 0 10px 10px 0; }
-  /* the map's key is long: it takes the full width, and the zoom buttons sit on the corner of the map */
+  /* the map's key is long: it takes the full width. The zoom buttons take a strip of their own over the map,
+     at its right end: on the map's corner they lay over a column's heading */
   .sm-map .sm-pane--graph > .sm-legend { grid-column: 1 / -1; }
-  .sm-map .sm-pane--graph > .sm-zoom { position: relative; grid-row: 2; align-self: start; margin: 6px 6px 0 0; background: #ffffff; }
+  .sm-map .sm-pane--graph > .sm-zoom { position: relative; grid-column: 1 / -1; grid-row: 1; justify-self: end; margin: 6px 6px 2px 0; background: #ffffff; }
   /* the trace's key: its word beside the zoom buttons, its list under the word when asked for */
   .sm-key { grid-column: 1; grid-row: 3; align-self: end; min-width: 0; font-size: 13px; }
   .sm-key > summary { display: list-item; width: fit-content; min-height: 44px; padding: 0 14px; line-height: 44px; font-weight: 500; cursor: pointer; }
@@ -753,7 +754,7 @@ button.sm-go { background: none; }
   /* no scroller inside the page's scroller, once the frame's rows grow with the step: the rule that sets those
      rows sets --sm-stage-flow: visible with them */
   .sm-study > .sm-stage { overflow: var(--sm-stage-flow, auto); }
-  .sm-map { grid-template-rows: auto 440px 260px; }
+  .sm-map { grid-template-rows: auto 492px 260px; }   /* 52px of the pane is the zoom buttons' strip */
   .sm-console { grid-template-rows: 180px 440px; }
   .sm-made-steps > li { grid-column: 1 / -1; padding: 14px 16px; }
   .sm-facts > div { grid-column: 1 / -1; }
