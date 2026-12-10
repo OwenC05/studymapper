@@ -61,6 +61,14 @@ def sams_last_wrong_answer(graph: Graph):
 
 
 class McpDocsTest(unittest.TestCase):
+    def test_assistant_guide_quotes_the_scripted_rehearsal(self):
+        guide = read(REPO_DIR / "docs" / "assistant.md")
+        transcript = read(REPO_DIR / "tests" / "rehearsal.txt")
+        excerpts = re.findall(r"^```text\n(.+?)\n```$", guide, re.M | re.S)
+        self.assertTrue(excerpts, "The assistant guide needs a scripted rehearsal excerpt.")
+        for excerpt in excerpts:
+            self.assertIn("\n" + excerpt + "\n", transcript)
+
     def test_the_readme_has_the_section_after_the_limits_and_before_ai_use(self):
         # The template's sections come first (setup, use case, Relate, the data), then how it was checked.
         readme = read(README)

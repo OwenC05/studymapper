@@ -2,7 +2,7 @@
 
 Tell your own Claude what you keep getting wrong. StudyMapper's course graph chooses a few questions, names the earlier idea you're likely missing and gives you the book's words for it; your answers are kept on your computer for the next chat.
 
-StudyMapper calls no model: your assistant does the talking, and Cypher queries in Relate choose the questions, name the gap and keep your answers.
+StudyMapper calls no model. Your assistant does the talking. Relate runs the Cypher queries and keeps your answers.
 
 ## Set it up in Claude Desktop
 
@@ -58,17 +58,23 @@ Each result's first line names the queries Relate ran, in `studymapper/queries/`
 | The check | `question_on`, `answer` | `mcp/question_on.cypher`, `write_attempts.cypher` | an `Attempt` with no target |
 | Another day | `progress` | `mcp/searches.cypher`, `mastery.cypher` | nothing |
 
-`find_gap_next.cypher` asks the question that splits what is left most evenly, the way `git bisect` does. A tenth tool, `cypher`, reads anything else.
+`find_gap_next.cypher` picks the question that splits the remaining concepts most evenly. `cypher` reads the graph directly.
 
-`uv run --locked python -m studymapper rehearse` plays the journey with a script on both sides and no model ([its output](../tests/rehearsal.txt)).
+`uv run --locked python -m studymapper rehearse` scripts both sides without a model. [Full rehearsal](../tests/rehearsal.txt).
+
+```text
+    Likely gap: Heap property (heap-property)
+    Questions asked: 6. Concepts in reach: 31.
+    Wrong answers behind it: 2. 1 on Heap property; 1 on BinaryHeap.
+```
 
 ## Where your answers live
 
 - From the bundle: in `my-store`, inside the folder you chose (by default `StudyMapper` in your home folder).
 - From a clone: `work/my-store` (git ignores it), copied from `store/example` at the first start, Sam's scripted answers included; yours are under the id `you`.
-- One chat at a time can record.
+- Open chats share the store and take turns writing.
 
-StudyMapper's server makes no network request. Your assistant sends what the tools return, your answers among it, to its own model, as with the rest of the chat. Nothing else leaves your computer.
+StudyMapper's server makes no network requests. Your assistant sends tool results, including your answers, to its own model.
 
 ## Limits
 
