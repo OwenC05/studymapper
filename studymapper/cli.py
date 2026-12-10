@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import difflib
 import os
 import re
 import sys
 import textwrap
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import List, Optional
+from typing import Any, List, NoReturn, Optional, Tuple
 
 from studymapper import __version__
 
@@ -349,53 +350,144 @@ def main(argv: Optional[List[str]] = None) -> int:
         if hasattr(stream, "reconfigure") and (stream.encoding or "").lower() not in ("utf-8", "utf8"):
             stream.reconfigure(encoding="utf-8", errors="replace")
 
-    parser = argparse.ArgumentParser(
-        prog="python -m studymapper",
-        description="StudyMapper: a course as a Relate graph of concepts and prerequisites.",
-    )
+    given = list(sys.argv[1:] if argv is None else argv)
+    if given and given[0] == "help":  # `help` and `help serve`, for --help and `serve --help`
+        given = given[1:] + ["--help"]
+    parser, names = _parser()
+    if not given:  # the bare command: show what there is to run
+        parser.print_help(sys.stderr)
+        return 2
+    word = next((a for a in given if not a.startswith("-")), None)
+    if word is not None and word not in names:
+        near = difflib.get_close_matches(word, names, n=1, cutoff=0.8)  # `demos`, not a guess at `trace`
+        parser.error(f"there is no command {word!r}." + (f" Did you mean {near[0]}?" if near else "")
+                     + f" The commands are {', '.join(names[:-1])} and {names[-1]}.")
+    args = parser.parse_args(given)
+    return args.func(args)
+
+
+PROG = "python -m studymapper"
+ABOUT = ("StudyMapper maps what a student has shown they understand, then relates each wrong answer to the "
+         "earlier idea they're missing. The course is a Relate graph of concepts and prerequisites, committed "
+         "in store/example.")
+
+
+class _Help(argparse.RawDescriptionHelpFormatter):
+    """Help in lines of at most WIDTH whatever the terminal's width, with examples left as they are written."""
+
+    def __init__(self, prog: str, **more: Any) -> None:
+        super().__init__(prog, width=WIDTH, **more)
+
+
+class _Parser(argparse.ArgumentParser):
+    """argparse, with an error that fits the terminal and says where the help is."""
+
+    def error(self, message: str) -> "NoReturn":
+        self.print_usage(sys.stderr)
+        self.exit(2, _wrap(f"{self.prog}: error: {message}") + "\nFor what it does, its options and an example:\n"
+                  f"  {_python()}{self.prog[len('python'):]} --help\n")
+
+
+def _examples(*commands: str) -> str:
+    """A help page's last part: commands to copy, each whole on its own line however long it is."""
+    return ("example:" if len(commands) == 1 else "examples:") + "".join(f"\n  {command}" for command in commands)
+
+
+def _parser() -> Tuple[argparse.ArgumentParser, List[str]]:
+    """The parser, and the commands' names in the order the help lists them: what a reader runs first, first."""
+    run = f"{_python()} -m studymapper"
+    parser = _Parser(prog=PROG, usage="%(prog)s [-h] [--version] <command> ...", formatter_class=_Help)
     parser.add_argument("--version", action="version", version=f"StudyMapper {__version__}")
-    commands = parser.add_subparsers(dest="command", metavar="<command>")
+    # The commands are listed in the description below, one line each, so argparse's own list is left out.
+    commands = parser.add_subparsers(dest="command", metavar="<command>", prog=PROG, help=argparse.SUPPRESS)
     commands.required = True
+    listed: List[Tuple[str, str]] = []
 
-    demo = commands.add_parser("demo", help="print what the example store holds (no key, read-only)")
-    demo.add_argument("--store", default=str(EXAMPLE_STORE), help="a Relate store folder (default: store/example)")
-    demo.set_defaults(func=cmd_demo)
+    def command(name: str, summary: str, about: str, examples: List[str], func: Any) -> argparse.ArgumentParser:
+        listed.append((name, summary))
+        sub = commands.add_parser(name, description=_wrap(about), epilog=_examples(*examples), formatter_class=_Help)
+        sub.set_defaults(func=func)
+        return sub
 
-    build = commands.add_parser("build-example", help="rebuild the example store from data/ (no key)")
-    build.add_argument("--out", default=str(REPO_DIR / "work" / "example"), help="where to build (default: work/example)")
-    build.add_argument("--replace", action="store_true", help="then put the new store in place as store/example")
-    build.set_defaults(func=cmd_build_example)
+    demo = command(
+        "demo", "print the trace of Sam's last wrong answer, back to the gap",
+        "Prints where the last wrong answer of Sam, an invented student, traces back to: the concept Sam's own "
+        "answers point to, the chain of prerequisite links to it in the book's words, and the verdict on every "
+        "concept the trace reached. Then what the store holds. The store is opened read-only, and no key, "
+        "account or network is needed.",
+        [f"{run} demo"], cmd_demo)
+    demo.add_argument("--store", metavar="FOLDER", default=str(EXAMPLE_STORE),
+                      help="a Relate store folder (default: store/example)")
 
-    page = commands.add_parser("serve", help="open the page on this computer, with the store read-only (no key)")
-    page.add_argument("--store", default=str(EXAMPLE_STORE), help="a Relate store folder (default: store/example)")
-    page.add_argument("--port", type=int, default=8765, help="the port on 127.0.0.1 (default: 8765)")
+    page = command(
+        "serve", "open the page on this computer, with the store read-only",
+        "Serves the page at http://127.0.0.1:8765 and opens it in your browser: the trace drawn with its "
+        "evidence, the map, and a Cypher console. Relate answers every query from inside this Python process, "
+        "with the store open read-only. Ctrl+C stops it. No key, account or network is needed.",
+        [f"{run} serve", f"{run} serve --port 8766 --no-open"], cmd_serve)
+    page.add_argument("--store", metavar="FOLDER", default=str(EXAMPLE_STORE),
+                      help="a Relate store folder (default: store/example)")
+    page.add_argument("--port", metavar="NUMBER", type=int, default=8765, help="the port on 127.0.0.1 (default: 8765)")
     page.add_argument("--no-open", action="store_true", help="do not open a browser")
-    page.set_defaults(func=cmd_serve)
 
-    site = commands.add_parser("build-site", help="put the page together as static files, with Relate's browser build")
-    site.add_argument("--wasm", required=True, help="the folder of the @relate/relate-wasm package")
-    site.add_argument("--store", default=str(EXAMPLE_STORE), help="the store to export (default: store/example)")
-    site.add_argument("--out", default=str(REPO_DIR / "work" / "site"), help="where to put it (default: work/site)")
-    site.set_defaults(func=cmd_build_site)
-
-    live = commands.add_parser(
-        "extract", help="ask the model for the example's concepts, prerequisites and other relations (needs a sign-in or key)")
-    live.add_argument("--workers", type=int, default=4, help="requests sent at once (default: 4)")
-    live.set_defaults(func=cmd_extract)
-
-    review = commands.add_parser("review-sample", help="print a random sample of prerequisite links to check by hand")
-    review.add_argument("--size", type=int, default=40, help="how many links (default: 40)")
-    review.add_argument("--seed", type=int, default=20261207,
-                        help="the draw (default: 20261207, the second check; the first used 20261206)")
-    review.set_defaults(func=cmd_review_sample)
-
-    bench = commands.add_parser(
-        "benchmark", help="how often the trace finds a planted gap, against two methods that do not use the links (no key)")
-    bench.add_argument("--work", default=str(REPO_DIR / "work" / "benchmark"),
+    bench = command(
+        "benchmark", "how often the trace finds a planted gap (a minute or two)",
+        "Makes the invented students again, each with one gap planted, and prints how often the trace names "
+        "that gap, beside methods that read no prerequisite link. Without --write it then checks that the run "
+        "gives exactly the figures in data/benchmark/results.json, and exits with 1 if it does not. It takes a "
+        "minute or two and prints when it is done. No key or network is needed.",
+        [f"{run} benchmark"], cmd_benchmark)
+    bench.add_argument("--work", metavar="FOLDER", default=str(REPO_DIR / "work" / "benchmark"),
                        help="where to build the copies of the store the students go into (default: work/benchmark)")
     bench.add_argument("--write", action="store_true", help="write the figures to data/benchmark/results.json "
                        "(without it, check that a full run gives the figures already there)")
-    bench.set_defaults(func=cmd_benchmark)
 
-    args = parser.parse_args(argv)
-    return args.func(args)
+    build = command(
+        "build-example", "rebuild the example store from data/, into work/example",
+        "Builds the store again, in work/example, from the course text in data/sources/ and the model answers "
+        "recorded in data/recordings/. No model is called and no key is needed. With --replace the new store "
+        "then takes the place of store/example.",
+        [f"{run} build-example"], cmd_build_example)
+    build.add_argument("--out", metavar="FOLDER", default=str(REPO_DIR / "work" / "example"),
+                       help="where to build (default: work/example)")
+    build.add_argument("--replace", action="store_true", help="then put the new store in place as store/example")
+
+    site = command(
+        "build-site", "build the static page that runs Relate in the browser tab",
+        "Puts the page together in work/site as static files, with the store exported as write statements and "
+        "Relate's browser build (WebAssembly) to replay and query them in the tab. This is the page GitHub "
+        "Pages publishes. It needs the @relate/relate-wasm package, which npm fetches.",
+        ["npm install --prefix work/browser-deps @relate/relate-wasm@1.5.0",
+         f"{run} build-site --wasm work/browser-deps/node_modules/@relate/relate-wasm"], cmd_build_site)
+    site.add_argument("--wasm", metavar="FOLDER", required=True, help="the folder of the @relate/relate-wasm package")
+    site.add_argument("--store", metavar="FOLDER", default=str(EXAMPLE_STORE),
+                      help="the store to export (default: store/example)")
+    site.add_argument("--out", metavar="FOLDER", default=str(REPO_DIR / "work" / "site"),
+                      help="where to put it (default: work/site)")
+
+    live = command(
+        "extract", "ask the model for the map again (needs a sign-in or key)",
+        "Asks the Anthropic API for the example's concepts, prerequisite links and other relations, and writes "
+        "them to work/concept-map.json. Answers already recorded in data/recordings/ are replayed; only a "
+        "missing or out-of-date one is asked for. It is the one command that calls a model: it needs Python "
+        "3.10 or later with the Anthropic SDK, and `ant auth login` or a key in .env (see .env.example).",
+        ["uv run --locked --group live python -m studymapper extract"] if run.startswith("uv ") else
+        ["pip install -r requirements-live.txt", f"{run} extract"], cmd_extract)
+    live.add_argument("--workers", metavar="N", type=int, default=4, help="requests sent at once (default: 4)")
+
+    review = command(
+        "review-sample", "print a random sample of prerequisite links to check by hand",
+        "Prints a random sample of the map's prerequisite links, each with the quote it was drawn from and the "
+        "passage that holds it, to judge by hand: is it right that the first concept needs the second? The same "
+        "seed draws the same sample.",
+        [f"{run} review-sample --size 80 --seed 20261207"], cmd_review_sample)
+    review.add_argument("--size", metavar="N", type=int, default=40, help="how many links (default: 40)")
+    review.add_argument("--seed", metavar="N", type=int, default=20261207,
+                        help="the draw (default: 20261207, the second check; the first used 20261206)")
+
+    pad = max(len(name) for name, _ in listed)
+    parser.description = "\n".join(
+        [_wrap(ABOUT), "", "commands:", *(f"  {name:<{pad}}  {summary}" for name, summary in listed), "",
+         _wrap("Only extract needs a key, an account or the network.")])
+    parser.epilog = _examples(f"{run} demo", f"{run} serve", f"{run} serve --help")
+    return parser, [name for name, _ in listed]

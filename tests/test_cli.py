@@ -4,6 +4,7 @@ import contextlib
 import io
 import os
 import re
+import shlex
 import unittest
 from unittest import mock
 
@@ -16,17 +17,38 @@ from studymapper.web.server import STATIC_DIR
 SAM = student.settings()
 
 
-def run(*argv, uv=True):
-    """What a command prints, and what it returns. ``uv`` says whether it is run as `uv run` runs it."""
-    out = io.StringIO()
+def said(*argv, uv=True):
+    """What a command prints on each stream and the code it exits with, as a shell would see them.
+
+    ``uv`` says whether it is run as `uv run` runs it, with the variables uv sets.
+    """
+    out, err = io.StringIO(), io.StringIO()
     with mock.patch.dict(os.environ):
         for name in ("UV", "UV_RUN_RECURSION_DEPTH"):
             os.environ.pop(name, None)
         if uv:
             os.environ["UV"] = "uv"
-        with contextlib.redirect_stdout(out):
-            code = cli.main(list(argv))
-    return out.getvalue(), code
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                code = cli.main(list(argv))
+            except SystemExit as stopped:  # Python prints a message given to sys.exit, and exits with 1
+                code = stopped.code
+                if isinstance(code, str):
+                    err.write(code + "\n")
+                    code = 1
+    return out.getvalue(), err.getvalue(), code
+
+
+def run(*argv, uv=True):
+    """What a command prints, and what it returns."""
+    out, _, code = said(*argv, uv=uv)
+    return out, code
+
+
+def too_wide(text):
+    """The lines longer than the commands allow themselves, apart from a command to copy, which is kept whole."""
+    return [line for line in text.splitlines()
+            if len(line) > cli.WIDTH and not re.match(r"  (uv|python|npm|pip) ", line)]
 
 
 def sams_trace():
@@ -137,6 +159,109 @@ class DemoTest(unittest.TestCase):
         self.assertNotIn("Suspected:", text.split("Its verdict on each:")[0])
         self.assertIn("   0  Suspected: ", text)
         self.assertEqual([line for line in text.splitlines() if len(line) > cli.WIDTH], [])
+
+
+def documented_commands():
+    """Every `python -m studymapper ...` the README and the docs give, as the words after it."""
+    found = []
+    for path in [REPO_DIR / "README.md", *sorted((REPO_DIR / "docs").glob("*.md"))]:
+        for rest in re.findall(r"python -m studymapper ([^`\n]+)", path.read_text(encoding="utf-8")):
+            found.append((path.name, shlex.split(rest)))
+    return found
+
+
+class HelpTest(unittest.TestCase):
+    """`--help` says in a line what each command does, and each command's own help gives an example to copy."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.names = cli._parser()[1]
+
+    def test_the_help_says_in_one_line_what_each_command_does(self):
+        out, err, code = said("--help")
+        self.assertEqual((code, err), (0, ""))
+        listed = re.findall(r"^  ([a-z-]+)  +(\S.*)$", out.split("commands:\n")[1].split("\n\n")[0], re.M)
+        self.assertEqual([name for name, _ in listed], self.names)
+        self.assertEqual(self.names[:2], ["demo", "serve"])  # what a reader runs first comes first
+        self.assertTrue(all(len(summary) > 20 for _, summary in listed), listed)
+        self.assertIn("uv run --locked python -m studymapper demo", out)
+        self.assertEqual(too_wide(out), [])
+        # the README's pitch, word for word
+        self.assertIn("maps what a student has shown they understand, then relates each wrong answer to the earlier "
+                      "idea they're missing", " ".join(out.split()))
+
+    def test_each_commands_help_says_what_it_does_and_gives_an_example_that_parses(self):
+        parser = cli._parser()[0]
+        for name in self.names:
+            with self.subTest(command=name):
+                out, err, code = said(name, "--help")
+                self.assertEqual((code, err), (0, ""))
+                usage, about, *_ = out.split("\n\n")
+                self.assertTrue(usage.startswith(f"usage: python -m studymapper {name} "), usage)
+                self.assertGreater(len(about.split()), 20, about)
+                self.assertEqual(too_wide(out), [])
+                examples = re.findall(r"^  (?:uv run .*?)?python -m studymapper (.+)$",
+                                      re.split(r"\nexamples?:\n", out)[-1], re.M)
+                self.assertTrue(examples and all(words.split()[0] == name for words in examples), out)
+                for words in examples:
+                    with contextlib.redirect_stderr(io.StringIO()) as refused:
+                        parser.parse_args(shlex.split(words))  # exits, with a message, if an example is wrong
+                    self.assertEqual(refused.getvalue(), "")
+
+    def test_an_example_is_written_as_the_run_was_started(self):
+        self.assertIn("  uv run --locked python -m studymapper serve --port 8766 --no-open", said("serve", "--help")[0])
+        plain = said("serve", "--help", uv=False)[0]
+        self.assertIn("\n  python -m studymapper serve --port 8766 --no-open", plain)
+        self.assertNotIn("uv run", plain)
+        # the live path needs its own packages, by the README's command or by pip
+        self.assertIn("  uv run --locked --group live python -m studymapper extract", said("extract", "--help")[0])
+        self.assertIn("  pip install -r requirements-live.txt\n  python -m studymapper extract",
+                      said("extract", "--help", uv=False)[0])
+        self.assertTrue((REPO_DIR / "requirements-live.txt").is_file())
+
+    def test_every_command_the_readme_and_the_docs_give_still_parses(self):
+        parser = cli._parser()[0]
+        given = documented_commands()
+        self.assertGreater(len(given), 8)
+        self.assertTrue({"demo", "serve", "benchmark", "build-example", "build-site", "extract", "review-sample"}
+                        <= {words[0] for _, words in given})
+        for where, words in given:
+            with self.subTest(file=where, command=" ".join(words)):
+                with contextlib.redirect_stderr(io.StringIO()) as refused:
+                    args = parser.parse_args(words)
+                self.assertEqual(refused.getvalue(), "")
+                self.assertTrue(callable(args.func))
+
+    def test_with_no_command_it_shows_the_commands_and_exits_with_2(self):
+        out, err, code = said()
+        self.assertEqual((out, code), ("", 2))
+        self.assertEqual(err, said("--help")[0])
+
+    def test_help_as_a_word_is_the_help(self):
+        self.assertEqual(said("help"), said("--help"))
+        self.assertEqual(said("help", "serve"), said("serve", "--help"))
+
+    def test_a_command_that_does_not_exist_gets_the_ones_that_do(self):
+        out, err, code = said("trace")
+        self.assertEqual((out, code), ("", 2))
+        self.assertIn("there is no command 'trace'. The commands are demo, serve, benchmark, build-example, "
+                      "build-site, extract and review-sample.", " ".join(err.split()))
+        self.assertTrue(err.endswith("\n  uv run --locked python -m studymapper --help\n"), err)
+        self.assertEqual(too_wide(err), [])
+        self.assertIn("there is no command 'demos'. Did you mean demo?", said("demos")[1])
+        self.assertNotIn("Traceback", err)
+
+    def test_a_missing_or_wrong_argument_points_at_the_commands_own_help(self):
+        for argv, about in ((["build-site"], "--wasm"), (["demo", "--verbose"], "--verbose"),
+                            (["serve", "--port", "http"], "--port")):
+            with self.subTest(argv=argv):
+                out, err, code = said(*argv)
+                self.assertEqual((out, code), ("", 2))
+                self.assertIn(about, err)
+                self.assertRegex(err, r"\n  uv run --locked python -m studymapper( [a-z-]+)? --help\n$")
+                self.assertEqual(too_wide(err), [])
+        self.assertTrue(said("build-site")[1].endswith("  uv run --locked python -m studymapper build-site --help\n"))
+        self.assertTrue(said("build-site", uv=False)[1].endswith("\n  python -m studymapper build-site --help\n"))
 
 
 if __name__ == "__main__":
