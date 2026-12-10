@@ -97,7 +97,7 @@ function renderLog() {
   put(log, h`<p class="sm-log__head"><b>Written to this tab's store</b> ${made || "nothing yet"}${keep.state().mode === "off" ? " (a reload clears it)" : ""}</p>
     ${writes.length
       ? h`<ol class="sm-log__list">${writes.map((w) => h`<li><code>${WRITES[w.name].says(w.params)}</code><span class="sm-timing">${msText(w.ms)} ms</span></li>`)}</ol>`
-      : h`<p class="sm-log__empty">Each answer becomes an <code>Attempt</code> node, linked to its question and the option chosen. This section and the map count it; the trace at the top stays on ${app.sam.name}'s ${app.answers.length} scripted answers.</p>`}
+      : h`<p class="sm-log__empty">Each answer becomes an <code>Attempt</code> node, linked to its question and the option chosen. This section and the map count it; the first screen and <a class="sm-inline-link" href="#trace">the full trace</a> stay on ${app.sam.name}'s ${app.answers.length} scripted answers.</p>`}
     <details class="sm-log__cypher"><summary>The four write statements</summary><pre class="sm-cypher"><code>${[WRITE_SESSION, WRITE_ATTEMPT, WRITE_EXPLANATION, WRITE_COVERS].map((text, i) => h`${i ? "\n\n" : ""}${cypherHTML(text)}`)}</code></pre></details>`);
 }
 

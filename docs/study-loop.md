@@ -8,7 +8,7 @@ Answer a question on the concept the trace suspects, read the passage that intro
 
 ## Where the answers go
 
-Each answer is written into the tab's copy of the store. The study section and the map count the new answers; the trace at the top stays on Sam's 257 scripted answers. The published page keeps your answers in your browser only, where the browser allows it, and `serve` writes none. [What the page writes into the graph](graph-model.md#the-model) is on the page about the model.
+Each answer is written into the tab's copy of the store. The study section and the map count the new answers; the first screen and the full trace stay on Sam's 257 scripted answers. The published page keeps your answers in your browser only, where the browser allows it, and `serve` writes none. [What the page writes into the graph](graph-model.md#the-model) is on the page about the model.
 
 ## What it leaves out
 
