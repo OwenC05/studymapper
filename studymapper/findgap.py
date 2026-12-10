@@ -26,10 +26,14 @@ import textwrap
 import time
 from collections import deque
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterator, List, Optional, Set
+from typing import TYPE_CHECKING, Any, Callable, Dict, Iterator, List, Optional, Set
 
-from studymapper.build import EXAMPLE_STORE
-from studymapper.graph import Graph, Row
+from studymapper.outputs import EXAMPLE_STORE
+
+# cli.py loads this module to list find-gap in --help. Relate is read when a store is opened and not here, so
+# that without the relate-db package every command still says so in a sentence.
+if TYPE_CHECKING:
+    from studymapper.graph import Graph, Row
 
 REACH_LINKS = 4
 CAVEAT = ("A right answer on a multiple-choice question can be a lucky guess, and one right answer here rules out "
@@ -72,6 +76,8 @@ def _is_example(graph: Graph) -> bool:
 @contextlib.contextmanager
 def scratch_copy(store: "str | Path" = EXAMPLE_STORE) -> Iterator[Graph]:
     """A writable copy of a store in a temporary folder, removed afterwards."""
+    from studymapper.graph import Graph
+
     folder = Path(tempfile.mkdtemp(prefix="studymapper-find-gap-"))
     try:
         shutil.copytree(str(store), str(folder / "store"))
