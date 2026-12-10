@@ -682,6 +682,22 @@ function wire() {
     const b = e.target.closest("button[data-restore]");
     if (b) { T.excluded = T.excluded.filter((c) => c !== b.dataset.restore); retrace(false, true); }
   });
+  // A link cut on the first screen (hero.js), as the reader opens this trace from it: the same links are left
+  // out here, counting the same answers, so the full trace names what the picture named; "Put it back" is here.
+  window.addEventListener("studymapper:cut", (e) => {
+    const { excluded, asOf } = e.detail || {};
+    if (!Array.isArray(excluded)) return;
+    const at = app.sessions.findIndex((s) => s.end === asOf);
+    const moved = at >= 0 && asOf !== T.asOf;
+    if (!moved && excluded.join("|") === T.excluded.join("|")) return;
+    if (moved) {
+      T.asOf = asOf;
+      $("t-asof").value = String(at + 1);
+      $("t-asof-out").textContent = asOfText(at + 1);
+    }
+    T.excluded = [...excluded];
+    retrace(false, true);
+  });
   $("t-controls").addEventListener("input", (e) => {
     if (e.target.id === "t-asof") $("t-asof-out").textContent = asOfText(Number(e.target.value));
   });

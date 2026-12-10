@@ -13,6 +13,7 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
@@ -52,7 +53,8 @@ class HeroTrace(unittest.TestCase):
     def test_it_starts_from_the_last_wrong_answer_and_counts_every_answer(self):
         wrong = [a for a in self.answers if not a["correct"]]
         newest = max(wrong, key=lambda a: a["atMs"])
-        self.assertEqual(self.hero["answer"], {"attempt": newest["attempt"], "atMs": newest["atMs"]})
+        self.assertEqual(self.hero["answer"], {"attempt": newest["attempt"], "atMs": newest["atMs"], "chose": newest["chose"]})
+        self.assertTrue(newest["chose"])   # the option's own words, which the first screen quotes
         self.assertEqual(newest["question"], SAM["review"]["lastQuestion"])
         self.assertEqual(self.hero["params"]["attempt"], newest["attempt"])
         self.assertEqual(self.hero["params"]["asOf"], max(a["atMs"] for a in self.answers))
@@ -134,12 +136,35 @@ class ThePageItIsDrawnOn(unittest.TestCase):
     def test_no_concept_count_or_evidence_is_typed_into_the_page_or_the_script(self):
         trace = hero_trace(EXAMPLE_STORE)
         top = next(row for row in trace["rows"] if row["verdict"] == "suspect")
+        names = {row["id"]: row["name"] for row in trace["rows"]}
         script = (STATIC_DIR / "hero.js").read_text(encoding="utf-8")
-        for name in top["chain"]:
-            self.assertNotIn(name, self.hero)
-            self.assertNotIn(name, script)
+        for at, concept in enumerate(top["chain"]):
+            # the question's concept is where the trace starts, in the page from the first paint (pinned below)
+            for text in ((self.hero, script) if at else (script,)):
+                self.assertNotIn(concept, text)
+                self.assertNotIn(names[concept], text)
+        self.assertNotIn(trace["answer"]["chose"], script)
         for text in (self.hero, script):
             self.assertIsNone(re.search(r"\b%d concepts\b|\b\d+ of \d+ on it wrong|\b\d+ other mistakes" % len(trace["rows"]), text))
+
+    def test_where_the_trace_starts_is_in_the_page_before_any_script_in_the_stores_words(self):
+        # Sam's wrong answer, its day as util.js day() gives it (en-GB, UTC), the option chosen in quotation
+        # marks, and the question's concept: the same words hero.js writes from data/hero.json
+        trace = hero_trace(EXAMPLE_STORE)
+        start = next(row for row in trace["rows"] if row["hops"] == 0)
+        at = datetime.fromtimestamp(trace["answer"]["atMs"] / 1000, timezone.utc)
+        said = lambda id: re.search(r'id="%s">([^<]+)<' % id, self.hero).group(1)
+        self.assertEqual(said("hero-said"), f"{trace['student']['name']}'s wrong answer, {at:%a} {at.day} {at:%b}")
+        self.assertEqual(said("hero-chose"), f"“{trace['answer']['chose']}”")
+        self.assertEqual(said("hero-topic"), start["name"])
+        self.assertRegex(self.hero, r'<div class="sm-hero__graph" id="hero-graph" aria-hidden="true"><div class="sm-hs" id="hero-start">')
+        # Replay is offered once a play has finished, not on the picture before it
+        self.assertRegex(self.hero, r'<button type="button" class="sm-hero__replay" id="hero-replay" hidden>')
+
+    def test_the_sentence_under_the_headline(self):
+        lead = re.search(r'<p class="hero__lead">([^<]+)</p>', self.hero).group(1)
+        self.assertEqual(lead, "StudyMapper keeps a course as a graph in Relate. From a mistake, one Cypher query walks "
+                               "back through the ideas it rests on and ranks them by the student's other answers.")
 
     def test_the_words_serve_changes_are_the_words_on_the_page(self):
         # under `serve` facts() in app.js rewrites the small line: the phrase it looks for must be there to find

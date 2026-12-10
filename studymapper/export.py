@@ -89,7 +89,8 @@ def replay(export: Dict[str, Any]) -> Any:
 def hero_trace(store: Path) -> Dict[str, Any]:
     """What the page's first screen draws while Relate starts in the tab: trace.cypher's rows for the invented
     student's last wrong answer, counted up to their last answer, with the parameters the page's trace view
-    gives it (trace.js). Each row is as the query returns it, less ``links``: the book's words for every link
+    gives it (trace.js), and the words of the option the student chose, which the first screen quotes.
+    Each row is as the query returns it, less ``links``: the book's words for every link
     are long, and ``chain`` already names the links in order. The tab runs the same query once Relate is
     ready, and the page compares the two."""
     with Graph(store, read_only=True) as graph:
@@ -113,7 +114,7 @@ def hero_trace_of(graph: Graph) -> Dict[str, Any]:
                      "and `serve` answers it from the store it has open. The first screen draws from it while "
                      "Relate starts; the page then runs the same query and compares. Do not edit.",
             "student": {"id": sam["id"], "name": sam["name"]},
-            "answer": {"attempt": last["attempt"], "atMs": last["atMs"]},
+            "answer": {"attempt": last["attempt"], "atMs": last["atMs"], "chose": last["chose"]},
             "params": params,
             "rows": [{key: value for key, value in row.items() if key != "links"} for row in rows]}
 

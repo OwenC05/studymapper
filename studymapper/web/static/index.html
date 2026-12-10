@@ -86,16 +86,19 @@
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
         <h1 id="hero-h">A wrong answer, traced back to the idea that's missing.</h1>
-        <p class="hero__lead">StudyMapper keeps a course as a graph in Relate. One Cypher query walks it backwards from a mistake to the likely gap.</p>
+        <p class="hero__lead">StudyMapper keeps a course as a graph in Relate. From a mistake, one Cypher query walks back through the ideas it rests on and ranks them by the student's other answers.</p>
         <div class="btn-row"><a class="btn btn--primary" href="#you">Find your own gap<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#statement">Read the query</a></div>
         <p class="hero__proof" id="hero-proof">Sam is a scripted student. No server and no model: Relate runs in this tab.</p>
       </div>
       <!-- The trace of Sam's last wrong answer, played once and left standing: hero.js draws it from data/hero.json
-           (the rows trace.cypher gave when the page was built), then from the run in this tab. No concept, count or
-           evidence line is written here. The picture is the way into the full trace. -->
+           (the rows trace.cypher gave when the page was built), then from the run in this tab. Where it starts is
+           here from the first paint, where the play leaves it: Sam's wrong answer, its day, the option chosen and
+           the question's concept. tests/test_hero.py pins those words to the store, and hero.js writes them again
+           from the data. No other concept, count or evidence line is written here. The picture is the way into the
+           full trace. -->
       <div class="hero__art span-6 start-7 sm-hero" id="hero-art" data-play="wait">
         <a class="sm-hero__open" id="hero-open" href="#trace" aria-label="The trace of Sam's last wrong answer. Open the full trace"></a>
-        <div class="sm-hero__graph" id="hero-graph" aria-hidden="true"></div>
+        <div class="sm-hero__graph" id="hero-graph" aria-hidden="true"><div class="sm-hs" id="hero-start"><p class="sm-hc" id="hero-said">Sam's wrong answer, Fri 4 Dec</p><p class="sm-hq" id="hero-chose">“Only ExtractMin takes logarithmic time in a binary heap, while Insert and DecreaseKey take constant time”</p><div class="sm-hp sm-hp--start" id="hero-topic">Dijkstra running time with a binary heap</div></div></div>
         <div class="sm-hero__card" id="hero-card">
           <button type="button" class="sm-hero__cut" id="hero-cut" hidden></button>
           <div class="sm-hero__verdict" id="hero-verdict"></div>
