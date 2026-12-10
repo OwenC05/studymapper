@@ -108,7 +108,7 @@ class BundleTest(unittest.TestCase):
                                  manifest["tools"])
                 failed, found = client.call("find_concept", {"words": "dijkstra running time"})
                 self.assertFalse(failed, found)
-                self.assertIn("[dijkstra-running-time]", found)
+                self.assertIn("Dijkstra running time with a binary heap (dijkstra-running-time)", found)
             finally:
                 self.assertEqual(client.close(), 0, client.stderr)
             self.assertTrue((chosen / "my-store" / "manifest.json").is_file())
