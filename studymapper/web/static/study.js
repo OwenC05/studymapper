@@ -214,7 +214,7 @@ function ask(slot) {
   const lead = slot === 0 ? suspicion()
     : slot === 3 ? h`Another question on <b>${S.top.name}</b>, after the passage.`
     : h`The question ${app.sam.name} missed, where the trace starts. It tests <b>${app.last.conceptName}</b>.`;
-  const less = slot === "retry" ? "The trace section above shows its answer, so a right answer here shows less."
+  const less = slot === "retry" ? "The trace section above has its answer, so a right answer here shows less."
     : seen ? "You've seen this one, so a right answer here shows less." : "";
   put($("s-body"), h`<p class="sm-label">${lead}</p>
     ${less ? h`<p class="sm-hint sm-less">${less}</p>` : ""}
