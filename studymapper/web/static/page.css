@@ -84,6 +84,10 @@ a.hero__art:focus-visible { border-radius: var(--r-lg); }
 .sm-frame.ui { display: grid; background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--r-lg);
   box-shadow: var(--u-shadow); overflow: hidden; font-size: 14px; line-height: 1.5; color: var(--p-ink); }
 .sm-frame > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+/* Edge keeps the wheel in a pane that says contain even when the pane has nothing to scroll, and the page stands
+   still under the pointer. So a graph never says it, and nav.js marks the other panes that have nothing to scroll */
+.sm-frame > .sm-pane--graph { overscroll-behavior: auto; }
+.sm-frame > .app__pane[data-still], .sm-card--scroll[data-still] { overscroll-behavior-y: auto; }
 .sm-frame > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
 .sm-frame :where(button) { cursor: pointer; }
 .sm-frame :where(p, h3, h4) { margin: 0; }
@@ -632,7 +636,7 @@ button.sm-go { background: none; }
   .sm-frame > .app__pane { overscroll-behavior: auto; }
   .sm-frame > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
   /* the trace in one column with no pane of its own to scroll: the question, the verdict, the graph, then the list */
-  .sm-trace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 480px auto; }
+  .sm-trace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 520px auto; }
   .sm-trace > .sm-pane--side { display: contents; }
   .sm-trace .sm-question { grid-row: 1; padding: 18px 18px 0; }
   .sm-trace .sm-verdict { grid-row: 2; margin-top: 18px; padding: 16px 18px 20px; }
