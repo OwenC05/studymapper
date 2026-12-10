@@ -389,9 +389,10 @@
 .sm-checks .lede { margin-top: 6px; font-size: 14px; line-height: 1.45; }
 .sm-checks .sm-table { margin-top: 8px; font-size: 13.5px; line-height: 1.35; }
 .sm-checks .sm-table th { padding-bottom: 3px; }
-.sm-checks .sm-table td { padding-top: 4px; padding-bottom: 4px; }
+.sm-checks .sm-table td { padding-top: 3px; padding-bottom: 3px; }
 .sm-checks .sm-note-line { margin-top: 8px !important; font-size: 13px; line-height: 1.4; }
 .sm-verdict-line { margin-top: 8px !important; font-size: 14px; line-height: 1.4; font-weight: 500; }
+.sm-caveat { font-weight: 400; }
 .sm-table--cases caption { padding: 2px 0 4px; text-align: left; font-size: 13.5px; }
 .sm-table--cases td.num { padding-right: 16px; font-weight: 500; }
 .sm-table--cases b { font-weight: 500; font-variant-numeric: tabular-nums; }
