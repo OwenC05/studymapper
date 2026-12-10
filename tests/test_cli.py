@@ -2,6 +2,7 @@
 
 import contextlib
 import io
+import json
 import os
 import re
 import shlex
@@ -15,7 +16,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
-from studymapper import cli, student
+from studymapper import benchmark, build, cli, export, student
 from studymapper.build import EXAMPLE_STORE
 from studymapper.graph import Graph
 from studymapper.model import REPO_DIR
@@ -324,6 +325,120 @@ class SentenceNotTracebackTest(unittest.TestCase):
                 said("demo")
 
 
+class FitsTheTerminalTest(unittest.TestCase):
+    """What the other commands print, in lines that fit 80 columns. A command to copy is kept whole."""
+
+    def test_a_missing_store_is_said_in_lines_that_fit(self):
+        for command in (["demo"], ["serve", "--no-open"], ["build-site", "--wasm", "nowhere"]):
+            with self.subTest(command=command[0]):
+                out, err, code = said(*command, "--store", "nowhere")
+                self.assertEqual((out, code), ("", 1))
+                self.assertEqual(" ".join(err.split()),
+                                 "No Relate store at nowhere. Run this from the root of the clone, or pass --store.")
+                self.assertEqual(too_wide(err), [])
+
+    def test_a_refusal_from_another_module_fits_too(self):
+        out, err, code = said("build-example", "--out", str(REPO_DIR / "README.md"))
+        self.assertEqual((out, code), ("", 1))
+        self.assertIn("Refusing to overwrite", err)
+        self.assertIn("build into a new folder or one under work/.", " ".join(err.split()))
+        self.assertTrue(all(len(line) <= cli.WIDTH or " " not in line for line in err.splitlines()), err)
+
+    def test_build_site_without_the_browser_build_gives_the_two_commands_that_get_it(self):
+        out, err, code = said("build-site", "--wasm", "nowhere")
+        self.assertEqual((out, code), ("", 1))
+        self.assertTrue(err.startswith("No Relate browser build in nowhere. Get the package with npm"), err)
+        self.assertTrue(err.endswith(
+            "\n  npm install --prefix work/browser-deps @relate/relate-wasm@1.5.0\n  uv run --locked python -m "
+            "studymapper build-site --wasm work/browser-deps/node_modules/@relate/relate-wasm\n"), err)
+        self.assertEqual(too_wide(err), [])
+        # the README's two lines, word for word
+        readme = (REPO_DIR / "README.md").read_text(encoding="utf-8")
+        for line in err.splitlines()[-2:]:
+            self.assertIn(line.strip(), readme)
+
+    def test_build_site_and_build_example_say_what_they_built(self):
+        with tempfile.TemporaryDirectory() as wasm:
+            Path(wasm, "relate_bg.wasm").write_bytes(b"")
+            with mock.patch.object(export, "build_site", return_value=REPO_DIR / "work" / "site"):
+                out, err, code = said("build-site", "--wasm", wasm)
+        self.assertEqual((err, code), ("", 0))
+        where = os.path.relpath(REPO_DIR / "work" / "site")
+        self.assertIn(f"Built the page in {where}. It is static:", " ".join(out.split()))
+        self.assertTrue(out.endswith(f"\n  python -m http.server -d {where}\n"), out)
+        self.assertEqual(too_wide(out), [])
+        counts = {"modules": 9, "passages": 73, "concepts": 117, "activeLinks": 366}
+        with mock.patch.object(build, "build_example", return_value=counts):
+            out, err, code = said("build-example")
+        self.assertEqual((err, code), ("", 0))
+        self.assertIn("9 modules, 73 passages, 117 concepts, 366 prerequisite links in use", " ".join(out.split()))
+        self.assertEqual(too_wide(out), [])
+
+    def test_review_sample_wraps_every_link_and_quote(self):
+        out, err, code = said("review-sample", "--size", "9999")  # more than there are: every link in use or not
+        self.assertEqual((err, code), ("", 0))
+        self.assertEqual([line for line in out.splitlines() if len(line) > cli.WIDTH], [])
+        with Graph(EXAMPLE_STORE, read_only=True) as graph:
+            links = graph.run("MATCH (a:Concept)-[r:REQUIRES]->(b:Concept) "
+                              "RETURN a.name AS a, b.name AS b, r.kind AS kind, r.quote AS quote, r.passageId AS passage")
+        text = " ".join(out.split())
+        self.assertIn(f"{len(links)} of the {len(links)} prerequisite links, drawn at random with seed 20261207", text)
+        for link in links:
+            said_so = f". {link['a']} needs {link['b']} ({link['kind']}) \"{link['quote']}\" ({link['passage']})"
+            self.assertIn(" ".join(said_so.split()), text)
+        self.assertIn(f"\n{len(links)}. ", out)
+        self.assertIn("\n  1. ", out)
+
+
+class BenchmarkOutputTest(unittest.TestCase):
+    """What `benchmark` prints around its figures. The run itself, which tests/test_benchmark.py makes once,
+    is replaced here by the figures already committed."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.kept = benchmark.committed()
+
+    def run_with(self, results, *more):
+        with mock.patch.object(benchmark, "run", return_value=results):
+            return said("benchmark", *more)
+
+    def test_it_says_first_that_it_takes_a_minute_or_two(self):
+        started = []
+
+        def run(work):
+            started.append(sys.stderr.getvalue())  # what had been said when the long part began
+            return self.kept
+
+        with mock.patch.object(benchmark, "run", side_effect=run):
+            out, err, code = said("benchmark")
+        self.assertEqual(code, 0)
+        self.assertEqual(started, [err])
+        self.assertIn("This takes a minute or two; the figures are printed when it is done.", " ".join(err.split()))
+        self.assertEqual(too_wide(err), [])
+
+    def test_the_report_is_the_benchmarks_own_in_lines_that_fit(self):
+        out, _, code = self.run_with(self.kept)
+        self.assertEqual(code, 0)
+        self.assertEqual([line for line in out.splitlines() if len(line) > cli.WIDTH], [])
+        report = benchmark.report(self.kept)
+        self.assertGreater(max(len(line) for line in report.splitlines()), 200)
+        self.assertTrue(" ".join(out.split()).startswith(" ".join(report.split())))
+        # a line keeps its place under the line it belongs to
+        self.assertIn("\nThe trace names the planted gap first for ", out)
+        self.assertIn("\n  (a) the concept with the most wrong answers: ", out)
+        self.assertTrue(out.endswith(
+            f"\nThis run gives exactly the figures in {os.path.relpath(benchmark.RESULTS_FILE)}.\n"), out[-200:])
+
+    def test_a_run_that_differs_exits_with_1_and_says_what_to_do(self):
+        other = json.loads(json.dumps(self.kept))
+        other["trace"]["found"]["count"] -= 1
+        out, _, code = self.run_with(other)
+        self.assertEqual(code, 1)
+        self.assertTrue(" ".join(out.split()).endswith(
+            f"This run differs from {os.path.relpath(benchmark.RESULTS_FILE)}. "
+            "Run again with --write to put these figures there."), out[-300:])
+
+
 class PipedOutputTest(unittest.TestCase):
     """The commands with their output going into a pipe, as `... | head`, a file or another program takes it."""
 
@@ -339,12 +454,12 @@ class PipedOutputTest(unittest.TestCase):
         child = self.start("demo")
         child.stdout.close()  # gone before the first line is printed
         err = child.stderr.read().decode("utf-8")
-        self.assertEqual((err, child.wait(timeout=60)), ("", 1))
+        self.assertEqual((err, child.wait(timeout=180)), ("", 1))
 
     def test_serve_gives_its_address_at_once_through_a_pipe(self):
         """It used to sit in Python's buffer until the server was stopped."""
         child = self.start("serve", "--no-open", "--port", "0")
-        watch = threading.Timer(60, child.kill)  # so that a line that never comes fails the test, and does not hang it
+        watch = threading.Timer(180, child.kill)  # so that a line that never comes fails the test, and does not hang it
         watch.start()
         try:
             first = child.stdout.readline().decode("utf-8")

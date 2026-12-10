@@ -234,11 +234,11 @@ def cmd_build_example(args: argparse.Namespace) -> int:
 
     out = Path(args.out)
     counts = build_example(out)
-    print(f"Built {_shown(out)}: {counts['modules']} modules, {counts['passages']} passages, "
-          f"{counts['concepts']} concepts, {counts['activeLinks']} prerequisite links in use")
+    print(_wrap(f"Built {_shown(out)}: {counts['modules']} modules, {counts['passages']} passages, "
+                f"{counts['concepts']} concepts, {counts['activeLinks']} prerequisite links in use", "", "  "))
     if args.replace:
         replace_example(out)
-        print(f"Replaced {_shown(EXAMPLE_STORE)} with it.")
+        print(_wrap(f"Replaced {_shown(EXAMPLE_STORE)} with it."))
     return 0
 
 
@@ -299,11 +299,13 @@ def cmd_build_site(args: argparse.Namespace) -> int:
     store = _store(args.store)
     wasm = Path(args.wasm)
     if not (wasm / "relate_bg.wasm").is_file():
-        sys.exit(f"No Relate browser build in {wasm}. Get it with `npm install @relate/relate-wasm@1.5.0` "
-                 "and pass node_modules/@relate/relate-wasm.")
+        sys.exit(_wrap(f"No Relate browser build in {wasm}. Get the package with npm, then pass its folder:")
+                 + "\n  npm install --prefix work/browser-deps @relate/relate-wasm@1.5.0"
+                 f"\n  {_python()} -m studymapper build-site --wasm work/browser-deps/node_modules/@relate/relate-wasm")
     out = build_site(store, wasm, Path(args.out))
-    print(f"Built the page in {_shown(out)}. It is static: serve that folder, for example with "
-          f"`python -m http.server -d {_shown(out)}`, and open it in a browser.")
+    print(_wrap(f"Built the page in {_shown(out)}. It is static: serve that folder and open it in a browser, "
+                "for example with"))
+    print(f"  python -m http.server -d {_shown(out)}")
     return 0
 
 
@@ -319,7 +321,7 @@ def cmd_extract(args: argparse.Namespace) -> int:
         sys.exit(str(error))
     import anthropic  # importable once make_client has succeeded
 
-    print(f"Concepts, prerequisites and other relations for {course.title}, with {model.configured_model()}:")
+    print(_wrap(f"Concepts, prerequisites and other relations for {course.title}, with {model.configured_model()}:"))
     try:
         cmap = extract.build_map(course, client=client, workers=args.workers)
     except anthropic.AuthenticationError:
@@ -329,17 +331,17 @@ def cmd_extract(args: argparse.Namespace) -> int:
         sys.exit(f"Stopped: {error}. The answers recorded so far are kept; run the command again to go on.")
     WORK_DIR.mkdir(exist_ok=True)
     (WORK_DIR / "concept-map.json").write_text(extract.to_json(cmap) + "\n", encoding="utf-8")
-    print(f"{len(cmap.concepts)} concepts and {len(cmap.links)} prerequisite links kept, with "
-          f"{len(cmap.relations)} other relations and {len(cmap.mentions)} passing mentions.")
+    print(_wrap(f"{len(cmap.concepts)} concepts and {len(cmap.links)} prerequisite links kept, with "
+                f"{len(cmap.relations)} other relations and {len(cmap.mentions)} passing mentions."))
     for note in cmap.notes:
-        print(f"  {note}")
+        print(_wrap(note, "  ", "    "))
     flagged = extract.contested(cmap)
     if flagged:
-        print(f"{len(flagged)} prerequisite links that step 3 contests (kept in use, to be checked):")
+        print(_wrap(f"{len(flagged)} prerequisite links that step 3 contests (kept in use, to be checked):"))
         for link in flagged:
-            print(f"  {link.source} -> {link.target}: {link.typed_as}")
-    print(f"All of it: {_shown(WORK_DIR / 'concept-map.json')}. "
-          "To put it in the store: python -m studymapper build-example --replace")
+            print(_wrap(f"{link.source} -> {link.target}: {link.typed_as}", "  ", "    "))
+    print(_wrap(f"All of it: {_shown(WORK_DIR / 'concept-map.json')}. To put it in the store:"))
+    print(f"  {_python()} -m studymapper build-example --replace")
     return 0
 
 
@@ -351,36 +353,43 @@ def cmd_review_sample(args: argparse.Namespace) -> int:
     cmap = extract.build_map(read_course(SOURCES_DIR), client=None, log=lambda *_: None)
     names = {c.id: c.name for c in cmap.concepts}
     sample = extract.review_sample(cmap.links, args.size, args.seed)
-    print(f"{len(sample)} of the {len(cmap.links)} prerequisite links, drawn at random with seed {args.seed} "
-          "(the same draw each time).")
-    print("For each, is it right that the first concept needs the second, as the quote shows?")
+    print(_wrap(f"{len(sample)} of the {len(cmap.links)} prerequisite links, drawn at random with seed {args.seed} "
+                "(the same draw each time)."))
+    print(_wrap("For each, is it right that the first concept needs the second, as the quote shows?"))
+    pad = " " * (len(str(len(sample))) + 2)
     for number, link in enumerate(sample, start=1):
         print()
-        print(f"{number:>2}. {names[link.source]} needs {names[link.target]} ({link.kind})")
-        print(f"    \"{link.quote}\" ({link.passage_id})")
+        print(_wrap(f"{number:>{len(pad) - 2}}. {names[link.source]} needs {names[link.target]} ({link.kind})", "", pad))
+        print(_wrap(f"\"{link.quote}\" ({link.passage_id})", pad))
     return 0
 
 
 def cmd_benchmark(args: argparse.Namespace) -> int:
     from studymapper import benchmark
 
+    # Nothing is printed while it runs, and a silent minute looks like a command that has hung.
+    print(_wrap("Making the invented students and tracing each one. This takes a minute or two; the figures are "
+                "printed when it is done."), file=sys.stderr, flush=True)
     results = benchmark.run(Path(args.work))
-    print(benchmark.report(results))
+    for line in benchmark.report(results).splitlines():  # the report's own lines run to 250 columns
+        indent = line[:len(line) - len(line.lstrip())]
+        print(_wrap(line.strip(), indent, indent + "    "))
     print()
     text = benchmark.to_json(results)
     if args.write:
         benchmark.RESULTS_FILE.parent.mkdir(parents=True, exist_ok=True)
         with open(benchmark.RESULTS_FILE, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(text)
-        print(f"Wrote {_shown(benchmark.RESULTS_FILE)}.")
+        print(_wrap(f"Wrote {_shown(benchmark.RESULTS_FILE)}."))
         return 0
     kept = benchmark.RESULTS_FILE.read_text(encoding="utf-8") if benchmark.RESULTS_FILE.is_file() else None
     if kept == text:
-        print(f"This run gives exactly the figures in {_shown(benchmark.RESULTS_FILE)}.")
+        print(_wrap(f"This run gives exactly the figures in {_shown(benchmark.RESULTS_FILE)}."))
         return 0
-    print(f"This run differs from {_shown(benchmark.RESULTS_FILE)}"
-          if kept is not None else f"There is no {_shown(benchmark.RESULTS_FILE)} yet"
-          ". Run again with --write to put these figures there.")
+    # The second sentence used to be printed only where there was no file: it was joined to that half alone.
+    print(_wrap((f"This run differs from {_shown(benchmark.RESULTS_FILE)}" if kept is not None else
+                 f"There is no {_shown(benchmark.RESULTS_FILE)} yet")
+                + ". Run again with --write to put these figures there."))
     return 1
 
 
@@ -441,6 +450,10 @@ def _run(given: List[str]) -> int:
     except KeyboardInterrupt:  # Ctrl+C, for one in the minute or two the benchmark takes: a choice, not a fault
         print("\nStopped.", file=sys.stderr)
         return 130
+    except SystemExit as stop:
+        if isinstance(stop.code, str):  # a reason to stop, from this file or another module: in lines that fit
+            stop.code = "\n".join(line if line.startswith(" ") else _wrap(line) for line in stop.code.split("\n"))
+        raise
     except ModuleNotFoundError as error:
         if error.name != "relate":
             raise
