@@ -191,7 +191,9 @@ class RegisteredCommandsTest(unittest.TestCase):
                     "trace": "trace a student's answer in a Relate store",
                     "find-gap": "find your own gap: answer a few questions chosen from the graph (no key)",
                     "mcp": "serve the graph to your own assistant over MCP: it asks, Relate remembers (no key)",
-                    "rehearse": "play a scripted chat through the MCP server, to see what the tools do (no model)"}
+                    "rehearse": "play a scripted chat through the MCP server, to see what the tools do (no model)",
+                    "bundle": "build the one-step installer for Claude Desktop",
+                    "desktop": "show how to connect this clone to Claude Desktop"}
 
     def test_they_are_listed_in_the_help_with_the_line_each_gave(self):
         out, err, code = said("--help")
@@ -209,7 +211,7 @@ class RegisteredCommandsTest(unittest.TestCase):
             with self.subTest(command=name):
                 out, err, code = said(name, "--help")
                 self.assertEqual((code, err), (0, ""))
-                self.assertTrue(out.startswith(f"usage: python -m studymapper {name} [-h] "), out)
+                self.assertRegex(out, rf"^usage: python -m studymapper {name} \[-h\](?: |\n)")
                 self.assertIn(line[0].upper() + line[1:] + ".", " ".join(out.split()))
                 self.assertEqual(too_wide(out), [])
 
@@ -219,7 +221,7 @@ class RegisteredCommandsTest(unittest.TestCase):
             with self.subTest(command=name):
                 out, err, code = said(name, "--no-such-option")
                 self.assertEqual((out, code), ("", 2))
-                self.assertTrue(err.startswith(f"usage: python -m studymapper {name} [-h] "), err)
+                self.assertRegex(err, rf"^usage: python -m studymapper {name} \[-h\](?: |\n)")
                 self.assertTrue(err.endswith(f"\n  uv run --locked python -m studymapper {name} --help\n"), err)
                 self.assertEqual(too_wide(err), [])
         self.assertIn("context: error: unrecognized arguments: --no-such-option", said("context", "--no-such-option")[1])

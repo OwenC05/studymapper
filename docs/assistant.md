@@ -23,7 +23,6 @@ It prints the entry for Claude Desktop's settings file, which Settings > Develop
 ```sh
 claude mcp add studymapper -- uv run --locked --directory "$PWD" python -m studymapper mcp
 ```
-<!-- check: tests/test_mcp_docs.py, test_every_studymapper_command_runs_through_uv, fails on this line: "--directory" stands between "uv run --locked" and "python". Its regex could allow it: r"uv run --locked (--group live |--directory \"\$PWD\" )?$" (tried by hand: it matches this line). -->
 
 ## A chat, played by a script
 

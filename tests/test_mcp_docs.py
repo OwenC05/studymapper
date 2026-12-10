@@ -123,7 +123,7 @@ class PasteTest(unittest.TestCase):
                     text = text.replace(block, "")
             for found in re.finditer(r"python3? -m studymapper", text):
                 with self.subTest(file=path.name, at=text[found.start():found.end() + 20]):
-                    self.assertRegex(text[:found.start()], r"uv run --locked (--group live )?$")
+                    self.assertRegex(text[:found.start()], r'uv run --locked (?:--group live |--directory "\$PWD" )?$')
 
     def test_the_queries_to_paste_give_the_rows_printed_under_them(self):
         section = section_text(ASK, ASK_DOC)
