@@ -53,7 +53,7 @@ STUDY_VIEW = Path(__file__).resolve().parent / "assistant_ui" / "study.html"
 UI_RESOURCE = {"uri": UI_URI, "name": "study", "title": "StudyMapper study view",
                "description": "Each question as a card with its options, the chain from a topic back to the gap, "
                               "and progress, drawn from the text of the tools' results.",
-               "mimeType": UI_MIME, "_meta": UI_META}
+               "mimeType": UI_MIME}
 CARDS = ("The student sees each question as a card with its options and can click one; do not write the question out "
          "again, ask them to choose, and wait.")
 
@@ -1032,7 +1032,8 @@ class Server:
             _log(f"prompts/get {params.get('name')}: {'error' if 'error' in reply else 'ok'}")
             return reply
         if self.ui and method == "resources/list":
-            return {"jsonrpc": "2.0", "id": id_, "result": {"resources": [UI_RESOURCE]}}
+            resource = dict(UI_RESOURCE, _meta=UI_META) if self.tools.cards else UI_RESOURCE
+            return {"jsonrpc": "2.0", "id": id_, "result": {"resources": [resource]}}
         if self.ui and method == "resources/templates/list":
             return {"jsonrpc": "2.0", "id": id_, "result": {"resourceTemplates": []}}
         if self.ui and method == "resources/read":
@@ -1090,8 +1091,10 @@ class Server:
                                            "without it, as text.")
         except (OSError, UnicodeDecodeError) as error:
             return self.error(id_, -32603, f"The study view could not be read from {STUDY_VIEW}: {error}")
-        return {"jsonrpc": "2.0", "id": id_, "result": {
-            "contents": [{"uri": UI_URI, "mimeType": UI_MIME, "text": html, "_meta": UI_META}]}}
+        content: Dict[str, Any] = {"uri": UI_URI, "mimeType": UI_MIME, "text": html}
+        if self.tools.cards:
+            content["_meta"] = UI_META
+        return {"jsonrpc": "2.0", "id": id_, "result": {"contents": [content]}}
 
     def call(self, name: str, arguments: Any) -> Dict[str, Any]:
         began = time.perf_counter()

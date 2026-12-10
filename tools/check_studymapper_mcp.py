@@ -696,11 +696,17 @@ def check_prompts(host):
     rpc_error(host.request('prompts/get', {'name': 'no_such_prompt'}), -32602)
 
 
-def check_study_resource(host):
+def check_study_resource(host, supports_ui):
     resources = rpc_result(host.request('resources/list'))['resources']
     equal([(r['uri'], r['mimeType']) for r in resources], [(UI_URI, UI_MIME)], 'study resource')
     contents = rpc_result(host.request('resources/read', {'uri': UI_URI}))['contents']
     equal([(r['uri'], r['mimeType']) for r in contents], [(UI_URI, UI_MIME)], 'returned resource')
+    for item in resources + contents:
+        metadata = item.get('_meta', {})
+        if supports_ui:
+            require(metadata.get('ui', {}).get('prefersBorder') is True, 'study view omits its border preference')
+        else:
+            require('ui' not in metadata, 'study view advertises UI metadata to a text-only client')
     html = (ROOT / 'studymapper/assistant_ui/study.html').read_bytes().decode('utf-8')
     equal(contents[0]['text'], html, 'study view HTML')
     rpc_error(host.request('resources/read', {'uri': 'ui://studymapper/missing'}), -32602)
@@ -715,7 +721,7 @@ def check_view_tools(result, supports_ui):
 
 def check_protocol(report, host):
     report.check('prompts/list and prompts/get offer stuck and today', check_prompts, host)
-    report.check('resources/list and resources/read offer the study view', check_study_resource, host)
+    report.check('a text-only client can discover and read the study resource', check_study_resource, host, False)
     for method in ('server/discover', 'no/such/method'):
         report.check(method + ' gets method-not-found', lambda: rpc_error(host.request(method), -32601))
     report.check('malformed JSON gets a parse error with null id', raw_error, host, b'{not json', -32700)
@@ -1340,6 +1346,7 @@ def startup_checks(report, python, scratch, snapshot):
     ui_client = {'extensions': {'io.modelcontextprotocol/ui': {'mimeTypes': [UI_MIME]}}}
     with session(report, 'new explicit store', python, ['--store', new_store, '--student', STUDENT, '--scripted'],
                  PROTOCOL, snapshot, capabilities=ui_client) as host:
+        report.check('a client that supports study cards receives the view preference', check_study_resource, host, True)
         report.check('a client that supports study cards receives the five resource links',
                      lambda: check_view_tools(rpc_result(host.request('tools/list')), True))
         report.check('a missing explicit store is created from the course',

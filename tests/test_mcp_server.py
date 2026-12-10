@@ -793,7 +793,7 @@ class PromptsAndViewTest(unittest.TestCase):
                       client.request("prompts/get", {"name": "explain"})["error"]["message"])
 
     def test_the_view_is_one_resource_read_from_its_file_when_asked(self):
-        client, result = self.serve()
+        client, result = self.serve(capabilities=UI_HOST)
         self.assertEqual(result["capabilities"]["resources"], {})
         listed = client.request("resources/list")["result"]["resources"]
         self.assertEqual([(r["uri"], r["mimeType"], r["_meta"]) for r in listed],
@@ -857,6 +857,11 @@ class PromptsAndViewTest(unittest.TestCase):
                 self.assertNotIn(CARDS, result["instructions"])
                 tools = client.request("tools/list")["result"]["tools"]
                 self.assertTrue(all("ui" not in t.get("_meta", {}) for t in tools))
+                listed = client.request("resources/list")["result"]["resources"]
+                contents = client.request("resources/read", {"uri": UI_URI})["result"]["contents"]
+                for item in listed + contents:
+                    self.assertEqual(item["uri"], UI_URI)
+                    self.assertNotIn("ui", item.get("_meta", {}))
                 failed, text = client.call("next_question", {"target": TARGET})
                 self.assertTrue(closing(text).startswith(PLAIN), text)
 
