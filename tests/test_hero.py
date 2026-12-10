@@ -1,21 +1,44 @@
 """The first screen's picture is drawn from a file made when the page is built: the trace of Sam's last wrong
 answer, run by Python on the store. These check that the file is that trace, with the parameters the page's own
-trace view uses, and that build-site writes it. All offline, on the committed store."""
+trace view uses, that build-site writes it, and that `serve`, which has no built page, answers the same file
+from the store it has open. All offline, on the committed store."""
 
+import contextlib
+import io
 import json
 import re
 import shutil
 import tempfile
+import threading
 import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 from studymapper import student
 from studymapper.build import EXAMPLE_STORE
 from studymapper.export import build_site, hero_trace
 from studymapper.graph import Graph
-from studymapper.web.server import STATIC_DIR
+from studymapper.web.server import STATIC_DIR, make_handler
 
 SAM = student.settings()
+
+
+def built(case):
+    """A copy of the example store, and the page build-site makes from it, in a folder removed after the test."""
+    scratch = tempfile.TemporaryDirectory()
+    case.addCleanup(scratch.cleanup)
+    root = Path(scratch.name).resolve()
+    store = root / "store"
+    shutil.copytree(EXAMPLE_STORE, store)
+    wasm = root / "wasm"   # stand-ins for Relate's browser build: build_site only copies these files
+    wasm.mkdir()
+    for name in ("relate.js", "relate_bg.wasm", "trap.js", "README.md"):
+        (wasm / name).write_bytes(b"")
+    (wasm / "package.json").write_text(json.dumps({"version": "1.5.0"}), encoding="utf-8")
+    return store, build_site(store, wasm, root / "site")
 
 
 class HeroTrace(unittest.TestCase):
@@ -63,21 +86,43 @@ class HeroTrace(unittest.TestCase):
 
 class BuildSiteWritesIt(unittest.TestCase):
     def test_the_built_page_holds_the_same_trace(self):
-        scratch = tempfile.TemporaryDirectory()
-        self.addCleanup(scratch.cleanup)
-        root = Path(scratch.name).resolve()
-        store = root / "store"
-        shutil.copytree(EXAMPLE_STORE, store)
-        wasm = root / "wasm"   # stand-ins for Relate's browser build: build_site only copies these files
-        wasm.mkdir()
-        for name in ("relate.js", "relate_bg.wasm", "trap.js", "README.md"):
-            (wasm / name).write_bytes(b"")
-        (wasm / "package.json").write_text(json.dumps({"version": "1.5.0"}), encoding="utf-8")
-        out = build_site(store, wasm, root / "site")
+        _, out = built(self)
         written = json.loads((out / "data" / "hero.json").read_text(encoding="utf-8"))
         self.assertEqual(written, hero_trace(EXAMPLE_STORE))
         # the script that draws it is in the same folder, and reads this file
         self.assertIn("data/hero.json", (out / "hero.js").read_text(encoding="utf-8"))
+
+
+class ServeAnswersIt(unittest.TestCase):
+    """Under `serve` no page is built, so no file is written: the server answers data/hero.json itself."""
+
+    def serving(self, store):
+        """The address of a server like `serve`'s on a store, opened read-only and stopped after the test."""
+        graph = Graph(store, read_only=True)
+        self.addCleanup(graph.close)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(graph, "store/example"))
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        return f"http://127.0.0.1:{server.server_address[1]}/data/hero.json"
+
+    def test_the_served_file_is_the_one_build_site_writes_for_the_same_store(self):
+        store, out = built(self)
+        with urllib.request.urlopen(self.serving(store), timeout=30) as reply:
+            self.assertEqual((reply.status, reply.headers["Content-Type"]), (200, "application/json; charset=utf-8"))
+            served = reply.read()
+        self.assertEqual(served, (out / "data" / "hero.json").read_bytes())
+        self.assertEqual(json.loads(served)["rows"][0]["id"], SAM["gap"])
+
+    def test_a_store_without_the_students_answers_gets_a_404_in_a_sentence(self):
+        url = self.serving(EXAMPLE_STORE)
+        said = io.StringIO()   # the server's one line for a failed request
+        with mock.patch("studymapper.export.hero_trace_of", side_effect=IndexError("no answers")), \
+                contextlib.redirect_stderr(said), self.assertRaises(urllib.error.HTTPError) as refused:
+            urllib.request.urlopen(url, timeout=30)
+        self.assertEqual(refused.exception.code, 404)
+        self.assertEqual(refused.exception.read(), b"This store has no trace for the first screen.")
+        self.assertNotIn("Traceback", said.getvalue())
 
 
 class ThePageItIsDrawnOn(unittest.TestCase):

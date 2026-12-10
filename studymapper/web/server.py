@@ -80,6 +80,18 @@ def make_handler(graph: Graph, store_label: str) -> Type[BaseHTTPRequestHandler]
                 else:
                     self._send(404, b"No such query.", TYPES[".txt"])
                 return
+            if path == "/data/hero.json":
+                # The first screen's picture. `build-site` writes this file into the page it builds; here it is
+                # asked of the open store, in the same words, so the picture does not wait for the first query.
+                from studymapper.export import hero_trace_of  # export.py imports this module, so not at the top
+
+                try:
+                    hero = hero_trace_of(graph)
+                except (relate.Error, LookupError, ValueError):  # a store without the invented student's answers
+                    self._send(404, b"This store has no trace for the first screen.", TYPES[".txt"])
+                    return
+                self._send(200, json.dumps(hero, ensure_ascii=False).encode("utf-8"), TYPES[".json"])
+                return
             if path in DATA_FILES:
                 self._send(200, DATA_FILES[path].read_bytes(), TYPES[".json"])
                 return

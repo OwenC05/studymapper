@@ -92,20 +92,26 @@ def hero_trace(store: Path) -> Dict[str, Any]:
     gives it (trace.js). Each row is as the query returns it, less ``links``: the book's words for every link
     are long, and ``chain`` already names the links in order. The tab runs the same query once Relate is
     ready, and the page compares the two."""
+    with Graph(store, read_only=True) as graph:
+        return hero_trace_of(graph)
+
+
+def hero_trace_of(graph: Graph) -> Dict[str, Any]:
+    """The same, from a graph that is already open. ``serve`` answers data/hero.json with it from the store it
+    holds, so that the first screen has its picture there too before the page's first query comes back."""
     from studymapper import student
     from studymapper.benchmark import CLEAR, NEED
 
     sam = student.settings()
-    with Graph(store, read_only=True) as graph:
-        answers = graph.run_named("answers", {"student": sam["id"]})  # newest first
-        last = next((a for a in answers if not a["correct"]), answers[0])
-        params = {"student": sam["id"], "attempt": last["attempt"], "asOf": max(a["atMs"] for a in answers),
-                  "excluded": [], "need": NEED, "clear": CLEAR}
-        rows = graph.run_named("trace", params)
-    return {"about": "The trace of the invented student's last wrong answer, as queries/trace.cypher answered "
-                     "it on the store when this page was built. The first screen draws from it while Relate "
-                     "starts; the page then runs the same query and compares. Made by "
-                     "`python -m studymapper build-site`; do not edit.",
+    answers = graph.run_named("answers", {"student": sam["id"]})  # newest first
+    last = next((a for a in answers if not a["correct"]), answers[0])
+    params = {"student": sam["id"], "attempt": last["attempt"], "asOf": max(a["atMs"] for a in answers),
+              "excluded": [], "need": NEED, "clear": CLEAR}
+    rows = graph.run_named("trace", params)
+    return {"about": "The trace of the invented student's last wrong answer, as queries/trace.cypher answers "
+                     "it on the store. `python -m studymapper build-site` writes it into the page it builds, "
+                     "and `serve` answers it from the store it has open. The first screen draws from it while "
+                     "Relate starts; the page then runs the same query and compares. Do not edit.",
             "student": {"id": sam["id"], "name": sam["name"]},
             "answer": {"attempt": last["attempt"], "atMs": last["atMs"]},
             "params": params,
