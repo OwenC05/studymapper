@@ -121,7 +121,7 @@
               <p id="t-picked" class="sm-picked"></p>
             </div>
             <!-- a link picked in the graph: trace.js fills it from the row the trace returned -->
-            <div id="t-link" class="sm-linkcard" role="group" aria-label="The link you picked" aria-live="polite" hidden></div>
+            <div id="t-link" class="sm-linkcard" role="group" aria-label="The link you picked" hidden></div>
             <!-- the key: always open beside the graph; on a phone trace.js folds it under its word, to leave the graph room -->
             <details class="sm-key" id="t-key" open>
             <summary>Key</summary>
@@ -142,7 +142,7 @@
       <div class="group">
         <p class="sm-row2-lead">Why the picked concept: each link to it in the book's words, Sam's answers about it, and the query that found it.</p>
         <div class="grid sm-row2">
-          <article class="span-7 sm-card sm-card--scroll" id="t-evidence" aria-live="polite" tabindex="0" aria-label="The evidence for the picked concept"></article>
+          <article class="span-7 sm-card sm-card--scroll" id="t-evidence" tabindex="0" aria-label="The evidence for the picked concept"></article>
           <article class="span-5 sm-card sm-card--code" id="t-query" tabindex="-1"></article>
         </div>
       </div>
@@ -178,6 +178,7 @@
         <ol class="app__pane sm-pane sm-steps" id="s-steps" aria-label="Steps"></ol>
         <div class="app__pane sm-pane sm-stage" id="s-stage" tabindex="-1"><p class="sm-wait">Starting Relate in this tab…</p></div>
       </div>
+      <p class="sm-hint sm-kept" id="s-kept" hidden></p>
     </div>
   </section>
 

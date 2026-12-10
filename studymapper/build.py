@@ -11,6 +11,7 @@ from studymapper import extract, questions, student
 from studymapper.graph import SCHEMA_FILE, Graph
 from studymapper.ingest import load_course, read_course
 from studymapper.model import RECORDINGS_DIR
+from studymapper.outputs import checked_output
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 SOURCES_DIR = REPO_DIR / "data" / "sources"
@@ -40,6 +41,7 @@ def load_student(graph: Graph, record: Dict[str, Any]) -> None:
 
 def build_example(out: Path) -> Dict[str, Any]:
     """Build a new store at ``out`` (a new folder, or one under work/) and return its counts."""
+    out = checked_output(out)  # never the committed store, a folder inside it, or a folder that holds it
     course = read_course(SOURCES_DIR)
     # The concept map and the questions come from the recorded model answers, replayed and checked again
     # here, and the invented student from a seeded script. All of it is worked out before the store is

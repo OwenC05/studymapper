@@ -91,13 +91,21 @@ class Graph:
         """Run ``queries/<name>.cypher``."""
         return self.run(query_text(name), params)
 
-    def run_table(self, cypher: str, params: Optional[Mapping[str, Any]] = None) -> Tuple[List[str], List[Row]]:
-        """Run one statement; return its column names, even when there are no rows, and its rows."""
+    def run_table(self, cypher: str, params: Optional[Mapping[str, Any]] = None,
+                  report: Optional[Dict[str, Any]] = None) -> Tuple[List[str], List[Row]]:
+        """Run one statement; return its column names, even when there are no rows, and its rows.
+
+        ``report``, if given, is filled with what else Relate says of the statement: ``stats``, ``notifications``
+        and ``plan`` (None unless it was run with EXPLAIN or PROFILE).
+        """
 
         def work() -> Tuple[List[str], List[Row]]:
             cursor = self._conn.execute(cypher, dict(params) if params else None)
             rows = [row.to_dict() for row in cursor.fetchall()]
             columns = [d[0] for d in cursor.description] if cursor.description else []
+            if report is not None:
+                summary = cursor.consume()
+                report.update(stats=cursor.stats, notifications=summary.notifications, plan=summary.plan)
             return columns, rows
 
         return self._call(work)

@@ -11,6 +11,8 @@ from pathlib import Path
 from typing import List, Optional
 
 from studymapper import __version__
+from studymapper.context import register as register_context
+from studymapper.course import register as register_course
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 EXAMPLE_STORE = REPO_DIR / "store" / "example"
@@ -289,10 +291,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--version", action="version", version=f"StudyMapper {__version__}")
     commands = parser.add_subparsers(dest="command", metavar="<command>")
     commands.required = True
+    register_course(commands)
 
     demo = commands.add_parser("demo", help="print what the example store holds (no key, read-only)")
     demo.add_argument("--store", default=str(EXAMPLE_STORE), help="a Relate store folder (default: store/example)")
     demo.set_defaults(func=cmd_demo)
+    register_context(commands)
 
     build = commands.add_parser("build-example", help="rebuild the example store from data/ (no key)")
     build.add_argument("--out", default=str(REPO_DIR / "work" / "example"), help="where to build (default: work/example)")
@@ -329,6 +333,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     bench.add_argument("--write", action="store_true", help="write the figures to data/benchmark/results.json "
                        "(without it, check that a full run gives the figures already there)")
     bench.set_defaults(func=cmd_benchmark)
+
+    from studymapper import findgap
+    findgap.register(commands)
 
     args = parser.parse_args(argv)
     return args.func(args)

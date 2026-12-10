@@ -84,6 +84,10 @@ a.hero__art:focus-visible { border-radius: var(--r-lg); }
 .sm-frame.ui { display: grid; background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--r-lg);
   box-shadow: var(--u-shadow); overflow: hidden; font-size: 14px; line-height: 1.5; color: var(--p-ink); }
 .sm-frame > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+/* Edge keeps the wheel in a pane that says contain even when the pane has nothing to scroll, and the page stands
+   still under the pointer. So a graph never says it, and nav.js marks the other panes that have nothing to scroll */
+.sm-frame > .sm-pane--graph { overscroll-behavior: auto; }
+.sm-frame > .app__pane[data-still], .sm-card--scroll[data-still] { overscroll-behavior-y: auto; }
 .sm-frame > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
 .sm-frame :where(button) { cursor: pointer; }
 .sm-frame :where(p, h3, h4) { margin: 0; }
@@ -145,18 +149,18 @@ a.hero__art:focus-visible { border-radius: var(--r-lg); }
 .sm-verdict .verdict-lead { font-size: 13px; color: var(--p-muted); }
 .sm-verdict .verdict-name { font: var(--display-weight) 30px/1.08 var(--font-display); letter-spacing: -0.025em; color: var(--p-accent); margin: 4px 0 6px; }
 .sm-verdict.none .verdict-name { color: var(--p-ink); font-size: 24px; }
-.sm-verdict .verdict-why { margin-top: 6px; font-size: 13.5px; }
+.sm-verdict .verdict-why { margin-top: 6px; font-size: 14px; }
 .sm-verdict .verdict-check { display: flex; gap: 8px; margin-top: 8px; padding: 5px 10px; border-radius: 10px; font-size: 13px; line-height: 1.4; background: var(--sm-tint); }
 .sm-verdict .verdict-check.nomatch { background: var(--sm-fill); }
 .sm-verdict .verdict-found { margin-top: 10px; font-size: 13px; color: var(--p-muted); }
 /* the chain in words under the verdict: a line for the question's concept, then one for each link back */
-.sm-path { margin: 0; padding: 0; list-style: none; font-size: 13.5px; line-height: 1.4; }
+.sm-path { margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.4; }
 .sm-path li { position: relative; padding-left: 18px; }
 .sm-path li + li { margin-top: 2px; }
 .sm-path li + li::before { content: "↓"; content: "↓" / ""; position: absolute; left: 2px; color: var(--p-accent); font-weight: 500; }
 .sm-path b { font-weight: 500; }
 .sm-path li:last-child b { color: var(--p-accent); }
-.sm-verdict .verdict-next { margin-top: 8px; font-size: 13.5px; }
+.sm-verdict .verdict-next { margin-top: 8px; font-size: 14px; }
 .sm-verdict .verdict-cut { margin-top: 8px; }
 .sm-verdict .verdict-cut .sm-btn { height: 30px; padding: 0 12px; font-size: 13px !important; }
 @media (pointer: coarse) { .sm-verdict .verdict-cut .sm-btn { height: 44px; padding: 0 16px; } }   /* a thumb's target */
@@ -165,8 +169,6 @@ a.hero__art:focus-visible { border-radius: var(--r-lg); }
 .sm-verdict .verdict-name.is-new { border-radius: 6px; animation: sm-flag 1400ms ease-out; }
 @keyframes sm-flag { 0%, 35% { background-color: var(--sm-tint-2); } 100% { background-color: transparent; } }
 .sm-verdict:focus { outline: none; }
-/* a link from the verdict, or a cut made below it, lands clear of the bar over the page */
-#t-evidence, #t-query, #t-verdict { scroll-margin-top: 88px; }
 
 /* over the top of the graph: the time control, then any links left out */
 .sm-overlay-top { position: absolute; left: 12px; right: 12px; top: 12px; z-index: 2; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; pointer-events: none; }
@@ -250,7 +252,7 @@ a.hero__art:focus-visible { border-radius: var(--r-lg); }
 .sm-chain .sm-btn { margin-top: 8px; }
 /* a link picked in the graph: what the store holds for it, in a card over the graph's corner */
 .sm-linkcard { position: absolute; right: 12px; top: 64px; z-index: 4; width: min(360px, calc(100% - 24px)); max-height: calc(100% - 150px); overflow: auto;
-  padding: 12px 14px; border-radius: 14px; font-size: 13.5px; background: #ffffff; box-shadow: 0 0 0 1px var(--u-line), 0 10px 28px -14px rgb(16 32 80 / .45); }
+  padding: 12px 14px; border-radius: 14px; font-size: 14px; background: #ffffff; box-shadow: 0 0 0 1px var(--u-line), 0 10px 28px -14px rgb(16 32 80 / .45); }
 .sm-linkcard.at-left { right: auto; left: 12px; }
 .sm-linkcard[hidden] { display: none; }
 .sm-linkcard__rel { margin: 0 0 6px; font-size: 12.5px; overflow-wrap: anywhere; }
@@ -502,6 +504,10 @@ footer.closing > .wrap { grid-template-columns: minmax(0, 1fr); }   /* or the cl
 .sm-editor > .sm-code { flex: none; }
 .sm-runline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 4px 0; }
 .sm-hint { font-size: 13px; color: var(--p-muted); }
+/* under the study frame: the answers this browser keeps, and the way to forget them. It sits in the section's
+   bottom padding (the margins cancel its height), so the frame does not shrink when it appears mid-answer */
+.sm-kept { min-height: 24px; margin: 12px 0 -36px; }
+.sm-kept .sm-go { display: inline-block; min-height: 24px; font-size: inherit; }
 .sm-result { flex: 1 1 0; min-height: 0; overflow: auto; border-top: 1px solid var(--u-line); padding-top: 8px; }
 .sm-result .summary-line { font-size: 13px; color: var(--p-muted); margin-bottom: 6px; border-radius: 6px; }
 /* mono and pre-wrap, so the caret in Relate's parse errors sits under the word it means */
@@ -635,7 +641,7 @@ button.sm-go { background: none; }
   .sm-frame > .app__pane { overscroll-behavior: auto; }
   .sm-frame > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
   /* the trace in one column with no pane of its own to scroll: the question, the verdict, the graph, then the list */
-  .sm-trace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 480px auto; }
+  .sm-trace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 520px auto; }
   .sm-trace > .sm-pane--side { display: contents; }
   .sm-trace .sm-question { grid-row: 1; padding: 18px 18px 0; }
   .sm-trace .sm-verdict { grid-row: 2; margin-top: 18px; padding: 16px 18px 20px; }
@@ -798,7 +804,7 @@ button.sm-btn, button.sm-go { cursor: pointer; }
   main > #trace.section.g2 > .wrap { display: flex; flex-direction: column; row-gap: calc(var(--padt) + var(--padb) + var(--bar)); }
   main > #trace.section.g2 > .wrap > .group { flex: none; min-height: calc(100svh - var(--padt) - var(--padb) - var(--bar)); }
   #trace .sm-row2 { flex: none; }
-  #trace .sm-row2 > .sm-card { height: max(520px, calc(100svh - var(--padt) - var(--padb))); }
+  #trace .sm-row2 > .sm-card { height: max(520px, calc(100svh - var(--padt) - var(--padb) - 39px)); }   /* 39px: the line over the two */
 
   /* how it was made: the store's card shows all it holds, its counts two across, and the passage scrolls in the
      height that gives (contain: size, or the passage's whole text would set the row's height) */
@@ -856,6 +862,18 @@ button.sm-btn, button.sm-go { cursor: pointer; }
   .sm-trace .sm-legend { grid-column: 1 / -1; gap: 2px 10px; padding: 4px 10px 8px; }
   .sm-trace .sm-zoom { position: relative; right: auto; bottom: auto; grid-column: 2; grid-row: 2; align-self: end; margin: 0 8px 8px 0; }
 }
+
+/* a laptop's screen: the trace's side pane closes up, so the chain and the cut button are above its fold */
+@media (min-width: 1024px) and (max-height: 859px) {
+  .sm-trace .sm-pane--side { padding-top: 8px; gap: 6px; }
+  .sm-verdict .verdict-why { margin-top: 2px; }
+  .sm-verdict .verdict-check { margin-top: 2px; padding-block: 1px; }
+  .sm-verdict .verdict-cut { margin-top: 2px; }
+}
+
+/* the trace's lead ends on a full line, not on "it. Read the query" */
+.sm-head > p .link { white-space: nowrap; }
+#trace .sm-head > p { text-wrap: balance; }
 
 /* a phone on its side: a graph never fills the whole screen, and the hero grows past one */
 @media (max-height: 500px) {

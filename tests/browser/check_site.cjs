@@ -11,13 +11,16 @@
 // run by name with the Python run's parameters and its rows compared; the trace must name the gap the script
 // planted; the map, how it was made and the console must draw; the page must go on drawing while the console
 // runs a slow query; a site folder's page must catch a fault put into Relate; and an answer given in the study
-// section must be written into the tab's store and read back by the page's own query. Exits 1 on any
-// difference, page error or timeout.
+// section must be written into the tab's store, read back by the page's own query, and still be there after a
+// reload until it is forgotten. Exits 1 on any difference, page error or timeout.
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const [modulesDir, site, answersFile, ...wanted] = process.argv.slice(2);
+const [modulesDir, site, answersFile, ...given] = process.argv.slice(2);
+// engine=page, after the browsers, opens the page with ?engine=page: Relate on the page's own thread, no worker.
+const ownThread = given.includes("engine=page");
+const wanted = given.filter((a) => a !== "engine=page");
 const browsers = wanted.length ? wanted : ["webkit"];
 const pw = require(path.resolve(modulesDir, "playwright"));
 const live = /^https?:\/\//.test(site);
@@ -79,17 +82,38 @@ const TARGETS = {
 const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query", "#c-result table"]];
 
 (async () => {
-  let failed = false;
-  const fail = (text) => { failed = true; console.log(`    FAILED: ${text}`); };
+  let failed = false, fails = 0;
+  const fail = (text) => { failed = true; fails += 1; console.log(`    FAILED: ${text}`); };
   if (!live) await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  const base = live ? site.replace(/\/?$/, "/") : `http://127.0.0.1:${server.address().port}/`;
+  const base = (live ? site.replace(/\/?$/, "/") : `http://127.0.0.1:${server.address().port}/`)
+    + (ownThread ? "?engine=page" : "");
   for (const key of browsers) {
     const [label, type, opts] = TARGETS[key] || [];
     if (!label) { console.log(`unknown browser: ${key}`); failed = true; continue; }
     let browser;
+    // What the browser itself did, with times, printed when a run goes wrong: which page crashed or closed, whether
+    // the browser went away, console errors, failed requests and Relate's worker coming and going.
+    const events = [], died = new Set(), before = fails;
+    let broke = false;
+    const watch = (p, name) => {
+      const since = Date.now();   // just before its goto
+      const note = (text) => events.push(`+${Date.now() - since} ms after goto, ${name}: ${text}`);
+      p.on("crash", () => { died.add(`${name} crashed`); note("crashed"); });
+      p.on("close", () => { died.add(`${name} closed`); note("closed"); });
+      p.on("console", (m) => { if (m.type() === "error") note(`console error: ${m.text().slice(0, 300)}`); });
+      p.on("pageerror", (e) => note(`page error: ${String(e).slice(0, 300)}`));
+      p.on("requestfailed", (r) => note(`request failed: ${r.url()} ${r.failure()?.errorText || ""}`));
+      p.on("worker", (w) => { note("worker started"); w.on("close", () => note("worker closed")); });
+    };
     try {
       browser = await type().launch({ headless: true, ...opts });
+      const launched = Date.now();
+      browser.on("disconnected", () => {
+        died.add("the browser disconnected");
+        events.push(`+${Date.now() - launched} ms after launch, the browser disconnected`);
+      });
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      watch(page, "the page");
       const notes = [];
       page.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
       page.on("response", (r) => { if (r.status() >= 400) notes.push(`${r.status()} ${r.url()}`); });
@@ -109,6 +133,8 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         checked: window.__studymapper.checked }));
       console.log(`${label} ${browser.version()}: ${state.error ? "Relate did not start" : `ready in ${Date.now() - t0} ms, engine ${state.engine}`}`);
       if (state.error) { fail(state.error); continue; }
+      if (page.workers().length !== (ownThread ? 0 : 1)) fail(`${page.workers().length} workers are running`);
+      else if (ownThread) console.log("    Relate runs on the page's own thread: no worker was started");
 
       // The page counts its copy of the store as it loads it: its totals must be Python's, and it must say so.
       const total = (name) => expected.results[name].reduce((sum, row) => sum + row.count, 0);
@@ -162,6 +188,53 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         fail(`cutting a link and putting it back: ${e.message.split("\n")[0]}`);
       }
 
+      // An older reply must not replace a newer one. Hold the trace's reply for the first session, ask for the
+      // last session and let it show, then let the first go: the verdict and the slider stay the last session's.
+      try {
+        await page.evaluate(async () => {
+          // the page's own copy of util.js, by the address the page loaded it from
+          const loaded = performance.getEntriesByType("resource").map((e) => e.name).find((n) => /\/util\.js(\?|$)/.test(n));
+          const { app } = await import(loaded || new URL("util.js", document.baseURI).href);
+          const engine = app.engine, real = engine.run;
+          const first = app.sessions[0].end;
+          window.__held = null;
+          window.__unhold = () => { engine.run = real; };
+          engine.run = function (text, params) {
+            const reply = real.call(engine, text, params);
+            if (window.__held || !params || params.asOf !== first || params.need === undefined) return reply;
+            return new Promise((resolve, reject) => { window.__held = () => reply.then(resolve, reject); });
+          };
+        });
+        const slide = (i) => page.evaluate((v) => {
+          const s = document.getElementById("t-asof");
+          s.value = String(v);
+          s.dispatchEvent(new Event("input", { bubbles: true }));
+          s.dispatchEvent(new Event("change", { bubbles: true }));
+        }, i);
+        const last = await page.evaluate(() => Number(document.getElementById("t-asof").max));
+        await page.evaluate(() => { document.querySelector("#t-verdict .verdict-name").dataset.old = "1"; });
+        await slide(1);
+        await page.waitForFunction(() => typeof window.__held === "function", null, { timeout: 30000 });
+        await slide(last);
+        // the last session's reply is on the page once the verdict has been drawn again
+        await page.waitForFunction(() => { const n = document.querySelector("#t-verdict .verdict-name"); return n && !n.dataset.old; }, null, { timeout: 30000 });
+        await page.evaluate(() => { window.__held(); });
+        await page.waitForTimeout(800);
+        const shown = await page.evaluate(() => ({
+          verdict: document.querySelector("#t-verdict .verdict-name").textContent.trim(),
+          slider: document.getElementById("t-asof-out").textContent.trim(),
+          evidence: (document.querySelector("#t-evidence h3") || { textContent: "" }).textContent.trim(),
+        }));
+        await page.evaluate(() => { window.__unhold(); });
+        if (shown.verdict === expected.verdict && shown.evidence === expected.verdict && /\ball\b/.test(shown.slider)) {
+          console.log(`    a held reply for the first session, let go after the last session's, changes nothing: ${shown.verdict}, ${shown.slider}`);
+        } else {
+          fail(`an older reply replaced a newer one: the slider says "${shown.slider}", the verdict "${shown.verdict}", the evidence "${shown.evidence}"`);
+        }
+      } catch (e) {
+        fail(`holding an older trace reply: ${e.message.split("\n")[0]}`);
+      }
+
       for (const [view, selector] of VIEWS) {
         await page.evaluate((v) => { location.hash = v; }, view);
         try {
@@ -187,6 +260,11 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           const heard = await page.waitForFunction((w) => document.querySelector("#sr-say").textContent === w, words, { timeout: 5000 }).then(() => true, () => false);
           check(heard, `${where}: a screen reader is told “${await page.textContent("#sr-say")}”, not “${words}”`);
         };
+
+        // the trace: a pick tells a screen reader the line drawn over the graph, and not the evidence card
+        await page.click('#t-candidates button[data-id]:not([aria-pressed="true"]):visible');
+        await said((await page.textContent("#t-picked span")).trim(), "#trace: picking a concept");
+        check(!(await page.getAttribute("#t-evidence", "aria-live")), "#trace: the whole evidence card is still read out on every pick");
 
         await page.evaluate(() => { location.hash = "map"; });
         await page.fill("#m-search", "no such concept");
@@ -319,7 +397,8 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         document.getElementById("c-run").click();
         requestAnimationFrame(tick);
       }));
-      if (frames >= 5) console.log(`    the page drew ${frames} frames while the console ran a slow query`);
+      if (ownThread && frames >= 0) console.log("    the slow query ran; on the page's own thread it holds the page, so drawing is not checked");
+      else if (frames >= 5) console.log(`    the page drew ${frames} frames while the console ran a slow query`);
       else fail(`the page did not go on drawing while the console ran a slow query (${frames} frames)`);
 
       // A query nested past a worker's stack locks Relate's store. The page must still answer the next one.
@@ -344,6 +423,7 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         fault = kind;
         const faulty = await browser.newPage({ viewport: { width: 1440, height: 900 } });
         faulty.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
+        watch(faulty, `the page with the "${kind}" fault`);
         await faulty.goto(base);
         await faulty.waitForFunction(() => window.__studymapper && (window.__studymapper.ready || window.__studymapper.error),
           null, { timeout: 120000 });
@@ -368,6 +448,7 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
             console.log(`    a store.json one link short: refused on the counts (${state.why}); no answer shown, and every live panel says why and offers to try again`);
           } else fail(`a store.json one link short: ${JSON.stringify(state)}`);
         }
+        faulty.removeAllListeners("close");   // the script closes this one itself
         await faulty.close();
         fault = null;
       }
@@ -392,6 +473,13 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           const other = row.hits ? `${row.hits} other ${row.hits === 1 ? "mistake points" : "mistakes point"} to it` : "no other mistake points to it";
           return `${on}, ${other}`;
         };
+        // a ruled-out column's counts begin with what ruled it out
+        const column = (row) => {
+          if (row.verdict !== "cleared" || !row.since) return evidence(row);
+          const own = row.passes + row.fails - row.since;
+          const before = own ? `${row.fails} of ${own} on it wrong` : "none on it answered";
+          return `last ${row.since} right; before that, ${before}, ${row.hits} other ${row.hits === 1 ? "mistake" : "mistakes"}`;
+        };
         const seen = new Set();                            // questions answered in this visit
         // the question on screen, as question.cypher reads it (an option's id is its question's and a letter);
         // the options are shuffled, so one is found by its id and never by its place
@@ -413,6 +501,7 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           const less = Boolean(await page.$("#s-stage .sm-less"));
           check(less === (seen.has(q.id) || q.id === missed), `${q.id} ${less ? "is called seen and was not" : "was answered before and does not say so"}`);
           if (seen.has(q.id)) check(!/another question|different/i.test(await text("#s-body .sm-label")), `${q.id} is asked again and called a new one`);
+          await page.waitForTimeout(450);                  // an option takes no click this soon after it is drawn
           await page.click(`#s-stage button[data-option="${q.options.find((o) => o.correct === right).id}"]`);
           await page.waitForSelector("#s-stage [data-next]", { timeout: 30000 });
           await page.waitForSelector("#s-log li", { state: "visible", timeout: 30000 });
@@ -430,11 +519,12 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           const asOf = (await ask("answers", { student }))[0].atMs;
           const rows = await ask("trace", { ...expected.params, asOf });
           const now = rows.find((r) => r.id === was.id);
-          for (const [column, row] of [["before", was], ["now", now]]) {
-            const verdict = (await text(`#s-stage [data-col="${column}"] [data-verdict]`)).replace(/^✓ ?/, "");
-            const counts = await text(`#s-stage [data-col="${column}"] [data-evidence]`);
-            check(verdict === VERDICT[row.verdict] && counts === evidence(row),
-              `step 5, ${column}: ${verdict}, ${counts}; the trace says ${VERDICT[row.verdict]}, ${evidence(row)}`);
+          check((await text("#s-body .sm-label")) === was.name, `step 5 does not name ${was.name}`);
+          for (const [side, row] of [["before", was], ["now", now]]) {
+            const verdict = (await text(`#s-stage [data-col="${side}"] [data-verdict]`)).replace(/^✓ ?/, "");
+            const counts = await text(`#s-stage [data-col="${side}"] [data-evidence]`);
+            check(verdict === VERDICT[row.verdict] && counts === column(row),
+              `step 5, ${side}: ${verdict}, ${counts}; the trace says ${VERDICT[row.verdict]}, ${column(row)}`);
           }
           const change = await text("#s-stage .sm-change");
           check(now.since !== undefined || !/since your last|stays suspected/.test(change),
@@ -514,7 +604,13 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         // further rounds on what the trace puts first, until it rules a concept out or three have been run
         for (let n = 2; n <= 3 && round.now.verdict !== "cleared"; n++) {
           const target = round.suspect || round.now;
+          // a double click: its second click lands on the question just drawn, and must not answer it
+          const had = (await ask("answers", { student })).length;
           await page.click("#s-stage [data-again]");
+          await page.click("#s-stage .sm-option:not(:disabled)");
+          await page.waitForTimeout(600);
+          check((await ask("answers", { student })).length === had && !(await page.$("#s-stage .sm-option.is-chosen")),
+            "a double click on the way to a question answered it");
           await page.waitForSelector("#s-stage .sm-option:not(:disabled)", { timeout: 30000 });
           const opening = await text("#s-body .sm-label");
           check(opening.includes(target.name) && opening.includes(evidence(target)), `round ${n}'s first step quotes old counts: ${opening}`);
@@ -538,11 +634,20 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           await page.waitForSelector("#s-stage .sm-option:not(:disabled)", { timeout: 30000 });
           const q = await onScreen();
           check(q.id === missed, `the retry asks ${q.id}, not the question Sam missed (${missed})`);
+          // missed again: what follows must not read as ruled out, and the question can be tried once more
+          await answer(false);
+          await next();
+          await page.waitForSelector("#s-stage [data-retry]", { timeout: 30000 });
+          const still = await text("#s-body");
+          check(still.includes("Still missed.") && !/Ruled out|Looks fine/i.test(still), `a wrong retry ends on: ${still.slice(0, 200)}`);
+          await page.click("#s-stage [data-retry]");
+          await page.waitForSelector("#s-stage .sm-option:not(:disabled)", { timeout: 30000 });
           await answer(true);
           const rows = await ask("answers", { student });
-          check(rows.length === count + 1 && rows[0].question === missed, "the retried answer was not written");
+          check(rows.length === count + 2 && rows[0].question === missed, "the retried answers were not written");
           await next();
-          await page.waitForSelector("#s-stage .sm-compare", { timeout: 30000 });
+          await page.waitForSelector("#s-stage .sm-outcome", { timeout: 30000 });
+          check((await text("#s-body")).includes("got it right this time") && !(await page.$("#s-stage [data-retry]")), "a right retry shows nothing of it");
           console.log(`    #study: ${round.now.name} is ruled out, the missed question was answered again`
             + `${round.suspect ? `, and the trace suspects ${round.suspect.name}` : ""}`);
         } else {
@@ -552,11 +657,154 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
       } catch (e) {
         fail(`#study did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
       }
+
+      // The study section's writes are kept in this browser (keep.js). After Relate rebuilds its store, and after
+      // a reload, the tab holds the same ones; "Forget them" gives the store as built; and a log that cannot be
+      // used, whole, is removed. Each load below rebuilds the store.
+      try {
+        const student = expected.params.student, built = expected.results.answers.length;
+        const KEY = "studymapper:answers";
+        const check = (ok, text) => { if (!ok) fail(`kept answers: ${text}`); return ok; };
+        const ask = (name, params, on = page) => on.evaluate(([n, p]) => window.__studymapper.run(n, p), [name, params]);
+        const count = async (on = page) => (await ask("answers", { student }, on)).length;
+        // what the page's queries read of the answers, however late: what the trace, the scores and the map count
+        const holds = async () => canon([await ask("answers", { student }), await ask("mastery", { student, asOf: 8640000000000000 })]);
+        const study = async (on = page) => {
+          await on.waitForFunction(() => window.__studymapper && (window.__studymapper.ready || window.__studymapper.error),
+            null, { timeout: 120000 });
+          await on.evaluate(() => document.getElementById("study").scrollIntoView());
+          await on.waitForSelector("#s-stage .sm-option", { timeout: 60000 });
+        };
+        const line = (on = page) => on.evaluate(() => {
+          const p = document.getElementById("s-kept");
+          return p.hidden ? "" : p.innerText.replace(/\s+/g, " ").trim();
+        });
+        const listed = () => page.$$eval("#s-log li code", (els) => els.map((e) => e.textContent));
+        const stored = () => page.evaluate((k) => localStorage.getItem(k), KEY);
+        const answerOne = async (on = page) => {
+          await on.waitForSelector("#s-stage .sm-option:not(:disabled)", { timeout: 30000 });
+          await on.waitForTimeout(450);
+          await on.click("#s-stage .sm-option:not(:disabled)");
+          await on.waitForSelector("#s-stage [data-next]", { timeout: 30000 });
+          await on.waitForSelector("#s-log li", { state: "visible", timeout: 30000 });
+        };
+
+        const answers = await count();
+        const was = { holds: await holds(), listed: await listed(), line: await line(), top: await page.textContent("#t-verdict .verdict-name") };
+        check(was.line === `${answers - built} answers and 1 explanation of yours are kept in this browser. Forget them`,
+          `with ${answers - built} answers and an explanation written, the line says "${was.line}"`);
+        const nested = await typed(`RETURN ${"(".repeat(480)}1${")".repeat(480)} AS x`);
+        if (/Relate could not go on/.test(nested)) {
+          check(/has been put back/.test(nested) && (await holds()) === was.holds, `after a rebuild of the store: ${nested.replace(/\s+/g, " ").slice(0, 240)}`);
+          console.log("    kept answers: put back when Relate rebuilt its store in the tab");
+        } else console.log("    (this browser ran the deeply nested query, so there was no rebuild to put answers back after)");
+
+        await page.reload();
+        await study();
+        check((await holds()) === was.holds, "after a reload the answers, or the scores from them, read differently");
+        check((await page.textContent("#t-verdict .verdict-name")) === was.top, "the trace at the top counts kept answers");
+        check(canon(await listed()) === canon(was.listed), `after a reload the writes listed are ${(await listed()).length}, not the ${was.listed.length} made`);
+        check((await line()) === was.line, `after a reload the line says "${await line()}"`);
+        await answerOne();
+        check((await count()) === answers + 1 && (await line()).startsWith(`${answers - built + 1} answers`), "an answer after a reload was not written and kept");
+        const log = JSON.parse(await stored());
+
+        await Promise.all([page.waitForEvent("load"), page.click("#s-kept [data-forget]")]);
+        await study();
+        check((await count()) === built && (await stored()) === null && !(await line()),
+          `"Forget them" left ${await count()} answers of the store's ${built}, and the line "${await line()}"`);
+
+        // what keep.js will not take from storage, without a load apiece
+        const read = await page.evaluate(async (good) => {
+          const keep = await import("./keep.js");
+          const [session, answer] = good.writes;
+          const but = (writes) => JSON.stringify({ ...good, writes });
+          const bad = ["{", "null", "7", JSON.stringify({ ...good, v: 2 }), but(Array(501).fill(session)),
+            JSON.stringify({ ...good, course: "x".repeat(200001) }), but([{ ...session, name: "constructor" }]),
+            but([{ ...session, name: "drop" }]), but([{ ...session, params: { ...session.params, startMs: "1" } }]),
+            but([{ ...session, params: { ...session.params, extra: 1 } }]), but([{ name: "session", params: null }]),
+            but([{ ...answer, params: { ...answer.params, question: "x'}) DETACH DELETE n //" } }])];
+          return { good: Boolean(keep.read(JSON.stringify(good))), bad: bad.map((raw) => keep.read(raw) === null) };
+        }, log);
+        check(read.good && read.bad.every(Boolean), `keep.js reads logs as ${JSON.stringify(read)}`);
+
+        // Pages of their own, each with its own storage, side by side to save time. `seed` runs before the page's
+        // scripts; a log is put there once, so that a page loading itself again finds what keep.js left.
+        const apart = async (seed, arg, then) => {
+          const other = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+          other.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
+          await other.addInitScript(seed, arg);
+          await other.goto(base);
+          await then(other);
+          await other.close();
+        };
+        const dropped = (what, raw, says, loads = 1) => apart(([key, value]) => {
+          if (!sessionStorage.getItem("seeded")) localStorage.setItem(key, value);
+          sessionStorage.setItem("seeded", "yes");
+        }, [KEY, raw], async (other) => {
+          if (loads > 1) await other.waitForEvent("load", { timeout: 120000 });
+          await study(other);
+          const now = { answers: await count(other), stored: await other.evaluate((k) => localStorage.getItem(k), KEY),
+            line: await line(other), button: Boolean(await other.$("#s-kept button")) };
+          check(now.answers === built && now.stored === null && says.test(now.line) && !now.button, `${what}: ${JSON.stringify(now)}`);
+        });
+        const [session, answer] = log.writes;
+        await Promise.all([
+          dropped("a log that is not JSON", "{not a log", /could not be read, so they were removed\.$/),
+          dropped("a log made against another copy of the course", JSON.stringify({ ...log, course: "another course" }),
+            /another copy of the course, so they were removed\.$/),
+          // its third write finds nothing to write to: none of it may stay, and the page loads once more
+          dropped("a log that will not replay", JSON.stringify({ ...log, writes: [session, answer,
+            { name: "answer", params: { ...answer.params, id: "x-1", question: "no-such-question" } }] }),
+          /could not be restored, so they were removed\.$/, 2),
+          // storage blocked, as in some private windows: the page works, and says answers last until a reload. With
+          // `__break` set, the worker's next query comes back as one that locked the store (a rebuild in any browser).
+          apart(() => {
+            Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked", "SecurityError"); } });
+            const Real = window.Worker;
+            window.Worker = class extends Real {
+              postMessage(message) {
+                if (!window.__break || !message.cypher) { super.postMessage(message); return; }
+                window.__break = false;
+                setTimeout(() => this.onmessage({ data: { id: message.id, broke: "A fault put in by the check" } }));
+              }
+            };
+          }, null, async (shut) => {
+            await study(shut);
+            const quiet = await line(shut);
+            await answerOne(shut);
+            const after = { answers: await count(shut), line: await line(shut), button: Boolean(await shut.$("#s-kept button")) };
+            check(after.answers === built + 1 && quiet === after.line && /last until a reload\.$/.test(after.line) && !after.button,
+              `with storage blocked: "${quiet}", then ${JSON.stringify(after)}`);
+            if (!shut.workers().length) return;        // ?engine=page: no worker, so no rebuild
+            const why = await shut.evaluate((s) => {
+              window.__break = true;
+              return window.__studymapper.run("answers", { student: s }).then(() => "", (e) => e.message);
+            }, student);
+            const back = await count(shut);
+            for (const act of ["[data-next]", "[data-next]", "[data-skip]", "[data-next]"]) await shut.click(`#s-stage ${act}`);
+            await answerOne(shut);
+            const then = { answers: await count(shut), listed: await shut.$$eval("#s-log li code", (els) => els.filter((e) => e.textContent.startsWith("(:Attempt")).length) };
+            check(/has been put back/.test(why) && back === built + 1 && then.answers === built + 2 && then.listed === 2,
+              `after a rebuild: "${why}", ${back} answers, then ${JSON.stringify(then)} of the store's ${built} and two more`);
+          }),
+        ]);
+        console.log("    kept answers: there after a reload, forgotten on request, dropped when unusable, and left out where storage is blocked");
+      } catch (e) {
+        fail(`kept answers did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
+      }
       if (notes.length) fail(notes.join("\n      "));
     } catch (e) {
       failed = true;
+      broke = true;
       console.log(`${label}: FAILED TO RUN: ${String((e && e.message) || e).split("\n")[0]}`);
     } finally {
+      // No retry: a retry would hide a real crash. Say what the browser did instead.
+      if (broke || fails > before) {
+        await new Promise((r) => setTimeout(r, 2000));   // a crash or disconnect may still be on its way
+        console.log(`    what the browser did: ${died.size ? [...died].join(", ") : "no crash, close or disconnect was reported"}`);
+        for (const event of events) console.log(`      ${event}`);
+      }
       if (browser) await browser.close();
     }
   }

@@ -110,6 +110,7 @@ The relationships that matter: a concept requires concepts, a question tests one
 - Mode: directory. `store/example/` is a Relate store with the JSON snapshot codec, committed whole.
 - Why this mode: a clone carries the whole graph, with no server or account, and a changed fact shows up in a diff. The demo opens it read-only; the tests and CI check that no byte changes.
 - What the graph models: Course, Module and Passage. A Passage INTRODUCES a Concept and MENTIONS others. A Concept REQUIRES an earlier one (with quote, passage, origin and status), HAS_POINT its key points, and has seven further relation types, written by one query through Relate's dynamic types (`CREATE (a)-[:$(r.type) {...}]->(b)`). A Question TESTS a Concept and HAS_OPTION four Options; a wrong Option SHOWS a Misconception that is ABOUT a Concept. A Student HAD Sessions that INCLUDE Attempts; an Attempt ANSWERS a Question and CHOSE an Option. Constraints refuse a node without an id, a link, relation or key point without its quote or passage, and an attempt without a whole-number time. A full-text index covers the passages.
+- The model on one page, with its counts, its rules and eight queries to paste: [docs/graph-model.md](docs/graph-model.md).
 - The trace: one read query. An `ALL SHORTEST` quantified path walks back, a second quantified path looks one or two links on to the concepts that need each concept reached, and a `COLLECT {}` subquery reads the student's answers once. A `CASE` gives each concept a verdict: untested with no answers, cleared after two right answers since the last one against it, suspect with at least three more against it than for it (its `score`), unclear otherwise. Suspects are ranked by `score` plus half of `downstream`: the wrong answers, less the right ones, on the concepts that need them.
 - In the browser: the page runs `@relate/relate-wasm` 1.5.0, Relate's WebAssembly build, in a Web Worker of the tab, with no server behind it. `build-site` exports the store as 69 write statements that the tab replays, and the page checks its copy's counts against the store's own before it shows an answer; CI checks in WebKit that the page's queries give the Python client's exact rows.
 - Version: 1.5.0 throughout. Run by hand on 9 December with `relate-db` 1.6.0 (released the day before), the demo printed the same trace, the unit tests passed and the store was unchanged.
@@ -140,6 +141,8 @@ Read that lead with care:
 
 Of the [three cases added after that first run](docs/benchmark.md#cases-added-after-the-first-result), the walk gains most when a student has two gaps and only one is behind the question: it names that one for 36 students, against 21 for the count and at most 27 for any method that reads no link, though the script feeds its ranking there too.
 
+On 100 students from a second model, written by a different AI coding tool from a brief that held only the course data and the task, the trace found fewer gaps than the count of misunderstandings (31 against 47; 44 against 52 on a held-back seed): it named a wrong concept less often (20 against 39; 23 against 37) and named nothing at least three times as often (49 against 14; 33 against 11) ([details](docs/benchmark.md#a-second-student-model-written-separately)).
+
 A script made the students from the map the trace reads, so none of this is an estimate for real ones ([method, intervals, controls and every candidate](docs/benchmark.md)).
 
 ## Checking the map
@@ -150,7 +153,7 @@ In the latest sample 74 of the 80 links were judged right (92%), though for 24 o
 ## Limitations
 - One course, on graphs and data structures. No command adds your own.
 - One invented student. No real student has used it.
-- No command records your own answers: the published page keeps them in the tab until a reload, and `serve` writes none.
+- No command records your own answers: the published page keeps them in your browser only, where the browser allows it, and `serve` writes none.
 - Links are checked by models only, and 270 of the 373 not at all.
 - The walk's lead over a count of misunderstandings (40 against 35 on the benchmark's main case) comes from a ranking chosen after the first run, on invented students whose script feeds it. Without that ranking the two are level.
 - With no gap planted, the trace still names one for 7 of 53 students.
@@ -220,7 +223,7 @@ Checked by hand on Windows 11 (Git Bash) and Ubuntu 26.04 (WSL 2), not on a Mac;
 - The rest: `data/` holds the course text, the 358 recorded model answers that `build-example` replays, the link checks, the benchmark's figures and Sam's settings; `studymapper/queries/` holds the named queries, one Cypher file each (a few statements are written where they run, in `cli.py`, `console.js` and `study.js`); `studymapper/web/static/` holds the page.
 
 ## AI use
-`extract` asks the Anthropic API (`claude-opus-5-5`) for the concepts, links and other relations; `.env.example` says where your key goes. The same model wrote the questions and key points through `studymapper/questions.py`, in one run on 7 December 2026; no command here runs that step. Its answers are recorded in the repository, so only `extract` needs a key. No model runs in the page or the demo, and Sam's answers come from a seeded script. Three Claude models run with Claude Code checked the links, and Claude Code helped write the code, page included.
+`extract` asks the Anthropic API (`claude-opus-5-5`) for the concepts, links and other relations; `.env.example` says where your key goes. The same model wrote the questions and key points through `studymapper/questions.py`, in one run on 7 December 2026; no command here runs that step. Its answers are recorded in the repository, so only `extract` needs a key. No model runs in the page or the demo, and Sam's answers come from a seeded script. Three Claude models run with Claude Code checked the links, and Claude Code helped write the code, page included. Parts of the last round were written with a second AI coding tool, OpenAI's Codex: the second student model, the independent test of the trace, the `context` command, and the hand-written course commands with their example course.
 
 ## Licence
 MIT, see [LICENSE](LICENSE). The course text keeps its own licences, see [ATTRIBUTION.md](ATTRIBUTION.md). The page's fonts, Onest and JetBrains Mono, are under the SIL Open Font Licence; Cytoscape.js and the tasteskill design kit (by Leonxlnx) are under the MIT licence. Their licence texts are next to them in `studymapper/web/static/` (`fonts/`, `vendor/` and `assets/`).

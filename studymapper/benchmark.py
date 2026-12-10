@@ -37,7 +37,7 @@ from collections import defaultdict, deque
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
-from studymapper import extract, questions, student
+from studymapper import extract, questions, second_students, student
 from studymapper.build import EXAMPLE_STORE, SOURCES_DIR, WORK_DIR, load_student
 from studymapper.graph import Graph
 from studymapper.ingest import read_course
@@ -577,6 +577,141 @@ class Shards:
         self.close()
 
 
+# --- A second student model, written separately ---------------------------------------------------
+#
+# studymapper/second_students.py was written by a different AI coding tool from a brief that held only the
+# course data and the task; it was told to read nothing else. Its docstring lists what it says it read. It is
+# run as it was handed over.
+
+SECOND_HELD_BACK = 7001  # a second seed for its students, beside SEED, so one draw's luck can be seen
+SECOND_METHODS = ("named", "mostMistakesByMisunderstanding", "mostMistakes", "searchWithRecord")
+SECOND_ABOUT = ("The students of studymapper/second_students.py, a model written by a different AI coding tool from a "
+                "brief that held only the course data and the task; it was told to read nothing else. Found means the "
+                "concept named is one of the student's one or two gaps. cutOffAccused: a concept that is not a gap was "
+                "named although the record stops before the first answer for or against any gap.")
+
+
+def second_inputs(graph: Graph) -> Tuple[Rows, Rows, Rows]:
+    """The course as its ``students()`` takes it: concepts, links in use and questions, read from the store as
+    they were exported for its author."""
+    concepts = graph.run("MATCH (c:Concept) RETURN c.id AS id, c.name AS name, c.position AS position "
+                         "ORDER BY c.position, c.id")
+    links = graph.run("MATCH (a:Concept)-[r:REQUIRES {status: 'active'}]->(b:Concept) "
+                      "RETURN a.id AS later, b.id AS earlier, r.kind AS kind ORDER BY a.id, b.id")
+    asked: Dict[str, Dict[str, Any]] = {}
+    for r in graph.run("MATCH (q:Question)-[:TESTS]->(c:Concept) MATCH (q)-[:HAS_OPTION]->(o:Option) "
+                       "OPTIONAL MATCH (o)-[:SHOWS]->(:Misconception)-[:ABOUT]->(m:Concept) "
+                       "RETURN q.id AS question, c.id AS concept, o.id AS option, o.correct AS correct, m.id AS about "
+                       "ORDER BY q.position, q.id, o.position"):
+        q = asked.setdefault(r["question"], {"id": r["question"], "concept": r["concept"], "options": []})
+        q["options"].append({"id": r["option"], "correct": r["correct"], "about": r["about"]})
+    return ([{"id": c["id"], "name": c["name"], "order": n} for n, c in enumerate(concepts, 1)],
+            [{"from": r["later"], "to": r["earlier"], "kind": r["kind"]} for r in links], list(asked.values()))
+
+
+def second_record(raw: Dict[str, Any], prefix: str, options: Dict[str, Tuple[str, bool]]) -> Dict[str, Any]:
+    """One of its students as ``load_student`` takes a record. An answer that does not fit its question stops
+    the run: the store would otherwise drop it without a word."""
+    who = f"{prefix}-{raw['id']}"
+    sessions: Rows = []
+    attempts: Rows = []
+    for number, session in enumerate(raw["sessions"], 1):
+        sessions.append({"id": f"{who}-s{number:02d}", "startMs": session["startMs"]})
+        for a in session["answers"]:
+            if options.get(a["option"]) != (a["question"], a["correct"]):
+                raise ValueError(f"{who}: answer does not fit its question: {a}")
+            attempts.append({"id": f"{who}-a{len(attempts) + 1:03d}", "session": sessions[-1]["id"],
+                             "question": a["question"], "option": a["option"], "correct": a["correct"],
+                             "atMs": a["atMs"]})
+    return {"student": {"id": who, "name": who, "about": "Invented by the second student model."},
+            "sessions": sessions, "attempts": attempts}
+
+
+def links_back(links: Dict[str, List[str]], start: str, goals: Sequence[str]) -> Optional[int]:
+    """The fewest links from ``start`` back to one of ``goals``, however far, or None."""
+    seen, queue = {start}, deque([(start, 0)])
+    while queue:
+        here, depth = queue.popleft()
+        if here in goals:
+            return depth
+        for there in links.get(here, []):
+            if there not in seen:
+                seen.add(there)
+                queue.append((there, depth + 1))
+    return None
+
+
+def second_rows(shards: "Shards", searcher: Searcher, course: Course, links: Dict[str, List[str]],
+                cohort: List[Tuple[List[str], Dict[str, Any]]]) -> Rows:
+    """What the trace and the three methods that read no link named for each of its students: at the last
+    wrong answer, and again (``cutOff``) with the record stopped before it shows anything about a gap."""
+    out: Rows = []
+    for gaps, record in cohort:
+        who, attempts = record["student"]["id"], record["attempts"]
+        attempt = last_wrong(attempts)
+        asked = course.concept[attempt["question"]]
+        shown = [t for t in (evidence_start(course, attempts, g) for g in gaps) if t is not None]
+        row = {"gaps": gaps, "concept": asked, "answers": len(attempts), "linksBack": links_back(links, asked, gaps)}
+        for cut, when in ((False, attempt["atMs"]), (True, min(shown) - 1 if shown else attempt["atMs"])):
+            traced = diagnose(shards.where[who], who, attempt, when)
+            top = first_suspect(traced)
+            named = {"named": top["id"] if top else None,
+                     "mostMistakesByMisunderstanding": blame_most_mistakes(course, attempts, when, True),
+                     "mostMistakes": blame_most_mistakes(course, attempts, when, False),
+                     "searchWithRecord": blame_by_search(searcher, course, attempt, attempts, when)["withRecord"]}
+            if cut:
+                row["cutOff"] = {"answers": sum(a["atMs"] <= when for a in attempts), **named}
+            else:
+                row.update(named)
+                row["gapRank"] = min((n for n, r in enumerate(traced, 1) if r["id"] in gaps), default=None)
+        out.append(row)
+    return out
+
+
+def second_figures(rows: Rows) -> Dict[str, Any]:
+    """The measures of the main table that these students allow: all of them have a gap, so there is no
+    "no gap" figure."""
+    n = len(rows)
+    methods: Dict[str, Any] = {}
+    for key in SECOND_METHODS:
+        figures = {"found": figure(sum(r[key] in r["gaps"] for r in rows), n),
+                   "declined": figure(sum(r[key] is None for r in rows), n),
+                   "namedAnother": figure(sum(r[key] not in (None, *r["gaps"]) for r in rows), n),
+                   "cutOffAccused": figure(sum(r["cutOff"][key] not in (None, *r["gaps"]) for r in rows), n)}
+        if key == "named":
+            figures["firstOrSecond"] = figure(sum(r["gapRank"] is not None and r["gapRank"] <= 2 for r in rows), n)
+        else:
+            figures["onlyTrace"] = figure(sum(r["named"] in r["gaps"] and r[key] not in r["gaps"] for r in rows), n)
+            figures["onlyThis"] = figure(sum(r[key] in r["gaps"] and r["named"] not in r["gaps"] for r in rows), n)
+        methods["trace" if key == "named" else key] = figures
+    return {"students": n, "twoGaps": sum(len(r["gaps"]) == 2 for r in rows),
+            "gapWithinReach": figure(sum(r["linksBack"] is not None and r["linksBack"] <= TRACE_REACH for r in rows), n),
+            "methods": methods}
+
+
+def run_second_model(work: Path, course: Course) -> Tuple[Dict[str, Any], Dict[str, Rows]]:
+    """The second model's figures on SEED and on the held-back seed, and a row for each of its students."""
+    with Graph(EXAMPLE_STORE) as graph:
+        concepts, links_in_use, asked = second_inputs(graph)
+    options = {o["id"]: (q["id"], o["correct"]) for q in asked for o in q["options"]}
+    links: Dict[str, List[str]] = defaultdict(list)
+    for link in links_in_use:
+        links[link["from"]].append(link["to"])
+    seeds = (("main", SEED), ("heldBack", SECOND_HELD_BACK))
+    with Shards(work, size=100) as shards:
+        cohorts: Dict[str, List[Tuple[List[str], Dict[str, Any]]]] = {}
+        for label, seed in seeds:
+            made = second_students.students(copy.deepcopy(concepts), copy.deepcopy(links_in_use),
+                                            copy.deepcopy(asked), seed)
+            cohorts[label] = [(list(s["gaps"]), second_record(s, f"second-{label}", options)) for s in made]
+            for _, record in cohorts[label]:
+                shards.add(record)
+        searcher = Searcher(shards.graphs[0])
+        rows = {label: second_rows(shards, searcher, course, links, cohorts[label]) for label, _ in seeds}
+    figures = {label: {"seed": seed, **second_figures(rows[label])} for label, seed in seeds}
+    return {"about": SECOND_ABOUT, **figures}, rows
+
+
 def run(work: Path = BENCHMARK_DIR) -> Dict[str, Any]:
     """Run the whole benchmark and return its results, the dict that data/benchmark/results.json holds."""
     course_data = read_course(SOURCES_DIR)
@@ -771,6 +906,10 @@ def run(work: Path = BENCHMARK_DIR) -> Dict[str, Any]:
         # 4. The cases where the walk should matter. Last: it deletes the labels from the copies.
         results["cases"], case_rows = run_cases(shards, searcher, course, cmap, qset, plan, cohorts, students, no_gap)
 
+    # 5. The students of the second model, in copies of their own (the ones above have lost their labels).
+    results["secondModel"], second = run_second_model(work / "second", course)
+    case_rows = {**case_rows, "secondModel": second["main"], "secondModelHeldBack": second["heldBack"]}
+
     settings = {
         "seed": SEED, "distances": list(DISTANCES), "need": NEED, "clear": CLEAR, "excluded": [],
         "chances": {k: base[k] for k in ("chanceRight", "chanceGapOption", "questionsPerConcept", "daysBetweenSessions")},
@@ -891,4 +1030,16 @@ def report(r: Dict[str, Any]) -> str:
                 more += (f"; only the trace found {figures['onlyTrace']['count']}, "
                          f"only this {figures['onlyThis']['count']}")
             lines.append(f"      {METHODS['named' if method == 'trace' else method]}: {_says(figures['found'])}{more}")
+    lines += ["", "A second student model, written separately (studymapper/second_students.py):"]
+    for key, what in (("main", "seed"), ("heldBack", "held-back seed")):
+        run_ = r["secondModel"][key]
+        lines.append(f"  {what[0].upper()}{what[1:]} {run_['seed']} ({run_['students']} students, {run_['twoGaps']} of "
+                     f"them with two gaps; a gap within four links of the question for "
+                     f"{run_['gapWithinReach']['count']}):")
+        for method, figures in run_["methods"].items():
+            more = (f"; first or second {figures['firstOrSecond']['count']}" if method == "trace" else
+                    f"; only the trace found {figures['onlyTrace']['count']}, only this {figures['onlyThis']['count']}")
+            lines.append(f"      {METHODS['named' if method == 'trace' else method]}: {_says(figures['found'])}"
+                         f"; named nothing {figures['declined']['count']}; cut off, accused "
+                         f"{figures['cutOffAccused']['count']}{more}")
     return "\n".join(lines)

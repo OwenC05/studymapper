@@ -3,9 +3,11 @@
 import { app, run, h, put, raw, $, day, msText, word, Word, lowerFirst, KIND, quote, conceptName, cypherLines, paramsHTML,
   openInConsole, whereShort, reducedMotion, zoomControls, splitHeader } from "./util.js";
 import { colours, FONT, makeGraph, lines } from "./graph.js";
+import { announce } from "./announce.js";
 
 const T = { asOf: 0, excluded: [], rows: [], top: null, selected: null, question: null, run: null, cy: null, token: 0,
-  unseen: false };   // unseen: the graph has not been on screen yet, so its chain waits to be lit
+  unseen: false,     // unseen: the graph has not been on screen yet, so its chain waits to be lit
+  asked: 0, askedEvidence: 0 };   // the number of the newest trace and evidence requests: older replies are dropped
 const NEED = 3, CLEAR = 2;   // the trace's $need and $clear, as run here and as the words below give them
 const VERDICT = {
   suspect: ["Suspected", `at least ${word(NEED)} more answers against it than for it`],
@@ -122,13 +124,23 @@ export async function start() {
 async function retrace(animate = false, change = false, keep = false) {
   const before = change ? { name: T.top ? T.top.name : null } : null;
   hideLink();
-  const params = { student: app.sam.id, attempt: app.last.attempt, asOf: T.asOf, excluded: T.excluded, need: NEED, clear: CLEAR };
+  // Replies can come back out of order (the Python server answers each request on its own). Each request
+  // takes a number and a copy of its parameters; a reply that is no longer the newest asked for is dropped,
+  // so the verdict, the list, the graph, the link card and the query card always show the same, latest trace.
+  // An evidence reply still on its way belongs to the trace this one replaces, and is dropped with it.
+  const mine = ++T.asked;
+  T.askedEvidence += 1;
+  const params = { student: app.sam.id, attempt: app.last.attempt, asOf: T.asOf, excluded: [...T.excluded], need: NEED, clear: CLEAR };
+  let reply;
   try {
-    T.run = await run("trace", params);
+    reply = await run("trace", params);
   } catch (error) {
-    put($("t-verdict"), h`<p class="sm-failed">The trace did not run: ${error.message}</p>`);
-    return;
+    if (mine === T.asked) put($("t-verdict"), h`<p class="sm-failed">The trace did not run: ${error.message}</p>`);
+    return false;
   }
+  if (mine !== T.asked) return false;
+  hideLink();   // a link picked while this reply was on its way belongs to the rows it replaces
+  T.run = reply;
   T.rows = T.run.rows;
   T.top = T.rows.find((r) => r.verdict === "suspect") || null;
   if (!keep || !T.rows.some((r) => r.id === T.selected)) T.selected = (T.top || T.rows.find((r) => r.hops === 0) || T.rows[0] || {}).id || null;
@@ -141,6 +153,7 @@ async function retrace(animate = false, change = false, keep = false) {
   if (change) showChange();
   renderQuery();
   await renderEvidence();
+  return true;
 }
 
 // A link can be cut from the evidence card, a screen below the trace: bring what the cut changed back into
@@ -168,6 +181,9 @@ function select(id) {
     if (b.dataset.id === id && b.closest("details")) b.closest("details").open = true;
   }
   renderPicked();
+  // a screen reader is told the line renderPicked() draws, and not the whole evidence card
+  const r = T.rows.find((x) => x.id === id);
+  if (r) announce(`${r.name}: ${VERDICT[r.verdict][0]}, ${r.passes} for, ${against(r)} against`);
   light(false);
   frame(true);
   renderEvidence();
@@ -186,7 +202,7 @@ async function rerun() {
   const card = $("t-query");
   const main = card.querySelector(".sm-code-main"), top = main ? main.scrollTop : 0;
   const head = card.querySelector(".sm-header"), open = Boolean(head && head.open);
-  await retrace(false, false, true);
+  if (!(await retrace(false, false, true))) return;   // a newer trace was asked for meanwhile: the card is its
   if (open && card.querySelector(".sm-header")) card.querySelector(".sm-header").open = true;
   if (card.querySelector(".sm-code-main")) card.querySelector(".sm-code-main").scrollTop = top;
   if ($("t-rerun")) $("t-rerun").focus({ preventScroll: true });
@@ -524,8 +540,10 @@ async function renderEvidence() {
   const node = $("t-evidence");
   const r = T.rows.find((x) => x.id === T.selected);
   if (!r) { put(node, ""); return; }
+  // as for the trace: the newest evidence asked for is the one shown, whatever order the replies come in
+  const mine = ++T.askedEvidence;
   const ev = await run("evidence", { student: app.sam.id, concept: r.id, asOf: T.asOf });
-  if (T.selected !== r.id) return;
+  if (mine !== T.askedEvidence || T.selected !== r.id) return;
   const sam = app.sam.name;
   // The counts behind the verdict, in the query's own terms: the split, what has come since, and, for a
   // suspect, what its place among the suspects owes to the concepts that need it.

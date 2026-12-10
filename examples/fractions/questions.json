@@ -1,0 +1,522 @@
+[
+  {
+    "id": "place-tens",
+    "concept": "place-value",
+    "stem": "How much is the 6 worth in 64?",
+    "reason": "The 6 sits in the tens place.",
+    "quote": "The place of a digit tells you the size of the group it counts.",
+    "options": [
+      {
+        "id": "place-tens-a",
+        "text": "6",
+        "misconception": "Reads the digit without its place.",
+        "about": "place-value"
+      },
+      {
+        "id": "place-tens-b",
+        "text": "60",
+        "correct": true
+      },
+      {
+        "id": "place-tens-c",
+        "text": "4",
+        "misconception": "Reads the ones digit instead.",
+        "about": "place-value"
+      }
+    ]
+  },
+  {
+    "id": "place-zero",
+    "concept": "place-value",
+    "stem": "Which number has five hundreds, no tens and eight ones?",
+    "reason": "A zero holds the tens place between the 5 and the 8.",
+    "quote": "A zero can hold a place even when there are no groups of that size.",
+    "options": [
+      {
+        "id": "place-zero-a",
+        "text": "508",
+        "correct": true
+      },
+      {
+        "id": "place-zero-b",
+        "text": "580",
+        "misconception": "Moves the eight into the tens place.",
+        "about": "place-value"
+      },
+      {
+        "id": "place-zero-c",
+        "text": "58",
+        "misconception": "Drops the empty tens place.",
+        "about": "place-value"
+      }
+    ]
+  },
+  {
+    "id": "groups-split",
+    "concept": "multiplying-in-parts",
+    "stem": "Which pair of products makes 4 groups of 13?",
+    "reason": "Each group contributes a ten and three ones.",
+    "quote": "To multiply in parts, split one factor into its tens and ones and multiply each part.",
+    "options": [
+      {
+        "id": "groups-split-a",
+        "text": "4 x 10 and 3",
+        "misconception": "Multiplies only the tens in each group.",
+        "about": "multiplying-in-parts"
+      },
+      {
+        "id": "groups-split-b",
+        "text": "4 x 1 and 4 x 3",
+        "misconception": "Treats the tens digit as one unit.",
+        "about": "place-value"
+      },
+      {
+        "id": "groups-split-c",
+        "text": "4 x 10 and 4 x 3",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "id": "groups-total",
+    "concept": "multiplying-in-parts",
+    "stem": "Five trays each hold 12 rolls. How many rolls are there?",
+    "reason": "Five tens and five twos make 50 + 10.",
+    "quote": "To multiply in parts, split one factor into its tens and ones and multiply each part.",
+    "options": [
+      {
+        "id": "groups-total-a",
+        "text": "52",
+        "misconception": "Counts the two extra rolls on just one tray.",
+        "about": "multiplying-in-parts"
+      },
+      {
+        "id": "groups-total-b",
+        "text": "60",
+        "correct": true
+      },
+      {
+        "id": "groups-total-c",
+        "text": "17",
+        "misconception": "Adds the number of trays to the tray size.",
+        "about": "multiplying-in-parts"
+      }
+    ]
+  },
+  {
+    "id": "multiple-eight",
+    "concept": "multiples",
+    "stem": "Which number is a multiple of 8?",
+    "reason": "Six groups of 8 make 48.",
+    "quote": "A multiple of a number is the product of that number and a whole number.",
+    "options": [
+      {
+        "id": "multiple-eight-a",
+        "text": "48",
+        "correct": true
+      },
+      {
+        "id": "multiple-eight-b",
+        "text": "50",
+        "misconception": "Goes past a whole group by two.",
+        "about": "multiples"
+      },
+      {
+        "id": "multiple-eight-c",
+        "text": "46",
+        "misconception": "Stops before a whole group is complete.",
+        "about": "multiples"
+      }
+    ]
+  },
+  {
+    "id": "multiple-next",
+    "concept": "multiples",
+    "stem": "A list of positive multiples of 12 starts 12, 24, 36. What comes next?",
+    "reason": "One more whole group adds another 12.",
+    "quote": "The next tray adds another 12.",
+    "options": [
+      {
+        "id": "multiple-next-a",
+        "text": "72",
+        "misconception": "Doubles the last entry instead of adding a group.",
+        "about": "multiples"
+      },
+      {
+        "id": "multiple-next-b",
+        "text": "37",
+        "misconception": "Adds one unit instead of one group.",
+        "about": "multiples"
+      },
+      {
+        "id": "multiple-next-c",
+        "text": "48",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "id": "equal-ribbon",
+    "concept": "equal-parts",
+    "stem": "A 12 cm ribbon is cut into three lengths. Which cut gives equal shares?",
+    "reason": "Each person gets the same length when every piece is 4 cm.",
+    "quote": "Equal parts of one whole each contain the same amount.",
+    "options": [
+      {
+        "id": "equal-ribbon-a",
+        "text": "2, 4 and 6 cm",
+        "misconception": "Counts three pieces without comparing sizes.",
+        "about": "equal-parts"
+      },
+      {
+        "id": "equal-ribbon-b",
+        "text": "4, 4 and 4 cm",
+        "correct": true
+      },
+      {
+        "id": "equal-ribbon-c",
+        "text": "3, 3 and 6 cm",
+        "misconception": "Checks only two of the three pieces.",
+        "about": "equal-parts"
+      }
+    ]
+  },
+  {
+    "id": "equal-cake",
+    "concept": "equal-parts",
+    "stem": "A cake is cut into four pieces. What else must you know before calling each share a quarter?",
+    "reason": "Each share must contain the same amount of this cake.",
+    "quote": "Equal parts of one whole each contain the same amount.",
+    "options": [
+      {
+        "id": "equal-cake-a",
+        "text": "All four pieces contain equal amounts.",
+        "correct": true
+      },
+      {
+        "id": "equal-cake-b",
+        "text": "The pieces have different names.",
+        "misconception": "Treats labels as a measure of size.",
+        "about": "equal-parts"
+      },
+      {
+        "id": "equal-cake-c",
+        "text": "The cuts were made in order.",
+        "misconception": "Treats the order of cutting as a measure of size.",
+        "about": "equal-parts"
+      }
+    ]
+  },
+  {
+    "id": "unit-slice",
+    "concept": "unit-fractions",
+    "stem": "One strip is folded into seven equal panels. What fraction is one panel?",
+    "reason": "Seven panels fill the strip and one panel is taken.",
+    "quote": "A unit fraction names one of the equal parts of a whole.",
+    "options": [
+      {
+        "id": "unit-slice-a",
+        "text": "1/6",
+        "misconception": "Counts folds instead of the equal parts.",
+        "about": "unit-fractions"
+      },
+      {
+        "id": "unit-slice-b",
+        "text": "7/1",
+        "misconception": "Puts the number of equal parts on top.",
+        "about": "unit-fractions"
+      },
+      {
+        "id": "unit-slice-c",
+        "text": "1/7",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "id": "unit-size",
+    "concept": "unit-fractions",
+    "stem": "Which is longer on two strips of the same length, one third or one sixth?",
+    "reason": "Three equal pieces are each longer than six equal pieces of the same whole.",
+    "quote": "More equal steps in the same litre make each step smaller.",
+    "options": [
+      {
+        "id": "unit-size-a",
+        "text": "One sixth",
+        "misconception": "Treats a larger denominator as a larger piece.",
+        "about": "unit-fractions"
+      },
+      {
+        "id": "unit-size-b",
+        "text": "One third",
+        "correct": true
+      },
+      {
+        "id": "unit-size-c",
+        "text": "They are equal",
+        "misconception": "Counts one piece without considering its size.",
+        "about": "unit-fractions"
+      }
+    ]
+  },
+  {
+    "id": "read-three",
+    "concept": "reading-fractions",
+    "stem": "Three of eight equal tiles are blue. What fraction of the tiled strip is blue?",
+    "reason": "The strip has eight equal tiles and three of them are blue.",
+    "quote": "The numerator counts how many pieces of the size named by the denominator you have.",
+    "options": [
+      {
+        "id": "read-three-a",
+        "text": "3/8",
+        "correct": true
+      },
+      {
+        "id": "read-three-b",
+        "text": "5/8",
+        "misconception": "Counts the uncoloured tiles.",
+        "about": "reading-fractions"
+      },
+      {
+        "id": "read-three-c",
+        "text": "8/3",
+        "misconception": "Reverses the piece count and the unit size.",
+        "about": "reading-fractions"
+      }
+    ]
+  },
+  {
+    "id": "read-past",
+    "concept": "reading-fractions",
+    "stem": "How many one-quarter steps reach 5/4 from zero?",
+    "reason": "The top number counts five steps of one quarter each.",
+    "quote": "The numerator counts how many pieces of the size named by the denominator you have.",
+    "options": [
+      {
+        "id": "read-past-a",
+        "text": "1",
+        "misconception": "Counts only the step after the first whole.",
+        "about": "reading-fractions"
+      },
+      {
+        "id": "read-past-b",
+        "text": "4",
+        "misconception": "Uses the denominator as the step count.",
+        "about": "reading-fractions"
+      },
+      {
+        "id": "read-past-c",
+        "text": "5",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "id": "equivalent-eighths",
+    "concept": "equivalent-fractions",
+    "stem": "Two quarters of a strip are shaded. How many eighths cover the same shading?",
+    "reason": "Splitting each quarter in two turns two shaded pieces into four.",
+    "quote": "If each piece is split in two, both the number of pieces taken and the number in the whole double.",
+    "options": [
+      {
+        "id": "equivalent-eighths-a",
+        "text": "2/8",
+        "misconception": "Changes the unit size but keeps the old piece count.",
+        "about": "equivalent-fractions"
+      },
+      {
+        "id": "equivalent-eighths-b",
+        "text": "4/8",
+        "correct": true
+      },
+      {
+        "id": "equivalent-eighths-c",
+        "text": "6/8",
+        "misconception": "Adds the change in the denominator to the numerator.",
+        "about": "equivalent-fractions"
+      }
+    ]
+  },
+  {
+    "id": "equivalent-fifteenths",
+    "concept": "equivalent-fractions",
+    "stem": "Which fraction names the same amount as 3/5 using fifteenths?",
+    "reason": "Each fifth becomes three fifteenths, so the three shaded fifths become nine pieces.",
+    "quote": "Splitting each piece into three equal pieces instead triples both counts.",
+    "options": [
+      {
+        "id": "equivalent-fifteenths-a",
+        "text": "9/15",
+        "correct": true
+      },
+      {
+        "id": "equivalent-fifteenths-b",
+        "text": "13/15",
+        "misconception": "Adds ten to both numbers to rename the fraction.",
+        "about": "equivalent-fractions"
+      },
+      {
+        "id": "equivalent-fifteenths-c",
+        "text": "3/15",
+        "misconception": "Changes only the denominator when each piece is split.",
+        "about": "equivalent-fractions"
+      }
+    ]
+  },
+  {
+    "id": "common-unit",
+    "concept": "common-denominators",
+    "stem": "Which denominator can represent both fourths and sixths as whole numbers of equal pieces?",
+    "reason": "Both 4 and 6 divide 12 exactly.",
+    "quote": "Choose a common multiple of the two denominators so each old piece divides into whole new pieces.",
+    "options": [
+      {
+        "id": "common-unit-a",
+        "text": "6",
+        "misconception": "Uses the larger denominator without checking the smaller one.",
+        "about": "multiples"
+      },
+      {
+        "id": "common-unit-b",
+        "text": "10",
+        "misconception": "Adds denominators to choose a unit.",
+        "about": "multiples"
+      },
+      {
+        "id": "common-unit-c",
+        "text": "12",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "id": "common-rewrite",
+    "concept": "common-denominators",
+    "stem": "Rename 1/2 and 1/3 using sixths. Which pair keeps both amounts?",
+    "reason": "Three sixths cover the half and two sixths cover the third.",
+    "quote": "For halves and thirds, sixths work because a half holds three sixths and a third holds two.",
+    "options": [
+      {
+        "id": "common-rewrite-a",
+        "text": "1/6 and 1/6",
+        "misconception": "Changes both denominators but keeps the old numerators.",
+        "about": "equivalent-fractions"
+      },
+      {
+        "id": "common-rewrite-b",
+        "text": "3/6 and 2/6",
+        "correct": true
+      },
+      {
+        "id": "common-rewrite-c",
+        "text": "2/6 and 3/6",
+        "misconception": "Uses the other fraction's scale factor.",
+        "about": "equivalent-fractions"
+      }
+    ]
+  },
+  {
+    "id": "like-fifths",
+    "concept": "like-sums",
+    "stem": "What is 1/5 + 2/5?",
+    "reason": "One fifth and two fifths give three pieces of size one fifth.",
+    "quote": "Add the two counts and keep the denominator.",
+    "options": [
+      {
+        "id": "like-fifths-a",
+        "text": "3/5",
+        "correct": true
+      },
+      {
+        "id": "like-fifths-b",
+        "text": "2/5",
+        "misconception": "Leaves out the first piece.",
+        "about": "like-sums"
+      },
+      {
+        "id": "like-fifths-c",
+        "text": "3/10",
+        "misconception": "Adds denominators along with numerators.",
+        "about": "like-sums"
+      }
+    ]
+  },
+  {
+    "id": "like-over",
+    "concept": "like-sums",
+    "stem": "What is 3/4 + 2/4, written in quarters?",
+    "reason": "The two counts total five and the pieces are still quarters.",
+    "quote": "Add the two counts and keep the denominator.",
+    "options": [
+      {
+        "id": "like-over-a",
+        "text": "1/4",
+        "misconception": "Keeps only the part left beyond one whole.",
+        "about": "like-sums"
+      },
+      {
+        "id": "like-over-b",
+        "text": "5/8",
+        "misconception": "Changes the unit when joining equal-sized pieces.",
+        "about": "like-sums"
+      },
+      {
+        "id": "like-over-c",
+        "text": "5/4",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "id": "unlike-quarters",
+    "concept": "unlike-sums",
+    "stem": "A jug holds 1/2 litre. You add 1/4 litre. How much is in the jug?",
+    "reason": "The half contributes two quarters and the extra quarter makes three.",
+    "quote": "For one half plus one quarter, rewrite the half as two quarters.",
+    "options": [
+      {
+        "id": "unlike-quarters-a",
+        "text": "2/4 litre",
+        "misconception": "Keeps the half's numerator when rewriting it in quarters.",
+        "about": "equivalent-fractions"
+      },
+      {
+        "id": "unlike-quarters-b",
+        "text": "3/4 litre",
+        "correct": true
+      },
+      {
+        "id": "unlike-quarters-c",
+        "text": "2/6 litre",
+        "misconception": "Adds unlike pieces and their denominators directly.",
+        "about": "unlike-sums"
+      }
+    ]
+  },
+  {
+    "id": "unlike-twelfths",
+    "concept": "unlike-sums",
+    "stem": "A walker covers 1/3 mile, then 1/4 mile. How far is that in twelfths of a mile?",
+    "reason": "One third is four twelfths and one quarter is three twelfths, giving seven twelfths.",
+    "quote": "For one third plus one quarter, count four twelfths for the third and another three for the quarter.",
+    "options": [
+      {
+        "id": "unlike-twelfths-a",
+        "text": "7/12 mile",
+        "correct": true
+      },
+      {
+        "id": "unlike-twelfths-b",
+        "text": "2/7 mile",
+        "misconception": "Adds denominators instead of finding a common unit.",
+        "about": "unlike-sums"
+      },
+      {
+        "id": "unlike-twelfths-c",
+        "text": "2/12 mile",
+        "misconception": "Keeps both old numerators after changing the denominator to twelve.",
+        "about": "equivalent-fractions"
+      }
+    ]
+  }
+]
