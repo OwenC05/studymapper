@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 import textwrap
 from datetime import datetime, timezone
@@ -31,9 +32,19 @@ def _store(path: str) -> Path:
     return store
 
 
+WIDTH = 78  # no printed line is longer, so each fits a terminal 80 columns wide
 BOOKS = {"ods": "Open Data Structures", "erickson": "Algorithms"}
 KINDS = {"uses": "uses it", "assumes": "assumes it is known"}
 WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
+# The trace's $need and $clear as the demo passes them, and the page's words for its verdicts
+# (web/static/trace.js), in the page's order.
+RULE = {"need": 3, "clear": 2}
+VERDICTS = [
+    ("suspect", "Suspected", "at least {need} more answers against it than for it"),
+    ("unclear", "Unclear", "some answers, not enough either way"),
+    ("untested", "No answers yet", "nothing {who} answered touches it"),
+    ("cleared", "Ruled out", "{clear} or more right answers since anything counted against it"),
+]
 
 
 def _module(title: str, book: str) -> str:
@@ -54,8 +65,35 @@ def _day(ms: int) -> str:
     return f"{when:%a} {when.day} {when:%b}"
 
 
-def _wrap(text: str, indent: str) -> str:
-    return textwrap.fill(text, width=100, initial_indent=indent, subsequent_indent=indent)
+KEPT = " "  # a space that _wrap does not end a line at
+
+
+def _whole(text: str) -> str:
+    """The text with its spaces marked, so that _wrap keeps it on one line."""
+    return text.replace(" ", KEPT)
+
+
+def _wrap(text: str, indent: str = "", then: Optional[str] = None) -> str:
+    """The text in lines of at most WIDTH, behind ``indent``; lines after the first behind ``then``.
+
+    A word is never cut, so a command, a path or an address stays whole and can be copied, and a bound
+    such as O(E log V) is not split over two lines.
+    """
+    text = re.sub(r"\bO\([^()]*\)", lambda bound: _whole(bound.group()), text)
+    lines = textwrap.fill(text, width=WIDTH, initial_indent=indent, subsequent_indent=indent if then is None else then,
+                          break_long_words=False, break_on_hyphens=False)
+    return lines.replace(KEPT, " ")
+
+
+def _tally(row: dict) -> str:
+    """'1 for, 9 against', as the page says it: right answers, and wrong ones on it or showing a misunderstanding of it."""
+    return f"{row['passes']} for, {row['fails'] + row['hits']} against"
+
+
+def _python() -> str:
+    """How this run was started, for the commands a message tells the reader to run next."""
+    under_uv = os.environ.get("UV") or os.environ.get("UV_RUN_RECURSION_DEPTH")  # `uv run` sets both
+    return "uv run --locked python" if under_uv else "python"
 
 
 def cmd_demo(args: argparse.Namespace) -> int:
@@ -64,7 +102,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
     import relate
 
     from studymapper import student
-    from studymapper.graph import Graph
+    from studymapper.graph import QUERY_DIR, Graph
 
     store = _store(args.store)
     sam = student.settings()
@@ -88,7 +126,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
         if wrong:
             started = time.perf_counter()
             rows = graph.run_named("trace", {"student": sam["id"], "attempt": wrong[0]["id"],
-                                             "asOf": wrong[0]["atMs"], "excluded": [], "need": 3, "clear": 2})
+                                             "asOf": wrong[0]["atMs"], "excluded": [], **RULE})
             ms = (time.perf_counter() - started) * 1000
             passages = sorted({link["passageId"] for r in rows for link in r["links"]})
             cited = {p["id"]: p for p in graph.run(
@@ -97,12 +135,73 @@ def cmd_demo(args: argparse.Namespace) -> int:
             named = graph.run("MATCH (c:Concept {id: $id}) RETURN c.name AS name", {"id": sam["gap"]})
             gap = named[0]["name"] if named else sam["gap"]
 
+    who = sam["name"]
     print(f"StudyMapper {__version__} with Relate {relate.__version__}")
     print(f"Store: {_shown(store)} (opened read-only; no file is changed)")
     print()
+
+    # The diagnosis comes first: it is what the command is run for.
+    if not wrong:
+        print(_wrap(f"This store holds no wrong answer of {who}'s, so there is nothing to trace."))
+    else:
+        names = {r["id"]: r["name"] for r in rows}
+        start = next((r for r in rows if r["hops"] == 0), None)
+        asked = start["name"] if start else "the question's concept"
+        top = rows[0] if rows and rows[0]["verdict"] == "suspect" else None
+        need, clear = WORDS[RULE["need"]], WORDS[RULE["clear"]]
+        print(_wrap(f"{who} is an invented student: a script wrote all {tally[0]['answers']} of {who}'s answers, "
+                    f"over {tally[0]['sessions']} sessions. The last answer {who} got wrong, on "
+                    f"{_day(wrong[0]['atMs'])}, was to a question on {asked}:"))
+        print(_wrap(wrong[0]["stem"], "  "))
+        print()
+        if not top:
+            print(_wrap(f"Following the prerequisite links back from that concept, {who}'s own answers point to "
+                        f"no one concept: none has at least {need} more answers against it than for it. "
+                        f"The script planted one gap in {who}'s answers: {gap}."))
+        else:
+            print(_wrap(f"{who}'s own answers point to the question's own concept:" if top["hops"] == 0 else
+                        f"{_count(top['hops'], 'link').capitalize()} back along the prerequisite links, "
+                        f"{who}'s own answers point to:"))
+            print()
+            print(_wrap(top["name"], "    "))
+            print()
+            print(_wrap(f"Suspected: {top['passes']} answer{'' if top['passes'] == 1 else 's'} for it, "
+                        f"{top['fails'] + top['hits']} against.", "  "))
+            print(_wrap(f"Against it: {_count(top['fails'], 'wrong answer')} to its own questions, and "
+                        f"{_count(top['hits'], 'wrong answer')} to other questions that "
+                        f"{'shows' if top['hits'] == 1 else 'show'} a misunderstanding of it. "
+                        f"For it: {_count(top['passes'], 'right answer')}.", "  "))
+            print(_wrap(f"It is the gap the script planted in {who}'s answers. The trace is not told which concept "
+                        "that is." if top["id"] == sam["gap"] else
+                        f"The script planted a different gap in {who}'s answers: {gap}.", "  "))
+            if top["links"]:
+                print()
+                print("The chain, with the book's words for each link:")
+                for link in top["links"]:
+                    print(_wrap(f"{names.get(link['from'], link['from'])} needs {names.get(link['to'], link['to'])} "
+                                f"({KINDS.get(link['kind'], link['kind'])})", "  ", "      "))
+                    print(_wrap(f"\"{link['quote']}\"", "    "))
+                    p = cited.get(link["passageId"])
+                    print(_wrap(f"{BOOKS.get(p['book'], p['book'])}, {p['heading']}" if p else link["passageId"], "    "))
+        if rows:
+            # Every concept the walk reached, under the page's four verdict words.
+            reach = max(r["hops"] for r in rows)
+            print()
+            print(_wrap(f"The trace reached {_count(len(rows), 'concept')}, up to {_count(reach, 'link')} back. "
+                        "Its verdict on each:"))
+            for verdict, word, means in VERDICTS:
+                found = [r for r in rows if r["verdict"] == verdict]
+                print(_wrap(f"{len(found):>4}  {word}: {means.format(need=need, clear=clear, who=who)}", "", "        "))
+                if verdict == "suspect" and found:
+                    print(_wrap(", ".join(_whole(f"{r['name']} ({_tally(r)})") for r in found), "        "))
+        print()
+        print(_wrap(f"One read query, {_shown(QUERY_DIR / 'trace.cypher').replace(os.sep, '/')}, worked this out in "
+                    f"{ms:.0f} ms, with no model."))
+    print()
+
     books = len({m["book"] for m in modules})
-    print(f"The course: {counts['modules']} modules of {_count(books, 'open textbook')}, "
-          f"cut into {counts['passages']} passages")
+    print(_wrap(f"The course: {counts['modules']} modules of {_count(books, 'open textbook')}, "
+                f"cut into {counts['passages']} passages", "", "  "))
     names = [_module(m["title"], m["book"]) for m in modules]
     width = max((len(n) for n in names), default=0)
     for name, m in zip(names, modules):
@@ -112,51 +211,19 @@ def cmd_demo(args: argparse.Namespace) -> int:
     print(f"  {counts['concepts']} concepts")
     print(f"  {counts['activeLinks']} prerequisite links in use, {counts['rejectedLinks']} rejected")
     if kinds:
-        print(f"  {counts['relations']} other relations: "
-              + ", ".join(f"{k['n']} {k['type'].lower().replace('_', ' ')}" for k in kinds))
+        print(_wrap(f"{counts['relations']} other relations: "
+                    + ", ".join(_whole(f"{k['n']} {k['type'].lower().replace('_', ' ')}") for k in kinds), "  ", "    "))
         print(f"  {counts['mentions']} passing mentions")
     print(f"  {counts['questions']} questions, each with the passage it was written from")
-    if not wrong:
-        return 0
+    print()
 
-    who = sam["name"]
-    names = {r["id"]: r["name"] for r in rows}
-    start = next((r for r in rows if r["hops"] == 0), None)
-    asked = start["name"] if start else "the question's concept"
-    top = rows[0] if rows and rows[0]["verdict"] == "suspect" else None
-    print()
-    print(f"{who}, an invented student: a script wrote all {tally[0]['answers']} of {who}'s answers, "
-          f"over {tally[0]['sessions']} sessions.")
-    print(f"The last answer {who} got wrong, on {_day(wrong[0]['atMs'])}, was to a question on {asked}:")
-    print(_wrap(wrong[0]["stem"], "  "))
-    print()
-    if not top:
-        print(_wrap(f"Following the prerequisite links back from {asked}, no concept has enough of {who}'s "
-                    f"answers against it to tell. The script planted one gap in {who}'s answers: {gap}.", ""))
-    else:
-        where = ("It is the question's own concept." if top["hops"] == 0
-                 else f"{_count(top['hops'], 'link').capitalize()} back.")
-        print(_wrap(f"Following the prerequisite links back from {asked}, {who}'s own answers point to: "
-                    f"{top['name']}", ""))
-        print(_wrap(f"{where} Against it: {_count(top['fails'], 'wrong answer')} to its own questions, and "
-                    f"{_count(top['hits'], 'wrong answer')} to other questions that "
-                    f"{'shows' if top['hits'] == 1 else 'show'} a misunderstanding of it. "
-                    f"For it: {_count(top['passes'], 'right answer')}.", "  "))
-        print(_wrap(f"It is the gap the script planted in {who}'s answers. The trace is not told which concept "
-                    "that is." if top["id"] == sam["gap"] else
-                    f"The script planted a different gap in {who}'s answers: {gap}.", "  "))
-        if top["links"]:
-            print()
-            print("The chain, with the book's words for each link:")
-            for link in top["links"]:
-                print(f"  {names.get(link['from'], link['from'])} needs {names.get(link['to'], link['to'])} "
-                      f"({KINDS.get(link['kind'], link['kind'])})")
-                print(_wrap(f"\"{link['quote']}\"", "    "))
-                p = cited.get(link["passageId"])
-                print(f"    {BOOKS.get(p['book'], p['book'])}, {p['heading']}" if p else f"    {link['passageId']}")
-    print()
-    print(f"One read query, queries/trace.cypher, worked this out in {ms:.0f} ms, with no model.")
-    print("See it drawn, with the evidence and the query: uv run --locked python -m studymapper serve")
+    print("Next:")
+    for command, what in (
+            ("serve", "the page on this computer: this trace drawn, with its evidence and query"),
+            ("benchmark", "how often the trace finds a gap that a script planted"),
+            ("--help", "every command, with an example of each")):
+        print(f"  {_python()} -m studymapper {command}")
+        print(_wrap(what, "      "))
     return 0
 
 
