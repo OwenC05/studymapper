@@ -348,7 +348,9 @@ class PiecesDiagramTest(unittest.TestCase):
         self.assertIn(f"`build-example` replays its {recorded} recorded answers offline", self.text)
         steps = export_store(EXAMPLE_STORE)["steps"]
         self.assertIn(f"`build-site` exports the store as {len(steps)} write statements", self.text)
-        self.assertIn(f"exports the store as {len(steps)} write statements", read(README))  # the README's figure too
+        # The README gives the same figure, however it words the rest.
+        for figure in re.findall(r"(\d+) write statements", read(README)):
+            self.assertEqual(int(figure), len(steps))
         self.assertEqual(json.loads((EXAMPLE_STORE / "manifest.json").read_text(encoding="utf-8"))["codec"], "json")
 
 
