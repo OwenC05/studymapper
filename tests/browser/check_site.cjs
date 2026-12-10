@@ -93,6 +93,12 @@ const openRow = async (p, id) => {
   if ((await p.getAttribute(rowHead(id), "aria-expanded")) !== "true") await p.click(rowHead(id));
   await p.waitForSelector(`#${id}`, { state: "visible", timeout: 30000 });
 };
+// An error's first line and, when a wait ran out, what it was waiting for.
+const told = (e) => {
+  const lines = String((e && e.message) || e).split("\n");
+  const waiting = lines.find((l) => /waiting for /.test(l));
+  return lines[0] + (waiting ? ` (${waiting.trim().replace(/^-\s*/, "")})` : "");
+};
 // Which rows are open, and what the address says.
 const rowsOpen = (p) => p.evaluate((ids) => ids.filter((id) => {
   const section = document.getElementById(id), head = document.querySelector(`.sm-row__head[aria-controls="${id}"]`);
@@ -944,12 +950,39 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
       // that needs Relate says why, with a way to try again; the checks need no Relate.
       for (const kind of live ? [] : ["lose", "short"]) {
         fault = kind;
-        const faulty = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-        faulty.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
-        watch(faulty, `the page with the "${kind}" fault`);
-        await faulty.goto(base);
-        await faulty.waitForFunction(() => window.__studymapper && (window.__studymapper.ready || window.__studymapper.error),
-          null, { timeout: 120000 });
+        // The page with the fault has 30 s to say ready or error. If it says neither, the log gets what it shows
+        // and what it was still fetching, the page is closed and a fresh one is tried, once. So one stall is seen
+        // in the log and costs half a minute, and a second one fails the run. (The page waits on its worker with
+        // no time limit: a fetch or a start in the worker that never settles leaves it saying neither.)
+        let faulty = null;
+        for (let attempt = 1; attempt <= 2 && !faulty; attempt += 1) {
+          const tried = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+          const fetching = new Set();
+          tried.on("request", (r) => fetching.add(r.url()));
+          for (const over of ["requestfinished", "requestfailed"]) tried.on(over, (r) => fetching.delete(r.url()));
+          tried.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
+          watch(tried, `the page with the "${kind}" fault${attempt > 1 ? ", second try" : ""}`);
+          await tried.goto(base);
+          const started = await tried.waitForFunction(() => window.__studymapper && (window.__studymapper.ready || window.__studymapper.error),
+            null, { timeout: 30000 }).then(() => true, () => false);
+          if (started) { faulty = tried; break; }
+          const shows = await Promise.race([
+            tried.evaluate(() => ({
+              engine: (document.getElementById("engine")?.textContent || "").replace(/\s+/g, " ").trim(),
+              state: window.__studymapper === undefined ? "undefined" : JSON.stringify(window.__studymapper),
+            })),
+            new Promise((r) => setTimeout(() => r({ engine: "(the page did not answer in 5 s)", state: "not read" }), 5000)),
+          ]).catch((e) => ({ engine: "(not read)", state: `not read: ${told(e)}` }));
+          const open = [...fetching].map((u) => new URL(u).pathname).join(", ") || "nothing it had asked for from the page";
+          console.log(`    the page with the "${kind}" fault said neither ready nor error in 30 s (try ${attempt} of 2): #engine reads “${shows.engine}”, window.__studymapper is ${shows.state}, and it was still fetching ${open}`);
+          tried.removeAllListeners("close");   // the script closes this one itself
+          await tried.close();
+        }
+        if (!faulty) {
+          fail(`the page with the "${kind}" fault did not start: twice it said neither ready nor error in 30 s`);
+          fault = null;
+          continue;
+        }
         if (kind === "lose") {
           const copy = await faulty.evaluate(() => window.__studymapper.checked);
           const shown = await faulty.textContent("#engine");
@@ -1228,10 +1261,21 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
       // The study section's writes are kept in this browser (keep.js). After Relate rebuilds its store, and after
       // a reload, the tab holds the same ones; "Forget them" gives the store as built; and a log that cannot be
       // used, whole, is removed. Each load below rebuilds the store.
+      let at = "";   // where the step has got to, for the line that says it did not run through
       try {
         const student = expected.params.student, built = expected.results.answers.length;
         const KEY = "studymapper:answers";
         const check = (ok, text) => { if (!ok) fail(`kept answers: ${text}`); return ok; };
+        at = "before the first reload";
+        // Whatever loads the page again: nothing is read until the document that comes of it is ready. The old
+        // document is marked first and the wait is for one without the mark, so a read cannot land on the old one
+        // as it goes, or on a new one that has not started.
+        const fresh = async (act, on = page) => {
+          await on.evaluate(() => { window.__before = true; });
+          await act();
+          await on.waitForFunction(() => !window.__before && window.__studymapper && (window.__studymapper.ready || window.__studymapper.error),
+            null, { timeout: 120000 });
+        };
         const ask = (name, params, on = page) => on.evaluate(([n, p]) => window.__studymapper.run(n, p), [name, params]);
         const count = async (on = page) => (await ask("answers", { student }, on)).length;
         // what the page's queries read of the answers, however late: what the trace, the scores and the map count
@@ -1266,7 +1310,8 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
           console.log("    kept answers: put back when Relate rebuilt its store in the tab");
         } else console.log("    (this browser ran the deeply nested query, so there was no rebuild to put answers back after)");
 
-        await page.reload();
+        at = "after the reload";
+        await fresh(() => page.reload());
         await study();
         check((await holds()) === was.holds, "after a reload the answers, or the scores from them, read differently");
         check((await page.textContent("#t-verdict .verdict-name")) === was.top, "the full trace counts kept answers");
@@ -1276,12 +1321,14 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         check((await count()) === answers + 1 && (await line()).startsWith(`${answers - built + 1} answers`), "an answer after a reload was not written and kept");
         const log = JSON.parse(await stored());
 
-        await Promise.all([page.waitForEvent("load"), page.click("#s-kept [data-forget]")]);
+        at = "after “Forget them”, which loads the page again";
+        await fresh(() => page.click("#s-kept [data-forget]"));
         await study();
         check((await count()) === built && (await stored()) === null && !(await line()),
           `"Forget them" left ${await count()} answers of the store's ${built}, and the line "${await line()}"`);
 
         // what keep.js will not take from storage, without a load apiece
+        at = "reading logs with keep.js";
         const read = await page.evaluate(async (good) => {
           const keep = await import("./keep.js");
           const [session, answer] = good.writes;
@@ -1297,15 +1344,21 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
 
         // Pages of their own, each with its own storage, side by side to save time. `seed` runs before the page's
         // scripts; a log is put there once, so that a page loading itself again finds what keep.js left.
-        const apart = async (seed, arg, then) => {
+        // A failure on one of them says which page it was on, and the page is closed whatever happened.
+        const apart = async (what, seed, arg, then) => {
           const other = await browser.newPage({ viewport: { width: 1440, height: 900 } });
           other.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
-          await other.addInitScript(seed, arg);
-          await other.goto(base);
-          await then(other);
-          await other.close();
+          try {
+            await other.addInitScript(seed, arg);
+            await other.goto(base);
+            await then(other);
+          } catch (e) {
+            throw new Error(`on the page for ${what}: ${told(e)}`);
+          } finally {
+            await other.close().catch(() => {});
+          }
         };
-        const dropped = (what, raw, says, loads = 1) => apart(([key, value]) => {
+        const dropped = (what, raw, says, loads = 1) => apart(what, ([key, value]) => {
           if (!sessionStorage.getItem("seeded")) localStorage.setItem(key, value);
           sessionStorage.setItem("seeded", "yes");
         }, [KEY, raw], async (other) => {
@@ -1316,7 +1369,9 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
           check(now.answers === built && now.stored === null && says.test(now.line) && !now.button, `${what}: ${JSON.stringify(now)}`);
         });
         const [session, answer] = log.writes;
-        await Promise.all([
+        at = "on the four pages with their own storage";
+        // All four are waited for, also when one has failed: none is left running under the steps after this one.
+        const pages = await Promise.allSettled([
           dropped("a log that is not JSON", "{not a log", /could not be read, so they were removed\.$/),
           dropped("a log made against another copy of the course", JSON.stringify({ ...log, course: "another course" }),
             /another copy of the course, so they were removed\.$/),
@@ -1326,7 +1381,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
           /could not be restored, so they were removed\.$/, 2),
           // storage blocked, as in some private windows: the page works, and says answers last until a reload. With
           // `__break` set, the worker's next query comes back as one that locked the store (a rebuild in any browser).
-          apart(() => {
+          apart("storage that is blocked", () => {
             Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked", "SecurityError"); } });
             const Real = window.Worker;
             window.Worker = class extends Real {
@@ -1356,9 +1411,11 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
               `after a rebuild: "${why}", ${back} answers, then ${JSON.stringify(then)} of the store's ${built} and two more`);
           }),
         ]);
+        const broken = pages.filter((p) => p.status === "rejected");
+        if (broken.length) throw new Error(broken.map((p) => String((p.reason && p.reason.message) || p.reason)).join("; and "));
         console.log("    kept answers: there after a reload, forgotten on request, dropped when unusable, and left out where storage is blocked");
       } catch (e) {
-        fail(`kept answers did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
+        fail(`kept answers did not run through, ${at}: ${told(e)}`);
       }
       await page.bringToFront();   // the pages with their own storage are gone
 
