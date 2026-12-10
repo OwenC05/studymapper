@@ -346,7 +346,7 @@ ROWS = [
     ("made", "How the map was made", "A model proposed it from two open textbooks. Code kept only links whose quote is in the text."),
     ("checks", "How it was checked", "Models reviewed the links, and the trace ran on invented students. The limits are here."),
     ("query", "The Cypher console", "Run the page's queries, or your own, on the store in this tab."),
-    ("faq", "Common questions", ""),
+    ("faq", "Common questions", "Who Sam is, who checked the links, and what is not shown yet."),
 ]
 
 
@@ -396,6 +396,11 @@ class ShortPageTest(unittest.TestCase):
                 self.assertEqual((head["tag"], head["attrs"].get("type"), head["attrs"]["aria-controls"],
                                   head["attrs"]["aria-expanded"]), ("button", "button", section_id, "false"))
                 self.assertEqual(words(head), f"{title} {line}".strip())
+                # every row has its line, and the button is named by the title and described by the line, so a
+                # screen reader says the name first and the line after it
+                self.assertTrue(line, section_id)
+                named, described = head["attrs"]["aria-labelledby"], head["attrs"]["aria-describedby"]
+                self.assertEqual((words(self.ids[named]), words(self.ids[described])), (title, line))
                 # the section as it was, under its old id, and not on the page until its row is opened
                 self.assertEqual((section["tag"], section["attrs"]["id"]), ("section", section_id))
                 self.assertIn("hidden", section["attrs"])
