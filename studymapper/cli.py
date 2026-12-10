@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import errno
 import os
 import re
 import sys
@@ -241,15 +242,54 @@ def cmd_build_example(args: argparse.Namespace) -> int:
     return 0
 
 
+def _port(text: str) -> int:
+    """``--port``'s value: a number a socket can listen on. 0 asks the system for any free port."""
+    try:
+        port = int(text)
+    except ValueError:
+        port = -1
+    if not 0 <= port <= 65535:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a port: give a whole number from 1 to 65535")
+    return port
+
+
+def _port_taken(port: int) -> bool:
+    """Whether another program on this computer already has the port. Asked on Windows only.
+
+    http.server binds with SO_REUSEADDR. On Windows that option lets a second server take a port that a
+    first one is listening on, with no error, so a second `serve` printed its address and waited while
+    the browser went on reaching the first. A socket that asks for the address for itself alone is
+    refused there, which is the answer wanted. Elsewhere the server's own bind fails with "address
+    already in use", and this check would also refuse a port a stopped server has only just let go.
+    """
+    if os.name != "nt" or port == 0:
+        return False
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        try:
+            probe.bind(("127.0.0.1", port))
+        except OSError:
+            return True
+    return False
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     from studymapper.web.server import serve
 
     store = _store(args.store)
+    taken = _wrap(f"Port {args.port} is already in use on this computer, perhaps by another `serve`. Stop that one "
+                  f"with Ctrl+C, or pass another port, such as --port {args.port + 1 if args.port < 65535 else 8765}.")
+    if _port_taken(args.port):
+        sys.exit(taken)
     try:
         serve(store, port=args.port, open_browser=not args.no_open,
               store_label=_shown(store).replace(os.sep, "/"))
     except OSError as error:
-        sys.exit(f"Could not listen on port {args.port} ({error}). Pass --port with another number.")
+        if error.errno == errno.EADDRINUSE:
+            sys.exit(taken)
+        sys.exit(_wrap(f"Could not listen on port {args.port} ({error}). Pass --port with another number."))
     return 0
 
 
@@ -427,7 +467,7 @@ def _parser() -> Tuple[argparse.ArgumentParser, List[str]]:
         [f"{run} serve", f"{run} serve --port 8766 --no-open"], cmd_serve)
     page.add_argument("--store", metavar="FOLDER", default=str(EXAMPLE_STORE),
                       help="a Relate store folder (default: store/example)")
-    page.add_argument("--port", metavar="NUMBER", type=int, default=8765, help="the port on 127.0.0.1 (default: 8765)")
+    page.add_argument("--port", metavar="NUMBER", type=_port, default=8765, help="the port on 127.0.0.1 (default: 8765)")
     page.add_argument("--no-open", action="store_true", help="do not open a browser")
 
     bench = command(

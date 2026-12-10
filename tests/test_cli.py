@@ -5,13 +5,16 @@ import io
 import os
 import re
 import shlex
+import socket
 import unittest
+from http.server import ThreadingHTTPServer
 from unittest import mock
 
 from studymapper import cli, student
 from studymapper.build import EXAMPLE_STORE
 from studymapper.graph import Graph
 from studymapper.model import REPO_DIR
+from studymapper.web import server
 from studymapper.web.server import STATIC_DIR
 
 SAM = student.settings()
@@ -262,6 +265,65 @@ class HelpTest(unittest.TestCase):
                 self.assertEqual(too_wide(err), [])
         self.assertTrue(said("build-site")[1].endswith("  uv run --locked python -m studymapper build-site --help\n"))
         self.assertTrue(said("build-site", uv=False)[1].endswith("\n  python -m studymapper build-site --help\n"))
+
+
+class ServePortTest(unittest.TestCase):
+    """`serve` on a port it cannot have says so in a sentence, with a way on. No test here waits on a server:
+    serve_forever is stopped at once, as Ctrl+C would stop it."""
+
+    def serve(self, port):
+        with mock.patch.object(ThreadingHTTPServer, "serve_forever", side_effect=KeyboardInterrupt):
+            return said("serve", "--no-open", "--port", str(port))
+
+    def refused(self, port, out, err, code):
+        self.assertEqual((out, code), ("", 1), err)
+        self.assertIn(f"Port {port} is already in use on this computer, perhaps by another `serve`.",
+                      " ".join(err.split()))
+        self.assertRegex(err, r"such as --port \d+\.")
+        self.assertNotIn("Traceback", err)
+        self.assertEqual(too_wide(err), [])
+
+    def test_a_second_serve_on_the_port_of_a_first_is_refused(self):
+        """On Windows the second used to start, print its address and wait, while the browser reached the first."""
+        with Graph(EXAMPLE_STORE, read_only=True) as graph:
+            first = server.make_server(graph, 0, "store/example")
+            try:
+                port = first.server_address[1]
+                self.refused(port, *self.serve(port))
+            finally:
+                first.server_close()
+
+    def test_a_port_another_program_listens_on_is_refused(self):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as other:
+            other.bind(("127.0.0.1", 0))
+            other.listen(1)
+            port = other.getsockname()[1]
+            self.refused(port, *self.serve(port))
+
+    def test_a_free_port_is_served_and_ctrl_c_ends_it_with_0(self):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as free:
+            free.bind(("127.0.0.1", 0))
+            port = free.getsockname()[1]
+        out, err, code = self.serve(port)
+        self.assertEqual((err, code), ("", 0))
+        self.assertIn(f"StudyMapper is on http://127.0.0.1:{port}/", out)
+
+    def test_a_number_no_port_can_have_is_refused_before_anything_starts(self):
+        for value in ("99999", "65536", "-1", "http", "80.5"):
+            with self.subTest(port=value):
+                out, err, code = said("serve", "--no-open", "--port", value)
+                self.assertEqual((out, code), ("", 2))
+                self.assertIn(f"argument --port: '{value}' is not a port: give a whole number from 1 to 65535",
+                              " ".join(err.split()))
+                self.assertNotIn("Traceback", err)
+
+    def test_another_reason_not_to_listen_is_given_with_the_systems_words(self):
+        with mock.patch.object(server, "serve", side_effect=PermissionError(13, "Permission denied")):
+            out, err, code = said("serve", "--no-open", "--port", "80")
+        self.assertEqual((out, code), ("", 1))
+        self.assertEqual(" ".join(err.split()),
+                         "Could not listen on port 80 ([Errno 13] Permission denied). Pass --port with another number.")
+        self.assertEqual(too_wide(err), [])
 
 
 if __name__ == "__main__":
