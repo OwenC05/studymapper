@@ -34,6 +34,10 @@ PROTOCOL = "2025-06-18"
 TIMEOUT = 60
 LETTERS = "ABCD"
 WRITERS = {"answer", "record_explanation"}
+UI_URI = 'ui://studymapper/study'
+UI_MIME = 'text/html;profile=mcp-app'
+UI_TOOLS = {'next_question', 'answer', 'gap', 'question_on', 'progress'}
+UNCHECKED_LINK = "A model drew this link from the book; the link check's sample did not include it"
 
 
 class Failure(Exception):
@@ -188,8 +192,14 @@ def field(text, label):
     return values[0]
 
 
+def tool_id(text, label):
+    value = field(text, label)
+    require(value.endswith(' (for tools only)'), f'{label} does not identify the id as being for tools')
+    return value.removesuffix(' (for tools only)')
+
+
 def question(snapshot, text):
-    qid = field(text, "Question id")
+    qid = tool_id(text, "Question id")
     require(qid in snapshot.questions, f"unknown question {qid}")
     cid = snapshot.tests[qid]
     equal(field(text, "On"), f"{snapshot.concepts[cid]['name']} ({cid})", "question's concept")
@@ -199,7 +209,7 @@ def question(snapshot, text):
     equal(options, expected, f"options in store order for {qid}")
     on_line = lines.index("On: " + field(text, "On"))
     first_option = next(i for i, line in enumerate(lines) if line.startswith("A)"))
-    require(lines.index('Question id: ' + qid) < on_line < first_option, 'question labels are out of order')
+    require(lines.index('Question id: ' + field(text, 'Question id')) < on_line < first_option, 'question labels are out of order')
     stem = plain('\n'.join(lines[on_line + 1:first_option]))
     equal(stem.removeprefix('Question: '), plain(snapshot.questions[qid]['stem']), f'stem of {qid}')
     require(not re.search(r"^(Right answer|Recorded|Why|Misunderstanding):", text, re.M), "the question discloses its answer")
@@ -220,7 +230,7 @@ def untimed(text):
 def feedback(snapshot, text, qid, chosen, attempt_id):
     right_letter, right = snapshot.option(qid, True)
     equal(field(text, "Recorded"), "right" if chosen["correct"] else "wrong", "recorded verdict")
-    equal(field(text, "Attempt id"), attempt_id, "attempt id")
+    equal(tool_id(text, "Attempt id"), attempt_id, "attempt id")
     equal(plain(field(text, "Right answer")), f"{right_letter}) {plain(right['text'])}", "right option")
     q = snapshot.questions[qid]
     equal(plain(field(text, "Why")), plain(q["reason"]), "reason")
@@ -268,7 +278,7 @@ def check_gap(snapshot, search, text, asked, gap=GAP):
         earlier = linked[0]
         rel = snapshot.links[current, earlier]
         equal(match[3], {"uses": "uses it", "assumes": "assumes it is known"}[rel["kind"]], "link kind")
-        status = "Judged right in a check by Claude models, not by a person" if rel["origin"] == "reviewed" else "Not yet checked"
+        status = "Judged right in a check by Claude models, not by a person" if rel["origin"] == "reviewed" else UNCHECKED_LINK
         equal(match[4], status, "link check status")
         require(index + 1 < len(lines), "no source after the prerequisite")
         snapshot.check_quote(lines[index + 1], rel["quote"], rel["passageId"], allow_passage_id=True)
@@ -585,7 +595,8 @@ def handshake(info, requested, snapshot):
     equal(info.get('protocolVersion'), requested if requested in (PROTOCOL, '2025-03-26', '2024-11-05') else PROTOCOL,
           'negotiated protocol')
     equal(info.get('serverInfo'), {'name': 'studymapper', 'title': 'StudyMapper', 'version': '0.1.0'}, 'serverInfo')
-    equal(info.get('capabilities'), {'tools': {'listChanged': False}}, 'capabilities')
+    equal(info.get('capabilities'), {'tools': {'listChanged': False}, 'prompts': {'listChanged': False}, 'resources': {}},
+          'capabilities')
     instructions = info.get('instructions')
     require(isinstance(instructions, str), 'initialize has no instructions')
     for count, noun in [(len(snapshot.concepts), 'concepts'), (len(snapshot.questions), 'questions')]:
@@ -600,10 +611,10 @@ def handshake(info, requested, snapshot):
 
 
 @contextmanager
-def start_session(report, title, python, args, version, cwd=ROOT):
+def start_session(report, title, python, args, version, cwd=ROOT, capabilities=None):
     host = Host(command(python, *args), cwd)
     try:
-        request_id = host.send_request('initialize', {'protocolVersion': version, 'capabilities': {},
+        request_id = host.send_request('initialize', {'protocolVersion': version, 'capabilities': capabilities or {},
                                                      'clientInfo': {'name': 'check_studymapper_mcp', 'version': '1'}})
         yield host, request_id
     finally:
@@ -623,8 +634,8 @@ def finish_handshake(report, title, host, request_id, version, snapshot):
 
 
 @contextmanager
-def session(report, title, python, args, version, snapshot, cwd=ROOT):
-    with start_session(report, title, python, args, version, cwd) as (host, request_id):
+def session(report, title, python, args, version, snapshot, cwd=ROOT, capabilities=None):
+    with start_session(report, title, python, args, version, cwd, capabilities) as (host, request_id):
         finish_handshake(report, title, host, request_id, version, snapshot)
         yield host
 
@@ -668,8 +679,44 @@ def raw_error(host, raw, code):
     rpc_error(host.reply_to(None), code)
 
 
+def check_prompts(host):
+    prompts = rpc_result(host.request('prompts/list'))['prompts']
+    equal(sorted(p['name'] for p in prompts), ['stuck', 'today'], 'prompt names')
+    for prompt in prompts:
+        name = prompt['name']
+        arguments = [(a['name'], a.get('required')) for a in prompt.get('arguments', [])]
+        equal(arguments, [('topic', True)] if name == 'stuck' else [], f'{name} arguments')
+        params = {'name': name, 'arguments': {'topic': 'binary heaps'} if name == 'stuck' else {}}
+        messages = rpc_result(host.request('prompts/get', params))['messages']
+        equal([m['role'] for m in messages], ['user'], f'{name} message roles')
+        content = messages[0]['content']
+        equal(content['type'], 'text', f'{name} message type')
+        opening = 'I keep getting binary heaps wrong.' if name == 'stuck' else 'What should I study today?'
+        require(content['text'].startswith(opening), f'{name} prompt omits its opening')
+    rpc_error(host.request('prompts/get', {'name': 'no_such_prompt'}), -32602)
+
+
+def check_study_resource(host):
+    resources = rpc_result(host.request('resources/list'))['resources']
+    equal([(r['uri'], r['mimeType']) for r in resources], [(UI_URI, UI_MIME)], 'study resource')
+    contents = rpc_result(host.request('resources/read', {'uri': UI_URI}))['contents']
+    equal([(r['uri'], r['mimeType']) for r in contents], [(UI_URI, UI_MIME)], 'returned resource')
+    html = (ROOT / 'studymapper/assistant_ui/study.html').read_bytes().decode('utf-8')
+    equal(contents[0]['text'], html, 'study view HTML')
+    rpc_error(host.request('resources/read', {'uri': 'ui://studymapper/missing'}), -32602)
+
+
+def check_view_tools(result, supports_ui):
+    tools = result['tools']
+    views = {t['name']: t['_meta']['ui'] for t in tools if 'ui' in t.get('_meta', {})}
+    expected = {name: {'resourceUri': UI_URI} for name in UI_TOOLS} if supports_ui else {}
+    equal(views, expected, 'study card metadata')
+
+
 def check_protocol(report, host):
-    for method in ('server/discover', 'resources/list', 'prompts/list', 'no/such/method'):
+    report.check('prompts/list and prompts/get offer stuck and today', check_prompts, host)
+    report.check('resources/list and resources/read offer the study view', check_study_resource, host)
+    for method in ('server/discover', 'no/such/method'):
         report.check(method + ' gets method-not-found', lambda: rpc_error(host.request(method), -32601))
     report.check('malformed JSON gets a parse error with null id', raw_error, host, b'{not json', -32700)
     report.check('a JSON scalar gets invalid-request with null id', raw_error, host, b'17', -32600)
@@ -683,6 +730,7 @@ def check_protocol(report, host):
     report.check('the server answers after errors', lambda: equal(rpc_result(host.request('ping')), {}, 'ping'))
     tools = rpc_result(host.request('tools/list'))
     report.check('tools/list gives all ten schemas and annotations', check_tools, tools)
+    report.check('a text-only client receives no study card metadata', check_view_tools, tools, False)
     for tool in tools.get('tools', []):
         report.check(f"{tool['name']} introduces when to use it", check_description, tool)
 
@@ -717,8 +765,9 @@ def check_lesson(host, snapshot):
     text = host.tool('concept', {'id': GAP})
     pid, intro_quote = snapshot.intro[GAP]
     passage = snapshot.passages[pid]
-    for piece in (snapshot.concepts[GAP]['summary'], pid, passage['heading'], intro_quote, *snapshot.on[GAP]):
+    for piece in (snapshot.concepts[GAP]['summary'], pid, passage['heading'], intro_quote):
         require(said_in(piece, text), f'concept omits {piece[:100]}')
+    require(field(text, 'Questions on it').startswith(f'{len(snapshot.on[GAP])}.'), 'wrong question count for the concept')
     require(snapshot.names_book(text, pid) and said_in(intro_quote, passage['text']), 'introduction has no book evidence')
     for position, (point, rel) in snapshot.points[GAP].items():
         require(said_in(f"Point {position}: {point['text']}", text), f'missing point {position}')
@@ -1114,7 +1163,7 @@ def competing_chats(report, python, store, snapshot):
         # This is the observer's first read after the other process returned success.
         rows = shared_history(observer)
         report.check(qid + " is visible on the other chat's next read", equal, rows, expected_rows, 'shared committed attempts')
-        report.check(qid + ' returns its unique attempt id', equal, field(answer, 'Attempt id'), aid, 'attempt id')
+        report.check(qid + ' returns its unique attempt id', equal, tool_id(answer, 'Attempt id'), aid, 'attempt id')
         report.check(qid + ' leaves every shared search consistent', check_search_verdicts, observer, snapshot, history, targets)
 
     def write_together(first, second):
@@ -1125,7 +1174,7 @@ def competing_chats(report, python, store, snapshot):
             letter, option = snapshot.option(qid, True)
             barrier.wait()
             result = host.tool('answer', {'question': qid, 'choice': letter})
-            return (field(result, 'Attempt id'), f'{STUDENT}-s{session_number:02d}', qid, option['id'], True, None)
+            return (tool_id(result, 'Attempt id'), f'{STUDENT}-s{session_number:02d}', qid, option['id'], True, None)
 
         left, right = sorted(snapshot.on[GAP])[1:3]
         with ThreadPoolExecutor(max_workers=2) as pool:
@@ -1288,7 +1337,11 @@ def startup_checks(report, python, scratch, snapshot):
                  sum(bool(re.search(r'cop(?:y|ied)|creat|initiali[sz]', line, re.I)) for line in host.diagnostics.splitlines()) == 1,
                  'missing or repeated store creation notice')
     new_store = scratch / 'new-store'
-    with session(report, 'new explicit store', python, ['--store', new_store, '--student', STUDENT, '--scripted'], PROTOCOL, snapshot) as host:
+    ui_client = {'extensions': {'io.modelcontextprotocol/ui': {'mimeTypes': [UI_MIME]}}}
+    with session(report, 'new explicit store', python, ['--store', new_store, '--student', STUDENT, '--scripted'],
+                 PROTOCOL, snapshot, capabilities=ui_client) as host:
+        report.check('a client that supports study cards receives the five resource links',
+                     lambda: check_view_tools(rpc_result(host.request('tools/list')), True))
         report.check('a missing explicit store is created from the course',
                      lambda: equal(host.rows('MATCH (c:Concept) RETURN count(c) AS n'), [{'n': len(snapshot.concepts)}], 'copied concepts'))
         report.check('rejected first actions leave no partial student records', rejected_first_actions, host, snapshot)

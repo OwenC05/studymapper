@@ -1019,7 +1019,7 @@ class Server:
         if method == "ping":
             return {"jsonrpc": "2.0", "id": id_, "result": {}}
         if method == "tools/list":
-            return {"jsonrpc": "2.0", "id": id_, "result": {"tools": TOOLS_UI if self.ui else TOOLS}}
+            return {"jsonrpc": "2.0", "id": id_, "result": {"tools": TOOLS_UI if self.tools.cards else TOOLS}}
         if method == "tools/call":
             name = params.get("name")
             if name not in TOOL_NAMES:

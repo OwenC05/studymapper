@@ -15,7 +15,7 @@ from unittest import mock
 from tools import check_studymapper_mcp as check
 
 
-QUESTION = """Question id: heap-property-q1
+QUESTION = """Question id: heap-property-q1 (for tools only)
 On: Heap property (heap-property)
 A BinaryHeap stores the array [2, 5, 3, 9, 6, 8, 4]. After add(1) restores the heap property, what does the array look like?
 A) [2, 5, 3, 1, 6, 8, 4, 9]
@@ -25,7 +25,7 @@ D) [1, 2, 3, 5, 6, 8, 4, 9]
 Ask this word for word. Call answer with the same target."""
 
 FEEDBACK = """Recorded: wrong
-Attempt id: checker-a006
+Attempt id: checker-a006 (for tools only)
 Right answer: D) [1, 2, 3, 5, 6, 8, 4, 9]
 Why: The 1 is placed at index 7. It then swaps with its parent at index 3 (value 9), then with index 1 (value 5), then with index 0 (value 2), and stops at the root.
 The book: “We do this by repeatedly swapping x with its parent until x is no longer smaller than its parent.” (Open Data Structures, 10.1 BinaryHeap: An Implicit Binary Tree)
@@ -34,9 +34,9 @@ Misunderstanding: Believes the new element is compared with its parent and swapp
 DIAGNOSIS = """Search over.
 Likely gap: Heap property (heap-property)
 Questions asked: 6. Concepts in reach: 31.
-Dijkstra running time with a binary heap needs BinaryHeap (uses it). Not yet checked.
+Dijkstra running time with a binary heap needs BinaryHeap (uses it). A model drew this link from the book; the link check's sample did not include it.
 “if we implement the underlying priority queue using a standard binary heap, which supports each operation in O(log V) time, Dijkstra runs in O(E log V) time.” (Algorithms, 8.6 Best-First: Dijkstra’s Algorithm (part 2))
-BinaryHeap needs Heap property (uses it). Not yet checked.
+BinaryHeap needs Heap property (uses it). A model drew this link from the book; the link check's sample did not include it.
 “At this point, all that remains is to ensure that we maintain the heap property.” (ods-10.1)
 Read next: ods-10.1 (ods, 10.1 BinaryHeap: An Implicit Binary Tree)"""
 
@@ -95,7 +95,7 @@ class CheckerTest(unittest.TestCase):
         check.check_gap(self.snapshot, self.search, DIAGNOSIS, 6)
         for altered in [DIAGNOSIS.replace('BinaryHeap needs', 'Priority Queue needs'),
                         DIAGNOSIS.replace('maintain the heap property', 'always sort the array'),
-                        DIAGNOSIS.replace('(ods-10.1)', '(ods-1.2)'), DIAGNOSIS.replace('Not yet checked.', 'Checked.')]:
+                        DIAGNOSIS.replace('(ods-10.1)', '(ods-1.2)'), DIAGNOSIS.replace(check.UNCHECKED_LINK, 'Checked')]:
             with self.subTest(altered=altered), self.assertRaises(check.Failure):
                 check.check_gap(self.snapshot, self.search, altered, 6)
         self.assertEqual(check.continuation(FEEDBACK + '\n\n' + DIAGNOSIS), DIAGNOSIS)
@@ -337,7 +337,8 @@ class CheckerTest(unittest.TestCase):
                            check=True, capture_output=True, timeout=check.TIMEOUT, **check.child_options(check.ROOT))
             small = check.Snapshot(store)
         def info(snapshot):
-            return {'protocolVersion': check.PROTOCOL, 'capabilities': {'tools': {'listChanged': False}},
+            return {'protocolVersion': check.PROTOCOL,
+                    'capabilities': {'tools': {'listChanged': False}, 'prompts': {'listChanged': False}, 'resources': {}},
                     'serverInfo': {'name': 'studymapper', 'title': 'StudyMapper', 'version': '0.1.0'},
                     'instructions': f'{len(snapshot.concepts)} concepts and {len(snapshot.questions)} multiple-choice questions. '
                                     'At the start of a chat, call progress. Then return to next_question with the same target. '

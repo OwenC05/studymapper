@@ -819,7 +819,7 @@ class PromptsAndViewTest(unittest.TestCase):
             self.view.write_bytes(STAND_IN.encode("utf-8"))
 
     def test_five_tools_name_the_view_and_the_other_five_do_not(self):
-        client, _ = self.serve()
+        client, _ = self.serve(capabilities=UI_HOST)
         tools = client.request("tools/list")["result"]["tools"]
         self.assertEqual([t["name"] for t in tools], TOOL_NAMES)
         for tool in tools:
@@ -855,6 +855,8 @@ class PromptsAndViewTest(unittest.TestCase):
             with self.subTest(capabilities=capabilities):
                 client, result = self.serve(capabilities=capabilities)
                 self.assertNotIn(CARDS, result["instructions"])
+                tools = client.request("tools/list")["result"]["tools"]
+                self.assertTrue(all("ui" not in t.get("_meta", {}) for t in tools))
                 failed, text = client.call("next_question", {"target": TARGET})
                 self.assertTrue(closing(text).startswith(PLAIN), text)
 
