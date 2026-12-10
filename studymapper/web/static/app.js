@@ -121,19 +121,24 @@ const took = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${msText(ms)
 // Once Relate is ready: what runs the page, and, quietly, that its copy's counts were checked.
 function engineLine() {
   const e = app.engine;
+  const queries = "answering queries from the trace, map, study loop and console";
   if (e.kind === "wasm") {
     const n = (x) => x.toLocaleString("en-GB");
     const c = e.checked;
     const again = c.first.length ? "; a first copy differed and was thrown away" : "";
-    return h`No model runs in it. Relate ${e.relate}, compiled to WebAssembly, runs in this tab${e.thread === "page" ? " on the page's own thread" : ""}, and every panel on this page is a query on it.
+    return h`No model runs in it. Relate ${e.relate}, compiled to WebAssembly, runs in this tab${e.thread === "page" ? " on the page's own thread" : ""}, ${queries}.
       <span style="display:block;margin-top:12px;font-size:var(--t-small);color:var(--muted)">Store rebuilt here in ${took(e.loadMs)} (checked: ${n(c.nodes)} nodes and ${n(c.relationships)} relationships, as built${again}).</span>`;
   }
-  return h`No model runs in it. Relate ${e.relate} is embedded in the Python process that serves this page, with <code>${e.store}</code> open read-only, and every panel on this page is a query on it.`;
+  return h`No model runs in it. Relate ${e.relate} runs in Python with <code>${e.store}</code> open read-only, ${queries}.`;
 }
 
 function facts() {
   const e = app.engine;
   $("f-relate").textContent = e.relate;
+  for (const location of document.querySelectorAll("[data-console-location]")) {
+    if (e.kind !== "wasm") location.textContent = " that Python opens read-only";
+    location.hidden = false;
+  }
   if (e.kind !== "wasm") {
     $("f-relate").previousElementSibling.textContent = "Relate, embedded in Python";
     $("f-ms").previousElementSibling.textContent = "The trace, timed in Python";

@@ -688,6 +688,24 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         const held = (await ask("labels", {})).map((r) => r.count.toLocaleString("en-GB"));
         check((await texts("#made-store td.num")).join(" ") === held.join(" "), "#made: the store's counts are not labels.cypher's");
 
+        // The console names its store and each shaded quote can reveal its own hover label.
+        for (const selector of ["#row-query-line", "#query .sm-head p"]) {
+          check((await page.innerText(selector)).includes("store in this tab"), `${selector}: the store's location is missing`);
+        }
+        check((await page.innerText("#engine")).includes("queries from the trace, map, study loop and console"),
+          "#engine: the panels that query Relate are missing");
+        const quotes = page.locator("#made-passage mark[role=button]");
+        const label = page.locator("#made-label");
+        const first = quotes.first(), second = quotes.nth(1);
+        for (const [quote, key] of [[first, "Enter"], [second, "Space"]]) {
+          await quote.press(key);
+          const fits = await label.evaluate((el) => el.clientHeight >= parseFloat(getComputedStyle(el).lineHeight));
+          check(fits && await label.textContent() === await quote.getAttribute("title"),
+            `#made: ${key} did not show the quotation's label`);
+        }
+        await first.click({ position: { x: 4, y: 4 } });
+        check(await label.textContent() === await first.getAttribute("title"), "#made: a click did not show the quotation's label");
+
         if (wrong.length) wrong.forEach(fail);
         else console.log("    the map's search and colours, the console's cells and errors, and the checks and made figures agree with their sources");
       } catch (e) {
