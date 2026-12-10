@@ -1,11 +1,28 @@
 # StudyMapper
-Maps what a student has shown they understand, then relates each wrong answer to the earlier idea they're missing.
+Stuck on a topic? Your own assistant asks a few questions that the course's graph chooses, finds the earlier idea you are likely missing, teaches it from the textbook and checks you have it. The next chat starts from what was kept.
 
-**Try it in your browser: https://owenc05.github.io/studymapper/** (Relate runs in the tab, compiled to WebAssembly; nothing to install).
+If you keep getting Dijkstra's running time wrong, you may not have a Dijkstra problem. The gap can sit a step or two back, in what a binary heap keeps true, and rereading Dijkstra does not reach it.
+
+1. Tell your assistant what you keep getting wrong.
+2. Answer a few questions. The graph names the earlier idea behind your mistakes, with the book's words for each step back.
+3. Learn it from the book, explain it back, then answer your way back up to the topic you came with.
+4. Next time, ask what to study today: the chat starts from your answers so far.
+
+## Try it in Claude Desktop
+1. Download [StudyMapper.mcpb](https://github.com/OwenC05/studymapper/raw/main/dist/StudyMapper.mcpb) and open it.
+2. Under Settings > Your Claude > Instructions, add this line (it applies to all your chats): "When I'm stuck on something I'm studying or keep getting it wrong, use StudyMapper first to find the earlier idea I'm missing, then teach me from the book."
+3. Restart Claude Desktop. In a plain chat, not a project, say what you keep getting wrong.
+
+No Claude Desktop or Claude account? From a clone ([Setup and run](#setup-and-run)), `uv run --locked python -m studymapper rehearse` plays the same chat as a script, both sides: real Relate queries choose every question and record every answer in a temporary copy of the store, with no model and no account. In Claude Code, one command adds StudyMapper ([docs/assistant.md](docs/assistant.md)).
+
+StudyMapper calls no model and needs no key: the assistant is your own. Why the line, what each step runs and the limits: [docs/assistant.md](docs/assistant.md).
+
+## Behind it
+[Relate](https://relatedb.ai/), Neo4j's embedded graph database, holds a course, its questions and a student's answers as one graph. Cypher queries choose each question and walk back from a wrong answer through the ideas it rests on, ranking them by the student's other answers, with the textbook's words on every link.
+
+**See it on a page: https://owenc05.github.io/studymapper/** (Relate runs in the tab, compiled to WebAssembly; nothing to install). Its first screen traces the last wrong answer of Sam, a scripted student, back to the heap property.
 
 ![The page's first screen: a scripted student's wrong answer on Dijkstra's running time, traced two links back through BinaryHeap to the heap property, which one Cypher query names the likely gap after weighing 31 concepts.](docs/trace-view.png)
-
-[Relate](https://relatedb.ai/), Neo4j's embedded graph database, holds a course, its questions and a student's answers as one graph, and one Cypher query walks back from a wrong answer through the ideas it rests on and ranks them by the student's other answers, with the textbook's words on every link.
 
 ## Setup and run
 You need git and [uv](https://docs.astral.sh/uv/), which fetches Python if none is installed; no key, account or server.
@@ -30,13 +47,13 @@ uv run --locked python -m unittest
 The first screen plays the trace of Sam's last wrong answer, from the real store. **Find your own gap** asks you a few questions on a topic you pick; a Cypher query chooses each one to halve what is left, the way `git bisect` does. Then come the map of 117 concepts and the trace's one query, run by Relate in the tab. **Look closer** opens six more, one click each: the full trace (cut a link and it runs again), the study loop as Sam ([a round](docs/study-loop.md), [screenshot](docs/study-loop.png)), how the map was made, how it was checked, a Cypher console and common questions.
 
 ## Use case
-A student who gets a Dijkstra question wrong may not have a Dijkstra problem: the gap can sit a step or two back, in what a priority queue does or what a heap keeps true. A textbook says what comes before what in the order of its chapters and in passing remarks, never as a map. StudyMapper maps which earlier concepts each concept relies on, and keeps with every link a quote from the passage it was drawn from. With the student's answers on the same graph, a wrong answer becomes a walk back along those links, up to four, to the concept the answers count most against.
+A student who gets a Dijkstra question wrong may not have a Dijkstra problem: the gap can sit a step or two back, in what a priority queue does or what a heap keeps true. A textbook says what comes before what in the order of its chapters and in passing remarks, never as a map. StudyMapper maps which earlier concepts each concept relies on, and keeps with every link a quote from the passage it was drawn from. With the student's answers on the same graph, a wrong answer becomes a walk back along those links, up to four, to the concept the answers count most against. In a chat, the walk back happens with the student's own assistant, over StudyMapper's MCP server ([docs/assistant.md](docs/assistant.md)).
 
 The relationships that matter: a concept requires earlier concepts, a question tests one, each wrong option shows a misunderstanding about one, and an attempt chooses an option at a time. The course is graphs and their data structures, from *Open Data Structures* by Pat Morin and *Algorithms* by Jeff Erickson ([ATTRIBUTION.md](ATTRIBUTION.md)).
 
 ## How it uses Relate
 - Mode: directory. `store/example/` is a Relate store with the JSON snapshot codec, committed whole.
-- Why this mode: a clone carries the whole graph, with no server or account, and a changed fact shows up in a diff. The demo opens it read-only; the tests and CI check that no byte changes. Relate is embedded, so the same trace query runs in Python, in the browser tab, from Relate's command line and [over MCP](#ask-it-from-a-coding-agent-mcp).
+- Why this mode: a clone carries the whole graph, with no server or account, and a changed fact shows up in a diff. The demo opens it read-only; the tests and CI check that no byte changes. A student's answers go into their own copy of it, never into `store/example`. Relate is embedded, so the same trace query runs in Python, in the browser tab, from Relate's command line and [over MCP](#ask-it-from-a-coding-agent-mcp).
 - What the graph models: a course, its questions and a student's answers. The main patterns:
 
 ```text
@@ -66,6 +83,7 @@ MATCH path = ALL SHORTEST (start)((a:Concept)-[:REQUIRES {status: 'active'}]->(b
 ## Where the data lives
 - `store/example/`: the Relate store, in directory mode. `graph.json` holds the graph and its rules; `.relate/schema/schema.cypher` is Relate's readable copy of the rules.
 - `data/`: the course text, the 358 recorded model answers that `build-example` replays, the link checks, the benchmark's figures and Sam's settings.
+- `work/my-store`: your own copy of the store, made by `mcp` at its first start; git ignores `work/`.
 - `studymapper/queries/`: the named queries, one Cypher file each (shorter statements are written where they run). `studymapper/web/static/`: the page.
 
 ## How well it finds a gap
@@ -85,7 +103,8 @@ In the latest sample 74 of the 80 links were judged right (92%), though for 24 o
 
 ## Limitations
 - One course in the page, on graphs and data structures; a course you write by hand runs from the command line only.
-- Nothing keeps your own answers but your browser: the published page keeps them there, where the browser allows it, `serve` writes none, and `find-gap` writes to a temporary copy that it removes.
+- Your answers are kept where you put them: the published page keeps them in your browser, where the browser allows it; `mcp` writes them to your own store (`work/my-store` in a clone, or the folder you chose for the bundle); `serve` writes none; `find-gap` writes to a temporary copy that it removes.
+- Test chats in Claude Desktop, with the student role-played; no real student's session yet.
 - A link records what these two textbooks rely on. “Tree terminology needs Binary tree” comes from a passage in *Open Data Structures* that defines depth using a binary tree. Nodes have depth in any rooted tree.
 - With no gap planted, the trace still names one for 7 of 53 students.
 - No comparison with a model given the textbook has been run.
@@ -93,7 +112,7 @@ In the latest sample 74 of the 80 links were judged right (92%), though for 24 o
 - The same misunderstanding is not merged across questions: each of the 1,053 wrong options has its own.
 - The rules stop at properties: Relate would accept a link from a Passage to a Student, or one with `status: 'maybe'`, and no rule covers the `Explanation` nodes the page writes.
 - The trace takes about 90 ms for Sam on the laptop it was timed on, and the same with 160 students in one store. Nothing larger was timed ([more](docs/benchmark.md#how-long-the-trace-takes)).
-- "Explain it back" is marked by you against the key points, and no query of the page counts it.
+- "Explain it back" is marked by you against the key points, and no query of the page counts it. In a chat, the student's assistant marks it.
 - The study loop's second question comes minutes after reading, so a concept can be ruled out on fresh memory. Two right answers can be luck, and there is no delayed re-check.
 - Each concept has three questions and a round of the study loop asks two, so from the second round it asks questions the student has already worked through.
 - "Find your own gap" trusts one answer for each concept: a right answer can be a lucky guess, and it rules out everything below that concept.
@@ -101,9 +120,15 @@ In the latest sample 74 of the 80 links were judged right (92%), though for 24 o
 ## More commands
 - `uv run --locked python -m studymapper context` prints a cited pack about one wrong answer, for a tutor, human or model, and never sends it to a model ([docs/context-pack.md](docs/context-pack.md)).
 - `check-course`, `build-course` and `trace` run a course you write by hand ([docs/your-own-course.md](docs/your-own-course.md)).
+- `uv run --locked python -m studymapper mcp` serves the graph to your own assistant over MCP and keeps your answers in `work/my-store` ([docs/assistant.md](docs/assistant.md)).
+- `uv run --locked python -m studymapper rehearse` plays a scripted chat through that server, with no model; [`tests/rehearsal.txt`](tests/rehearsal.txt) is its output.
+- `uv run --locked python -m studymapper desktop` shows how to connect this clone to Claude Desktop.
+- `uv run --locked python -m studymapper bundle` builds the one-step installer for Claude Desktop, `dist/StudyMapper.mcpb`.
 - `?engine=page` on the page's address runs Relate on the page's own thread, not in a Web Worker.
 
 ## Ask it from a coding agent (MCP)
+StudyMapper's own MCP server, which records your answers, is in [docs/assistant.md](docs/assistant.md); this section is Relate's command line, serving the committed store read-only.
+
 Relate's command line serves the committed store over MCP, read-only, with none of this repository's code between. An MCP host starts it with this command:
 
 ```sh
@@ -113,6 +138,8 @@ work/relate-cli/relate serve --mcp stdio --database store/example --read-only
 [docs/ask-the-store.md](docs/ask-the-store.md) has the checked install steps for `relate` 1.5.0, the line for Claude Code, and three questions with their answers, also as plain `relate query` commands. `python3 -I tools/check_mcp.py` asks them as a host would, tries writes and checks that the store is unchanged; CI runs it on Ubuntu and macOS.
 
 ## AI use
+In a chat, the student's own assistant (Claude, in Claude Desktop or Claude Code) does the talking: it puts each question to the student, teaches from the passages the tools return, and marks which key points an explanation covered. StudyMapper's server calls no model and needs no key. Cypher queries in Relate choose each question, name the gap and record the answers; of the store, the assistant's model sees only what the tools return.
+
 `extract` asks the Anthropic API (`claude-opus-5-5`) for the concepts, links and other relations; `.env.example` says where your key goes. The same model wrote the questions and key points through `studymapper/questions.py` in one run on 7 December 2026. Its answers are recorded in the repository, with one question's wording corrected on 10 December 2026 after a model reviewing the page found that its marked answer did not fit it. No command here runs the question-writing step. Only `extract` needs a key. No model runs in the page or the demo. The link reviewers ran in Claude Code, which also helped write the code, the page and these documents. Parts of the last round were written with a second AI coding tool, OpenAI's Codex: the second student model, the independent test of the trace, the `context` command, and the hand-written course commands with their example course.
 
 ## Licence
