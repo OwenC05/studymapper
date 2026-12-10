@@ -250,6 +250,130 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
       const chain = await page.$$eval("#t-verdict .sm-path li b", (bs) => bs.map((b) => b.textContent.trim()));
       if (chain.length >= 2 && chain[chain.length - 1] === expected.verdict) console.log(`    its chain in words: ${chain.join(", which needs ")}`);
       else fail(`the verdict's chain does not end at ${expected.verdict}: ${JSON.stringify(chain)}`);
+
+      // The first screen's picture (hero.js). It is drawn from data/hero.json, made when the page was built, before
+      // Relate is ready. Once the trace has run in the tab the picture must name the trace view's first suspect
+      // and chain, give the evidence in the trace view's words, show every concept the trace reached, count the
+      // trace's rows and say it was run here; and the file must not have differed. Replay plays it again, from
+      // the start even in the middle of a run. With reduced motion the finished picture is there at once. With a
+      // file that names another suspect, the tab's run is what is drawn, and the page says the two differed.
+      try {
+        const wrong = [];
+        const check = (ok, text) => { if (!ok) wrong.push(text); };
+        const flat = (value) => (value || "").replace(/\s+/g, " ").trim();
+        const shown = (on) => on.evaluate(() => {
+          const text = (id) => (document.getElementById(id)?.textContent || "").replace(/\s+/g, " ").trim();
+          const art = document.getElementById("hero-art");
+          return {
+            name: text("hero-name"), why: text("hero-why"), count: text("hero-count"), ran: text("hero-ran"), where: text("hero-where"),
+            chain: [...document.querySelectorAll("#hero-graph .sm-hp")].map((b) => b.textContent.trim()),
+            words: [...document.querySelectorAll("#hero-graph .sm-ht")].map((b) => b.textContent.trim()),
+            dots: document.querySelectorAll("#hero-graph .sm-hd").length,
+            play: art.dataset.play,
+            moving: art.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length,
+            replay: !document.getElementById("hero-replay").hidden,
+            cut: document.getElementById("hero-cut").hidden ? "" : document.getElementById("hero-cut").textContent.trim(),
+            kicker: (document.querySelector("#hero-verdict .sm-hero__kicker")?.textContent || "").trim(),
+            link: document.getElementById("hero-open").getAttribute("href"),
+            differs: (window.__studymapper && window.__studymapper.heroDiffers) || null,
+          };
+        });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.waitForSelector('#hero-where[data-live="yes"]', { state: "attached", timeout: 30000 });
+        await page.waitForSelector('#hero-art[data-play="done"]', { timeout: 30000 });
+        const rows = await page.evaluate(([n, p]) => window.__studymapper.run(n, p), ["trace", expected.params]);
+        const said = flat(await page.textContent("#t-verdict .verdict-why"));
+        const listed = await page.$$eval("#t-candidates button[data-id]", (bs) => bs.length);
+        const hero = await shown(page);
+        check(hero.name === verdict && hero.name === expected.verdict, `it names ${hero.name}; the trace view names ${verdict}`);
+        check(hero.chain.join(" > ") === chain.join(" > "), `its chain is ${hero.chain.join(" > ")}; the trace view's is ${chain.join(" > ")}`);
+        check(hero.words.length === chain.length - 1 && hero.words.every((w) => w === "needs"), `its links say ${JSON.stringify(hero.words)}`);
+        check(hero.why.length > 0 && said.toLowerCase().startsWith(hero.why.toLowerCase()), `its evidence is “${hero.why}”; the trace view says “${said}”`);
+        check(hero.count === String(rows.length) && rows.length === listed, `it counts ${hero.count} concepts; the trace has ${rows.length} rows and lists ${listed}`);
+        check(hero.dots === rows.length - 1, `it draws ${hero.dots} concepts besides the question's; the trace reached ${rows.length - 1}`);
+        check(/^\d+ concepts? weighed in [\d.]+ ms by one Cypher query\.$/.test(hero.ran) && hero.where === "Just run by Relate in this tab.",
+          `after Relate is ready its receipt says “${hero.ran} ${hero.where}”`);
+        check(hero.differs === null, `the file and the tab's run differed: ${JSON.stringify(hero.differs)}`);
+        check(hero.link === "#trace", `the picture leads to ${hero.link}, not to #trace`);
+
+        await page.click("#hero-replay");
+        await page.waitForSelector('#hero-art[data-play="run"]', { timeout: 5000 });
+        await page.waitForTimeout(900);
+        const mid = await shown(page);
+        await page.click("#hero-replay");                 // in the middle of a run: from the start again
+        const again = await page.evaluate(() => Math.max(0, ...document.getElementById("hero-art")
+          .getAnimations({ subtree: true }).map((a) => Number(a.currentTime) || 0)));
+        check(mid.play === "run" && mid.moving > 0 && again < 600, `Replay: ${mid.moving} animations were running; pressed again, the furthest was at ${Math.round(again)} ms`);
+        await page.waitForSelector('#hero-art[data-play="done"]', { timeout: 15000 });
+        const after = await shown(page);
+        check(after.name === hero.name && after.count === hero.count && after.moving === 0, `after Replay it reads ${after.name}, ${after.count}, with ${after.moving} animations still running`);
+
+        // Its one question of Relate: the trace again without the chain's last link. The picture then shows what
+        // trace.cypher gives with that link left out, and the trace view is left as it was; the link put back,
+        // the picture is the first one again.
+        const top = rows.find((r) => r.verdict === "suspect"), link = top.links[top.links.length - 1];
+        const without = await page.evaluate(([n, p]) => window.__studymapper.run(n, p), ["trace", { ...expected.params, excluded: [`${link.from}>${link.to}`] }]);
+        const next = without.find((r) => r.verdict === "suspect") || { name: "No suspect", chain: [without[0].id] };
+        const names = next.chain.map((id) => without.find((r) => r.id === id).name);
+        check(hero.cut === "Cut that link and trace again", `once Relate has run the trace its button reads “${hero.cut}”`);
+        await page.dblclick("#hero-cut");   // a double click cuts once: its second click does not put the link back
+        await page.waitForFunction((was) => (document.getElementById("hero-name")?.textContent || was) !== was, hero.name, { timeout: 30000 });
+        await page.waitForSelector('#hero-art[data-play="done"]', { timeout: 15000 });
+        const cut = await shown(page);
+        check(cut.name === next.name && cut.chain.join(" > ") === names.join(" > ") && cut.count === String(without.length) && cut.dots === without.length - 1,
+          `with the last link cut it shows ${cut.name} by ${cut.chain.join(" > ")} among ${cut.count}; the query gives ${next.name} by ${names.join(" > ")} among ${without.length}`);
+        check(cut.kicker === "Likely gap, link cut" && cut.cut === "Put it back" && cut.where === "Just run by Relate in this tab.",
+          `with the last link cut it says “${cut.kicker}”, “${cut.cut}”, “${cut.where}”`);
+        check((await page.textContent("#t-verdict .verdict-name")).trim() === verdict, "the first screen's cut moved the trace view's verdict");
+        await page.click("#hero-cut");
+        await page.waitForFunction((name) => document.getElementById("hero-name")?.textContent === name, hero.name, { timeout: 30000 });
+        await page.waitForSelector('#hero-art[data-play="done"]', { timeout: 15000 });
+        const back = await shown(page);
+        check(back.chain.join(" > ") === hero.chain.join(" > ") && back.count === hero.count && back.cut === hero.cut && back.kicker === "Likely gap" && back.ran === hero.ran,
+          `with the link put back it shows ${back.name} by ${back.chain.join(" > ")}, “${back.kicker}”, “${back.ran}”`);
+
+        const apart = async (options, route, then) => {
+          const other = await browser.newPage({ viewport: { width: 1440, height: 900 }, ...options });
+          other.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
+          if (route) await other.route("**/data/hero.json", route);
+          await other.goto(base);
+          await then(other);
+          await other.close();
+        };
+        let early = "";
+        await apart({ reducedMotion: "reduce" }, null, async (still) => {
+          await still.waitForSelector("#hero-name", { state: "attached", timeout: 30000 });
+          const first = await shown(still);
+          early = first.where;
+          check(first.name === hero.name && first.play === "done" && first.moving === 0 && !first.replay && first.chain.join(" > ") === hero.chain.join(" > "),
+            `with reduced motion the picture is first seen as ${JSON.stringify(first)}`);
+        });
+        let forged = "";
+        await apart({}, async (route) => {
+          const reply = await route.fetch();
+          const file = await reply.json();
+          file.rows[0] = { ...file.rows[0], verdict: "unclear" };   // the file no longer names its first suspect
+          forged = (file.rows.find((r) => r.verdict === "suspect") || { name: "no suspect" }).name;
+          await route.fulfill({ response: reply, json: file });
+        }, async (other) => {
+          await other.waitForFunction(() => window.__studymapper && (window.__studymapper.ready || window.__studymapper.error), null, { timeout: 120000 });
+          await other.waitForSelector('#hero-where[data-live="yes"]', { state: "attached", timeout: 30000 });
+          const now = await shown(other);
+          check(forged !== hero.name && now.name === hero.name && now.chain.join(" > ") === hero.chain.join(" > ") && now.differs !== null,
+            `a file naming ${forged}: the picture names ${now.name} and the page's flag is ${JSON.stringify(now.differs)}`);
+        });
+        await page.bringToFront();   // the two pages above are gone: this one is the one in view again
+
+        if (wrong.length) wrong.forEach((text) => fail(`the first screen: ${text}`));
+        else {
+          console.log(`    the first screen's picture names ${hero.name}, with the trace view's chain and evidence (${hero.why}), and counts its ${hero.count} rows; ${flat(`${hero.ran} ${hero.where}`)}`);
+          console.log(`    Replay plays it again, from the start in mid-run; with reduced motion it is finished at once (${early || "Relate was already ready"}); a file naming ${forged} is replaced by the tab's run and flagged`);
+          console.log(`    with the chain's last link cut the picture shows ${next.name} among ${without.length}, as the query does, and the trace view is not moved; the link put back, it shows ${hero.name} again`);
+        }
+      } catch (e) {
+        fail(`the first screen's picture did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
+      }
+
       try {
         await openRow(page, "trace");
         await page.click("#t-verdict button[data-cut]");

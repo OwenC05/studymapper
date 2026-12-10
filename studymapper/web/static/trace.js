@@ -145,6 +145,7 @@ async function retrace(animate = false, change = false, keep = false) {
   T.run = reply;
   T.rows = T.run.rows;
   T.top = T.rows.find((r) => r.verdict === "suspect") || null;
+  window.dispatchEvent(new CustomEvent("studymapper:trace", { detail: reply }));   // the first screen's picture reads it (hero.js)
   if (!keep || !T.rows.some((r) => r.id === T.selected)) T.selected = (T.top || T.rows.find((r) => r.hops === 0) || T.rows[0] || {}).id || null;
   if (!keep) renderPicked(false);
   $("f-ms").textContent = `${msText(T.run.ms)} ms`;

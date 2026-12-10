@@ -41,6 +41,7 @@
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="page.css">
 <link rel="stylesheet" href="findgap.css">
+<link rel="stylesheet" href="hero.css">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -84,21 +85,27 @@
   <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
-        <h1 id="hero-h">A study tool that finds what a student missed</h1>
-        <p class="hero__lead">StudyMapper maps what each idea in a course needs, with the textbooks' own words for it, as a graph in Relate. When a student gets a question wrong, it follows those links back to the earlier idea they may be missing.</p>
-        <div class="btn-row"><a class="btn btn--primary" href="#trace">Try the trace<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="https://github.com/OwenC05/studymapper">Get the code</a></div>
-        <p class="hero__proof" id="hero-proof">Runs in your browser: a Relate graph of 117 concepts and 366 prerequisite links, queried in Cypher. No model or API key. Sam, the student, is a script that wrote all 257 answers.</p>
+        <h1 id="hero-h">A wrong answer, traced back to the idea that's missing.</h1>
+        <p class="hero__lead">StudyMapper keeps a course as a graph in Relate. One Cypher query walks it backwards from a mistake to the likely gap.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="#you">Find your own gap<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#statement">Read the query</a></div>
+        <p class="hero__proof" id="hero-proof">Sam is a scripted student. No server and no model: Relate runs in this tab.</p>
       </div>
-      <!-- the trace's own answer, drawn large: the picture is the way into the trace -->
-      <a class="hero__art span-6 start-7" href="#trace">
-        <div class="ly-piece ly-piece--main sm-hchain" role="img" aria-label="Sam's wrong answer on Dijkstra running time, traced back: it needs BinaryHeap, which needs the heap property, the likely gap, with 2 of 3 on it wrong and 7 other mistakes pointing to it. Open the trace">
-          <p class="sm-hnode sm-hnode--start"><span>Sam's wrong answer, Fri 4 Dec</span><b>Dijkstra running time</b></p>
-          <p class="sm-hlink">needs</p>
-          <p class="sm-hnode sm-hnode--suspect"><b>BinaryHeap</b></p>
-          <p class="sm-hlink">needs</p>
-          <p class="sm-hnode sm-hnode--top"><span>Likely gap</span><b>Heap property</b><span>2 of 3 on it wrong, 7 other mistakes point to it</span></p>
+      <!-- The trace of Sam's last wrong answer, played once and left standing: hero.js draws it from data/hero.json
+           (the rows trace.cypher gave when the page was built), then from the run in this tab. No concept, count or
+           evidence line is written here. The picture is the way into the full trace. -->
+      <div class="hero__art span-6 start-7 sm-hero" id="hero-art" data-play="wait">
+        <a class="sm-hero__open" id="hero-open" href="#trace" aria-label="The trace of Sam's last wrong answer. Open the full trace"></a>
+        <div class="sm-hero__graph" id="hero-graph" aria-hidden="true"></div>
+        <div class="sm-hero__card" id="hero-card">
+          <button type="button" class="sm-hero__cut" id="hero-cut" hidden></button>
+          <div class="sm-hero__verdict" id="hero-verdict"></div>
+          <div class="sm-hero__receipt" id="hero-receipt">
+            <p id="hero-ran"></p>
+            <div id="hero-where"><span id="hero-from"></span> <span class="sm-wait">Starting Relate in this tab…</span></div>
+          </div>
         </div>
-      </a>
+        <button type="button" class="sm-hero__replay" id="hero-replay" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1"/><path d="M2.5 2.5v3.2h3.2"/></svg><span>Replay</span></button>
+      </div>
     </div></div>
   </section>
 
