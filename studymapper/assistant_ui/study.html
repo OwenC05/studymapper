@@ -454,56 +454,76 @@ pre.plain {
       var b = el("button", { type: "button", className: "option", "data-letter": o.letter },
         el("span", { className: "key", "aria-hidden": "true" }, o.letter),
         el("span", { className: "text" }, el("span", { className: "sr", text: o.letter + ") " }), o.text));
-      b.addEventListener("click", function () { choose(o.letter, b, buttons, status); });
+      b.addEventListener("click", function (event) { if (aimed(b, event)) choose(o.letter, b, buttons, status); });
       buttons.push(b);
       list.appendChild(el("li", null, b));
     });
-    activeQuestion = buttons;
     return el("section", { className: "question", "aria-label": "Question on " + on },
       el("p", { className: "eyebrow" }, "On: ", el("b", { text: on })),
       el("p", { className: "stem", text: stem.join("\n").trim() }),
       list, status);
   }
-  var activeQuestion = null;
   function choose(letter, button, buttons, status) {
     buttons.forEach(function (b) { b.disabled = true; });
     button.classList.add("chosen");
     button.setAttribute("aria-pressed", "true");
-    activeQuestion = null;
-    status.className = "sent quiet";
-    status.textContent = "Sending " + letter + " to the chat.";
-    sendToChat(letter, status, "Sent " + letter + " to the chat.", "Type " + letter + " in the chat.");
+    sendToChat(letter, status, "Passing " + letter + " to the chat.",
+      "If " + letter + " is in your message box, send it to answer. If it is not there or in the chat, type " + letter + ".",
+      "Type " + letter + " in the chat.");
   }
-  function sendToChat(text, status, done, instead) {
+  // After ui/message the view cannot tell what the host did. Its {} comes back whether it sent the message, put it
+  // in the student's message box to send (Claude Desktop does, under a warning), or let it go (as a host may while
+  // Claude is still replying). So the status says what to do in each case, and never that it was sent.
+  function sendToChat(text, status, passing, given, instead) {
     var settled = false;
+    function say(className, words) { status.className = className; status.textContent = words; sendSize(); }
+    say("sent quiet", passing);
     var slow = setTimeout(function () {
-      if (settled) return;
-      status.className = "sent ask";
-      status.textContent = "No word from the chat yet. If it does not show there, " + instead.charAt(0).toLowerCase() + instead.slice(1);
-      sendSize();
+      if (!settled) say("sent ask", "No word from the chat yet. " + given);
     }, 8000);
     request("ui/message", { role: "user", content: [{ type: "text", text: text }] }).then(function (result) {
       settled = true; clearTimeout(slow);
       if (result && result.isError) throw result;
-      status.className = "sent quiet";
-      status.textContent = done;
-      sendSize();
+      say("sent ask", given);
     }).catch(function () {
       settled = true; clearTimeout(slow);
-      status.className = "sent ask";
-      status.textContent = instead;
-      sendSize();
+      say("sent ask", instead);
     });
   }
-  // A letter key chooses, as a click does, while the question waits for a choice.
+  // A letter key chooses, as a click does, but only while one of the question's buttons has the focus: a student
+  // who clicked the card, then typed thinking they were in the message box, chooses nothing.
   document.addEventListener("keydown", function (event) {
-    if (!activeQuestion || event.ctrlKey || event.metaKey || event.altKey) return;
-    var t = event.target;
-    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    var focused = document.activeElement;
+    if (!focused || !focused.classList || !focused.classList.contains("option")) return;
     var letter = (event.key || "").toUpperCase();
-    var b = activeQuestion.find(function (x) { return x.getAttribute("data-letter") === letter; });
+    if (!/^[A-H]$/.test(letter)) return;
+    var b = focused.closest(".options").querySelector('button.option[data-letter="' + letter + '"]');
     if (b && !b.disabled) { event.preventDefault(); b.click(); }
   });
+
+  // A mouse press on a button counts only when the mouse was moved onto that button first. A button that came
+  // under a still pointer (the card drawn, or the chat scrolling on while Claude replies) was not aimed at: the
+  // press sends nothing and the button does not take the focus, so a later Enter cannot press it either. Keys,
+  // touch, pen and assistive technology are not affected. The view never moves the focus itself.
+  var movedOver = null, press = null;
+  function buttonAt(target) { return target && target.closest ? target.closest("button") : null; }
+  document.addEventListener("pointermove", function (event) {
+    if (event.pointerType === "mouse") movedOver = buttonAt(event.target);
+  }, true);
+  document.addEventListener("pointerdown", function (event) {
+    var b = buttonAt(event.target);
+    press = event.pointerType === "mouse" && b ? { button: b, aimed: b === movedOver } : null;
+  }, true);
+  document.addEventListener("mousedown", function (event) {
+    if (press && !press.aimed) event.preventDefault();
+  }, true);
+  function aimed(button, event) {
+    var p = press;
+    press = null;
+    if (!event || event.detail === 0 || !p) return true;   // a key, touch, pen, assistive technology
+    return p.button === button && p.aimed;
+  }
 
   // ---- an answer: right or wrong, the rest behind a closed disclosure ----
   function drawAnswer(lines, inSearch) {
@@ -623,9 +643,12 @@ pre.plain {
       var status = el("p", { className: "sent quiet", role: "status" });
       var teach = el("button", { type: "button", className: "act", text: named.length > 1 ? "Teach me " + name : "Teach me this" });
       var ask = "Teach me " + name + " from the book, then let me explain it back.";
-      teach.addEventListener("click", function () {
+      teach.addEventListener("click", function (event) {
+        if (!aimed(teach, event)) return;
         teach.disabled = true;
-        sendToChat(ask, status, "Asked the chat to teach " + name + ".", "Type in the chat: " + ask);
+        sendToChat(ask, status, "Passing your request to the chat.",
+          "If your request is in your message box, send it. If it is not there or in the chat, type: " + ask,
+          "Type in the chat: " + ask);
       });
       out.appendChild(el("div", { className: "readnext" },
         el("p", { className: "where" },

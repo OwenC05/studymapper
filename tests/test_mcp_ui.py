@@ -144,6 +144,43 @@ class TestStudyView(unittest.TestCase):
         self.assertIn('"Teach me " + name + " from the book, then let me explain it back."', self.script)
         self.assertIn('"Type " + letter + " in the chat."', self.script)
 
+    def test_never_says_a_message_was_sent(self):
+        """A host answers ui/message with {} whether it sent the message, put it in the student's message box
+        (Claude Desktop does, under a warning: seen 10 December 2026, when the card said "Sent A to the chat."),
+        or dropped it. So no status claims the chat got it, and the one after {} holds in all three cases."""
+        self.assertIsNone(re.search(r'"(?:Sent|Sending|Asked) ', self.script), "no status says it was sent or asked")
+        self.assertNotIn("to teach", self.script)
+        then = re.search(r'request\("ui/message", .*?\.then\(function \(result\) \{(.*?)\}\)\.catch', self.script, re.S)
+        if then is None:
+            self.fail("the view reads the host's answer to ui/message")
+        self.assertIn('say("sent ask", given);', then.group(1), "after {} it says what to do, not what happened")
+        letter = ('"If " + letter + " is in your message box, send it to answer. '
+                  'If it is not there or in the chat, type " + letter + "."')
+        teach = '"If your request is in your message box, send it. If it is not there or in the chat, type: " + ask'
+        for given in (letter, teach):
+            self.assertIn(given, self.script)
+        self.assertIn('"No word from the chat yet. " + given', self.script)
+
+    def test_a_press_counts_only_when_the_student_meant_it(self):
+        """"Asked the chat to teach Heap property." showed in a real chat with no message anywhere (10 December
+        2026). The view's part of every way a button is pressed without the student meaning it: a mouse press on a
+        button that came under a still pointer (the card drawn, the chat scrolling on while Claude replies) sends
+        nothing and takes no focus, so a later Enter cannot press it; a letter key chooses only while one of the
+        question's buttons has the focus; the view never moves the focus itself."""
+        self.assertIn("if (aimed(b, event)) choose(o.letter, b, buttons, status);", self.script)
+        self.assertIn("if (!aimed(teach, event)) return;", self.script)
+        self.assertEqual(self.script.count("sendToChat("), 3, "defined once, called only from the two buttons")
+        self.assertIn('if (event.pointerType === "mouse") movedOver = buttonAt(event.target);', self.script)
+        self.assertIn("aimed: b === movedOver", self.script)
+        self.assertIn("if (press && !press.aimed) event.preventDefault();", self.script)
+        self.assertIn("if (!event || event.detail === 0 || !p) return true;", self.script)
+        self.assertIn('if (!focused || !focused.classList || !focused.classList.contains("option")) return;',
+                      self.script)
+        self.assertNotIn("activeQuestion", self.script, "no question kept after its card is gone")
+        self.assertEqual(self.script.count(".click()"), 1, "only a letter key presses a button for the student")
+        self.assertNotIn(".focus(", self.script)
+        self.assertNotIn("autofocus", self.html)
+
 
 if __name__ == "__main__":
     unittest.main()
