@@ -1,11 +1,16 @@
 """Exercise the independent checker against graph.json and hand-written host replies."""
 
-import json
+import importlib.util
+import io
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 from tools import check_studymapper_mcp as check
 
@@ -112,6 +117,132 @@ class CheckerTest(unittest.TestCase):
                     good.replace('Rows: 1', 'explanation\nRows: 1')]:
             with self.subTest(bad=bad), self.assertRaises(check.Failure):
                 check.parse_rows(bad)
+
+    def test_write_receipts_and_the_explicit_read_prefix(self):
+        queries = check.ROOT / 'studymapper' / 'queries'
+        for text in ['Relate wrote your answer (write_attempts.cypher), then ran question.cypher, in 12 ms.',
+                     'Relate ran write_attempts.cypher and question.cypher in 12 ms.']:
+            check.check_receipt('answer', text, queries)
+        for text in ['Relate wrote question.cypher in 2 ms.', 'Relate ran question.cypher.',
+                     'Relate ran nonexistent.cypher in 0 ms.', 'Relate ran something in 2 ms.']:
+            with self.subTest(text=text), self.assertRaises(check.Failure):
+                check.check_receipt('question_on', text, queries)
+
+    def test_unexpected_replies_before_ping_and_after_eof_are_both_observed(self):
+        # A fixed tape on real OS pipes. It sends an illegal notification reply and a trailing log.
+        tape = ("import sys\n"
+                "sys.stdin.buffer.readline()\n"
+                "sys.stdout.buffer.write(b'{\"jsonrpc\":\"2.0\",\"id\":null,\"result\":{}}\\n')\n"
+                "sys.stdin.buffer.readline()\n"
+                "sys.stdout.buffer.write(b'{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}\\n')\n"
+                "sys.stdout.buffer.flush()\n"
+                "sys.stdin.buffer.read()\n"
+                "sys.stdout.buffer.write(b'late log\\n')\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            host = check.Host([sys.executable, '-I', '-c', tape], Path(tmp))
+            try:
+                with self.assertRaisesRegex(check.Failure, 'before the ping'):
+                    host.notify_then_ping()
+            finally:
+                code, _ = host.close()
+            self.assertEqual(code, 0)
+            self.assertTrue(any('unexpected reply id' in e for e in host.wire_errors))
+            self.assertTrue(any('late log' in e for e in host.wire_errors))
+
+    def test_real_lf_is_distinct_from_newlines_inside_a_text_block(self):
+        reply = {'result': {'content': [{'type': 'text', 'text': 'Line one\r\nLine two'}]}}
+        self.assertEqual(check.tool_text(reply, False), 'Line one\nLine two')
+
+    def test_start_failure_has_one_line_exit_two_and_removes_the_scratch_store(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = str(Path(tmp) / 'no-such-python-executable')
+            result = subprocess.run([sys.executable, '-I', str(check.ROOT / 'tools/check_studymapper_mcp.py'), '--python', exe],
+                                    capture_output=True, timeout=20, env=dict(os.environ, TEMP=tmp, TMP=tmp, TMPDIR=tmp))
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(len((result.stdout + result.stderr).splitlines()), 1)
+            self.assertIn(b'Cannot start', result.stdout)
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+
+    def test_a_guard_that_only_understands_relative_paths_is_never_tried_on_the_real_store(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            clone = Path(tmp)
+            copy = clone / 'store' / 'example'
+            copy.mkdir(parents=True)
+            def relative_only(python, cwd, path, one_sentence):
+                if path.is_absolute():
+                    raise check.Failure('would open the absolute path for writing')
+            report = check.Report()
+            with mock.patch.object(check, 'reject_store', side_effect=relative_only) as start, redirect_stdout(io.StringIO()):
+                check.protected_store(report, sys.executable, clone)
+            self.assertEqual(report.failures, 1)
+            self.assertEqual([call.args[1:3] for call in start.call_args_list],
+                             [(clone, Path('store') / 'example'), (clone, copy.resolve())])
+
+    def test_explanation_reports_which_points_were_missed(self):
+        points = {1: ({'text': 'A parent comes first.'}, {}), 2: ({'text': 'Use the root.'}, {}),
+                  3: ({'text': 'Compare the keys.'}, {})}
+        text = 'receipt\nCovered:\nPoint 1: A parent comes first.\nPoint 3: Compare the keys.\nNot covered:\nPoint 2: Use the root.'
+        check.explanation_points(text, points, [1, 3])
+        with self.assertRaises(check.Failure):
+            check.explanation_points(text.replace('Not covered:', 'Covered:'), points, [1, 3])
+
+    def test_progress_must_describe_each_recent_answer_with_its_own_result(self):
+        one, two = 'binary-heap-q1', 'array-resize-q1'
+        history = [(one, self.snapshot.option(one, False)[1]), (two, self.snapshot.option(two, True)[1])]
+        text = '2 answers across 1 session\nLast five answers\narray-resize-q1: right\nbinary-heap-q1\nwrong'
+        check.recent_answers(text, self.snapshot, history)
+        self.assertTrue(check.count_in_prose(text, 2, 'answer'))
+        self.assertFalse(check.count_in_prose(text, 3, 'answer'))
+        with self.assertRaises(check.Failure):
+            check.recent_answers(text.replace('wrong', 'right'), self.snapshot, history)
+
+    @unittest.skipUnless(importlib.util.find_spec('relate'), 'needs the locked embedded Relate dependency')
+    def test_a_different_course_catches_hard_coded_initialize_counts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Path(tmp) / 'fractions'
+            subprocess.run([sys.executable, '-m', 'studymapper', 'build-course', 'examples/fractions', '--out', str(store)],
+                           check=True, capture_output=True, timeout=check.TIMEOUT, **check.child_options(check.ROOT))
+            small = check.Snapshot(store)
+        def info(snapshot):
+            return {'protocolVersion': check.PROTOCOL, 'capabilities': {'tools': {'listChanged': False}},
+                    'serverInfo': {'name': 'studymapper', 'title': 'StudyMapper', 'version': '0.1.0'},
+                    'instructions': f'{len(snapshot.concepts)} concepts and {len(snapshot.questions)} multiple-choice questions. '
+                                    + ' '.join(check.SCHEMAS)}
+        check.handshake(info(small), check.PROTOCOL, small)
+        with self.assertRaises(check.Failure):
+            check.handshake(info(self.snapshot), check.PROTOCOL, small)
+
+    @unittest.skipUnless(importlib.util.find_spec('relate'), 'needs the locked embedded Relate dependency')
+    def test_inspection_queries_select_only_the_intended_student_and_edges(self):
+        from studymapper.graph import Graph
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Path(tmp) / 'store'
+            shutil.copytree(check.EXAMPLE, store)
+            with Graph(store, read_only=False) as graph:
+                params = {'student': check.STUDENT}
+                before = graph.run(check.COUNTS, params)[0]
+                self.assertEqual((before['sessions'], before['attempts'], before['total']), (0, 0, len(self.snapshot.labels['Attempt'])))
+                graph.run_named('write_student', {'student': {'id': check.STUDENT, 'name': 'Check', 'about': 'A fixture.'},
+                                                  'sessions': [{'id': 'checker-s01', 'startMs': 123}]})
+                graph.run_named('write_attempts', {'attempts': [{'id': 'checker-a001', 'session': 'checker-s01', 'atMs': 124,
+                                                                 'question': 'heap-property-q1', 'option': 'heap-property-q1-a', 'correct': False}]})
+                graph.run("MATCH (s:Session {id: 'checker-s01'}), (c:Concept {id: 'heap-property'}) "
+                          "CREATE (s)-[:WROTE]->(:Explanation {id: 'checker-e001', atMs: 125, markedBy: 'assistant', "
+                          "text: 'A fixture.'})-[:EXPLAINS]->(c)")
+                graph.run("MATCH (e:Explanation {id: 'checker-e001'}), (p:Point {id: 'heap-property-p2'}) CREATE (e)-[:COVERS]->(p)")
+                self.assertEqual(graph.run(check.COUNTS, params), [dict(before, sessions=1, attempts=1, total=before['total'] + 1, explanations=1)])
+                self.assertEqual(graph.run(check.HISTORY, params), [{'id': 'checker-a001', 'session': 'checker-s01', 'atMs': 124,
+                                                                     'correct': False, 'question': 'heap-property-q1', 'option': 'heap-property-q1-a'}])
+                self.assertEqual(graph.run(check.SESSIONS, params), [{'id': 'checker-s01', 'startMs': 123}])
+                self.assertEqual(graph.run(check.EXPLANATIONS, params), [{'id': 'checker-e001', 'session': 'checker-s01', 'atMs': 125,
+                                                                          'text': 'A fixture.', 'markedBy': 'assistant', 'concept': 'heap-property',
+                                                                          'labels': ['Concept']}])
+                self.assertEqual(graph.run(check.COVERED, {'id': 'checker-e001'}), [{'id': 'heap-property-p2', 'position': 2, 'labels': ['Point']}])
+                graph.run("MATCH (e:Explanation {id: 'checker-e001'}), (c:Concept {id: 'heap-property'}) CREATE (e)-[:COVERS]->(c)")
+                self.assertEqual({r['id'] for r in graph.run(check.COVERED, {'id': 'checker-e001'})}, {'heap-property-p2', 'heap-property'})
+                self.assertEqual(graph.run(check.PROFILE, params)[0]['invented'], True)
+                self.assertTrue(graph.run('SHOW INDEXES YIELD name RETURN name ORDER BY name'))
 
 
 if __name__ == '__main__':

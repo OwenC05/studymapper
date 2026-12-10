@@ -7,6 +7,7 @@ Exit 0 on success, 1 for a broken contract and 2 if the server cannot start.
 from __future__ import annotations
 
 import argparse
+import datetime
 import hashlib
 import json
 import os
@@ -40,6 +41,10 @@ class Failure(Exception):
 
 class CannotStart(Exception):
     """There was no server to speak to."""
+
+
+class Disconnected(Exception):
+    """Stop sending requests when the pipe no longer carries replies."""
 
 
 def require(condition, detail):
@@ -142,6 +147,9 @@ class Snapshot:
         by_id = re.search(r"(?<![\w.-])" + re.escape(pid) + r"(?![\w.-])", source)
         by_title = self.names_book(source, pid) and plain(self.passages[pid]["heading"]) in source
         require(by_title or (allow_passage_id and by_id), f"quote gives the wrong source for {pid}: {source}")
+        for other in self.passages:
+            if other != pid and re.search(r'(?<![\w.-])' + re.escape(other) + r'(?![\w.-])', source):
+                raise Failure(f'quote also names a different passage, {other}')
 
 
 class Search:
@@ -187,7 +195,9 @@ def question(snapshot, text):
     equal(options, expected, f"options in store order for {qid}")
     on_line = lines.index("On: " + field(text, "On"))
     first_option = next(i for i, line in enumerate(lines) if line.startswith("A)"))
-    require(said_in(snapshot.questions[qid]["stem"], "\n".join(lines[on_line + 1:first_option])), f"wrong stem for {qid}")
+    require(lines.index('Question id: ' + qid) < on_line < first_option, 'question labels are out of order')
+    stem = plain('\n'.join(lines[on_line + 1:first_option]))
+    equal(stem.removeprefix('Question: '), plain(snapshot.questions[qid]['stem']), f'stem of {qid}')
     require(not re.search(r"^(Right answer|Recorded|Why|Misunderstanding):", text, re.M), "the question discloses its answer")
     return qid
 
@@ -196,6 +206,11 @@ def continuation(text):
     matches = list(re.finditer(r"^(?:Question id: [^\n]+|Search over\.)$", text, re.M))
     require(len(matches) == 1, "expected exactly one question or 'Search over.'")
     return text[matches[0].start():]
+
+
+def untimed(text):
+    return '\n'.join(re.sub(r'\b\d+(?:\.\d+)?(?=\s+ms\b)', '<time>', line) if line.startswith('Relate ran ') else line
+                     for line in text.splitlines()).strip()
 
 
 def feedback(snapshot, text, qid, chosen, attempt_id):
@@ -225,6 +240,9 @@ def check_gap(snapshot, search, text, asked):
     for index, line in enumerate(lines):
         match = re.fullmatch(r"(.+) needs (.+) \((uses it|assumes it is known)\)\. (.+)\.", line)
         if not match:
+            if any(line.startswith(c['name'] + ' needs ') or line.startswith(c['id'] + ' needs ')
+                   for c in snapshot.concepts.values()):
+                raise Failure('malformed prerequisite line: ' + line)
             continue
         def named(label, cid):
             name = snapshot.concepts[cid]["name"]
@@ -346,7 +364,7 @@ def tool_text(reply, expect_error):
     block = blocks[0]
     require(isinstance(block, dict) and block.get('type') == 'text' and isinstance(block.get('text'), str)
             and block['text'].strip(), 'expected a nonempty text block')
-    return block['text']
+    return block['text'].replace('\r\n', '\n')
 
 
 def parse_rows(text):
@@ -401,10 +419,12 @@ class Host:
     def closed(self):
         self.stderr.seek(0)
         lines = self.stderr.read().decode('utf-8', 'replace').splitlines()
-        detail = lines[-1][:240] if lines else f'exit status {self.proc.poll()}'
+        detail = next((line.strip() for line in reversed(lines) if 'error:' in line.lower() or 'no module named' in line.lower()),
+                      lines[-1].strip() if lines else f'exit status {self.proc.poll()}')
+        detail = detail.split('. ', 1)[0][:240].rstrip('.')
         if not self.seen_output:
             raise CannotStart(detail)
-        raise Failure(f'server stopped replying ({detail})')
+        raise Disconnected(f'server stopped replying ({detail})')
 
     def write(self, raw):
         try:
@@ -419,7 +439,7 @@ class Host:
             try:
                 raw = self.lines.get(timeout=max(0, deadline - time.monotonic()))
             except queue.Empty:
-                raise Failure(f'no reply to request {request_id} within {TIMEOUT} s') from None
+                raise Disconnected(f'no reply to request {request_id} within {TIMEOUT} s') from None
             if raw is None:
                 self.closed()
             self.seen_output = True
@@ -496,13 +516,17 @@ class Host:
 class Report:
     def __init__(self):
         self.failures = 0
+        self.contacted = False
 
     def check(self, label, fn, *args):
+        previous_failures = self.failures
         try:
             fn(*args)
-        except (Failure, CannotStart, KeyError, ValueError, TypeError, IndexError, OSError) as problem:
+        except (Failure, CannotStart, KeyError, ValueError, TypeError, IndexError, OSError, subprocess.SubprocessError) as problem:
             print(f'FAIL  {label}: ' + ' '.join(str(problem).splitlines()), flush=True)
             self.failures += 1
+            return False
+        if self.failures != previous_failures:
             return False
         print(f'ok    {label}', flush=True)
         return True
@@ -528,6 +552,7 @@ def session(report, title, python, args, version, snapshot, cwd=ROOT):
     try:
         reply = host.request('initialize', {'protocolVersion': version, 'capabilities': {},
                                             'clientInfo': {'name': 'check_studymapper_mcp', 'version': '1'}})
+        report.contacted = True
         report.check(f'{title} negotiates {version} and describes the store', lambda: handshake(rpc_result(reply), version, snapshot))
         report.check(f'{title} leaves notifications unanswered and answers ping', host.notify_then_ping)
         yield host
@@ -538,3 +563,530 @@ def session(report, title, python, args, version, snapshot, cwd=ROOT):
             report.check(f'{title} emits only expected UTF-8 JSON-RPC lines ending in LF', equal, host.wire_errors, [], 'stdout')
             report.check(f'{title} names the Relate queries and time on each successful tool call',
                          equal, host.receipt_errors, [], 'receipts')
+
+
+STUDY = '(:Student {id: $student})-[:HAD]->(s:Session)'
+ATTEMPTS = STUDY + '-[:INCLUDES]->(a:Attempt)'
+COUNTS = ('RETURN COUNT { MATCH (:Concept) } AS concepts, COUNT { MATCH (:Attempt) } AS total, '
+          'COUNT { MATCH (:Explanation) } AS explanations, COUNT { MATCH ' + STUDY + ' } AS sessions, '
+          'COUNT { MATCH ' + ATTEMPTS + ' } AS attempts')
+HISTORY = ('MATCH ' + ATTEMPTS + '-[:ANSWERS]->(q:Question) MATCH (a)-[:CHOSE]->(o:Option) '
+           'RETURN a.id AS id, s.id AS session, a.atMs AS atMs, a.correct AS correct, '
+           'q.id AS question, o.id AS option ORDER BY atMs, id')
+SESSIONS = 'MATCH ' + STUDY + ' RETURN s.id AS id, s.startMs AS startMs ORDER BY id'
+EXPLANATIONS = ('MATCH ' + STUDY + '-[:WROTE]->(e:Explanation)-[:EXPLAINS]->(c) '
+                'RETURN e.id AS id, s.id AS session, e.atMs AS atMs, e.text AS text, '
+                'e.markedBy AS markedBy, c.id AS concept, labels(c) AS labels ORDER BY id')
+COVERED = ('MATCH (:Explanation {id: $id})-[:COVERS]->(p) '
+           'RETURN p.id AS id, p.position AS position, labels(p) AS labels ORDER BY position')
+PROFILE = ('MATCH (s:Student {id: $student}) RETURN s.name AS name, s.about AS about, s.invented AS invented')
+
+
+def counts(host):
+    rows = host.rows(COUNTS, student=STUDENT)
+    equal(len(rows), 1, 'store count rows')
+    require(all(type(rows[0].get(k)) is int for k in ('concepts', 'total', 'explanations', 'sessions', 'attempts')),
+            f'invalid store counts: {rows[0]}')
+    return rows[0]
+
+
+def check_profile(host, student, scripted):
+    rows = host.rows(PROFILE, student=student)
+    expected = {'name': 'A scripted student' if scripted else 'You', 'invented': scripted,
+                'about': 'Invented: a script gave every answer.' if scripted else 'A person, answering through their own assistant over MCP.'}
+    equal(rows, [expected], 'student profile')
+    require(rows[0]['invented'] is scripted, 'invented is not a boolean')
+
+
+def raw_error(host, raw, code):
+    host.write(raw)
+    rpc_error(host.reply_to(None), code)
+
+
+def check_protocol(report, host):
+    for method in ('server/discover', 'resources/list', 'prompts/list', 'no/such/method'):
+        report.check(method + ' gets method-not-found', lambda: rpc_error(host.request(method), -32601))
+    report.check('malformed JSON gets a parse error with null id', raw_error, host, b'{not json', -32700)
+    report.check('a JSON scalar gets invalid-request with null id', raw_error, host, b'17', -32600)
+    report.check('an unknown tool is a JSON-RPC invalid-params error',
+                 lambda: rpc_error(host.request('tools/call', {'name': 'no_such_tool', 'arguments': {}}), -32602))
+    for label, name, args in [('a missing argument', 'next_question', {}), ('an extra argument', 'progress', {'x': 1}),
+                              ('the wrong argument type', 'concept', {'id': 123}),
+                              ('an unknown concept', 'concept', {'id': 'no-such-study-concept'}),
+                              ('two Cypher statements', 'cypher', {'statement': 'RETURN 1 AS one; RETURN 2 AS two'})]:
+        report.check(label + ' is a tool error', lambda: host.tool(name, args, error=True))
+    report.check('the server answers after errors', lambda: equal(rpc_result(host.request('ping')), {}, 'ping'))
+    report.check('tools/list gives all ten schemas and annotations', lambda: check_tools(rpc_result(host.request('tools/list'))))
+
+
+def lookup(host, snapshot, words=None):
+    text = host.tool('find_concept', {} if words is None else {'words': words})
+    # Verify whole ids (some ids are prefixes of others) and the names next to them.
+    matches = []
+    for line in text.splitlines()[1:]:
+        ids = [cid for cid in snapshot.concepts if '[' + cid + ']' in line or '(' + cid + ')' in line]
+        if ids:
+            require(len(ids) == 1 and plain(snapshot.concepts[ids[0]]['name']) in plain(line), 'bad concept listing: ' + line)
+            cid = ids[0]
+            pid, _ = snapshot.intro[cid]
+            require(pid in line or plain(snapshot.passages[pid]['heading']) in plain(line), f'{cid} omits its introduction')
+            size = len(distances(cid, snapshot.needs, limit=4))
+            # A count labelled "in reach" includes the target. A count of prerequisites excludes it.
+            rest = plain(line)
+            for piece in sorted((snapshot.concepts[cid]['name'], cid, pid, snapshot.passages[pid]['heading']), key=len, reverse=True):
+                rest = rest.replace(plain(piece), '')
+            require(re.search(rf'\b(?:{size}|{size - 1})\b', rest), f'{cid} omits its four-link count')
+            matches.extend(ids)
+    require(0 < len(matches) <= 8 and len(matches) == len(set(matches)), f'unexpected concept list: {matches}')
+    if words is not None:
+        require(TARGET in matches, f'{words!r} did not find {TARGET}: {matches}')
+    else:
+        ranked = sorted(snapshot.on, key=lambda cid: (-len(distances(cid, snapshot.needs, limit=4)), cid))
+        equal(matches, ranked[:8], 'default concepts by reach')
+
+
+def check_lesson(host, snapshot):
+    text = host.tool('concept', {'id': GAP})
+    pid, intro_quote = snapshot.intro[GAP]
+    passage = snapshot.passages[pid]
+    for piece in (snapshot.concepts[GAP]['summary'], pid, passage['heading'], intro_quote, *snapshot.on[GAP]):
+        require(said_in(piece, text), f'concept omits {piece[:100]}')
+    require(snapshot.names_book(text, pid) and said_in(intro_quote, passage['text']), 'introduction has no book evidence')
+    for position, (point, rel) in snapshot.points[GAP].items():
+        require(said_in(f"Point {position}: {point['text']}", text), f'missing point {position}')
+        require(said_in(rel['quote'], text) and said_in(rel['quote'], snapshot.passages[rel['passageId']]['text']),
+                f'point {position} has no supporting words from its passage')
+    for later, earlier in snapshot.links:
+        if GAP in (later, earlier):
+            other = later if earlier == GAP else earlier
+            require(other in text or snapshot.concepts[other]['name'] in text, f'concept omits its link with {other}')
+    text = host.tool('passage', {'id': pid})
+    for piece in (passage['heading'], passage['locator'], snapshot.module[pid]['licence'], passage['text']):
+        require(said_in(piece, text), f'passage omits {piece[:100]}')
+    require(snapshot.names_book(text, pid), 'passage omits its book')
+
+
+def check_cypher_display(host, snapshot):
+    rows = host.rows('MATCH (c:Concept) RETURN c.id AS id ORDER BY id')
+    equal([r['id'] for r in rows], sorted(snapshot.concepts)[:50], 'first 50 ordered rows')
+    value = '0123456789' * 55 + 'END_OF_TEST_VALUE'
+    text = host.tool('cypher', {'statement': 'RETURN $value AS sample', 'parameters': {'value': value}})
+    rows = parse_rows(text)
+    equal(len(rows), 1, 'parameter query rows')
+    sample = rows[0]['sample']
+    require(isinstance(sample, str) and sample.startswith(value[:20]) and not sample.startswith(value[:401])
+            and 'END_OF_TEST_VALUE' not in sample, 'cypher did not cut the long string at 400 characters')
+    require(re.search(r'\.\.\.|…|truncat|\bcut\b|shorten|omitt', text, re.I), 'cypher did not mark the cut')
+
+
+def refused_writes(report, host):
+    before = counts(host)
+    name = "MATCH (c:Concept {id: $id}) RETURN c.name AS name"
+    original = host.rows(name, id=GAP)
+    indexes = 'SHOW INDEXES YIELD name RETURN name ORDER BY name'
+    existing_indexes = []
+    read_indexes = report.check('cypher reads the existing indexes', lambda: existing_indexes.extend(host.rows(indexes)))
+    for label, statement in [
+            ('CREATE', "CREATE (:Concept {id: 'checker-new-concept', name: 'checker'})"),
+            ('SET', "MATCH (c:Concept {id: 'heap-property'}) SET c.name = 'checker was here' RETURN c.name"),
+            ('DETACH DELETE', "MATCH (c:Concept {id: 'heap-property'}) DETACH DELETE c"),
+            ('CREATE INDEX', 'CREATE INDEX checker_unwanted FOR (c:Concept) ON (c.name)')]:
+        report.check('cypher refuses ' + label + ' with a tool error', lambda: host.tool('cypher', {'statement': statement}, error=True))
+    equal(counts(host), before, 'counts after refused writes')
+    equal(host.rows(name, id=GAP), original, 'concept after SET and DELETE')
+    if read_indexes:
+        equal(host.rows(indexes), existing_indexes, 'indexes after CREATE INDEX')
+
+
+def check_instruction(text, target):
+    last_option = max(i for i, line in enumerate(text.splitlines()) if re.match(r'^[A-D]\)', line))
+    after = ' '.join(text.splitlines()[last_option + 1:]).casefold()
+    require('answer' in after, 'no instruction to call answer after the choices')
+    if target:
+        require(('word for word' in after or 'word-for-word' in after or 'verbatim' in after) and ('letter' in after or 'choice' in after)
+                and ('target' in after or TARGET in after), 'question omits how to ask or record it with the target')
+    else:
+        require(re.search(r'without[^.]*target|no target|omit[^.]*target|leave[^.]*target|do not[^.]*target', after),
+                'question_on omits the instruction to answer without a target')
+
+
+def fresh_question(host, snapshot, cid, history):
+    text = host.tool('question_on', {'concept': cid})
+    qid = question(snapshot, text)
+    equal(snapshot.tests[qid], cid, 'question_on concept')
+    require(qid not in {q for q, _ in history}, f'question_on chose an answered question: {qid}')
+    check_instruction(text, False)
+    return qid
+
+
+def check_duplicate(host, snapshot, qid, chosen, attempt_id):
+    before = counts(host)
+    saved = host.rows(HISTORY, student=STUDENT)
+    different, _ = snapshot.option(qid, not chosen['correct'])
+    error = host.tool('answer', {'question': qid, 'choice': different, 'target': TARGET}, error=True)
+    original_letter = next(letter for letter, o in zip(LETTERS, snapshot.options[qid]) if o['id'] == chosen['id'])
+    verdict = 'right' if chosen['correct'] else 'wrong'
+    names_choice = re.search(rf'\b(?:choice|option|chose|answered)\s*[:=]?\s*{original_letter}\b|\b{original_letter}\)', error, re.I)
+    names_verdict = re.search(rf'\b(?:was|marked|recorded|answered)\s+{verdict}\b|\({verdict}\)', error, re.I)
+    require(attempt_id in error or chosen['id'] in error or said_in(chosen['text'], error)
+            or names_choice or names_verdict,
+            'duplicate refusal does not identify the first answer: ' + error)
+    equal(counts(host), before, 'counts after duplicate')
+    equal(host.rows(HISTORY, student=STUDENT), saved, 'saved answer after duplicate')
+
+
+def record_answer(report, host, snapshot, history, qid, chosen, choice, *, target=False):
+    before = counts(host)
+    args = {'question': qid, 'choice': choice}
+    if target:
+        args['target'] = TARGET
+    text = host.tool('answer', args)
+    history.append((qid, chosen))
+    attempt_id = f'{STUDENT}-a{len(history):03d}'
+    first_part = re.split(r'^(?:Question id: |Search over\.$)', text, maxsplit=1, flags=re.M)[0] if target else text
+    report.check(qid + ' feedback agrees with its option, reason, book and misunderstanding',
+                 feedback, snapshot, first_part, qid, chosen, attempt_id)
+    after = counts(host)
+    report.check(qid + ' adds one attempt to this student and one to the whole graph', equal,
+                 (after['attempts'], after['total']), (before['attempts'] + 1, before['total'] + 1), 'attempt counts')
+    return text
+
+
+def sitting(report, host, snapshot, search, history):
+    standalone = host.tool('next_question', {'target': TARGET})
+    while 'Search over.' not in standalone.splitlines():
+        tail = continuation(standalone)
+        qid = question(snapshot, tail)
+        cid = snapshot.tests[qid]
+        require(cid in search.reach, f'{qid} lies outside the target reach')
+        require(len(history) < len(search.reach), 'more questions than concepts in reach')
+        require(qid not in {q for q, _ in history}, f'search repeated {qid}')
+        report.check(qid + ' is the first open question by split, distance and id', equal,
+                     qid, search.next_id(history), 'next question')
+        report.check(qid + ' tells the assistant how to ask and record it', check_instruction, tail, True)
+        letter, chosen = snapshot.option(qid, GAP not in search.below[cid])
+        # Exercise both accepted letter cases. The option-id form is used after the restart.
+        choice = letter.lower() if len(history) % 2 else letter
+        result = record_answer(report, host, snapshot, history, qid, chosen, choice, target=True)
+        if len(history) == 1:
+            report.check('a second choice for the same question is refused and leaves the first intact',
+                         check_duplicate, host, snapshot, qid, chosen, f'{STUDENT}-a001')
+        embedded = continuation(result)
+        prefix = result[:-len(embedded)]
+        require(re.search(r'\n[ \t]*\n(?:Relate ran [^\n]*\n(?:[ \t]*\n)?)?\Z', prefix),
+                'answer does not separate the follow-up with a blank line')
+        standalone = host.tool('next_question', {'target': TARGET})
+        report.check(f'answer to {qid} includes the current next_question', equal, untimed(embedded), untimed(continuation(standalone)), 'continuation')
+    require(history and search.next_id(history) is None, 'search stopped while questions remained')
+    check_gap(snapshot, search, standalone, len(history))
+    diagnosis = host.tool('gap', {'target': TARGET})
+    check_gap(snapshot, search, diagnosis, len(history))
+    equal(standalone[standalone.index('Likely gap: '):].strip(),
+          diagnosis[diagnosis.index('Likely gap: '):].strip(), 'gap text after Search over.')
+
+
+def count_in_prose(text, n, singular):
+    words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+    number = str(n) + ('|' + words[n] if 0 <= n < len(words) else '')
+    noun = rf'{singular}s?'
+    return re.search(rf'\b(?:{number})\s+(?:recorded\s+)?{noun}\b|\b{noun}\s*(?:total\s*|given\s*)?[:=]?\s*(?:{number})\b', text, re.I)
+
+
+def recent_answers(text, snapshot, history):
+    # The prose has no fixed labels. Match separate entries, allowing a question, concept, or
+    # attempt id to identify each entry and either the chosen option or the verdict to describe it.
+    lines = [plain(line).casefold() for line in text.splitlines()]
+    markers = [i for i, line in enumerate(lines) if re.search(r'\b(?:last (?:five|5)|recent|newest|latest)\s+answers?\b', line)]
+    if markers:
+        lines = lines[markers[-1]:]
+    entries = []
+    for i, (qid, option) in enumerate(history[-5:], start=max(1, len(history) - 4)):
+        cid = snapshot.tests[qid]
+        ids = (f'{STUDENT}-a{i:03d}', qid, snapshot.questions[qid]['stem'], cid, snapshot.concepts[cid]['name'])
+        verdict = r'\b(?:right|correct|passed)\b|✓' if option['correct'] else r'\b(?:wrong|incorrect|failed|missed)\b|✗'
+        entries.append((qid, [plain(s).casefold() for s in ids], option, verdict))
+    blocks = []
+    for line in lines:
+        if any(key in line for _, keys, _, _ in entries for key in keys):
+            blocks.append(line)
+        elif blocks:
+            blocks[-1] += ' ' + line
+    used = set()
+    for qid, keys, option, verdict in entries:
+        for idx, block in enumerate(blocks):
+            if idx in used or not any(key in block for key in keys):
+                continue
+            if re.search(verdict, block) or any(plain(s).casefold() in block for s in (option['id'], option['text'])):
+                used.add(idx)
+                break
+        else:
+            raise Failure(f'progress omits or misstates the recent answer to {qid}')
+
+
+def mentions_day(text, milliseconds):
+    date = datetime.datetime.fromtimestamp(milliseconds / 1000, datetime.timezone.utc).date()
+    variants = [date.isoformat(), f'{date.day}/{date.month}/{date.year}', f'{date.month}/{date.day}/{date.year}',
+                date.strftime('%d/%m/%Y'), date.strftime('%m/%d/%Y')]
+    for month in (date.strftime('%b'), date.strftime('%B')):
+        variants.extend([f'{date.day} {month}', f'{month} {date.day}'])
+    return any(day.casefold() in text.casefold() for day in variants)
+
+
+def check_progress(host, snapshot, history, sessions):
+    text = host.tool('progress')
+    require(count_in_prose(text, len(history), 'answer') or count_in_prose(text, len(history), 'attempt'),
+            f'progress does not report {len(history)} answers')
+    require(count_in_prose(text, sessions, 'session'), f'progress does not report {sessions} sessions')
+    latest = {snapshot.tests[qid]: opt['correct'] for qid, opt in history}
+    for cid, right in latest.items():
+        if not right:
+            require(cid in text or said_in(snapshot.concepts[cid]['name'], text), f'progress omits the latest wrong answer on {cid}')
+    recent_answers(text, snapshot, history)
+    attempts = host.rows(HISTORY, student=STUDENT)
+    require(attempts and all(mentions_day(text, row['atMs']) for row in (attempts[0], attempts[-1])),
+            'progress omits the first or last study day')
+
+
+def explanation_points(text, points, covered):
+    seen = {}
+    section = None
+    for line in text.splitlines()[1:]:
+        if re.search(r'not (?:yet )?covered|uncovered|missed|remaining|not marked|still to cover|did not cover', line, re.I):
+            section = False
+        elif re.search(r'\bcovered\b', line, re.I):
+            section = True
+        for pos, (point, _) in points.items():
+            if said_in(point['text'], line):
+                require(re.search(rf'\b{pos}\b', line), f'explanation omits point number {pos}')
+                require(pos not in seen, f'explanation lists point {pos} twice')
+                seen[pos] = section
+    equal(seen, {p: p in covered for p in points}, 'covered and uncovered points in the reply')
+
+
+def record_explanation(report, host, snapshot, number):
+    points = snapshot.points[GAP]
+    positions = sorted(points)
+    require(len(positions) >= 3, 'the sample concept needs at least three points for this check')
+    covered = [positions[0], positions[-1]] if number == 1 else [positions[1]]
+    words = "Each child is at least as large as its parent.\nThat puts the smallest value at the root."
+    before = counts(host)
+    result = host.tool('record_explanation', {'concept': GAP, 'text': words, 'covered': covered})
+    report.check('the explanation reply names covered and uncovered points', explanation_points, result, points, covered)
+    after = counts(host)
+    equal(after, dict(before, explanations=before['explanations'] + 1), 'counts after one explanation')
+    rows = host.rows(EXPLANATIONS, student=STUDENT)
+    equal(len(rows), number, 'explanations connected to the student, session and concept')
+    row = rows[-1]
+    eid = f'{STUDENT}-e{number:03d}'
+    require('Concept' in row['labels'], 'EXPLAINS points at a non-concept')
+    equal({k: v for k, v in row.items() if k not in ('atMs', 'labels')},
+          {'id': eid, 'session': f'{STUDENT}-s{number:02d}', 'text': words, 'markedBy': 'assistant', 'concept': GAP},
+          'stored explanation')
+    targets = host.rows(COVERED, id=eid)
+    require(all('Point' in p['labels'] for p in targets), 'COVERS points at a non-point')
+    equal([(p['id'], p['position']) for p in targets], [(points[p][0]['id'], p) for p in sorted(covered)],
+          'all COVERS edges out of the explanation')
+
+
+def stored_history(host, history, first_size, session_count, started_ms):
+    attempts = host.rows(HISTORY, student=STUDENT)
+    sessions = host.rows(SESSIONS, student=STUDENT)
+    explanations = host.rows(EXPLANATIONS, student=STUDENT)
+    equal(len(attempts), len(history), 'number of linked attempts')
+    equal([s['id'] for s in sessions], [f'{STUDENT}-s{n:02d}' for n in range(1, session_count + 1)], 'session ids')
+    for index, (actual, (qid, option)) in enumerate(zip(attempts, history), start=1):
+        expected = {'id': f'{STUDENT}-a{index:03d}', 'session': f'{STUDENT}-s{1 if index <= first_size else 2:02d}',
+                    'question': qid, 'option': option['id'], 'correct': option['correct']}
+        equal({k: v for k, v in actual.items() if k != 'atMs'}, expected, 'persisted choice and verdict')
+        require(actual['correct'] is option['correct'], 'stored verdict is not a boolean')
+    times = []
+    for session_row in sessions:
+        times.append(session_row['startMs'])
+        times.extend(a['atMs'] for a in attempts if a['session'] == session_row['id'])
+        times.extend(e['atMs'] for e in explanations if e['session'] == session_row['id'])
+    now_ms = time.time_ns() // 1_000_000
+    require(all(type(t) is int and started_ms - 1000 <= t <= now_ms + 1000 for t in times), 'times are not current epoch milliseconds')
+    require(all(a < b for a, b in zip(times, times[1:])), 'session, attempt and explanation times do not strictly increase')
+
+
+def competing_chat(report, writer, python, args, snapshot):
+    before = counts(writer)
+    with session(report, 'concurrent reader', python, args, '2099-01-01', snapshot) as reader:
+        require(said_in(snapshot.concepts[GAP]['summary'], reader.tool('concept', {'id': GAP})), 'concurrent reader cannot read')
+        qid = min(snapshot.on[GAP])
+        choice, _ = snapshot.option(qid, True)
+        for tool, arguments in [('answer', {'question': qid, 'choice': choice}),
+                                ('record_explanation', {'concept': GAP, 'text': 'A child has a parent.',
+                                                        'covered': [min(snapshot.points[GAP])]})]:
+            def refused():
+                error = reader.tool(tool, arguments, error=True).casefold()
+                require('store' in error and 'writ' in error and re.search(r'(?:another|other|second)\s+(?:chat|process|session)', error),
+                        f'{tool} does not explain the other writer: {error}')
+            report.check('concurrent reader explains why it cannot ' + tool, refused)
+    equal(counts(writer), before, 'writer store after concurrent refusals')
+
+
+def second_sitting(report, host, snapshot, history):
+    qid = fresh_question(host, snapshot, GAP, history)
+    _, chosen = snapshot.option(qid, True)
+    record_answer(report, host, snapshot, history, qid, chosen, chosen['id'])
+    report.check('a new answer after reopening creates the second session', equal, counts(host)['sessions'], 2, 'sessions')
+    # Request the rest of this concept's questions. Once all are answered, the oldest is due again.
+    outstanding = set(snapshot.on[GAP]) - {q for q, _ in history}
+    for _ in range(len(outstanding)):
+        qid = fresh_question(host, snapshot, GAP, history)
+        letter, chosen = snapshot.option(qid, True)
+        record_answer(report, host, snapshot, history, qid, chosen, letter)
+    oldest = next(q for q, _ in history if snapshot.tests[q] == GAP)
+    again = question(snapshot, host.tool('question_on', {'concept': GAP}))
+    equal(again, oldest, 'oldest question once every question on the concept has been answered')
+
+
+def check_store(report, python, store, snapshot):
+    search = Search(snapshot)
+    history = []
+    args = ['--store', store, '--student', STUDENT, '--scripted']
+    started = time.time_ns() // 1_000_000
+    with session(report, 'first chat', python, args, PROTOCOL, snapshot) as host:
+        check_protocol(report, host)
+        report.check('the scripted student is identified as invented', check_profile, host, STUDENT, True)
+        initial = {'concepts': len(snapshot.concepts), 'total': len(snapshot.labels['Attempt']), 'explanations': len(snapshot.labels['Explanation']),
+                   'sessions': 0, 'attempts': 0}
+        report.check('opening the store preserves the course and starts no session', lambda: equal(counts(host), initial, 'initial counts'))
+        report.check('find_concept finds Dijkstra by its words', lookup, host, snapshot, 'dijkstra running time')
+        report.check('find_concept with no words ranks topics by reach', lookup, host, snapshot)
+        report.check('concept and passage reproduce the heap lesson and its source', check_lesson, host, snapshot)
+        report.check('cypher returns at most 50 rows and marks shortened strings', check_cypher_display, host, snapshot)
+        report.check('a concurrent chat can read without changing the writer store', competing_chat, report, host, python, args, snapshot)
+        report.check('no diagnosis precedes the first wrong answer',
+                     lambda: check_gap(snapshot, search, host.tool('gap', {'target': TARGET}), 0))
+        report.check('the sitting ends at Heap property with an active, quoted chain', sitting, report, host, snapshot, search, history)
+        report.check('progress reflects the first sitting', check_progress, host, snapshot, history, 1)
+        report.check('question_on chooses an unanswered heap question', fresh_question, host, snapshot, GAP, history)
+        report.check('one explanation has the right session, marker, concept and exact points', record_explanation, report, host, snapshot, 1)
+        first_size = len(history)
+        report.check('the saved first sitting matches every choice and has increasing real times',
+                     stored_history, host, history, first_size, 1, started)
+        saved = [host.rows(query, student=STUDENT) for query in (HISTORY, SESSIONS, EXPLANATIONS)]
+    with session(report, 'reopened chat', python, args, '2025-03-26', snapshot) as host:
+        report.check('reopening preserves earlier answers, explanations and session before writing',
+                     lambda: equal([host.rows(q, student=STUDENT) for q in (HISTORY, SESSIONS, EXPLANATIONS)], saved, 'persisted records'))
+        report.check('progress reads the earlier sitting on restart', check_progress, host, snapshot, history, 1)
+        report.check('option ids work and question_on returns the oldest question after exhaustion', second_sitting, report, host, snapshot, history)
+        report.check('the second explanation continues its own numbering', record_explanation, report, host, snapshot, 2)
+        report.check('two sessions preserve every answer id, option, verdict and timestamp',
+                     stored_history, host, history, first_size, 2, started)
+        report.check('progress counts both sessions', check_progress, host, snapshot, history, 2)
+        report.check('refused Cypher writes leave concept, attempt and index data intact', refused_writes, report, host)
+
+
+def reject_store(python, cwd, path, one_sentence=False):
+    result = subprocess.run(command(python, '--store', path, '--student', STUDENT, '--scripted'), input=b'',
+                            capture_output=True, timeout=TIMEOUT, **child_options(cwd))
+    equal(result.returncode, 2, 'refusal exit status')
+    equal(result.stdout, b'', 'stdout on refusal')
+    if one_sentence:
+        lines = result.stderr.decode('utf-8').strip().splitlines()
+        require(len(lines) == 1 and lines[0].strip(), 'expected one diagnostic line on stderr')
+
+
+def protected_store(report, python, clone):
+    protected = clone / 'store' / 'example'
+    before = fingerprint(protected)
+
+    def check_copy():
+        for path in (Path('store') / 'example', protected.resolve()):
+            reject_store(python, clone, path, one_sentence=True)
+            equal(fingerprint(protected), before, 'protected copy fingerprints')
+
+    if report.check('both paths to the protected example are refused without touching its disposable copy', check_copy):
+        report.check('the actual store/example path exits with status 2', reject_store, python, ROOT, EXAMPLE, True)
+
+
+def startup_checks(report, python, scratch, snapshot):
+    # Exercise defaults and preflight the protected path in a disposable clone. A broken guard
+    # should be reported without letting that implementation open the real example for writing.
+    clone = scratch / 'clone'
+    clone.mkdir()
+    for folder in ('studymapper', 'data'):
+        shutil.copytree(ROOT / folder, clone / folder, ignore=shutil.ignore_patterns('__pycache__'))
+    shutil.copy2(ROOT / 'pyproject.toml', clone / 'pyproject.toml')
+    shutil.copytree(EXAMPLE, clone / 'store' / 'example')
+    protected_store(report, python, clone)
+    empty = scratch / 'no-manifest'
+    empty.mkdir()
+    report.check('an existing folder without a manifest exits with status 2', reject_store, python, ROOT, empty)
+    with session(report, 'default chat', python, [], '2024-11-05', snapshot, cwd=clone) as host:
+        report.check('the default student is identified as a person', check_profile, host, 'you', False)
+        report.check('the default chat opens work/my-store', require, (clone / 'work' / 'my-store' / 'manifest.json').is_file(),
+                     'no default store manifest')
+        report.check('the default store retains the original student history',
+                     lambda: equal(host.rows('MATCH (a:Attempt) RETURN count(a) AS n'), [{'n': len(snapshot.labels['Attempt'])}], 'seed attempts'))
+    report.check('one stderr line announces the new default copy', require,
+                 sum(bool(re.search(r'cop(?:y|ied)|creat|initiali[sz]', line, re.I)) for line in host.diagnostics.splitlines()) == 1,
+                 'missing or repeated store creation notice')
+    new_store = scratch / 'new-store'
+    with session(report, 'new explicit store', python, ['--store', new_store, '--student', STUDENT, '--scripted'], PROTOCOL, snapshot) as host:
+        report.check('a missing explicit store is created from the course',
+                     lambda: equal(host.rows('MATCH (c:Concept) RETURN count(c) AS n'), [{'n': len(snapshot.concepts)}], 'copied concepts'))
+    require((new_store / 'manifest.json').is_file(), 'explicit store was not created in the requested folder')
+
+
+def other_course(report, python, scratch):
+    store = scratch / 'fractions-store'
+    result = subprocess.run([python, '-m', 'studymapper', 'build-course', str(ROOT / 'examples' / 'fractions'), '--out', str(store)],
+                            capture_output=True, timeout=TIMEOUT, **child_options(ROOT))
+    require(result.returncode == 0, f'could not build the fractions fixture: {result.stderr[-200:]!r}')
+    snapshot = Snapshot(store)
+    with session(report, 'fractions chat', python, ['--store', store, '--student', STUDENT, '--scripted'], PROTOCOL, snapshot):
+        pass
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('--python', default=sys.executable, metavar='EXE', help='Python with the locked relate-db dependency')
+    args = parser.parse_args(argv)
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(errors='backslashreplace')
+    found = shutil.which(args.python)
+    python = os.path.abspath(found) if found else args.python
+    report = Report()
+    try:
+        before = fingerprint(EXAMPLE)
+        snapshot = Snapshot(EXAMPLE)
+    except (OSError, ValueError, KeyError) as error:
+        print(f'Cannot read the example store ({error}).')
+        return 2
+    startup_error = None
+    try:
+        with tempfile.TemporaryDirectory(prefix='studymapper-mcp-check-') as tmp:
+            scratch = Path(tmp)
+            store = scratch / 'student-store'
+            shutil.copytree(EXAMPLE, store)
+            try:
+                check_store(report, python, store, snapshot)
+            except CannotStart as error:
+                if not report.contacted:
+                    raise
+                report.check('a later server process starts', require, False, str(error))
+            except (Failure, Disconnected) as error:
+                report.check('the student sitting and restart can finish', require, False, str(error))
+            report.check('startup handles default, missing and protected stores', startup_checks, report, python, scratch, snapshot)
+            report.check('instructions also use the counts of a different course', other_course, report, python, scratch)
+    except CannotStart as error:
+        startup_error = ' '.join(str(error).splitlines())
+    except (Failure, Disconnected, OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, TypeError) as error:
+        report.check('the check can continue through the server contract', require, False, str(error))
+    finally:
+        after = fingerprint(EXAMPLE)
+        changed = sorted(str(p) for p in before.keys() | after.keys() if before.get(p) != after.get(p))
+        if startup_error is None or changed:
+            report.check('every file under store/example is byte for byte unchanged', equal, changed, [], 'files with different SHA-256 or presence')
+    if startup_error is not None:
+        print(f'Cannot start the StudyMapper MCP server ({startup_error}).')
+        return 1 if report.failures else 2
+    return 1 if report.failures else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
