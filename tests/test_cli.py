@@ -9,6 +9,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -321,6 +322,35 @@ class SentenceNotTracebackTest(unittest.TestCase):
         with mock.patch.object(cli, "cmd_demo", side_effect=ModuleNotFoundError("No module named 'x'", name="x")):
             with self.assertRaises(ModuleNotFoundError):
                 said("demo")
+
+
+class PipedOutputTest(unittest.TestCase):
+    """The commands with their output going into a pipe, as `... | head`, a file or another program takes it."""
+
+    def start(self, *argv):
+        env = {name: value for name, value in os.environ.items() if name != "PYTHONUNBUFFERED"}
+        child = subprocess.Popen([sys.executable, "-m", "studymapper", *argv], cwd=str(REPO_DIR), env=env,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.addCleanup(lambda: (child.kill(), child.wait(timeout=30), child.stdout.close(), child.stderr.close()))
+        return child
+
+    def test_a_reader_that_has_gone_gets_no_complaint(self):
+        """`demo | head -n 3` ended in "Exception ignored ... OSError" (BrokenPipeError off Windows), exit 120."""
+        child = self.start("demo")
+        child.stdout.close()  # gone before the first line is printed
+        err = child.stderr.read().decode("utf-8")
+        self.assertEqual((err, child.wait(timeout=60)), ("", 1))
+
+    def test_serve_gives_its_address_at_once_through_a_pipe(self):
+        """It used to sit in Python's buffer until the server was stopped."""
+        child = self.start("serve", "--no-open", "--port", "0")
+        watch = threading.Timer(60, child.kill)  # so that a line that never comes fails the test, and does not hang it
+        watch.start()
+        try:
+            first = child.stdout.readline().decode("utf-8")
+        finally:
+            watch.cancel()
+        self.assertRegex(first, r"^StudyMapper is on http://127\.0\.0\.1:\d+/\s*$")
 
 
 class ServePortTest(unittest.TestCase):

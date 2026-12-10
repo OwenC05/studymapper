@@ -389,8 +389,41 @@ def main(argv: Optional[List[str]] = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure") and (stream.encoding or "").lower() not in ("utf-8", "utf8"):
             stream.reconfigure(encoding="utf-8", errors="replace")
+    # Through a pipe or into a file, Python keeps what is printed until there is a block of it. Then `serve`
+    # showed no address until it was stopped. Each line now goes out as it is printed.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(line_buffering=True)
 
-    given = list(sys.argv[1:] if argv is None else argv)
+    try:
+        code = _run(list(sys.argv[1:] if argv is None else argv))
+        sys.stdout.flush()
+        return code
+    except OSError as error:
+        if not _reader_left(error):
+            raise
+        # `... | head -n 3` has read what it wanted and gone. Nothing is wrong, and there is nobody to tell:
+        # send the rest nowhere, so that Python's own last flush does not complain either.
+        try:
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        except (OSError, ValueError):
+            pass
+        return 1
+
+
+def _reader_left(error: OSError) -> bool:
+    """Whether the error is that whatever read this command's output has stopped reading."""
+    if isinstance(error, BrokenPipeError):
+        return True
+    if os.name == "nt" and error.errno == errno.EINVAL:  # what Windows gives for a write to a closed pipe
+        try:
+            sys.stdout.flush()  # still fails if standard output is the pipe that closed
+        except OSError:
+            return True
+    return False
+
+
+def _run(given: List[str]) -> int:
+    """Run the command the arguments name."""
     if given and given[0] == "help":  # `help` and `help serve`, for --help and `serve --help`
         given = given[1:] + ["--help"]
     parser, names = _parser()
