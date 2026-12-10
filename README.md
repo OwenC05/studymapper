@@ -5,7 +5,7 @@ Maps what a student has shown they understand, then relates each wrong answer to
 
 ![The page's first screen: a scripted student's wrong answer on Dijkstra's running time, traced two links back through BinaryHeap to the heap property, which one Cypher query names the likely gap after weighing 31 concepts.](docs/trace-view.png)
 
-[Relate](https://relatedb.ai/), Neo4j's embedded graph database, holds a course, its questions and a student's answers as one graph, and one Cypher query walks it backwards from a wrong answer to the likely gap, with the textbook's words on every link.
+[Relate](https://relatedb.ai/), Neo4j's embedded graph database, holds a course, its questions and a student's answers as one graph, and one Cypher query walks back from a wrong answer through the ideas it rests on and ranks them by the student's other answers, with the textbook's words on every link.
 
 ## Setup and run
 You need git and [uv](https://docs.astral.sh/uv/), which fetches Python if none is installed; no key, account or server.
@@ -16,7 +16,7 @@ cd studymapper
 uv run --locked python -m studymapper demo
 ```
 
-`demo` prints that trace for Sam. Sam is an invented student: a script wrote every answer. A model drew the map and wrote the questions, and models, not a person, checked a sample of its links ([limits](#limitations)).
+`demo` prints that trace for Sam, an invented student whose answers come from a seeded script. A model drew the map and wrote the questions. [How the links were checked](#checking-the-map).
 
 ```sh
 uv run --locked python -m studymapper serve
@@ -30,7 +30,7 @@ uv run --locked python -m unittest
 The first screen plays the trace of Sam's last wrong answer, from the real store. **Find your own gap** asks you a few questions on a topic you pick; a Cypher query chooses each one to halve what is left, the way `git bisect` does. Then come the map of 117 concepts and the trace's one query, run by Relate in the tab. **Look closer** opens six more, one click each: the full trace (cut a link and it runs again), the study loop as Sam ([a round](docs/study-loop.md), [screenshot](docs/study-loop.png)), how the map was made, how it was checked, a Cypher console and common questions.
 
 ## Use case
-A student who gets a Dijkstra question wrong may not have a Dijkstra problem: the gap can sit a step or two back, in what a priority queue does or what a heap keeps true. A textbook says what comes before what only through the order of its chapters. StudyMapper maps which earlier concepts each concept relies on, and keeps with every link a quote from the passage it was drawn from. With the student's answers on the same graph, a wrong answer becomes a walk back along those links, up to four, to the concept the answers count most against.
+A student who gets a Dijkstra question wrong may not have a Dijkstra problem: the gap can sit a step or two back, in what a priority queue does or what a heap keeps true. A textbook says what comes before what in the order of its chapters and in passing remarks, never as a map. StudyMapper maps which earlier concepts each concept relies on, and keeps with every link a quote from the passage it was drawn from. With the student's answers on the same graph, a wrong answer becomes a walk back along those links, up to four, to the concept the answers count most against.
 
 The relationships that matter: a concept requires earlier concepts, a question tests one, each wrong option shows a misunderstanding about one, and an attempt chooses an option at a time. The course is graphs and their data structures, from *Open Data Structures* by Pat Morin and *Algorithms* by Jeff Erickson ([ATTRIBUTION.md](ATTRIBUTION.md)).
 
@@ -60,7 +60,7 @@ MATCH path = ALL SHORTEST (start)((a:Concept)-[:REQUIRES {status: 'active'}]->(b
 - `ALL SHORTEST`, then the first chain in id order, so the answer never depends on the order the store was written in. For Sam's last wrong answer it reaches 31 concepts and names the heap property, two links back.
 - A second quantified path looks ahead to the concepts that need each one reached, a `COLLECT {}` subquery reads the student's answers once, and a `CASE` gives the verdict: a suspect has at least three more answers against it than for it. The query's header has the whole rule.
 - In the browser: the page runs `@relate/relate-wasm` 1.5.0 in a Web Worker of the tab, with no server behind it, and CI checks in WebKit that its queries give the Python client's exact rows.
-- Why a graph: the answer is a chain from the question just missed to an earlier concept, with a quote at each step, and one path pattern finds it. A count cannot give the chain. At finding the gap alone, the benchmark does not show that real students need the walk ([below](#how-well-it-finds-a-gap)).
+- One path pattern returns the chain from the question just missed to an earlier concept, with a quote at each step. A count cannot give the chain.
 - Version: 1.5.0, pinned in `pyproject.toml`, `uv.lock` and `requirements.txt`. Run by hand on 10 December with `relate-db` 1.6.0, the demo printed the same trace, the unit tests passed and the store was unchanged.
 
 ## Where the data lives
@@ -69,34 +69,24 @@ MATCH path = ALL SHORTEST (start)((a:Concept)-[:REQUIRES {status: 'active'}]->(b
 - `studymapper/queries/`: the named queries, one Cypher file each (shorter statements are written where they run). `studymapper/web/static/`: the page.
 
 ## How well it finds a gap
-`benchmark` makes 53 invented students, each with one gap planted two or three links before the question they last got wrong. The trace finds the planted gap for 40 of 53 students (75%, 62% to 85%). Its threshold and its ranking were chosen after the first run of this benchmark, which found 35.
+`benchmark` checks whether the first concept a method names is a planted gap. Both scripts made their students from the map the trace reads. The count uses the misunderstandings behind each wrong answer.
 
-| Method | Found | First or second | No gap, accused | Cut off, accused |
-|---|---|---|---|---|
-| The trace | 40 of 53 | 47 of 53 | 7 of 53 | 5 of 53 |
-| Count of misunderstandings | 35 of 53 | not measured | 21 of 53 | 9 of 53 |
-| Most wrong answers | 21 of 53 | not measured | 5 of 53 | 0 of 53 |
-| Text search, then the record | 4 of 53 | not measured | 1 of 53 | 0 of 53 |
+| Simulation | The trace | Count of misunderstandings |
+|---|---|---|
+| First student model | 40 of 53 | 35 of 53 |
+| Independent student model | 31 of 100 | 47 of 100 |
 
-"No gap" counts students who have none but are named one; "cut off", students named one although their record stops before the first answer for or against their gap. The trace finds 5 more gaps than the count of misunderstandings and accuses fewer students who have none; the other two methods accuse fewer still, and find far fewer gaps.
-
-Read that lead with care. It comes entirely from the trace's ranking, which looks at the answers on the concepts built on a suspect, and the script that makes the students makes the concepts after a gap go wrong more often, which is exactly what that ranking looks for ([how the rule was chosen](docs/benchmark.md#how-the-rule-was-chosen)). The walk gains most when a student has two gaps and only one is behind the question ([the cases added later](docs/benchmark.md#cases-added-after-the-first-result)).
-
-On 100 students from a second model, written by a different AI coding tool from a brief that held only the course data and the task, the trace found fewer gaps than the count of misunderstandings (31 against 47; 44 against 52 on a held-back seed): it named nothing at least three times as often ([details](docs/benchmark.md#a-second-student-model-written-separately)).
-
-A script made the students from the map the trace reads, so none of this is an estimate for real ones ([method, intervals, controls and every candidate](docs/benchmark.md)).
+The trace's threshold and ranking were chosen after the first run. The first script makes students miss more questions on concepts that depend on their gap, the pattern the ranking uses. A different AI coding tool wrote the second simulation, where the count found more gaps than the trace. No real student has tried StudyMapper, so neither result estimates how often it finds a learner's gap. [Method, intervals and full results](docs/benchmark.md).
 
 ## Checking the map
 Code keeps a concept, link or relation only when its quote is in the passage it names, word for word. Whether a link is right was put to three Claude models on random samples, the majority deciding. These are models' checks, not a person's, and a Claude model also proposed the links.
 
-In the latest sample 74 of the 80 links were judged right (92%), though for 24 of those 74 at least one reviewer was not sure. Of the 373 links in the store, 103 have been checked; the 7 whose latest verdict is wrong stay in the store, marked rejected, so the trace back does not follow them. The other 270 links are unchecked, the two on Sam's chain among them, and no person or second model has checked the questions. [Samples, recall check and the rest](docs/checking-the-map.md).
+In the latest sample 74 of the 80 links were judged right (92%), though for 24 of those 74 at least one reviewer was not sure. Of the 373 links in the store, 103 have been checked; the 7 whose latest verdict is wrong stay in the store, marked rejected, so the trace back does not follow them. The other 270 links are unchecked, including both on Sam's chain. The questions as a set have had no independent review. [Samples, recall check and the rest](docs/checking-the-map.md).
 
 ## Limitations
 - One course in the page, on graphs and data structures; a course you write by hand runs from the command line only.
-- One invented student. No real student has used it.
 - Nothing keeps your own answers but your browser: the published page keeps them there, where the browser allows it, `serve` writes none, and `find-gap` writes to a temporary copy that it removes.
-- Links are checked by models only, and 270 of the 373 not at all.
-- The walk's lead over a count of misunderstandings (40 against 35 on the benchmark's main case) comes from a ranking chosen after the first run, on invented students whose script feeds it. Without that ranking the two are level.
+- A link records what these two textbooks rely on. “Tree terminology needs Binary tree” comes from a passage in *Open Data Structures* that defines depth using a binary tree. Nodes have depth in any rooted tree.
 - With no gap planted, the trace still names one for 7 of 53 students.
 - No comparison with a model given the textbook has been run.
 - The diagnosis rests on the whole record, not on the answer it starts from: the trace from `sam-a224`, a right answer to the same question, also names the heap property.
@@ -123,7 +113,7 @@ work/relate-cli/relate serve --mcp stdio --database store/example --read-only
 [docs/ask-the-store.md](docs/ask-the-store.md) has the checked install steps for `relate` 1.5.0, the line for Claude Code, and three questions with their answers, also as plain `relate query` commands. `python3 -I tools/check_mcp.py` asks them as a host would, tries writes and checks that the store is unchanged; CI runs it on Ubuntu and macOS.
 
 ## AI use
-`extract` asks the Anthropic API (`claude-opus-5-5`) for the concepts, links and other relations; `.env.example` says where your key goes. The same model wrote the questions and key points through `studymapper/questions.py`, in one run on 7 December 2026; no command here runs that step. Its answers are recorded in the repository, so only `extract` needs a key. No model runs in the page or the demo, and Sam's answers come from a seeded script. Three Claude models run with Claude Code checked the links, and Claude Code helped write the code, the page and these documents. Parts of the last round were written with a second AI coding tool, OpenAI's Codex: the second student model, the independent test of the trace, the `context` command, and the hand-written course commands with their example course.
+`extract` asks the Anthropic API (`claude-opus-5-5`) for the concepts, links and other relations; `.env.example` says where your key goes. The same model wrote the questions and key points through `studymapper/questions.py` in one run on 7 December 2026. Its answers are recorded in the repository, with one question's wording corrected on 10 December 2026 after a model reviewing the page found that its marked answer did not fit it. No command here runs the question-writing step. Only `extract` needs a key. No model runs in the page or the demo. The link reviewers ran in Claude Code, which also helped write the code, the page and these documents. Parts of the last round were written with a second AI coding tool, OpenAI's Codex: the second student model, the independent test of the trace, the `context` command, and the hand-written course commands with their example course.
 
 ## Licence
 MIT, see [LICENSE](LICENSE). The course text keeps its own licences, see [ATTRIBUTION.md](ATTRIBUTION.md). The page's fonts, Onest and JetBrains Mono, are under the SIL Open Font Licence; Cytoscape.js and the tasteskill design kit (by Leonxlnx) are under the MIT licence. Their licence texts are next to them in `studymapper/web/static/` (`fonts/`, `vendor/` and `assets/`).
