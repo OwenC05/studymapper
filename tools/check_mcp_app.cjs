@@ -13,7 +13,9 @@
 // specification says and sends only its methods; it reports its height and the frame follows; a question card at
 // 640 px is under 360 px tall; a click on B sends "B" to the chat with ui/message, marks B and disables the
 // buttons, then says what to do whether the host sent B, put it in the message box or dropped it, never that it
-// was sent; a refused message says "Type B in the chat."; a letter key chooses too; a wrong answer shows only
+// was sent; a press on a button that came under a still pointer sends nothing and takes no focus, while one after
+// the mouse moves onto it sends; a refused message says "Type B in the chat."; a letter key chooses too, but only
+// while a button has the focus; a wrong answer shows only
 // "Wrong" with the rest closed, then the next question; the gap draws the chain from the topic back to Heap
 // property with a quote on each link, and "Teach me this" sends its sentence; progress shows the search and what
 // the graph says now; every card ends with the result's first line; what the view cannot read is shown as plain
@@ -237,6 +239,29 @@ async function main() {
   const after = await inView(() => [...document.querySelectorAll("button.option")].map((b) => [b.disabled, b.classList.contains("chosen")]));
   check(after.every(([d]) => d) && after.map(([, c]) => c).join() === "false,true,false,false", "B is marked and every button disabled");
 
+  console.log("A press on a button that came under a still pointer, as when the chat scrolls on while Claude replies");
+  const bBox = await frame.locator('button.option[data-letter="B"]').boundingBox();
+  s = await show("question-under-pointer", { ...RESULTS.question, extra: L640 });  // the pointer still rests on B
+  const stillFrom = await page.evaluate(() => window.hostLog.length);
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  const still = await inView(() => ({
+    pressed: [...document.querySelectorAll("button.option")].filter((b) => b.disabled || b.classList.contains("chosen")).length,
+    status: document.querySelector(".question .sent").textContent,
+    focus: document.activeElement ? document.activeElement.tagName : "",
+  }));
+  check((await messagesSince(stillFrom)).length === 0 && still.pressed === 0 && still.status === "" && still.focus !== "BUTTON",
+    `it sends nothing, marks nothing, says nothing and B does not take the focus (${JSON.stringify(still)})`);
+  await page.keyboard.press("Enter");
+  check((await messagesSince(stillFrom)).length === 0, "nor does a later Enter press B");
+  await page.mouse.move(bBox.x + bBox.width / 2 + 4, bBox.y + bBox.height / 2 + 2);
+  await page.mouse.down();
+  await page.mouse.up();
+  await frame.locator(".sent", { hasText: "If B is in your message box" }).waitFor({ timeout: 5000 });
+  const aimedSent = await messagesSince(stillFrom);
+  check(aimedSent.length === 1 && aimedSent[0].content[0].text === "B", "once the mouse moves onto B, a press sends B");
+
   console.log("The same question, the host refusing the message, dark, 380 px");
   s = await show("question-refused", { ...RESULTS.question, extra: { ...D380, refuse: true } });
   await frame.locator('button.option[data-letter="B"]').click();
@@ -250,6 +275,12 @@ async function main() {
   console.log("A letter key chooses, as a click does");
   s = await show("question-keys", { ...RESULTS.question, extra: L640 });
   const keyFrom = await page.evaluate(() => window.hostLog.length);
+  await frame.locator(".stem").click();
+  await page.keyboard.press("d");
+  await page.waitForTimeout(150);
+  check((await messagesSince(keyFrom)).length === 0
+    && (await inView(() => document.querySelectorAll("button.option:disabled").length)) === 0,
+    "a letter typed while the card, not a button, has the focus chooses nothing");
   await frame.locator('button.option[data-letter="A"]').focus();
   const focused = await inView(() => document.activeElement && document.activeElement.matches(":focus-visible, button.option"));
   check(focused, "a button takes the keyboard's focus");
