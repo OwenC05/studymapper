@@ -14,7 +14,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from studymapper import benchmark, extract, questions, student
+from studymapper import benchmark, extract, questions, second_students, student
 from studymapper.build import EXAMPLE_STORE, SOURCES_DIR, WORK_DIR
 from studymapper.graph import Graph
 from studymapper.ingest import read_course
@@ -265,6 +265,45 @@ class MapTest(unittest.TestCase):
         self.assertEqual(drawn["chanceGapOption"], 0.0)
         differ = {k for k in usual if usual[k] != drawn[k]}
         self.assertEqual(differ, {"id", "name", "chanceGapOption"})
+
+
+class SecondModelPartsTest(unittest.TestCase):
+    """The pieces that run the second student model's students."""
+
+    def test_a_record_takes_the_stores_shape_and_an_answer_that_does_not_fit_stops_the_run(self):
+        options = {"q1-a": ("q1", False), "q1-b": ("q1", True)}
+        raw = {"id": "x001", "gaps": ["g"], "sessions": [
+            {"startMs": 1, "answers": [{"question": "q1", "option": "q1-b", "correct": True, "atMs": 2}]},
+            {"startMs": 3, "answers": [{"question": "q1", "option": "q1-a", "correct": False, "atMs": 4}]}]}
+        record = benchmark.second_record(raw, "second-main", options)
+        self.assertEqual(record["student"]["id"], "second-main-x001")
+        self.assertEqual([a["id"] for a in record["attempts"]], ["second-main-x001-a001", "second-main-x001-a002"])
+        self.assertEqual([a["session"] for a in record["attempts"]], [s["id"] for s in record["sessions"]])
+        raw["sessions"][0]["answers"][0]["correct"] = False
+        with self.assertRaises(ValueError):
+            benchmark.second_record(raw, "second-main", options)
+
+    def test_links_back_is_the_fewest_links_to_either_gap(self):
+        links = {"a": ["b", "c"], "b": ["d"]}
+        self.assertEqual(benchmark.links_back(links, "a", ["d", "c"]), 1)
+        self.assertEqual(benchmark.links_back(links, "a", ["d"]), 2)
+        self.assertIsNone(benchmark.links_back(links, "c", ["a"]))
+
+    def test_found_means_either_gap_and_naming_neither_with_nothing_to_go_on_is_an_accusation(self):
+        def row(named, count, gaps=("g", "h"), rank=1, cut=None):
+            names = {"named": named, "mostMistakesByMisunderstanding": count, "mostMistakes": None,
+                     "searchWithRecord": None}
+            return {**names, "gaps": list(gaps), "gapRank": rank, "linksBack": 1,
+                    "cutOff": {"answers": 0, **{k: cut for k in names}}}
+
+        figures = benchmark.second_figures(
+            [row("h", "z"), row("z", "g", rank=3, cut="z"), row(None, None, gaps=("g",), rank=None)])
+        self.assertEqual((figures["students"], figures["twoGaps"]), (3, 2))
+        trace = figures["methods"]["trace"]
+        self.assertEqual([trace[k]["count"] for k in ("found", "namedAnother", "declined", "firstOrSecond",
+                                                      "cutOffAccused")], [1, 1, 1, 1, 1])
+        count = figures["methods"]["mostMistakesByMisunderstanding"]
+        self.assertEqual([count[k]["count"] for k in ("found", "onlyTrace", "onlyThis")], [1, 1, 1])
 
 
 class BenchmarkRunTest(unittest.TestCase):
@@ -605,6 +644,66 @@ class BenchmarkRunTest(unittest.TestCase):
         for claim in claims:
             with self.subTest(claim=claim[:70]):
                 self.assertIn(claim, section)
+
+    def test_the_second_models_students_keep_the_limits_its_author_was_given(self):
+        with Graph(EXAMPLE_STORE) as graph:
+            concepts, links, asked = benchmark.second_inputs(graph)
+        for key in ("main", "heldBack"):
+            made = second_students.students(concepts, links, asked, self.results["secondModel"][key]["seed"])
+            rows = self.results["students"]["secondModel" if key == "main" else "secondModelHeldBack"]
+            self.assertEqual((len(made), len(rows)), (100, 100))
+            self.assertEqual([s["gaps"] for s in made], [r["gaps"] for r in rows])
+            self.assertGreaterEqual(len({g for r in rows for g in r["gaps"]}), 40)
+            for raw, row in zip(made, rows):
+                answers = [a for s in raw["sessions"] for a in s["answers"]]
+                times = [a["atMs"] for a in answers]
+                self.assertIn(len(raw["gaps"]), (1, 2))
+                self.assertTrue(3 <= len(raw["sessions"]) <= 10 and 40 <= len(answers) <= 300)
+                self.assertTrue(all(a < b for a, b in zip(times, times[1:])))
+                self.assertFalse(answers[-1]["correct"])
+                self.assertGreater(row["linksBack"], 0)  # the last question needs a gap and is not on one
+
+    def test_docs_benchmark_gives_the_second_model(self):
+        second = self.results["secondModel"]
+        main, held = second["main"], second["heldBack"]
+        section = (REPO_DIR / "docs" / "benchmark.md").read_text(encoding="utf-8")
+        count = "mostMistakesByMisunderstanding"
+        for label, method in (("The trace", "trace"), ("Count of misunderstandings", count),
+                              ("Most wrong answers", "mostMistakes"),
+                              ("Text search, then the record", "searchWithRecord")):
+            a, b = main["methods"][method], held["methods"][method]
+            cells = [label, says(a["found"]), says(b["found"]),
+                     *(f"{a[k]['count']} / {b[k]['count']}" for k in ("namedAnother", "declined", "cutOffAccused"))]
+            with self.subTest(method=method):
+                self.assertIn("| " + " | ".join(cells) + " |", section)
+
+        trace, other = main["methods"]["trace"], main["methods"][count]
+        later, other_later = held["methods"]["trace"], held["methods"][count]
+        self.assertEqual(main["twoGaps"], held["twoGaps"])
+        self.assertEqual(main["gapWithinReach"], held["gapWithinReach"])
+        claims = [
+            f"naming a gap for {trace['found']['count']} of {trace['found']['of']} against {other['found']['count']}, "
+            f"and for {later['found']['count']} against {other_later['found']['count']} on a held-back seed",
+            f"seed {main['seed']} | Found, held-back seed {held['seed']} |",
+            f"({main['twoGaps']} of the {main['students']} lack two)",
+            f"for {main['gapWithinReach']['count']} of the {main['students']} a gap lies within the four links",
+            f"had a gap first or second for {trace['firstOrSecond']['count']} and {later['firstOrSecond']['count']}.",
+            # the files its author says it read, quoted from its docstring
+            "> Task files read: " + " ".join(second_students.__doc__.split("Task files read:")[1].split()),
+        ]
+        silent = []  # of the gaps only the count found, how many the trace named nothing for
+        for key in ("secondModel", "secondModelHeldBack"):
+            only = [r for r in self.results["students"][key]
+                    if r[count] in r["gaps"] and r["named"] not in r["gaps"]]
+            silent.append((sum(r["named"] is None for r in only), len(only)))
+        claims.append("({} of the {} gaps only the count found, and {} of {})".format(*silent[0], *silent[1]))
+        for claim in claims:
+            with self.subTest(claim=claim[:70]):
+                self.assertIn(claim, section)
+        for run in (main, held):  # "worse than the count of misunderstandings", "far more often named nothing"
+            self.assertLess(run["methods"]["trace"]["found"]["count"], run["methods"][count]["found"]["count"])
+            self.assertGreater(run["methods"]["trace"]["declined"]["count"],
+                               2 * run["methods"][count]["declined"]["count"])
 
     def test_docs_benchmark_gives_the_added_cases_and_the_rule_that_was_shipped(self):
         r, cases = self.results, self.results["cases"]
