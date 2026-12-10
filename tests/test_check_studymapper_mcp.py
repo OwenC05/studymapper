@@ -121,6 +121,55 @@ class CheckerTest(unittest.TestCase):
             with self.subTest(altered=altered), self.assertRaises(check.Failure):
                 check.search_in_progress(altered, self.snapshot, rows, None, True)
 
+    def test_each_search_uses_its_own_verdict_and_the_course_evidence(self):
+        def summary(target, verdict):
+            return f'Search: {self.snapshot.concepts[target]["name"]} ({target}), today: {verdict}; latest answer right.'
+
+        qid = min(self.snapshot.on[check.TARGET])
+        history = [(qid, self.snapshot.option(qid, False)[1])]
+        targets = [check.TARGET, check.GAP]
+        diagnosis = f'{self.snapshot.concepts[check.TARGET]["name"]} ({check.TARGET})'
+        lines = [summary(check.TARGET, 'likely gap: ' + diagnosis), summary(check.GAP, 'no gap yet')]
+        host = mock.Mock()
+
+        def calls(tool, args=None):
+            if tool == 'progress':
+                return 'Relate ran a query in 1 ms.\n' + '\n'.join(lines)
+            return 'Likely gap: ' + (diagnosis if args['target'] == check.TARGET else 'none yet')
+
+        host.tool.side_effect = calls
+        check.check_search_verdicts(host, self.snapshot, history, targets)
+        self.assertEqual([call.args[1]['target'] for call in host.tool.call_args_list if call.args[0] == 'gap'], sorted(targets))
+        lines[1] = summary(check.GAP, 'no gap left')
+        with self.assertRaisesRegex(check.Failure, 'progress for heap-property'):
+            check.check_search_verdicts(host, self.snapshot, history, targets)
+        # Even matching tools must agree with the independently known choice.
+        history = [(qid, self.snapshot.option(qid, True)[1])]
+        with self.assertRaisesRegex(check.Failure, 'gap for dijkstra-running-time'):
+            check.check_search_verdicts(host, self.snapshot, history, targets)
+
+    def test_a_gap_named_on_another_search_line_is_not_its_target(self):
+        progress = ('receipt\nSearch: dijkstra-running-time, today: likely gap: Heap property (heap-property); latest answer wrong.\n'
+                    'Search: heap-property, today: no gap left; latest answer right.')
+        _, words = check.leading_search(progress, self.snapshot, check.GAP, 2)
+        self.assertEqual(check.verdict_values(self.snapshot, words), {'none left'})
+        self.assertEqual(check.verdict_values(self.snapshot, 'likely gap: BinaryHeap and Heap property (heap-property)'),
+                         {'binary-heap', 'heap-property'})
+        with self.assertRaises(check.Failure):
+            check.verdict_values(self.snapshot, 'likely gap: BinaryHeap and imaginary science')
+
+    def test_tool_descriptions_accept_varied_openings_and_reject_bare_labels(self):
+        for text in ['When a learner returns, recall their earlier work.', 'Search for concepts.',
+                     'Trace a sticking point to its source.', 'Already chose an option? Record it.']:
+            with self.subTest(text=text):
+                check.check_description({'name': 'progress', 'description': text})
+        for text in ['', '  ', 'Progress', 'A list of concepts.', 'A course concept lookup. Use it when the learner is stuck.', 'Student progress report']:
+            with self.subTest(text=text), self.assertRaises(check.Failure):
+                check.check_description({'name': 'progress', 'description': text})
+        check.check_description({'name': 'find_concept', 'description': 'Locate a topic the learner mentioned in StudyMapper.'})
+        with self.assertRaisesRegex(check.Failure, 'StudyMapper'):
+            check.check_description({'name': 'find_concept', 'description': 'Locate a topic the learner mentioned.'})
+
     def test_transport_checks_the_bytes_before_decoding(self):
         good = b'{"jsonrpc":"2.0","id":1,"result":{}}\n'
         self.assertEqual(check.decode_reply(good)['id'], 1)
@@ -166,6 +215,16 @@ class CheckerTest(unittest.TestCase):
                      'Relate ran nonexistent.cypher in 0 ms.', 'Relate ran something in 2 ms.']:
             with self.subTest(text=text), self.assertRaises(check.Failure):
                 check.check_receipt('question_on', text, queries)
+
+    def test_raw_cypher_acknowledges_the_supplied_read_without_a_filename(self):
+        queries = check.ROOT / 'studymapper' / 'queries'
+        for receipt in ['Relate ran your statement on a read-only handle in 2 ms.',
+                        'Relate ran the supplied query read only in 0.5 ms.']:
+            check.check_receipt('cypher', receipt, queries)
+        for receipt in ['Relate ran the supplied query in 1 ms.', 'Relate ran a read-only metadata query in 1 ms.',
+                        'Relate ran your statement read-only.', 'Relate ran your query read-only using question.cypher in 2 ms.']:
+            with self.subTest(receipt=receipt), self.assertRaises(check.Failure):
+                check.check_receipt('cypher', receipt, queries)
 
     def test_unexpected_replies_before_ping_and_after_eof_are_both_observed(self):
         # A fixed tape on real OS pipes. It sends an illegal notification reply and a trailing log.
@@ -224,6 +283,16 @@ class CheckerTest(unittest.TestCase):
         check.explanation_points(text, points, [1, 3])
         with self.assertRaises(check.Failure):
             check.explanation_points(text.replace('Not covered:', 'Covered:'), points, [1, 3])
+
+    def test_rejected_first_explanation_cannot_leave_an_empty_session_or_explanation(self):
+        fresh = {'concepts': 117, 'total': 258, 'attempts': 0, 'sessions': 0, 'explanations': 1}
+        host = mock.Mock()
+        host.rows.return_value = [fresh]
+        check.rejected_first_actions(host, self.snapshot)
+        for field in ('sessions', 'explanations'):
+            with self.subTest(field=field), self.assertRaisesRegex(check.Failure, 'after rejected record_explanation'):
+                host.rows.side_effect = [[fresh], [fresh], [dict(fresh, **{field: fresh[field] + 1})]]
+                check.rejected_first_actions(host, self.snapshot)
 
     def test_progress_must_describe_each_recent_answer_with_its_own_result(self):
         one, two = 'binary-heap-q1', 'array-resize-q1'

@@ -20,6 +20,7 @@ import tempfile
 import threading
 import time
 from collections import defaultdict, deque
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -155,9 +156,9 @@ class Snapshot:
 class Search:
     """Find the most even split among the concepts that the answers still leave open."""
 
-    def __init__(self, snapshot):
+    def __init__(self, snapshot, target=TARGET):
         self.snapshot = snapshot
-        self.reach = distances(TARGET, snapshot.needs, limit=4)
+        self.reach = distances(target, snapshot.needs, limit=4)
         self.below = {cid: set(distances(cid, snapshot.needs, allowed=self.reach)) for cid in self.reach}
 
     def lowest(self, failed):
@@ -294,6 +295,24 @@ SCHEMAS = {
 }
 
 
+def check_description(tool):
+    name = tool['name']
+    description = tool.get('description')
+    require(isinstance(description, str) and description.strip(), name + ' has no description')
+    opening = re.split(r'[.!?](?:\s|$)|\n', description.strip(), maxsplit=1)[0]
+    words = re.findall(r"[\w]+", opening.casefold().replace('_', ' '))
+    # Reject obvious noun labels without imposing a stock opening on English prose.
+    nouns = set('a an the of for by in on and with its their s student students current course study graph '
+                'concept concepts topic topics question questions answer answers progress history gap gaps '
+                'lookup search result results list overview catalogue collection summary report details information explanation feedback '
+                'passage text source book prerequisite prerequisites chain chains multiple choice read only cypher query tool'.split())
+    imperative = re.match(r'(?:list|search|query|answer|study|report|record)\s+(?:for|the|your|a|an)\b', opening, re.I)
+    require(len(words) > 1 and (imperative or not all(word in nouns for word in words)),
+            name + ' opens with only a label: ' + opening)
+    if name == 'find_concept':
+        require('studymapper' in description.casefold(), 'find_concept does not name StudyMapper')
+
+
 def check_tools(result):
     listed = result.get("tools")
     require(isinstance(listed, list), "tools/list has no tools array")
@@ -329,8 +348,14 @@ def check_receipt(tool, text, query_dir):
     require(first.startswith('Relate ran ') or (tool in WRITERS and first.startswith('Relate wrote ')),
             f'{tool} has no Relate receipt: {first[:160]}')
     files = re.findall(r'(?<![\w./-])((?:[\w-]+/)*[\w-]+\.cypher)\b', first)
-    require(files, f'{tool} names no .cypher file: {first}')
     require(re.search(r'\b\d+(?:\.\d+)?\s+ms\b', first), f'{tool} omits its elapsed time: {first}')
+    if tool == 'cypher':
+        require(not files and re.search(r'\bread[ -]only\b', first, re.I)
+                and re.search(r'\b(?:statement|query|cypher)\b', first, re.I)
+                and re.search(r'\b(?:your|this|given|provided|supplied|requested|submitted|input|the (?:statement|query))\b', first, re.I),
+                'cypher must describe running the supplied statement read-only without a query filename: ' + first)
+        return
+    require(files, f'{tool} names no .cypher file: {first}')
     for filename in files:
         require((query_dir / filename).is_file(), f'{tool} names a missing query file: {filename}')
     expected = {'gap': ['find_gap_result'], 'concept': ['concept'], 'passage': ['passage'],
@@ -641,7 +666,10 @@ def check_protocol(report, host):
                               ('two Cypher statements', 'cypher', {'statement': 'RETURN 1 AS one; RETURN 2 AS two'})]:
         report.check(label + ' is a tool error', lambda: host.tool(name, args, error=True))
     report.check('the server answers after errors', lambda: equal(rpc_result(host.request('ping')), {}, 'ping'))
-    report.check('tools/list gives all ten schemas and annotations', lambda: check_tools(rpc_result(host.request('tools/list'))))
+    tools = rpc_result(host.request('tools/list'))
+    report.check('tools/list gives all ten schemas and annotations', check_tools, tools)
+    for tool in tools.get('tools', []):
+        report.check(f"{tool['name']} introduces when to use it", check_description, tool)
 
 
 def lookup(host, snapshot, words=None):
@@ -781,6 +809,8 @@ def record_answer(report, host, snapshot, history, qid, chosen, choice, *, targe
     if target:
         report.check(qid + ' saves the search target on the attempt',
                      lambda: equal(host.rows(ATTEMPT_TARGET, student=STUDENT, id=attempt_id), [{'target': TARGET}], 'attempt target'))
+    report.check(qid + ' leaves progress and gap consistent with the answers',
+                 check_search_verdicts, host, snapshot, history, [TARGET])
     return text
 
 
@@ -881,26 +911,67 @@ def check_progress(host, snapshot, history, sessions):
             'progress omits the first or last study day')
 
 
+def leading_search(text, snapshot, target, answer_count):
+    # Identify the target before its verdict. Another search can name this target as its gap.
+    candidates = []
+    for line in text.splitlines()[1:]:
+        cue = re.search(r'\b(?:(?:likely )?gap\s*:|no gap\b|none (?:yet|left)\b)', line, re.I)
+        if cue:
+            prefix = line[:cue.start()]
+            if any(re.search(r'(?<![\w-])' + re.escape(label) + r'(?![\w-])', prefix, re.I)
+                   for label in (target, snapshot.concepts[target]['name'])):
+                verdict = re.split(r';|,?\s+(?:the |your )?(?:latest|last) answer\b', line[cue.start():], maxsplit=1, flags=re.I)[0]
+                candidates.append((line, verdict))
+        elif (count_in_prose(line, answer_count, 'answer') or count_in_prose(line, answer_count, 'attempt')
+              or re.search(r'\b(?:recent|last (?:five|5)) answers\b', line, re.I)):
+            break
+    equal(len(candidates), 1, 'leading search lines for ' + target)
+    return candidates[0]
+
+
+def verdict_values(snapshot, text):
+    value = re.sub(r'^(?:likely )?gap\s*:\s*', '', plain(text), flags=re.I).strip(' .,')
+    empty = re.fullmatch(r'(?:none|no gap) (yet|left)', value, re.I)
+    if empty:
+        return {'none ' + empty[1].lower()}
+    labels = {plain(label).casefold(): cid for cid, concept in snapshot.concepts.items()
+              for label in (cid, concept['name'], f"{concept['name']} ({cid})")}
+    pattern = re.compile(r'(?<![\w-])(?:' + '|'.join(re.escape(s) for s in sorted(labels, key=len, reverse=True)) + r')(?![\w-])', re.I)
+    found = {labels[m[0].casefold()] for m in pattern.finditer(value)}
+    rest = re.sub(r'\band\b|[,\s&]+', '', pattern.sub('', value), flags=re.I)
+    require(found and not rest, 'unrecognised gap verdict: ' + value)
+    return found
+
+
+def check_search_verdicts(host, snapshot, history, targets):
+    progress = host.tool('progress')
+
+    def compare(target):
+        search = Search(snapshot, target)
+        evidence = [(snapshot.tests[q], o['correct']) for q, o in history if snapshot.tests[q] in search.reach]
+        failed = {cid for cid, right in dict(evidence).items() if not right}
+        expected = set(search.lowest(failed)) or {'none left' if any(not right for _, right in evidence) else 'none yet'}
+        gap = host.tool('gap', {'target': target})
+        lines = [line for line in gap.splitlines() if line.startswith('Likely gap: ')]
+        actual = set().union(*(verdict_values(snapshot, line) for line in lines))
+        equal(actual, expected, 'gap for ' + target)
+        _, words = leading_search(progress, snapshot, target, len(history))
+        equal(verdict_values(snapshot, words), expected, 'progress for ' + target)
+
+    failures = []
+    for target in sorted(set(targets)):
+        try:
+            compare(target)
+        except Failure as error:
+            failures.append(str(error))
+    require(not failures, ' | '.join(failures))
+
+
 def search_in_progress(text, snapshot, attempts, gap, target_was_right):
     targeted = [a for a in attempts if a['target'] == TARGET]
     require(targeted, 'there are no recorded attempts for the original search')
-    lines = text.splitlines()[1:]
-    # The target can also occur under recent answers. Only the leading searches count here.
-    candidates = []
-    for line in lines:
-        identifies_target = re.search(r'(?<![\w-])' + re.escape(TARGET) + r'(?![\w-])', line) or said_in(snapshot.concepts[TARGET]['name'], line)
-        if identifies_target and re.search(r'\bgap\b|none left', line, re.I):
-            candidates.append(line)
-        elif (count_in_prose(line, len(attempts), 'answer') or count_in_prose(line, len(attempts), 'attempt')
-              or re.search(r'\b(?:recent|last (?:five|5)) answers\b', line, re.I)):
-            break
-    equal(len(candidates), 1, 'leading search lines for Dijkstra')
-    line = candidates[0]
-    if gap is None:
-        require(re.search(r'no gap left|none left', line, re.I), 'search does not report the cleared gap: ' + line)
-    else:
-        require('gap' in line.casefold() and (gap in line or said_in(snapshot.concepts[gap]['name'], line)),
-                'search does not name the current gap: ' + line)
+    line, words = leading_search(text, snapshot, TARGET, len(attempts))
+    equal(verdict_values(snapshot, words), {gap or 'none left'}, 'search verdict for ' + TARGET)
     require(all(mentions_day(line, row['atMs']) for row in (targeted[0], targeted[-1])), 'search omits its first or last day')
     if target_was_right:
         require(re.search(r'\bright\b|\bcorrect\b|✓', line, re.I), 'search omits the right answer on the original topic')
@@ -958,7 +1029,7 @@ def explanation_points(text, points, covered):
     equal(seen, {p: p in covered for p in points}, 'covered and uncovered points in the reply')
 
 
-def record_explanation(report, host, snapshot, number):
+def record_explanation(report, host, snapshot, number, starts_session=False):
     points = snapshot.points[GAP]
     positions = sorted(points)
     require(len(positions) >= 3, 'the sample concept needs at least three points for this check')
@@ -968,7 +1039,8 @@ def record_explanation(report, host, snapshot, number):
     result = host.tool('record_explanation', {'concept': GAP, 'text': words, 'covered': covered})
     report.check('the explanation reply names covered and uncovered points', explanation_points, result, points, covered)
     after = counts(host)
-    equal(after, dict(before, explanations=before['explanations'] + 1), 'counts after one explanation')
+    equal(after, dict(before, explanations=before['explanations'] + 1, sessions=before['sessions'] + int(starts_session)),
+          'counts after one explanation')
     rows = host.rows(EXPLANATIONS, student=STUDENT)
     equal(len(rows), number, 'explanations connected to the student, session and concept')
     row = rows[-1]
@@ -1008,21 +1080,77 @@ def stored_history(host, history, first_size, session_count, started_ms, explana
     require(all(a < b for a, b in zip(times, times[1:])), 'session, attempt and explanation times do not strictly increase')
 
 
-def competing_chat(report, writer, python, args, snapshot):
-    before = counts(writer)
-    with session(report, 'concurrent reader', python, args, '2099-01-01', snapshot) as reader:
-        require(said_in(snapshot.concepts[GAP]['summary'], reader.tool('concept', {'id': GAP})), 'concurrent reader cannot read')
-        qid = min(snapshot.on[GAP])
-        choice, _ = snapshot.option(qid, True)
-        for tool, arguments in [('answer', {'question': qid, 'choice': choice}),
-                                ('record_explanation', {'concept': GAP, 'text': 'A child has a parent.',
-                                                        'covered': [min(snapshot.points[GAP])]})]:
-            def refused():
-                error = reader.tool(tool, arguments, error=True).casefold()
-                require('store' in error and 'writ' in error and re.search(r'(?:another|other|second)\s+(?:chat|process|session)', error),
-                        f'{tool} does not explain the other writer: {error}')
-            report.check('concurrent reader explains why it cannot ' + tool, refused)
-    equal(counts(writer), before, 'writer store after concurrent refusals')
+def competing_chats(report, python, store, snapshot):
+    shutil.copytree(EXAMPLE, store)
+    args = ['--store', store, '--scripted', '--student']
+    history, targets, expected_rows = [], set(), []
+
+    def shared_history(host):
+        columns = ('id', 'session', 'question', 'option', 'correct', 'target')
+        return [tuple(row[key] for key in columns) for row in host.rows(HISTORY, student=STUDENT)]
+
+    def share(writer, observer, qid, right, target, session_number):
+        letter, option = snapshot.option(qid, right)
+        answer = writer.tool('answer', {'question': qid, 'choice': letter, 'target': target})
+        history.append((qid, option))
+        targets.add(target)
+        aid = f'{STUDENT}-a{len(history):03d}'
+        expected_rows.append((aid, f'{STUDENT}-s{session_number:02d}', qid, option['id'], right, target))
+        # This is the observer's first read after the other process returned success.
+        rows = shared_history(observer)
+        report.check(qid + " is visible on the other chat's next read", equal, rows, expected_rows, 'shared committed attempts')
+        report.check(qid + ' returns its unique attempt id', equal, field(answer, 'Attempt id'), aid, 'attempt id')
+        report.check(qid + ' leaves every shared search consistent', check_search_verdicts, observer, snapshot, history, targets)
+
+    def write_together(first, second):
+        # Separate pipes and a barrier exercise two writers without assuming which obtains the lock first.
+        barrier = threading.Barrier(2, timeout=TIMEOUT)
+
+        def submit(host, qid, session_number):
+            letter, option = snapshot.option(qid, True)
+            barrier.wait()
+            result = host.tool('answer', {'question': qid, 'choice': letter})
+            return (field(result, 'Attempt id'), f'{STUDENT}-s{session_number:02d}', qid, option['id'], True, None)
+
+        left, right = sorted(snapshot.on[GAP])[1:3]
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            a = pool.submit(submit, first, left, 1)
+            b = pool.submit(submit, second, right, 2)
+            records = [a.result(), b.result()]
+        n = len(expected_rows)
+        equal({row[0] for row in records}, {f'{STUDENT}-a{n + 1:03d}', f'{STUDENT}-a{n + 2:03d}'}, 'concurrent attempt ids')
+        for observer in (first, second):
+            equal(sorted(shared_history(observer)), sorted(expected_rows + records), 'both complete answers on the next read')
+
+    started = time.monotonic()
+    with session(report, 'first Desktop process', python, [*args, STUDENT], PROTOCOL, snapshot) as first:
+        report.check('the first Desktop process opens an empty student history',
+                     lambda: equal(first.rows(HISTORY, student=STUDENT), [], 'initial attempts'))
+        # Claude Desktop launched a second process about ten seconds after the first, which stayed open.
+        time.sleep(max(0, started + 10 - time.monotonic()))
+        elapsed = time.monotonic() - started
+        with session(report, 'second Desktop process', python, [*args, STUDENT], '2099-01-01', snapshot) as second:
+            report.check(f'Desktop processes overlap with launches {elapsed:.1f} seconds apart', require,
+                         first.proc.poll() is None, 'the first process stopped before the second opened')
+            report.check('the second Desktop process has read the store before the first answer',
+                         lambda: equal(second.rows(HISTORY, student=STUDENT), [], 'initial attempts'))
+            first_reach = distances(TARGET, snapshot.needs, limit=4)
+            other = next(cid for cid in sorted(snapshot.on) if cid not in first_reach
+                         and len(snapshot.on[cid]) >= 2 and GAP not in distances(cid, snapshot.needs, limit=4))
+            q1, q2 = sorted(snapshot.on[other])[:2]
+            report.check('the first Desktop process records an answer with its peer open',
+                         share, first, second, min(snapshot.on[GAP]), True, TARGET, 1)
+            report.check('the second Desktop process records a different answer for the same student',
+                         share, second, first, q1, False, other, 2)
+            report.check('the first Desktop process reuses its own session after its peer writes',
+                         share, first, second, q2, True, other, 1)
+            report.check('answers submitted at the same time remain distinct and visible to both chats', write_together, first, second)
+        new_student = STUDENT + '-new'
+        with session(report, 'new student with a peer open', python, [*args, new_student], PROTOCOL, snapshot) as fresh:
+            report.check('a new student exists before their first search while a peer is open', check_profile, fresh, new_student, True)
+            report.check('the first search for the new student asks the question predicted by the course graph',
+                         lambda: equal(question(snapshot, fresh.tool('next_question', {'target': TARGET})),
+                                       Search(snapshot).next_id([]), 'first question'))
 
 
 def second_sitting(report, host, snapshot, history):
@@ -1056,7 +1184,6 @@ def check_store(report, python, store, snapshot):
         report.check('find_concept finds Dijkstra by its words', lookup, host, snapshot, 'dijkstra running time')
         report.check('find_concept with no words ranks topics by reach', lookup, host, snapshot)
         report.check('cypher returns at most 50 rows and marks shortened strings', check_cypher_display, host, snapshot)
-        report.check('a concurrent chat can read without changing the writer store', competing_chat, report, host, python, args, snapshot)
         report.check('no diagnosis precedes the first wrong answer',
                      lambda: check_gap(snapshot, search, host.tool('gap', {'target': TARGET}), 0))
         report.check('the sitting ends at Heap property with an active, quoted chain', sitting, report, host, snapshot, search, history)
@@ -1110,6 +1237,17 @@ def protected_store(report, python, clone):
         report.check('the actual store/example path exits with status 2', reject_store, python, ROOT, EXAMPLE, True)
 
 
+def rejected_first_actions(host, snapshot):
+    before = counts(host)
+    equal((before['attempts'], before['sessions']), (0, 0), 'new student before invalid actions')
+    points = sorted(snapshot.points[GAP])
+    for name, args in [('answer', {'question': min(snapshot.on[GAP]), 'choice': 'Z', 'target': TARGET}),
+                       ('record_explanation', {'concept': GAP, 'text': 'A parent comes first.',
+                                               'covered': [points[0], points[-1] + 1]})]:
+        host.tool(name, args, error=True)
+        equal(counts(host), before, 'student and graph counts after rejected ' + name)
+
+
 def startup_checks(report, python, scratch, snapshot):
     # Exercise defaults and preflight the protected path in a disposable clone. A broken guard
     # should be reported without letting that implementation open the real example for writing.
@@ -1136,6 +1274,16 @@ def startup_checks(report, python, scratch, snapshot):
     with session(report, 'new explicit store', python, ['--store', new_store, '--student', STUDENT, '--scripted'], PROTOCOL, snapshot) as host:
         report.check('a missing explicit store is created from the course',
                      lambda: equal(host.rows('MATCH (c:Concept) RETURN count(c) AS n'), [{'n': len(snapshot.concepts)}], 'copied concepts'))
+        report.check('rejected first actions leave no partial student records', rejected_first_actions, host, snapshot)
+        report.check('an explanation can start the first session and persist its exact points',
+                     record_explanation, report, host, snapshot, 1, True)
+        qid = min(snapshot.on[GAP])
+        letter, _ = snapshot.option(qid, True)
+        host.tool('answer', {'question': qid, 'choice': letter})
+        report.check('the first answer shares the session opened by the explanation',
+                     lambda: equal(([s['id'] for s in host.rows(SESSIONS, student=STUDENT)],
+                                    [a['session'] for a in host.rows(HISTORY, student=STUDENT)]),
+                                   ([STUDENT + '-s01'], [STUDENT + '-s01']), 'sessions of the first explanation and answer'))
     require((new_store / 'manifest.json').is_file(), 'explicit store was not created in the requested folder')
 
 
@@ -1178,6 +1326,7 @@ def main(argv=None):
                 report.check('a later server process starts', require, False, str(error))
             except (Failure, Disconnected) as error:
                 report.check('the student sitting and restart can finish', require, False, str(error))
+            report.check('overlapping Desktop processes share one store', competing_chats, report, python, scratch / 'shared-store', snapshot)
             report.check('startup handles default, missing and protected stores', startup_checks, report, python, scratch, snapshot)
             report.check('instructions also use the counts of a different course', other_course, report, python, scratch)
     except CannotStart as error:
