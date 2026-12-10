@@ -1,10 +1,11 @@
-"""What the README promises a reader who pastes from it, checked offline.
+"""What the README and docs/ask-the-store.md promise a reader who pastes from them, checked offline.
 
-The MCP section, CI and tools/check_mcp.py stay in step: CI runs the README's install steps word for
-word, and both pin the release that uv.lock pins for relate-db. No block meant to be pasted holds a
-comment (a stock Mac's zsh does not take one), every studymapper command runs through uv, the queries
-under "Ask the store yourself" give the rows printed under them, two of the limits the README states are
-true of the store, and the links lead somewhere.
+The install steps, CI and tools/check_mcp.py stay in step: CI runs the install steps of
+docs/ask-the-store.md word for word, and both pin the release that uv.lock pins for relate-db. No block
+meant to be pasted holds a comment (a stock Mac's zsh does not take one), every studymapper command runs
+through uv, the queries under "Three questions from the command line" give the rows printed under them,
+what the README says of the trace is what those rows say, two of the limits the README states are true
+of the store, and the links lead somewhere.
 """
 
 import json
@@ -18,10 +19,14 @@ from studymapper.graph import Graph, query_text
 from studymapper.model import REPO_DIR
 
 README = REPO_DIR / "README.md"
+ASK_DOC = REPO_DIR / "docs" / "ask-the-store.md"  # the install steps, the questions and their answers
 CI = REPO_DIR / ".github" / "workflows" / "ci.yml"
 LOCK = REPO_DIR / "uv.lock"
-SECTION = "## Ask it from a coding agent (MCP)"
-ASK = "## Ask the store yourself"
+SECTION = "## Ask it from a coding agent (MCP)"  # in the README; the page links to it
+USES = "## How it uses Relate"
+INSTALL = "## Install Relate's command line"  # these three in docs/ask-the-store.md
+ASK = "## Three questions from the command line"
+HOST = "## From a coding agent (MCP)"
 
 
 def read(path) -> str:
@@ -32,13 +37,13 @@ def documents():
     return [README, *sorted((REPO_DIR / "docs").glob("*.md"))]
 
 
-def section_text(heading=SECTION) -> str:
-    return read(README).split(heading, 1)[1].split("\n## ", 1)[0]
+def section_text(heading=SECTION, path=README) -> str:
+    return read(path).split("\n" + heading + "\n", 1)[1].split("\n## ", 1)[0]
 
 
 def install_block() -> str:
-    """The first sh block of the README's MCP section: the pinned install steps."""
-    return re.search(r"```sh\n(.*?)\n```", section_text(), re.S).group(1)
+    """The first sh block under "Install Relate's command line": the pinned install steps."""
+    return re.search(r"```sh\n(.*?)\n```", section_text(INSTALL, ASK_DOC), re.S).group(1)
 
 
 def sh_blocks(text: str):
@@ -56,12 +61,22 @@ def sams_last_wrong_answer(graph: Graph):
 
 
 class McpDocsTest(unittest.TestCase):
-    def test_the_readme_has_the_section_after_setup_and_before_the_data(self):
+    def test_the_readme_has_the_section_after_the_limits_and_before_ai_use(self):
+        # The template's sections come first (setup, use case, Relate, the data), then how it was checked.
         readme = read(README)
-        self.assertLess(readme.index("## Setup and run"), readme.index(SECTION))
-        self.assertLess(readme.index(SECTION), readme.index("## Where the data lives"))
+        order = ["## Setup and run", "## Use case", USES, "## Where the data lives", "## Limitations", SECTION,
+                 "## AI use"]
+        places = [readme.index("\n" + heading + "\n") for heading in order]
+        self.assertEqual(places, sorted(places))
 
-    def test_ci_runs_the_readmes_install_steps_word_for_word(self):
+    def test_the_readmes_section_leads_to_the_steps_and_the_questions(self):
+        section = section_text()
+        self.assertIn("(docs/ask-the-store.md)", section)
+        doc = read(ASK_DOC)
+        for heading in (INSTALL, ASK, HOST):
+            self.assertIn("\n" + heading + "\n", doc)
+
+    def test_ci_runs_the_documented_install_steps_word_for_word(self):
         self.assertIn(textwrap.indent(install_block(), " " * 10), read(CI))
 
     def test_the_install_steps_pin_the_release_uv_lock_pins_for_relate_db(self):
@@ -69,20 +84,23 @@ class McpDocsTest(unittest.TestCase):
         block = install_block()
         self.assertIn(f"/releases/download/v{version}", block)
         self.assertIn(f"# relate-release-version: v{version}", block)
-        self.assertIn(f"Install `relate` {version}", section_text())
+        self.assertIn(f"Install `relate` {version}", section_text(INSTALL, ASK_DOC))
+        self.assertIn(f"install steps for `relate` {version}", section_text())  # the README says which it leads to
+        self.assertIn(f"The last line prints `Relate v{version}`.", section_text(INSTALL, ASK_DOC))
 
-    def test_every_serve_command_in_the_section_is_read_only(self):
-        section = section_text()
-        self.assertIn("serve --mcp stdio --database store/example --read-only", section)
-        for command in re.findall(r"^.*serve --mcp stdio.*$", section, re.M):
-            self.assertIn("--read-only", command)
+    def test_every_serve_command_in_the_sections_is_read_only(self):
+        for section in (section_text(), section_text(HOST, ASK_DOC)):
+            self.assertIn("serve --mcp stdio --database store/example --read-only", section)
+            for command in re.findall(r"^.*serve --mcp stdio.*$", section, re.M):
+                self.assertIn("--read-only", command)
 
     def test_the_third_question_gives_the_answer_and_the_time_to_pass(self):
         with Graph(EXAMPLE_STORE, read_only=True) as graph:
             last = sams_last_wrong_answer(graph)
-        self.assertIn(f"`attempt` `{last['id']}`", section_text())
-        self.assertIn(f"`asOf` `{last['atMs']}`", section_text())
-        self.assertIn(f"`need` `{benchmark.NEED}` and `clear` `{benchmark.CLEAR}`", section_text())  # as the demo runs it
+        section = section_text(HOST, ASK_DOC)
+        self.assertIn(f"`attempt` `{last['id']}`", section)
+        self.assertIn(f"`asOf` `{last['atMs']}`", section)
+        self.assertIn(f"`need` `{benchmark.NEED}` and `clear` `{benchmark.CLEAR}`", section)  # as the demo runs it
 
 
 class PasteTest(unittest.TestCase):
@@ -108,7 +126,7 @@ class PasteTest(unittest.TestCase):
                     self.assertRegex(text[:found.start()], r"uv run --locked (--group live )?$")
 
     def test_the_queries_to_paste_give_the_rows_printed_under_them(self):
-        section = section_text(ASK)
+        section = section_text(ASK, ASK_DOC)
         shown = re.findall(r"```sh\n(.*?)\n```.*?```json\n(.*?)\n```", section, re.S)
         self.assertEqual(len(shown), 3)
         with Graph(EXAMPLE_STORE, read_only=True) as graph:
@@ -135,12 +153,27 @@ class PasteTest(unittest.TestCase):
                         self.assertIn(f"Sam has {row['fails'] + row['hits']} answers against the heap property and "
                                       f"{row['passes']} for it, so its score is {row['score']}", section)
                         self.assertEqual((row["id"], row["since"]), ("heap-property", 0))  # "no right answer since"
+                        # and the README's one sentence on the same rows
+                        self.assertEqual((row["name"], row["hops"]), ("Heap property", 2))
+                        self.assertIn(f"For Sam's last wrong answer it reaches {len(rows)} concepts and names the heap "
+                                      "property, two links back.", section_text(USES))
                     else:
                         self.assertEqual(len(rows), len(printed))
 
     def test_the_pattern_shown_is_the_traces_own(self):
-        pattern = re.search(r"```cypher\n(.*?)\n```", section_text(ASK), re.S).group(1)
-        self.assertIn(" ".join(pattern.split()), " ".join(query_text("trace").split()))
+        for section in (section_text(USES), section_text(ASK, ASK_DOC)):
+            pattern = re.search(r"```cypher\n(.*?)\n```", section, re.S).group(1)
+            self.assertIn("ALL SHORTEST", pattern)
+            self.assertIn(" ".join(pattern.split()), " ".join(query_text("trace").split()))
+
+    def test_the_readmes_rule_for_a_suspect_is_the_one_the_demo_runs(self):
+        # "a suspect has at least three more answers against it than for it", and the rule in full in the doc
+        words = {2: "two", 3: "three", 4: "four"}
+        self.assertIn(f"a suspect has at least {words[benchmark.NEED]} more answers against it than for it",
+                      section_text(USES))
+        self.assertIn(f"cleared after {words[benchmark.CLEAR]} right answers since the last one against it, suspect "
+                      f"with at least {words[benchmark.NEED]} more against it than for it (its `score`)",
+                      section_text(ASK, ASK_DOC))
 
     def test_the_trace_from_a_right_answer_to_the_same_question_names_the_same_concept(self):
         # Limitations: "The diagnosis rests on the whole record, not on the answer it starts from".

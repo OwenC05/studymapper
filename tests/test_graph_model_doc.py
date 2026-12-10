@@ -165,6 +165,27 @@ class ModelDiagramTest(unittest.TestCase):
         for name in attempt:
             self.assertIn(f"{name}: a.{name}", query_text("write_attempts"))
 
+    def test_the_readmes_patterns_are_the_stores_and_what_it_leaves_out_is_what_it_says(self):
+        # The README shows the main patterns as text, one chain a line; this page draws them all.
+        uses = read(README).split("\n## How it uses Relate\n", 1)[1].split("\n## ", 1)[0]
+        shown = set()
+        for line in fenced("text", uses)[0].split("\n"):
+            labels = re.findall(r"\((\w+)\)", line)
+            kinds = re.findall(r"-\[:(\w+)[^\]]*\]->", line)
+            with self.subTest(line=line):
+                self.assertEqual(len(labels), len(kinds) + 1)
+                self.assertLessEqual(set(zip(labels, kinds, labels[1:])), self.triples)
+            shown |= set(zip(labels, kinds, labels[1:]))
+        left_out = {kind for _, kind, _ in self.triples - shown}
+        self.assertEqual(left_out, {"MENTIONS", "HAS_POINT", *extract.RELATION_TYPES})
+        self.assertIn(f"{word(len(extract.RELATION_TYPES)).capitalize()} further relation types between concepts are "
+                      "written by one query through Relate's dynamic types (`CREATE (a)-[:$(r.type) {...}]->(b)`).", uses)
+        on_the_link = re.search(r"-\[:REQUIRES \{([^}]*)\}\]->", fenced("text", uses)[0]).group(1).split(", ")
+        self.assertLessEqual(set(on_the_link), self.link_keys)
+        self.assertEqual(sorted(on_the_link), sorted(SHOWN.findall(
+            next(words for _, _, words, _ in self.arrows if "REQUIRES {" in words))[0].split(", ")))
+        self.assertIn("(docs/graph-model.md)", uses)
+
     def test_the_write_queries_and_the_schema_name_the_same_labels_and_types_as_the_store(self):
         writes = "\n".join(path.read_text(encoding="utf-8") for path in sorted(QUERY_DIR.glob("write_*.cypher")))
         self.assertIn("-[:$(r.type) ", writes)  # the seven other relations take their type from the row
@@ -303,6 +324,36 @@ class RulesTest(unittest.TestCase):
         self.assertIn("The tab's copy carries the same rules, so the page's own Sessions and Attempts meet them. "
                       "No rule covers an Explanation.", self.text)
 
+    def test_the_rules_stop_at_properties_as_the_readme_says(self):
+        # Limitations: no graph type says which labels a link may join or which values a status may take.
+        readme = read(README)
+        limits = readme.split("\n## Limitations\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("The rules stop at properties: Relate would accept a link from a Passage to a Student, or one "
+                      "with `status: 'maybe'`, and no rule covers the `Explanation` nodes the page writes.", limits)
+        self.assertIn("Constraints refuse a node of the map or the record without an id, a link, relation or key point "
+                      "without its quote or passage, and an attempt without a whole-number time.", readme)
+        self.assertNotIn("GRAPH TYPE", SCHEMA_FILE.read_text(encoding="utf-8").upper())
+        conn = replay(export_store(EXAMPLE_STORE))  # a copy in memory, as the page's tab has
+
+        def write(cypher):
+            return [row.to_dict() for row in conn.execute(cypher).fetchall()]
+
+        try:
+            self.assertEqual(write(
+                "MATCH (p:Passage) WITH p ORDER BY p.id LIMIT 1 MATCH (s:Student) WITH p, s LIMIT 1 "
+                "CREATE (p)-[r:REQUIRES {quote: 'q', passageId: 'x', kind: 'uses', status: 'active'}]->(s) "
+                "RETURN labels(p) AS a, labels(s) AS b"), [{"a": ["Passage"], "b": ["Student"]}])
+            self.assertEqual(write(
+                "MATCH (a:Concept {id: 'binary-heap'}) MATCH (b:Concept {id: 'priority-queue'}) "
+                "CREATE (a)-[r:REQUIRES {quote: 'q', passageId: 'ods-10.1', kind: 'uses', status: 'maybe'}]->(b) "
+                "RETURN r.status AS status"), [{"status": "maybe"}])
+            self.assertEqual(write("CREATE (e:Explanation {text: 'no id'}) RETURN e.id AS id"), [{"id": None}])
+            for label in self.labels:  # "a node of the map or the record": every label the store holds
+                with self.subTest(label=label), self.assertRaises(relate.IntegrityError):
+                    write(f"CREATE (:{label} {{name: 'no id'}})")
+        finally:
+            conn.close()
+
 
 class PiecesDiagramTest(unittest.TestCase):
     @classmethod
@@ -348,8 +399,10 @@ class PiecesDiagramTest(unittest.TestCase):
         self.assertIn(f"`build-example` replays its {recorded} recorded answers offline", self.text)
         steps = export_store(EXAMPLE_STORE)["steps"]
         self.assertIn(f"`build-site` exports the store as {len(steps)} write statements", self.text)
-        # The README gives the same figure, however it words the rest.
-        for figure in re.findall(r"(\d+) write statements", read(README)):
+        # The README and docs/commands.md give the same figure where they give one, however they word the rest.
+        commands = read(REPO_DIR / "docs" / "commands.md")
+        self.assertIn(f"`build-site` exports the store as {len(steps)} write statements that the tab replays", commands)
+        for figure in re.findall(r"(\d+) write statements", read(README) + commands):
             self.assertEqual(int(figure), len(steps))
         self.assertEqual(json.loads((EXAMPLE_STORE / "manifest.json").read_text(encoding="utf-8"))["codec"], "json")
 

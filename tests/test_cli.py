@@ -420,10 +420,12 @@ class FitsTheTerminalTest(unittest.TestCase):
             "\n  npm install --prefix work/browser-deps @relate/relate-wasm@1.5.0\n  uv run --locked python -m "
             "studymapper build-site --wasm work/browser-deps/node_modules/@relate/relate-wasm\n"), err)
         self.assertEqual(too_wide(err), [])
-        # the README's two lines, word for word
-        readme = (REPO_DIR / "README.md").read_text(encoding="utf-8")
+        # the two lines of docs/commands.md ("Building the page"), word for word, where the README sends a reader
+        commands = (REPO_DIR / "docs" / "commands.md").read_text(encoding="utf-8")
+        building = commands.split("\n## Building the page\n", 1)[1]
         for line in err.splitlines()[-2:]:
-            self.assertIn(line.strip(), readme)
+            self.assertIn("\n" + line.strip() + "\n", building)
+        self.assertIn("(docs/commands.md)", (REPO_DIR / "README.md").read_text(encoding="utf-8"))
 
     def test_build_site_and_build_example_say_what_they_built(self):
         with tempfile.TemporaryDirectory() as wasm:
