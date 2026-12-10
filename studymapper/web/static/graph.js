@@ -23,8 +23,9 @@ export function colours() {
     tint: mix(accent, "#ffffff", 0.1),        // a suspect's fill
     tint2: mix(accent, "#ffffff", 0.2),
     fill: mix(ink, "#ffffff", 0.055),         // a ruled-out concept's fill
-    line: mix(ink, "#ffffff", 0.22),          // an edge
-    rule: mix(ink, "#ffffff", 0.42),          // an unclear concept's border
+    // dark enough to be seen against white as a thing with a meaning: at least 3 to 1
+    line: mix(ink, "#ffffff", 0.5),           // an edge
+    rule: mix(ink, "#ffffff", 0.65),          // an unclear concept's border
     mutedText: mix(ink, "#ffffff", 0.6),
   };
   return palette;
