@@ -1,6 +1,6 @@
 # The graph's model
 
-StudyMapper keeps a course, its questions and a student's answers in one Relate graph, so a wrong answer can be walked back to the earlier concept behind it. Every figure and row below comes from `store/example`, and [a test](../tests/test_graph_model_doc.py) checks each.
+StudyMapper follows a wrong answer back to its prerequisites in Relate. The counts and query results below come from `store/example`. [A test checks them](../tests/test_graph_model_doc.py).
 
 ## The model
 
@@ -42,13 +42,14 @@ flowchart TB
   class Session,Attempt both
 ```
 
-Solid: in `store/example`. Dashed: written only by the page. Thick outline: in the store, and the page adds its own.
+Solid lines appear in `store/example`. Dashed lines show explanations. Thick outlines mark example labels the page also writes.
 
 - **Course text.** A Course has Modules and a Module has Passages. A Passage INTRODUCES concepts and MENTIONS earlier ones in passing.
 - **The map.** `(later)-[:REQUIRES]->(earlier)`: the later concept needs the earlier one. The link carries its evidence: `quote`, a quote from the book, and `passageId`, the passage it is in. `kind` is `uses` or `assumes`. A Claude model proposed every link, and code kept it only when its quote was in that passage, word for word. `origin` says whether it has been checked since: `extracted` is unchecked, and `reviewed` with `status: 'active'` is judged right in a check by Claude models, not by a person. A link judged wrong stays, with `status: 'rejected'`, and the trace does not follow it. Seven more types between concepts carry a quote too, and the trace reads none. A Concept HAS_POINT its key points.
 - **Questions.** A Question TESTS one Concept and HAS_OPTION four Options. Each wrong Option SHOWS a Misconception that is ABOUT one Concept: the one tested, or one it requires. So a wrong answer to one question can count against an earlier concept.
-- **Answers.** A Student HAD Sessions, a Session INCLUDES Attempts, and an Attempt ANSWERS a Question and CHOSE an Option, with `correct` and its time, `atMs`. Answers are only added, so the record as it stood at any time is a filter on `atMs`.
-- **Written by the page.** The study loop writes into the tab's copy, never into `store/example`: a Session and Attempts of its own, and an Explanation, the student's own words, which EXPLAINS a Concept and COVERS the key Points they ticked.
+- **Answers.** A Student HAD Sessions. Each Session INCLUDES Attempts. Each Attempt ANSWERS a Question and CHOSE an Option. `correct` records the verdict and `atMs` the time. During an assistant search, `Attempt.target` also records the target concept's id.
+- **Explanations.** A Session WROTE an Explanation in the student's words. It EXPLAINS a Concept and COVERS its Points. Students tick those points on the page. In chat, their assistant marks them and sets `markedBy: "assistant"` on the Explanation.
+
 ## What it holds
 
 `store/example` holds 3,713 nodes and 5,980 relationships.

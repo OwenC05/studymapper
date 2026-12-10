@@ -145,8 +145,8 @@ class ModelDiagramTest(unittest.TestCase):
         grown = {label for label, count in self.labels.items() if self.visit_labels[label] > count}
         self.assertEqual(self.classes["both"], grown)
         self.assertEqual(grown, {"Session", "Attempt"})  # "a Session and Attempts of its own"
-        self.assertIn("Solid: in `store/example`. Dashed: written only by the page. Thick outline: in the store, "
-                      "and the page adds its own.", self.legend)
+        self.assertIn("Solid lines appear in `store/example`. Dashed lines show explanations. "
+                      "Thick outlines mark example labels the page also writes.", self.legend)
         styles = dict(re.findall(r"classDef (\w+) (.*)", fenced("mermaid", self.legend)[0]))
         self.assertIn("stroke-dasharray", styles["page"])
         self.assertIn("stroke-width", styles["both"])
