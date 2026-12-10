@@ -260,6 +260,7 @@ function state(name) { H.art.dataset.play = name; }
 function play() {
   clearTimeout(H.timer);
   H.played = true;
+  $("hero-receipt").classList.remove("is-fresh");   // or its lines would come in a second time when the play ends
   $("hero-replay").hidden = reducedMotion();
   if (reducedMotion()) { state("done"); return; }
   state("wait");

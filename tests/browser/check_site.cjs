@@ -257,6 +257,7 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           check(forged !== hero.name && now.name === hero.name && now.chain.join(" > ") === hero.chain.join(" > ") && now.differs !== null,
             `a file naming ${forged}: the picture names ${now.name} and the page's flag is ${JSON.stringify(now.differs)}`);
         });
+        await page.bringToFront();   // the two pages above are gone: this one is the one in view again
 
         if (wrong.length) wrong.forEach((text) => fail(`the first screen: ${text}`));
         else {
