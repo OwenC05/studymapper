@@ -345,10 +345,6 @@ pre.plain {
     var m = /^(.*\S) \(([^()\s]+)\)$/.exec(named);
     return m ? m[1] : named;
   }
-  function idOf(named) {
-    var m = /\(([^()\s]+)\)$/.exec(named);
-    return m ? m[1] : "";
-  }
   function bookAndSection(source) {          // "Open Data Structures, 10.1 BinaryHeap: ..." -> [book, section]
     var at = source.indexOf(", ");
     return at < 0 ? [source, ""] : [source.slice(0, at), source.slice(at + 2)];
