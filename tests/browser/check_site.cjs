@@ -111,6 +111,81 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         }
       }
 
+      // The panels beside the trace, before the study section writes anything: the map's search and Sam's colours,
+      // the console's cells and errors, and the figures of the checks cards and of how the map was made, each
+      // against the query or the file it comes from.
+      try {
+        const ask = (name, params) => page.evaluate(([n, p]) => window.__studymapper.run(n, p), [name, params]);
+        const wrong = [];
+        const check = (ok, text) => { if (!ok) wrong.push(text); };
+        const text = async (selector) => (await page.innerText(selector)).replace(/\s+/g, " ").trim();
+        const texts = (selector) => page.$$eval(selector, (els) => els.map((e) => e.textContent.trim()));
+        const saying = (start) => page.waitForFunction((s) => document.querySelector("#m-miss").textContent.startsWith(s), start, { timeout: 30000 });
+
+        await page.evaluate(() => { location.hash = "map"; });
+        await page.fill("#m-search", "no such concept");
+        await page.press("#m-search", "Enter");
+        await saying("No concept matches “no such concept”");
+        await page.fill("#m-search", "heap");
+        await page.press("#m-search", "Enter");
+        await saying("1 of ");
+        const [firstMatch] = await texts("#m-detail h3");
+        await page.press("#m-search", "Enter");
+        await saying("2 of ");
+        await page.waitForFunction((was) => document.querySelector("#m-detail h3").textContent !== was, firstMatch, { timeout: 30000 });
+        await page.click('[data-overlay="sam"]');
+        await page.waitForSelector("#m-overlay-note .sm-legend__ready", { timeout: 30000 });
+        const mastery = await ask("mastery", { student: expected.params.student, asOf: 8640000000000000 });
+        const bands = mastery.map((m) => (m.answered === 0 ? "none" : m.score >= 0.6 ? "shown" : m.score >= 0.35 ? "shaky" : "weak"));
+        const legend = await text("#m-overlay-note");
+        for (const [mark, band, name] of [["✗ ", "weak", "Weak"], ["~ ", "shaky", "Shaky"], ["✓ ", "shown", "Shown"]]) {
+          const said = `${mark}${name} (${bands.filter((b) => b === band).length})`;
+          check(legend.includes(said), `#map: the key does not say ${said}: ${legend}`);
+        }
+        await page.waitForSelector("#m-standing b", { timeout: 30000 });
+        await page.click('[data-overlay="modules"]');
+        await page.focus("#m-detail .sm-links .sm-go");
+        await page.keyboard.press("Enter");
+        await page.waitForFunction(() => document.activeElement?.matches("#m-detail h3"), null, { timeout: 30000 });
+        await page.focus("#m-whole");
+        await page.keyboard.press("Enter");
+        await page.waitForFunction(() => document.activeElement?.id === "m-search", null, { timeout: 30000 });
+
+        await page.evaluate(() => { location.hash = "query"; });
+        await page.fill("#c-cypher", "MATCH (c:Concept {id: $concept}) RETURN c AS node, c.name AS name");
+        await page.fill("#c-params", JSON.stringify({ concept: expected.params.concept }));
+        await page.click("#c-run");
+        await page.waitForSelector('#c-result th:text-is("node")', { timeout: 30000 });
+        const heads = await texts("#c-result th");
+        const name = (await texts("#c-result tbody td"))[0];
+        const summary = (await texts("#c-result td details summary"))[0];
+        check(heads.join() === "name,node" && summary === `(:Concept "${name}")`, `#query: a node is drawn as ${heads.join()} | ${summary}`);
+        await page.fill("#c-cypher", "MATCH (c RETURN c");
+        await page.click("#c-run");
+        await page.waitForSelector("#c-result .error", { timeout: 30000 });
+        check((await page.textContent("#c-result .error")).startsWith("Relate refused it"), "#query: a broken query is not said to be refused");
+
+        await page.evaluate(() => { location.hash = "checks"; });
+        await page.waitForSelector("#checks-bench table", { timeout: 30000 });
+        const bench = await page.evaluate(async () => (await fetch("data/benchmark/results.json")).json());
+        const card = await text("#checks-bench");
+        const found = bench.trace.found;
+        check(card.includes(`${found.count} of ${found.of}, `), "#checks: the trace's figure is not the file's");
+        const cases = await texts("#checks-bench .sm-table--cases td.num");
+        const filed = ["twoGaps", "noLabels", "randomOptions"].map((k) => String(bench.cases[k].methods.trace.found.count));
+        check(cases.join() === filed.join(), `#checks: the added cases show ${cases.join()}, the file has ${filed.join()}`);
+
+        await page.evaluate(() => { location.hash = "made"; });
+        await page.waitForSelector("#made-store td.num", { timeout: 30000 });
+        const held = (await ask("labels", {})).map((r) => r.count.toLocaleString("en-GB"));
+        check((await texts("#made-store td.num")).join(" ") === held.join(" "), "#made: the store's counts are not labels.cypher's");
+
+        if (wrong.length) wrong.forEach(fail);
+        else console.log("    the map's search and colours, the console's cells and errors, and the checks and made figures agree with their sources");
+      } catch (e) {
+        fail(`the map, console, checks or made panels did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
+      }
+
       // The study section. A wrong first answer is not given the right one; each answer is written into the tab's
       // copy of the store as an Attempt of Sam's, and the explanation as a node on the session and the concept;
       // the first question's worked answer follows the second answer; and what the page says before and after a

@@ -216,7 +216,7 @@
   <section class="section" id="map" aria-labelledby="map-h">
     <div class="wrap">
       <div class="grid sm-head">
-        <h2 id="map-h" class="span-5">117 concepts in nine modules</h2>
+        <h2 id="map-h" class="span-5">The course map: <span id="m-count">117</span> concepts</h2>
         <p class="span-6 start-7">Each column is a module, in course order. An arrow points from a concept to one it needs, and every link keeps the book's words for it. Pick a concept to light up what it rests on.</p>
       </div>
       <div class="ui app sm-frame sm-map fill">
@@ -224,6 +224,7 @@
           <label class="sm-toolbar__label" for="m-search">Find a concept</label>
           <input id="m-search" class="sm-input" type="search" list="m-names" autocomplete="off" placeholder="heap, Dijkstra, queue">
           <datalist id="m-names"></datalist>
+          <span id="m-miss" class="sm-hint" role="status"></span>
           <div class="sm-seg" role="group" aria-label="Colour the map by">
             <button type="button" data-overlay="modules" aria-pressed="true">Modules</button>
             <button type="button" data-overlay="sam" aria-pressed="false">Sam's answers</button>
@@ -242,12 +243,12 @@
   <section class="section ground-surface" id="made" aria-labelledby="made-h">
     <div class="wrap">
       <div class="grid sm-head">
-        <h2 id="made-h" class="span-5">From textbook to store</h2>
+        <h2 id="made-h" class="span-5">How the map was made</h2>
         <p class="span-6 start-7">A model proposed the concepts and links. Code kept each one only when its quote is in the passage, word for word, and Relate's rules refuse a link stored without its quote.</p>
       </div>
       <div id="made-body">
         <ol class="steps grid sm-made-steps">
-          <li class="span-3"><span class="sm-fig" data-count="passages">73</span><b>Passages</b><span>Two open textbooks, cut at each section, each with its page</span></li>
+          <li class="span-3"><span class="sm-fig" data-count="passages">73</span><b>Passages</b><span>Two open textbooks, split by section, each passage linked to its page</span></li>
           <li class="span-3"><span class="sm-fig" data-count="concepts">117</span><b>Concepts</b><span>Named by Claude, kept when the words that introduce them are in the passage</span></li>
           <li class="span-3"><span class="sm-fig" data-count="activeLinks">366</span><b>Prerequisite links</b><span>Each with a quote from the book; <span data-count="rejectedLinks">7</span> more judged wrong and not followed</span></li>
           <li class="span-3"><span class="sm-fig" data-label="Question">351</span><b>Questions</b><span>Each wrong option tied to a misunderstanding of one concept</span></li>
@@ -270,11 +271,11 @@
     <div class="wrap">
       <div class="grid sm-head">
         <h2 id="checks-h" class="span-5">How the links and the trace were checked</h2>
-        <p class="span-6 start-7">Three Claude models reviewed random samples of the links against the passages. These are models' checks, not a person's, and a Claude model also proposed the links. The trace was then run on 53 invented students.</p>
+        <p class="span-6 start-7">Three Claude models reviewed random samples of the links against the passages. The trace was then run on 53 invented students.</p>
       </div>
       <div class="grid sm-checks">
-        <article class="span-6 sm-card" id="checks-links"><p class="sm-wait">Reading the reviews…</p></article>
-        <article class="span-6 sm-card" id="checks-bench"><p class="sm-wait">Reading the benchmark…</p></article>
+        <article class="span-5 sm-card" id="checks-links"><p class="sm-wait">Reading the reviews…</p></article>
+        <article class="span-7 sm-card" id="checks-bench"><p class="sm-wait">Reading the benchmark…</p></article>
       </div>
     </div>
   </section>
@@ -288,11 +289,14 @@
       <div class="ui app sm-frame sm-console fill">
         <div class="app__pane sm-pane sm-examples" id="c-examples"></div>
         <div class="app__pane sm-pane sm-editor">
-          <label class="sm-field-label" for="c-cypher">Cypher</label>
+          <div class="sm-field-head">
+            <label class="sm-field-label" for="c-cypher">Cypher</label>
+            <details id="c-about" class="sm-about" hidden><summary>What this query does</summary><p></p></details>
+          </div>
           <textarea id="c-cypher" class="sm-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7" wrap="off"></textarea>
           <label class="sm-field-label" for="c-params">Parameters, as JSON</label>
-          <textarea id="c-params" class="sm-code sm-code--params" spellcheck="false" autocapitalize="off" autocomplete="off" rows="3">{}</textarea>
-          <p class="sm-runline"><button type="button" class="sm-btn" id="c-run">Run the query</button> <span class="sm-hint">or press Ctrl+Enter</span> <span id="c-note" class="sm-hint"></span></p>
+          <textarea id="c-params" class="sm-code sm-code--params" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2">{}</textarea>
+          <p class="sm-runline"><button type="button" class="sm-btn" id="c-run">Run the query</button> <button type="button" class="sm-btn sm-btn--quiet" id="c-copy">Copy the query</button> <span class="sm-hint">or Ctrl+Enter (⌘ Enter on a Mac)</span> <span id="c-note" class="sm-hint"></span></p>
           <div id="c-result" class="sm-result" aria-live="polite" tabindex="0" aria-label="The query's result"></div>
         </div>
       </div>

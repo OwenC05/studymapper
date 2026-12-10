@@ -1,16 +1,25 @@
 // The map: every concept, one column per module in course order. Picking a concept lights what it rests on
 // and shows everything the store holds about it; Sam's answers can colour it instead.
 import { app, run, h, put, $, msText, KIND, quote, conceptName, BOOK, reducedMotion, openInConsole, zoomControls } from "./util.js";
-import { colours, FONT, makeGraph } from "./graph.js";
+import { colours, FONT, makeGraph, mix } from "./graph.js";
 
-const M = { cy: null, selected: null, overlay: "modules", mastery: null, ready: null, mods: [], restsOn: 0 };
+const M = { cy: null, selected: null, column: 0, overlay: "modules", mastery: null, ready: null, mods: [], restsOn: 0 };
 const COL = 226, ROW = 54, NODE_W = 184, MOD_W = NODE_W + 24;
 const ZOOM = { min: 0.72, max: 0.95 };   // near enough to read a label, never so near a column fills the pane
+const OVERVIEW = 0.55;                   // further out than this the names are not drawn
+const PHONE_ZOOM = 0.4;                  // and a phone goes no further out than this
 const RELATION = {
   PART_OF: "is part of", KIND_OF: "is a kind of", EXAMPLE_OF: "is an example of", CONTRASTS_WITH: "contrasts with",
   ANALYSED_WITH: "is analysed with", LEADS_TO: "leads to", RELATED_TO: "is related to",
 };
-const SHOWN = 0.6, SHAKY = 0.35;  // mastery scores: shown, shaky, not shown
+// who has judged a link, as the trace words it
+const checked = (link) => (link.origin === "reviewed" ? "Judged right in a check by Claude models, not by a person" : "Not yet checked");
+const SHOWN = 0.6, SHAKY = 0.35;  // mastery scores: shown, shaky, weak
+const MARK = { weak: "✗", shaky: "~", shown: "✓" };
+// Sam's three states, told apart by colour and by mark (CIEDE2000 22 or more between any two, colour-blind
+// or not), each box edged where its fill is too pale to be seen. LINE is 3.2 to 1 on white.
+const SHAKY_FILL = "#93a9ef", SHOWN_FILL = "#e4e4e6", LINE = "#8d9098";
+const band = (m) => (m.answered === 0 ? "none" : m.score >= SHOWN ? "shown" : m.score >= SHAKY ? "shaky" : "weak");
 
 function style() {
   const c = colours();
@@ -24,26 +33,34 @@ function style() {
       "border-color": c.line, label: "data(label)", "font-family": FONT, "font-size": 13, color: c.ink, "line-height": 1.25,
       "text-wrap": "wrap", "text-max-width": NODE_W - 16, "text-valign": "center", "text-halign": "center", "min-zoomed-font-size": 7 } },
     { selector: "edge", style: {
-      width: 1, "line-color": c.line, opacity: 0.4, "curve-style": "bezier", "target-arrow-shape": "triangle",
-      "target-arrow-color": c.line, "arrow-scale": 0.6 } },
+      width: 1, "line-color": LINE, opacity: 1, "curve-style": "bezier", "target-arrow-shape": "triangle",
+      "target-arrow-color": LINE, "arrow-scale": 0.6 } },
     { selector: "edge.within", style: {
       "curve-style": "unbundled-bezier", "control-point-distances": "data(arc)", "control-point-weights": 0.5 } },
     { selector: "edge.rejected", style: { "line-style": "dashed", "line-color": c.muted, "target-arrow-color": c.muted, opacity: 0.35 } },
-    // Sam's answers: the same marks as the trace (suspected in the accent, ruled out in grey with a tick)
-    { selector: "node.concept.m-weak", style: { "background-color": c.tint2, color: c.accent, "font-weight": 500 } },
-    { selector: "node.concept.m-shaky", style: { "background-color": c.tint } },
-    { selector: "node.concept.m-shown", style: { "background-color": c.fill, "border-width": 0, color: c.muted } },
-    { selector: "node.concept.m-none", style: { "border-style": "dashed", color: c.mutedText } },
-    // a picked concept: what it needs directly, what those need in turn, and what needs it
-    { selector: ".faded", style: { opacity: 0.14 } },
+    // far out, with no names, the boxes are filled and edged so that the shape of the course shows
+    { selector: "node.concept.overview", style: { "background-color": mix(c.ink, c.white, 0.15), "border-width": 2.5, "border-color": LINE } },
+    { selector: "edge.overview", style: { width: 1.5, opacity: 0.6 } },
+    // Sam's answers, declared after the overview so that their colours hold far out too
+    { selector: "node.concept.m-weak", style: { label: "data(weak)", "background-color": c.accent, "border-color": c.accent, color: c.white, "font-weight": 500 } },
+    { selector: "node.concept.m-shaky", style: { label: "data(shaky)", "background-color": SHAKY_FILL, "border-color": c.accent } },
+    { selector: "node.concept.m-shown", style: { label: "data(shown)", "background-color": SHOWN_FILL, "border-color": LINE, color: "#4a4a4a" } },
+    { selector: "node.concept.m-none", style: { "background-color": c.white, "border-color": LINE, "border-style": "dashed", color: c.mutedText } },
+    // a picked concept: what it needs directly, what those need in turn, and what needs it. The rest step back
+    // but their names can still be read
+    { selector: "edge.faded", style: { opacity: 0.14 } },
+    { selector: "node.concept.faded", style: { "background-opacity": 0.25, "border-opacity": 0.2, color: "#767676" } },
+    { selector: "node.concept.m-weak.faded, node.concept.m-shaky.faded", style: { color: "#4a4a4a" } },
     { selector: "node.concept.far", style: { "border-color": c.accent, "border-width": 1 } },
-    { selector: "edge.far", style: { opacity: 0.6, "line-color": c.accent, "target-arrow-color": c.accent } },
+    { selector: "edge.far", style: { opacity: 0.8, "line-color": c.accent, "target-arrow-color": c.accent } },
     { selector: "node.concept.near", style: { "border-color": c.accent, "border-width": 2 } },
     { selector: "edge.lit", style: { opacity: 1, width: 2, "line-color": c.accent, "target-arrow-color": c.accent, "z-index": 10 } },
+    { selector: "node.concept.m-weak.near, node.concept.m-weak.far", style: { "border-color": c.ink } },   // blue on blue would not show
     { selector: "node.concept.dep", style: { "border-color": c.muted, "border-style": "dotted", "border-width": 1.5 } },
-    { selector: "edge.dep", style: { opacity: 0.7, "line-color": c.muted, "target-arrow-color": c.muted, "line-style": "dotted" } },
+    { selector: "edge.dep", style: { opacity: 0.9, "line-color": c.muted, "target-arrow-color": c.muted, "line-style": "dotted" } },
     { selector: "node.concept.focus", style: {
       "background-color": c.ink, color: c.white, "border-color": c.ink, "border-width": 1, "border-style": "solid", "font-weight": 500 } },
+    { selector: "node.concept.hover", style: { "underlay-color": c.ink, "underlay-opacity": 0.08, "underlay-padding": 5 } },
   ];
 }
 
@@ -72,29 +89,66 @@ export async function start() {
     els.push({ group: "nodes", data: { id: `module:${m.id}`, label: `${name.title}\n${name.source}` }, classes: "module" });
     m.concepts.forEach((c, i) => {
       row.set(c.id, i);
-      els.push({ group: "nodes", data: { id: c.id, label: c.name, name: c.name, parent: `module:${m.id}` }, position: { x: col * COL, y: i * ROW }, classes: "concept" });
+      // the marked names are set once, and the style picks one
+      const names = { label: c.name, name: c.name, weak: `${MARK.weak} ${c.name}`, shaky: `${MARK.shaky} ${c.name}`, shown: `${MARK.shown} ${c.name}` };
+      els.push({ group: "nodes", data: { id: c.id, ...names, parent: `module:${m.id}` }, position: { x: col * COL, y: i * ROW }, classes: "concept" });
     });
   });
   const moduleOf = new Map(app.map.concepts.map((c) => [c.id, c.module]));
   for (const l of app.links) {
     const within = moduleOf.get(l.from) === moduleOf.get(l.to);
     const span = Math.abs((row.get(l.from) || 0) - (row.get(l.to) || 0));
-    els.push({ group: "edges", data: { id: `${l.from}>${l.to}`, source: l.from, target: l.to, arc: 30 + 14 * span },
+    const arc = 2 * (NODE_W / 2 + 4 + Math.min(18, 2 * span));   // a link inside a column bows out into the gutter, clear of the names
+    els.push({ group: "edges", data: { id: `${l.from}>${l.to}`, source: l.from, target: l.to, arc },
       classes: [l.status, within ? "within" : "across"].join(" ") });
   }
   const container = $("m-graph");
   M.cy = makeGraph({ container, elements: els, style: style(), layout: { name: "preset", fit: true, padding: 30 } });
-  M.cy.on("tap", "node.concept", (e) => select(e.target.id()));
+  M.cy.nodes().panify();     // a drag that starts on a box moves the map, as one beside it does
+  M.cy.on("tap", "node.concept", (e) => { $("m-miss").textContent = ""; select(e.target.id()); });
   M.cy.on("tap", (e) => { if (e.target === M.cy) clear(); });
-  M.cy.on("mouseover", "node.concept", () => { container.style.cursor = "pointer"; });
-  M.cy.on("mouseout", "node.concept", () => { container.style.cursor = ""; });
+  hovering(container);
+  let small = false;
+  const detail = () => {
+    const now = M.cy.zoom() < OVERVIEW;
+    if (now !== small) { small = now; M.cy.elements().toggleClass("overview", now); }
+  };
+  M.cy.on("zoom", detail);
+  detail();
   zoomControls(container.parentElement, M.cy, () => (M.selected ? frameSelected(true) : whole(true)));
   new ResizeObserver(() => { M.cy.resize(); if (M.selected) frameSelected(false); else whole(false); }).observe(container);
   put($("m-names"), app.map.concepts.map((c) => h`<option value="${c.name}"></option>`));
+  $("m-count").textContent = String(app.map.concepts.length);
   wire();
   renderNote();
   // Open on the concept the script planted as Sam's gap, near enough to read; the whole map is a button away.
   select(app.sam.gap, false);
+}
+
+// A box under the mouse is shaded, and far out, where it carries no name, says its name beside it.
+function hovering(container) {
+  const tip = document.createElement("div");
+  tip.className = "sm-tip";
+  tip.hidden = true;
+  tip.setAttribute("aria-hidden", "true");
+  container.parentElement.appendChild(tip);
+  M.cy.on("mouseover", "node.concept", (e) => {
+    container.style.cursor = "pointer";
+    e.target.addClass("hover");
+    if (M.cy.zoom() >= OVERVIEW) return;
+    const box = e.target.renderedBoundingBox();
+    tip.textContent = e.target.style("label");
+    tip.hidden = false;
+    const half = tip.offsetWidth / 2;
+    const below = box.y1 < tip.offsetHeight + 10;
+    tip.classList.toggle("sm-tip--below", below);
+    tip.style.left = `${container.offsetLeft + Math.min(Math.max((box.x1 + box.x2) / 2, half + 4), container.clientWidth - half - 4)}px`;
+    tip.style.top = `${container.offsetTop + (below ? box.y2 : box.y1)}px`;
+  });
+  const off = () => { container.style.cursor = ""; M.cy.nodes(".hover").removeClass("hover"); tip.hidden = true; };
+  M.cy.on("mouseout", "node.concept", off);
+  container.addEventListener("mouseleave", off);     // a mouse that leaves the pane at once sends no mouseout
+  M.cy.on("viewport", () => { tip.hidden = true; });
 }
 
 // ----- framing: whole module columns, never half of one at an edge -----
@@ -152,8 +206,17 @@ function below() {
 function whole(animate) {
   const cy = M.cy, pad = 24, bb = cy.elements().boundingBox();
   const w = cy.width(), ht = cy.height() - below();
-  const zoom = Math.min((w - 2 * pad) / bb.w, (ht - 2 * pad) / bb.h);
-  const to = { zoom, pan: { x: w / 2 - zoom * (bb.x1 + bb.w / 2), y: ht / 2 - zoom * (bb.y1 + bb.h / 2) } };
+  let zoom = Math.min((w - 2 * pad) / bb.w, (ht - 2 * pad) / bb.h);
+  let x = bb.x1 + bb.w / 2, y = bb.y1 + bb.h / 2;
+  // On a phone all of it would be specks: stop where the boxes can still be told apart, from the top of the
+  // course at the column last looked at, and let a drag move it.
+  if (zoom < PHONE_ZOOM && matchMedia("(max-width: 639px)").matches) {
+    zoom = PHONE_ZOOM;
+    const half = (w / 2 - pad) / zoom;
+    x = Math.min(Math.max(M.column, bb.x1 + half), bb.x2 - half);
+    y = bb.y1 + (ht / 2 - pad) / zoom;
+  }
+  const to = { zoom, pan: { x: w / 2 - zoom * x, y: ht / 2 - zoom * y } };
   if (animate && !reducedMotion()) cy.animate(to, { duration: 300, easing: "ease-in-out-cubic" }); else cy.viewport(to);
 }
 
@@ -185,7 +248,10 @@ function frameSelected(animate) {
 function select(id, animate = true) {
   const cy = M.cy, node = cy.getElementById(id);
   if (node.empty()) return;
+  // a link in the panel or the key is about to be drawn over: a keyboard goes on from the new concept's name
+  const followed = document.activeElement?.closest("#m-detail, #m-overlay-note");
   M.selected = id;
+  M.column = node.position().x;
   const all = restsOn(node);
   const direct = node.outgoers("edge.active");
   const dependents = node.incomers("edge.active");
@@ -201,16 +267,21 @@ function select(id, animate = true) {
     const keep = node.union(all.nodes).union(all.edges).union(dependents).union(dependents.sources()).union(cy.nodes(".module"));
     cy.elements().not(keep).addClass("faded");
   });
+  remeasure();
   $("m-whole").hidden = false;
   M.restsOn = all.nodes.length;
   renderNote();
   frameSelected(animate);
-  renderDetail(id);
+  renderDetail(id).then(() => {
+    const title = followed && $("m-detail").querySelector("h3");
+    if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
+  });
 }
 
 function clear() {
   M.selected = null;
   M.cy.elements().removeClass("focus near far lit dep faded");
+  remeasure();
   $("m-whole").hidden = true;
   whole(true);
   renderNote();
@@ -219,9 +290,24 @@ function clear() {
 
 // ----- the picked concept -----
 
+// Cytoscape 3.35 can keep a label's old width when a class changes its text or weight, and then draws it cut at
+// both ends. Dropping the cached bounds before the next frame is drawn makes it measure again.
+const remeasure = () => M.cy.nodes(".concept").dirtyBoundingBoxCache();
+
+// Sam's standing on the picked concept in words, while the map is coloured by it.
+function showStanding() {
+  const el = $("m-standing");
+  if (!el) return;
+  const m = M.overlay === "sam" && M.mastery && M.mastery.rows.find((x) => x.concept === M.selected);
+  if (!m) { put(el, ""); return; }
+  const sam = app.sam.name, b = band(m);
+  put(el, b === "none" ? `${sam}: no answers on it yet.`
+    : h`<b>${sam}: ${MARK[b]} ${b}</b>, score ${m.score.toFixed(2)} of 1 from ${m.answered} ${m.answered === 1 ? "answer" : "answers"}.`);
+}
+
 function relationLine(c, r, outgoing) {
   const verb = RELATION[r.type] || r.type.toLowerCase().replace(/_/g, " ");
-  const words = r.quote ? h`<details><summary>The words that show it</summary>${quote(r.quote, r.passageId)}</details>` : "";
+  const words = r.quote ? h`<details><summary>The book's words</summary>${quote(r.quote, r.passageId)}</details>` : "";
   return outgoing
     ? h`<li>${c.name} ${verb} <button type="button" class="sm-go" data-go="${r.id}">${r.name}</button>${words}</li>`
     : h`<li><button type="button" class="sm-go" data-go="${r.id}">${r.name}</button> ${verb} ${c.name}${words}</li>`;
@@ -236,22 +322,25 @@ async function renderDetail(id) {
   const neededBy = c.requiredBy.filter((r) => r.status === "active");
   const module = c.module.replace(/^\d+\.\s*/, "").replace(/\s*\(selected sections\)$/, "");
   put($("m-detail"), h`<h3>${c.name}</h3>
+    <p class="sm-standing" id="m-standing"></p>
     <p class="summary">${c.summary}</p>
     <p class="muted">Introduced in <i>${BOOK[c.book] || c.book}</i>, ${module}, in these words:</p>
     ${quote(c.quote, c.passageId)}
     <h4>It needs <span class="count">(${active.length})</span></h4>
     ${active.length ? h`<ul class="sm-links">${active.map((r) => h`<li>
-        <button type="button" class="sm-go" data-go="${r.id}">${r.name}</button> <span class="muted-inline">(${KIND[r.kind] || r.kind}${r.origin === "reviewed" ? "; checked and judged right" : ""})</span>
-        <details><summary>The words that show it</summary>${quote(r.quote, r.passageId)}</details></li>`)}</ul>`
+        <button type="button" class="sm-go" data-go="${r.id}">${r.name}</button> <span class="muted-inline">(${KIND[r.kind] || r.kind})</span>
+        <div class="muted-inline">${checked(r)}</div>
+        <details><summary>The book's words</summary>${quote(r.quote, r.passageId)}</details></li>`)}</ul>`
       : h`<p class="muted">Nothing earlier in the course: chains of needs end here.</p>`}
-    ${rejected.length ? h`<p class="muted">The check judged ${rejected.length === 1 ? "one more link" : `${rejected.length} more links`} wrong, kept in the store and not followed: ${rejected.map((r) => r.name).join(", ")}.</p>` : ""}
+    ${rejected.length ? h`<p class="muted">A check by Claude models judged ${rejected.length === 1 ? "one more link" : `${rejected.length} more links`} wrong, kept in the store and not followed: ${rejected.map((r) => r.name).join(", ")}.</p>` : ""}
     <h4>Needed by <span class="count">(${neededBy.length})</span></h4>
     ${neededBy.length ? h`<p class="sm-inline">${neededBy.map((r, i) => h`${i ? h`<span class="sm-sep">, </span>` : ""}<button type="button" class="sm-go" data-go="${r.id}">${r.name}</button>`)}</p>`
       : h`<p class="muted">Nothing later in the course.</p>`}
-    ${c.relatesTo.length || c.relatedFrom.length ? h`<h4>Other relations</h4><ul class="sm-links">${c.relatesTo.map((r) => relationLine(c, r, true))}${c.relatedFrom.map((r) => relationLine(c, r, false))}</ul>` : ""}
+    ${c.relatesTo.length || c.relatedFrom.length ? h`<h4>Other relations <span class="count">(the trace ignores these)</span></h4><ul class="sm-links">${c.relatesTo.map((r) => relationLine(c, r, true))}${c.relatedFrom.map((r) => relationLine(c, r, false))}</ul>` : ""}
     ${c.points.length ? h`<h4>Key points</h4><ul class="sm-bullets">${c.points.map((p) => h`<li>${p.text}</li>`)}</ul>` : ""}
     ${c.questions.length ? h`<h4>Questions on it</h4><ol class="sm-bullets sm-bullets--num">${c.questions.map((q) => h`<li>${q.stem}</li>`)}</ol>` : ""}
     <p class="sm-tally"><code>concept.cypher</code>, ${msText(res.ms)} ms. <button type="button" class="sm-go" data-console="${id}">Open it in the console</button></p>`);
+  showStanding();
   $("m-detail").scrollTop = 0;
 }
 
@@ -260,29 +349,23 @@ async function renderDetail(id) {
 async function overlay(kind) {
   M.overlay = kind;
   for (const b of document.querySelectorAll("[data-overlay]")) b.setAttribute("aria-pressed", String(b.dataset.overlay === kind));
-  const concepts = M.cy.nodes(".concept");
-  M.cy.batch(() => {
-    concepts.removeClass("m-shown m-shaky m-weak m-none");
-    concepts.forEach((n) => n.data("label", n.data("name")));
-  });
+  M.cy.nodes(".concept").removeClass("m-shown m-shaky m-weak m-none");
   if (kind === "sam") {
     // every answer up to now, including any the study section wrote
     const asOf = 8640000000000000;
     const [mastery, ready] = await Promise.all([run("mastery", { student: app.sam.id, asOf }), run("ready_next", { student: app.sam.id, asOf })]);
+    if (M.overlay !== "sam") return;      // switched back while the store was answering
     M.mastery = mastery;
     M.ready = ready;
     M.cy.batch(() => {
-      for (const m of M.mastery.rows) {
-        const cls = m.answered === 0 ? "m-none" : m.score >= SHOWN ? "m-shown" : m.score >= SHAKY ? "m-shaky" : "m-weak";
-        const n = M.cy.getElementById(m.concept);
-        n.addClass(cls);
-        if (cls === "m-shown") n.data("label", `✓ ${n.data("name")}`);
-      }
+      for (const m of M.mastery.rows) M.cy.getElementById(m.concept).addClass(`m-${band(m)}`);
     });
   }
+  remeasure();
   renderNote();
-  // the key changed height: frame again so nothing sits under it
-  if (M.selected) frameSelected(true);
+  showStanding();
+  // the key changed height: frame again so nothing sits under it, unless the reader has zoomed in by hand
+  if (M.selected) frameSelected(true); else if (M.cy.zoom() < OVERVIEW) whole(true);
 }
 
 const key = (css, text) => h`<li><span class="sm-swatch" style="${css}" aria-hidden="true"></span>${text}</li>`;
@@ -299,35 +382,54 @@ function renderNote() {
       : h`<li>A column for each module, in the order the course teaches them</li>`);
     return;
   }
-  const count = (f) => M.mastery.rows.filter(f).length;
+  const count = (b) => M.mastery.rows.filter((m) => band(m) === b).length;
   const ready = M.ready.rows;
   put($("m-overlay-note"), h`
-    ${key(`background:${c.tint2};border-color:${c.line}`, `Not shown (${count((m) => m.answered && m.score < SHAKY)})`)}
-    ${key(`background:${c.tint};border-color:${c.line}`, `Shaky (${count((m) => m.answered && m.score >= SHAKY && m.score < SHOWN)})`)}
-    ${key(`background:${c.fill};border-color:${c.fill}`, `✓ Shown (${count((m) => m.answered && m.score >= SHOWN)})`)}
-    ${key("border-style:dashed", `No answers (${count((m) => !m.answered)})`)}
-    <li class="sm-legend__ready">Ready next: ${ready.length ? ready.slice(0, 3).map((r, i) => h`${i ? ", " : ""}<button type="button" class="sm-go" data-go="${r.concept}">${r.name}</button>`) : "nothing yet"}${ready.length > 3 ? `, and ${ready.length - 3} more` : ""}</li>`);
+    ${key(`background:${c.accent};border-color:${c.accent}`, `${MARK.weak} Weak (${count("weak")})`)}
+    ${key(`background:${SHAKY_FILL};border-color:${c.accent}`, `${MARK.shaky} Shaky (${count("shaky")})`)}
+    ${key(`background:${SHOWN_FILL};border-color:${LINE}`, `${MARK.shown} Shown (${count("shown")})`)}
+    ${key(`border-color:${LINE};border-style:dashed`, `No answers (${count("none")})`)}
+    <li class="sm-legend__ready">Score from ${app.sam.name}'s recent answers, 0 to 1: shown from ${SHOWN}, weak under ${SHAKY}.</li>
+    <li class="sm-legend__ready">Ready to learn next, by the last two answers, not the score: ${ready.length ? ready.slice(0, 2).map((r, i) => h`${i ? ", " : ""}<button type="button" class="sm-go" data-go="${r.concept}">${r.name}</button>`) : "nothing yet"}${ready.length > 2 ? `, and ${ready.length - 2} more` : ""}</li>`);
 }
 
 function wire() {
+  const said = $("m-miss");
   const go = (e) => {
     const b = e.target.closest("[data-go]");
-    if (b) { select(b.dataset.go); return; }
+    if (b) { said.textContent = ""; select(b.dataset.go); return; }
     const k = e.target.closest("[data-console]");
     if (k) openInConsole("concept", { concept: k.dataset.console });
   };
   $("m-detail").addEventListener("click", go);
   $("m-overlay-note").addEventListener("click", go);
   for (const b of document.querySelectorAll("[data-overlay]")) b.addEventListener("click", () => overlay(b.dataset.overlay));
-  $("m-whole").addEventListener("click", clear);
+  $("m-whole").addEventListener("click", (e) => {
+    said.textContent = "";
+    clear();
+    if (e.detail === 0) $("m-search").focus({ preventScroll: true });   // pressed by key: the button has just gone
+  });
+
+  // The search says what it found, and Enter goes on to the next concept that matches.
   const search = $("m-search");
-  const find = () => {
+  let found = { text: "", ids: [], at: 0 };
+  const find = (next) => {
     const text = search.value.trim().toLowerCase();
-    if (!text) return;
-    const exact = app.map.concepts.find((c) => c.name.toLowerCase() === text);
-    const match = exact || app.map.concepts.find((c) => c.name.toLowerCase().includes(text));
-    if (match) select(match.id);
+    if (text !== found.text) {
+      // the exact name first, then names that start with the words, then names that hold them
+      const rank = (c) => { const n = c.name.toLowerCase(); return n === text ? 0 : n.startsWith(text) ? 1 : 2; };
+      const ids = text ? app.map.concepts.filter((c) => c.name.toLowerCase().includes(text)).sort((a, b) => rank(a) - rank(b)).map((c) => c.id) : [];
+      found = { text, ids, at: 0 };
+    } else if (next && found.ids.length) {
+      found.at = (found.at + 1) % found.ids.length;
+    } else {
+      return;
+    }
+    const n = found.ids.length;
+    said.textContent = !text ? "" : !n ? `No concept matches “${search.value.trim()}”` : n === 1 ? "1 match" : `${found.at + 1} of ${n}; Enter for the next`;
+    if (n) select(found.ids[found.at]);
   };
-  search.addEventListener("change", find);
-  search.addEventListener("keydown", (e) => { if (e.key === "Enter") find(); });
+  search.addEventListener("change", () => find(false));
+  search.addEventListener("input", () => { if (!search.value.trim()) find(false); });
+  search.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); find(true); } });
 }
