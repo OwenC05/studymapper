@@ -11,6 +11,7 @@ import re
 import textwrap
 import unittest
 
+from studymapper import benchmark
 from studymapper.build import EXAMPLE_STORE
 from studymapper.graph import Graph, query_text
 from studymapper.model import REPO_DIR
@@ -80,6 +81,7 @@ class McpDocsTest(unittest.TestCase):
             last = sams_last_wrong_answer(graph)
         self.assertIn(f"`attempt` `{last['id']}`", section_text())
         self.assertIn(f"`asOf` `{last['atMs']}`", section_text())
+        self.assertIn(f"`need` `{benchmark.NEED}` and `clear` `{benchmark.CLEAR}`", section_text())  # as the demo runs it
 
 
 class PasteTest(unittest.TestCase):
@@ -125,6 +127,13 @@ class PasteTest(unittest.TestCase):
                         self.assertIn(f"It returns the {len(rows)} concepts it reaches", section)
                         last = sams_last_wrong_answer(graph)
                         self.assertEqual((params["attempt"], params["asOf"]), (last["id"], last["atMs"]))
+                        self.assertEqual((params["need"], params["clear"]), (benchmark.NEED, benchmark.CLEAR))
+                        self.assertEqual(printed[0]["verdict"], "suspect")  # "The first row is the diagnosis"
+                        # the sentence under the row: answers against it, for it, its score and `since`
+                        row = printed[0]
+                        self.assertIn(f"Sam has {row['fails'] + row['hits']} answers against the heap property and "
+                                      f"{row['passes']} for it, so its score is {row['score']}", section)
+                        self.assertEqual((row["id"], row["since"]), ("heap-property", 0))  # "no right answer since"
                     else:
                         self.assertEqual(len(rows), len(printed))
 

@@ -1,8 +1,10 @@
-"""The benchmark: its students, its baselines, and every figure the README quotes, worked out again.
+"""The benchmark: its students, its baselines, and every figure the README and docs/benchmark.md quote
+from it, worked out again.
 
-One class runs the whole benchmark (about half a minute, offline, no key), compares it with
-data/benchmark/results.json byte for byte, and checks each figure the README section "How well the
-trace finds a gap" quotes against that run, the way tests/test_store.py checks the link checks.
+One class runs the whole benchmark (about a minute and a half, offline, no key), compares it with
+data/benchmark/results.json byte for byte, and checks each figure that the README section "How well it
+finds a gap" and docs/benchmark.md quote against that run, the way tests/test_store.py checks the link
+checks. The figures docs/benchmark.md gives for other seeds and other rules are not run here.
 """
 
 import json
@@ -441,16 +443,61 @@ class BenchmarkRunTest(unittest.TestCase):
 
         # What the figures must show for the sentences to be true.
         count = "mostMistakesByMisunderstanding"
-        self.assertEqual(b[count]["count"], t["found"]["count"])  # "ties the count", "does as well"
+        found, counted = t["found"]["count"], b[count]["count"]
+        self.assertGreater(found, counted)  # "finds N more gaps than the count"
         accused = d["noGap"]["trace"]["accused"]["count"]
-        self.assertLess(accused, d["noGap"]["baselines"][count]["accused"]["count"])  # "accuses fewer"
-        self.assertGreater(2 * accused, d["noGap"]["students"])  # "still most of them"
+        self.assertLess(accused, d["noGap"]["baselines"][count]["accused"]["count"])  # "accuses fewer students who have none"
+        for key in ("mostMistakes", "searchWithRecord"):  # "accuse fewer still, and find far fewer gaps"
+            self.assertLess(d["noGap"]["baselines"][key]["accused"]["count"], accused)
+            self.assertLess(b[key]["count"], counted)
         for claim in (f"makes {r['settings']['map']['eligibleGaps']} invented students",
                       f"finds the planted gap for {says(t['found'], 'students')}.",
-                      f"does as well ({of(t['found'])} each)",
+                      f"The trace finds {found - counted} more gaps than the count of misunderstandings",
+                      f"the trace finds {of(t['found'])} planted gaps and counting the misunderstandings behind wrong "
+                      f"answers finds {counted}",
+                      f"({found} against {counted} on the benchmark's main case)",
                       f"even reading the record afterwards, finds {of(b['searchWithRecord'])}.",
                       f"the trace still names one for {of(d['noGap']['trace']['accused'])} students"):
             with self.subTest(claim=claim):
+                self.assertIn(claim, self.readme)
+        # The caveats stay next to the figures: who made the students, and when the rule was chosen.
+        section = self.readme.split("## How well it finds a gap", 1)[1].split("\n## ", 1)[0]
+        for caveat in ("were chosen after the first run of this benchmark",
+                       "It comes entirely from the trace's ranking",
+                       "which is exactly what that ranking looks for",
+                       "A script made the students from the map the trace reads",
+                       "none of this is an estimate for real ones"):
+            with self.subTest(caveat=caveat):
+                self.assertIn(caveat, section)
+
+    def test_the_readmes_cases_are_what_the_benchmark_finds(self):
+        cases = self.results["cases"]
+        count = "mostMistakesByMisunderstanding"
+        order = ("trace", count, "mostMistakes", "searchWithRecord", "evidenceEarlier")
+
+        def found(case, method):
+            figures = cases[case]["methods"].get(method)
+            return str(figures["found"]["count"]) if figures else "cannot run"
+
+        def best_without_links(case):
+            return max(f["found"]["count"] for method, f in cases[case]["methods"].items() if method != "trace")
+
+        self.assertEqual({cases[c]["students"] for c in ("oneGap", "twoGaps", "noLabels", "randomOptions")},
+                         {self.results["headline"]["of"]})
+        self.assertIn(f"| Case (gaps found, of {self.results['headline']['of']}) |", self.readme)
+        for label, case in (("One gap (the case above)", "oneGap"),
+                            ("Two gaps: name the one behind the question", "twoGaps"),
+                            ("One gap, no labels on the wrong options", "noLabels"),
+                            ("One gap, wrong options drawn at random", "randomOptions")):
+            with self.subTest(case=case):
+                self.assertIn("| " + " | ".join([label, *(found(case, m) for m in order)]) + " |", self.readme)
+        self.assertNotIn(count, cases["noLabels"]["methods"])  # "cannot run"
+        for claim in (f"it names that one for {found('twoGaps', 'trace')} students, against {found('twoGaps', count)} "
+                      f"for the count and at most {best_without_links('twoGaps')} for any method that reads no link",
+                      f"With no labels on the wrong options it finds {found('noLabels', 'trace')} against "
+                      f"{best_without_links('noLabels')}, and with wrong options drawn at random "
+                      f"{found('randomOptions', 'trace')} against {best_without_links('randomOptions')}"):
+            with self.subTest(claim=claim[:60]):
                 self.assertIn(claim, self.readme)
 
     def test_docs_benchmark_quotes_what_the_benchmark_finds(self):
@@ -468,16 +515,23 @@ class BenchmarkRunTest(unittest.TestCase):
         cut = c["linkCut"]
 
         # What the figures must show for the sentences below to be true.
-        self.assertEqual(b["mostMistakesByMisunderstanding"]["count"], found)  # "as many as the trace"
+        lead = found - b["mostMistakesByMisunderstanding"]["count"]
+        self.assertGreater(lead, 0)  # "N more gaps than the count", "N fewer than the trace"
+        self.assertEqual(s["need"], 3)  # "three wrong answers", "the same need of three", "three more answers against"
+        self.assertEqual(s["clear"], 2)  # "fewer than two right answers since"
+        self.assertGreater(2 * b["mostMistakesFoundOnATie"]["count"], b["mostMistakes"]["count"])  # "most of its finds"
         self.assertEqual(other["rejectedPutBack"]["found"]["count"], found)  # "as before"
-        self.assertEqual(thin["traceReadsFullMap"]["found"], thin["traceReadsThinnerMap"]["found"])  # "the same"
         self.assertEqual((queue["named"], queue["hops"]), ("dijkstras-algorithm", 1))
         counts = [by[str(k)]["count"] for k in (5, 10, 20, 40)]
         self.assertEqual(counts, sorted(counts))  # "the more passages it reads the closer it gets to (a)"
         self.assertLessEqual(counts[-1], b["mostMistakes"]["count"])
-        for run in d.values():  # "the fairer text search is the most restrained"
-            accused = {k: run["baselines"][k]["accused"]["count"] for k in order}
-            self.assertEqual(min(accused, key=accused.get), "searchWithRecord")
+        for run in d.values():  # "(a) and the fairer text search accuse fewer than the trace, and find far fewer gaps"
+            for k in ("mostMistakes", "searchWithRecord"):
+                self.assertLess(run["baselines"][k]["accused"]["count"], run["trace"]["accused"]["count"])
+                self.assertLess(b[k]["count"], b["mostMistakesByMisunderstanding"]["count"])
+        self.assertLess(d["noGap"]["trace"]["accused"]["count"],  # "accuses fewer students who have no gap"
+                        d["noGap"]["baselines"]["mostMistakesByMisunderstanding"]["accused"]["count"])
+        self.assertTrue(all(x["gapVerdict"] in ("suspect", "unclear") for x in misses))  # "fewer than three more"
         self.assertEqual(s["searchPassages"], 10)
         self.assertEqual(s["chances"]["chanceGapOption"], 0.75)  # "three times in four"
         self.assertEqual(round(100 * s["chances"]["chanceRight"]["known"]), 88)
@@ -488,8 +542,9 @@ class BenchmarkRunTest(unittest.TestCase):
             f"(`$need` {s['need']}, `$clear` {s['clear']}, nothing excluded",
             # the trace
             f"**The trace finds the gap for {says(t['found'], 'students')}.**",
-            f"It never declined: {says(t['declined'])}.",
-            f"Of the {len(misses)} it missed, {t['namedNearer']['count']} got a concept nearer the question than the gap, "
+            f"It declined for {says(t['declined'])}.",
+            f"Of the {len(misses)} it missed, those {t['declined']['count']} it declined, {t['namedNearer']['count']} got "
+            f"a concept nearer the question than the gap, "
             f"{says(t['namedNearer'])}, and {t['namedFarther']['count']} a farther one, {says(t['namedFarther'])}.",
             f"with {queue['namedEvidence'][1]} wrong answers to its own questions and {queue['namedEvidence'][2]} "
             f"wrong options that show a misunderstanding of it, against the priority queue's "
@@ -499,11 +554,19 @@ class BenchmarkRunTest(unittest.TestCase):
             f"The gap was first or second of the concepts the trace ranked for {says(t['gapFirstOrSecond'])}.",
             f"it was found for {says(t['byDistance']['2'])}",
             f"with the gap three links before it for {says(t['byDistance']['3'])}",
+            # where the lead comes from, and when the rule was chosen
+            "Its threshold and its ranking were chosen after seeing the first run",
+            f"The trace finds {lead} more gaps than the count of misunderstandings in (a), and all of that lead comes "
+            f"from its ranking",
+            "which is exactly what that ranking looks for",
+            "It is not evidence about real students.",
             # baseline (a)
+            "A concept needs three wrong answers (the trace's `$need`)",
             f"It names the gap for {says(b['mostMistakes'], 'students')}.",
             f"The gap shared the most wrong answers with another concept for {says(b['mostMistakesGapTied'])}, and the "
             f"tie rule gave it to the gap for {b['mostMistakesFoundOnATie']['count']} of those",
-            f"finds {says(b['mostMistakesByMisunderstanding'])}, as many as the trace",
+            f"finds {says(b['mostMistakesByMisunderstanding'])}, {lead} fewer than the trace",
+            f"Besides those {lead}, the walk accuses fewer students who have no gap",
             # baseline (b)
             f"It names the gap for {says(b['searchTop'])}, and {says(b['searchTopAny'])} if the passage is credited",
             f"introduces the concept the question tests for {says(b['searchTopIsAsked'])}",
@@ -527,8 +590,10 @@ class BenchmarkRunTest(unittest.TestCase):
             f"For each of the {cut['students']} students the trace found",
             f"The diagnosis changed for {says(cut['diagnosisChanged'])}: for all {says(cut['onlyRoute']['diagnosisChanged'])} "
             f"where no other route of four links or fewer reached the gap ({cut['onlyRoute']['namedAnother']['count']} "
-            f"named another concept and {cut['onlyRoute']['declined']['count']} declined), and for none of the "
-            f"{cut['otherRoute']['cuts']} where one did, which kept the gap, {says(cut['otherRoute']['diagnosisKept'])}",
+            f"named another concept and {cut['onlyRoute']['declined']['count']} declined), and for "
+            f"{cut['otherRoute']['cuts'] - cut['otherRoute']['diagnosisKept']['count']} of the "
+            f"{cut['otherRoute']['cuts']} where one did, the other {cut['otherRoute']['diagnosisKept']['count']} keeping "
+            f"the gap, {says(cut['otherRoute']['diagnosisKept'])}",
             f"With {round(100 * other['removedFromTrace']['share'])}% of the links in use "
             f"({other['removedFromTrace']['draws'][0]['removed']} of {s['map']['linksInUse']}), drawn at random, taken out "
             f"of what the trace reads, in five draws, it found {', '.join(str(k) for k in draws[:-1])} and {draws[-1]} "
@@ -536,15 +601,70 @@ class BenchmarkRunTest(unittest.TestCase):
             f"With the {other['rejectedPutBack']['links']} links the review rejected put back in use it found "
             f"{says(other['rejectedPutBack']['found'])}",
             f"For students made from a map with {thin['linksSetAside']} links set aside ({thin['students']} students",
-            f"the trace on the full map found {says(thin['traceReadsFullMap']['found'])}, the same "
-            f"{says(thin['traceReadsThinnerMap']['found'])} as on the thinner map",
+            f"the trace on the full map found {says(thin['traceReadsFullMap']['found'])}, against "
+            f"{says(thin['traceReadsThinnerMap']['found'])} on the thinner map",
             # the limits
             f"so {round(100 * found / n)}% is what it does when the answers carry that signature",
             f"the intervals count the {n} students",
+            "The trace's threshold and ranking were chosen after the first run of this benchmark",
         ]
         for claim in claims:
             with self.subTest(claim=claim[:70]):
                 self.assertIn(claim, section)
+
+    def test_docs_benchmark_gives_the_added_cases_and_the_rule_that_was_shipped(self):
+        r, cases = self.results, self.results["cases"]
+        t, d = r["trace"], r["declines"]
+        n = t["found"]["of"]
+        section = (REPO_DIR / "docs" / "benchmark.md").read_text(encoding="utf-8")
+        count, earlier, every = "mostMistakesByMisunderstanding", "evidenceEarlier", "evidenceNoLinks"
+        names = ("oneGap", "twoGaps", "noLabels", "randomOptions")
+
+        def cell(case, method):
+            figures = cases[case]["methods"].get(method)
+            return says(figures["found"]) if figures else "cannot run"
+
+        for label, method in (("The trace", "trace"), ("Count of misunderstandings", count),
+                              ("Most wrong answers", "mostMistakes"), ("Top passage", "searchTop"),
+                              ("Text search with the record", "searchWithRecord"),
+                              ("The trace's counts, every concept", every),
+                              ("The trace's counts, course order", earlier)):
+            with self.subTest(method=method):
+                self.assertIn("| " + " | ".join([label, *(cell(case, method) for case in names)]) + " |", section)
+
+        two, none, random_options = (cases[case]["methods"] for case in names[1:])
+        accused = cases["noLabels"]["noGap"]
+
+        def paired(methods, method):
+            return methods[method]["onlyTrace"]["count"], methods[method]["onlyThis"]["count"]
+
+        claims = [
+            f"The count of misunderstandings named the other gap for {two[count]['namedOtherGap']['count']} students, "
+            f"and the trace's counts in course order for {two[earlier]['namedOtherGap']['count']}.",
+            "the trace found the gap where that count did not for {}, and the reverse for {}; against the counts in "
+            "course order, {} and {}.".format(*paired(two, count), *paired(two, earlier)),
+            "The trace found the gap where the counts in course order did not for {} students, and the reverse for {}: "
+            "a small lead".format(*paired(none, earlier)),
+            f"It declined for {none['trace']['declined']['count']} of the {n}.",
+            f"the trace accused {accused['trace']['count']} of {n}, the text search with the record "
+            f"{accused['searchWithRecord']['count']}, the trace's counts in course order {accused[earlier]['count']} and "
+            f"over every concept {accused[every]['count']}, most wrong answers {accused['mostMistakes']['count']} and the "
+            f"top passage {accused['searchTop']['count']}.",
+            "The trace found the gap where the counts in course order did not for {} students, and the reverse for {}. "
+            "With the first rule".format(*paired(random_options, earlier)),
+            # the rule that was shipped, on the committed seed: found / first or second / no gap accused / cut off accused
+            f"(shipped)** | {t['found']['count']} / {t['gapFirstOrSecond']['count']} / "
+            f"{d['noGap']['trace']['accused']['count']} / {d['cutOff']['trace']['accused']['count']} |",
+            "These runs are not part of `benchmark`",
+        ]
+        for claim in claims:
+            with self.subTest(claim=claim[:70]):
+                self.assertIn(claim, section)
+        # the count needing 3, on the committed seed (how often it had the gap first or second is not kept here)
+        baselines = r["baselines"][count]["count"], *(d[run]["baselines"][count]["accused"]["count"]
+                                                     for run in ("noGap", "cutOff"))
+        self.assertRegex(section, r"\| The same, needing 3 \| {} / \d+ / {} / {} \|".format(*baselines))
+        self.assertEqual(two["trace"]["namedOtherGap"]["count"], 0)  # "it cannot name the other"
 
 
 if __name__ == "__main__":
