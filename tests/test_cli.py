@@ -6,8 +6,12 @@ import os
 import re
 import shlex
 import socket
+import subprocess
+import sys
+import tempfile
 import unittest
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 from unittest import mock
 
 from studymapper import cli, student
@@ -265,6 +269,58 @@ class HelpTest(unittest.TestCase):
                 self.assertEqual(too_wide(err), [])
         self.assertTrue(said("build-site")[1].endswith("  uv run --locked python -m studymapper build-site --help\n"))
         self.assertTrue(said("build-site", uv=False)[1].endswith("\n  python -m studymapper build-site --help\n"))
+
+
+class SentenceNotTracebackTest(unittest.TestCase):
+    """Four ways a command used to end in a traceback, and the sentence each ends in now."""
+
+    def test_ctrl_c_ends_a_command_with_one_word_and_130(self):
+        with mock.patch.object(cli, "cmd_benchmark", side_effect=KeyboardInterrupt):
+            self.assertEqual(said("benchmark"), ("", "\nStopped.\n", 130))
+
+    def test_a_python_without_relate_db_is_told_how_to_get_it(self):
+        with mock.patch.dict(sys.modules, {"relate": None}):  # `import relate` now fails as it does when not installed
+            out, err, code = said("demo", "--store", str(EXAMPLE_STORE))
+        self.assertEqual((out, code), ("", 1))
+        self.assertIn("StudyMapper needs the relate-db package, and this Python does not have it.", " ".join(err.split()))
+        self.assertIn(f"\n  uv run --locked python -m studymapper demo --store {EXAMPLE_STORE}\n"
+                      "  pip install -r requirements.txt\n", err)
+        self.assertNotIn("Traceback", err)
+
+    def test_the_same_from_a_shell_with_a_python_that_has_no_packages(self):
+        done = subprocess.run([sys.executable, "-S", "-m", "studymapper", "demo"], cwd=str(REPO_DIR),
+                              capture_output=True, timeout=120)  # -S: no site-packages, so no relate-db
+        err = done.stderr.decode("utf-8")
+        self.assertEqual((done.returncode, done.stdout), (1, b""), err)
+        self.assertTrue(err.startswith("StudyMapper needs the relate-db package"), err)
+        self.assertNotIn("Traceback", err)
+        self.assertEqual(too_wide(err), [])
+
+    def test_a_store_relate_will_not_open_is_reported_in_relates_words(self):
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "manifest.json").write_text("", encoding="utf-8")  # enough to look like a store
+            out, err, code = said("demo", "--store", folder)
+        self.assertEqual((out, code), ("", 1))
+        self.assertTrue(err.startswith("Relate stopped this command: "), err)
+        self.assertNotIn("Traceback", err)
+
+    def test_a_count_below_one_is_refused_by_name(self):
+        for argv in (["review-sample", "--size", "-1"], ["review-sample", "--size", "0"],
+                     ["review-sample", "--size", "many"], ["extract", "--workers", "0"]):
+            with self.subTest(argv=argv):
+                out, err, code = said(*argv)
+                self.assertEqual((out, code), ("", 2))
+                self.assertIn(f"argument {argv[1]}: '{argv[2]}' is not a count: give a whole number, 1 or more",
+                              " ".join(err.split()))
+                self.assertNotIn("Traceback", err)
+
+    def test_any_other_fault_is_still_raised(self):
+        with mock.patch.object(cli, "cmd_demo", side_effect=ValueError("a fault in the code")):
+            with self.assertRaises(ValueError):
+                said("demo")
+        with mock.patch.object(cli, "cmd_demo", side_effect=ModuleNotFoundError("No module named 'x'", name="x")):
+            with self.assertRaises(ModuleNotFoundError):
+                said("demo")
 
 
 class ServePortTest(unittest.TestCase):

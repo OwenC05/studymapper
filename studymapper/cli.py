@@ -403,7 +403,33 @@ def main(argv: Optional[List[str]] = None) -> int:
         parser.error(f"there is no command {word!r}." + (f" Did you mean {near[0]}?" if near else "")
                      + f" The commands are {', '.join(names[:-1])} and {names[-1]}.")
     args = parser.parse_args(given)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except KeyboardInterrupt:  # Ctrl+C, for one in the minute or two the benchmark takes: a choice, not a fault
+        print("\nStopped.", file=sys.stderr)
+        return 130
+    except ModuleNotFoundError as error:
+        if error.name != "relate":
+            raise
+        sys.exit(_wrap("StudyMapper needs the relate-db package, and this Python does not have it. From the root of "
+                       "the clone, run the command through uv, which installs it, or install it yourself first:")
+                 + f"\n  uv run --locked {PROG} {' '.join(given)}\n  pip install -r requirements.txt")
+    except Exception as error:
+        relate = sys.modules.get("relate")
+        if relate is None or not isinstance(error, relate.Error):
+            raise
+        sys.exit(_wrap(f"Relate stopped this command: {error}"))
+
+
+def _count_given(text: str) -> int:
+    """The value of an option that says how many: a whole number, 1 or more."""
+    try:
+        number = int(text)
+    except ValueError:
+        number = 0
+    if number < 1:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a count: give a whole number, 1 or more")
+    return number
 
 
 PROG = "python -m studymapper"
@@ -513,7 +539,7 @@ def _parser() -> Tuple[argparse.ArgumentParser, List[str]]:
         "3.10 or later with the Anthropic SDK, and `ant auth login` or a key in .env (see .env.example).",
         ["uv run --locked --group live python -m studymapper extract"] if run.startswith("uv ") else
         ["pip install -r requirements-live.txt", f"{run} extract"], cmd_extract)
-    live.add_argument("--workers", metavar="N", type=int, default=4, help="requests sent at once (default: 4)")
+    live.add_argument("--workers", metavar="N", type=_count_given, default=4, help="requests sent at once (default: 4)")
 
     review = command(
         "review-sample", "print a random sample of prerequisite links to check by hand",
@@ -521,7 +547,7 @@ def _parser() -> Tuple[argparse.ArgumentParser, List[str]]:
         "passage that holds it, to judge by hand: is it right that the first concept needs the second? The same "
         "seed draws the same sample.",
         [f"{run} review-sample --size 80 --seed 20261207"], cmd_review_sample)
-    review.add_argument("--size", metavar="N", type=int, default=40, help="how many links (default: 40)")
+    review.add_argument("--size", metavar="N", type=_count_given, default=40, help="how many links (default: 40)")
     review.add_argument("--seed", metavar="N", type=int, default=20261207,
                         help="the draw (default: 20261207, the second check; the first used 20261206)")
 
