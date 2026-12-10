@@ -233,7 +233,8 @@ def cmd_packets(args: argparse.Namespace) -> int:
         lines += ctx.passage_blocks([p for p in introducing_b if p not in teaching])
         out = folder / f"packet-{number}.md"
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8", newline="\n")
+        with out.open("w", encoding="utf-8", newline="\n") as handle:  # Path.write_text takes no newline on 3.9
+            handle.write("\n".join(lines).rstrip() + "\n")
         print(f"{out}: links {items[0]['n']} to {items[-1]['n']}, {sum(len(l.split()) for l in lines)} words")
     return 0
 
@@ -355,7 +356,8 @@ def cmd_recall_packet(args: argparse.Namespace) -> int:
     lines += ["## Part 3: the passages", ""] + ctx.passage_blocks(shown)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8", newline="\n")
+    with out.open("w", encoding="utf-8", newline="\n") as handle:  # Path.write_text takes no newline on 3.9
+        handle.write("\n".join(lines).rstrip() + "\n")
     print(f"{out}: {len(drawn)} concepts, {len(shown)} passages, {sum(len(l.split()) for l in lines)} words")
     return 0
 
