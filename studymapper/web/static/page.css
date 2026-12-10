@@ -253,12 +253,21 @@
 /* one line over the second screen's two cards, saying what they are */
 .sm-row2-lead { margin: 0 0 var(--s-4); font-size: 15px; color: var(--muted); }
 .sm-chain { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
-.sm-chain .link-line b { font-weight: 500; }
-.sm-chain .link-line .kind { color: var(--p-muted); }
+.sm-chain .link-line b, .sm-linkcard .link-line b { font-weight: 500; }
+.sm-chain .link-line .kind, .sm-linkcard .link-line .kind { color: var(--p-muted); }
 /* whether a check has looked at the link: an unchecked one is the one marked out, with a broken edge */
-.sm-chain .link-check { width: fit-content; max-width: 100%; margin-top: 4px; padding: 2px 9px; border: 1px solid var(--sm-line-2); border-radius: 9px; font-size: 13px; color: var(--p-muted); }
-.sm-chain .link-check--extracted { border-style: dashed; border-color: var(--p-muted); color: var(--p-ink); }
+.sm-chain .link-check, .sm-linkcard .link-check { width: fit-content; max-width: 100%; margin-top: 4px; padding: 2px 9px; border: 1px solid var(--sm-line-2); border-radius: 9px; font-size: 13px; color: var(--p-muted); }
+.sm-chain .link-check--extracted, .sm-linkcard .link-check--extracted { border-style: dashed; border-color: var(--p-muted); color: var(--p-ink); }
 .sm-chain .sm-btn { margin-top: 8px; }
+/* a link picked in the graph: what the store holds for it, in a card over the graph's corner */
+.sm-linkcard { position: absolute; right: 12px; top: 64px; z-index: 4; width: min(360px, calc(100% - 24px)); max-height: calc(100% - 150px); overflow: auto;
+  padding: 12px 14px; border-radius: 14px; font-size: 13.5px; background: #ffffff; box-shadow: 0 0 0 1px var(--u-line), 0 10px 28px -14px rgb(16 32 80 / .45); }
+.sm-linkcard.at-left { right: auto; left: 12px; }
+.sm-linkcard[hidden] { display: none; }
+.sm-linkcard__rel { margin: 0 0 6px; font-size: 12.5px; overflow-wrap: anywhere; }
+.sm-linkcard__rel code { font-family: var(--font-mono, ui-monospace, monospace); }
+.sm-linkcard .sm-actions { align-items: center; gap: 8px 14px; margin-top: 10px; }
+@media (max-width: 639px) { .sm-linkcard, .sm-linkcard.at-left { left: 10px; right: 10px; top: auto; bottom: 64px; width: auto; max-height: 62%; } }
 .sm-record { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .sm-record li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; font-size: 14px; }
 .sm-record .mark { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 500; }

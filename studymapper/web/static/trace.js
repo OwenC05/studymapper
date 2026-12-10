@@ -82,6 +82,8 @@ function style() {
       "text-background-color": c.white, "text-background-opacity": 1, "text-background-padding": 3,
       "text-background-shape": "round-rectangle" } },
     { selector: ".off", style: { opacity: 0.3 } },
+    // the link whose card is open
+    { selector: "edge.picked", style: { width: 3, "line-color": c.ink, "target-arrow-color": c.ink, opacity: 1, "z-index": 11 } },
   ];
 }
 
@@ -119,6 +121,7 @@ export async function start() {
 // `keep` is set when the same query is run again: the picked concept stays picked.
 async function retrace(animate = false, change = false, keep = false) {
   const before = change ? { name: T.top ? T.top.name : null } : null;
+  hideLink();
   const params = { student: app.sam.id, attempt: app.last.attempt, asOf: T.asOf, excluded: T.excluded, need: NEED, clear: CLEAR };
   try {
     T.run = await run("trace", params);
@@ -159,6 +162,7 @@ function showChange() {
 function select(id) {
   T.unseen = false;
   T.selected = id;
+  hideLink();
   for (const b of $("t-candidates").querySelectorAll("button[data-id]")) {
     b.setAttribute("aria-pressed", String(b.dataset.id === id));
     if (b.dataset.id === id && b.closest("details")) b.closest("details").open = true;
@@ -390,6 +394,10 @@ function draw(animate, change = false) {
     const container = $("t-graph");
     T.cy = makeGraph({ container, elements: els, style: style(), maxZoom: 1.4 });
     T.cy.on("tap", "node", (e) => select(e.target.id()));
+    T.cy.on("tap", "edge", (e) => showLink(e.target.id(), e.renderedPosition ? e.renderedPosition.x : 0));
+    T.cy.on("tap", (e) => { if (e.target === T.cy) hideLink(); });
+    T.cy.on("mouseover", "edge", () => { container.style.cursor = "pointer"; });
+    T.cy.on("mouseout", "edge", () => { container.style.cursor = ""; });
     T.cy.on("mouseover", "node", (e) => { container.style.cursor = "pointer"; e.target.addClass("hover"); });
     T.cy.on("mouseout", "node", (e) => { container.style.cursor = ""; e.target.removeClass("hover"); });
     zoomControls(container.parentElement, T.cy, () => frame(true, true));
@@ -476,6 +484,34 @@ function light(animate) {
   }
   steps.forEach((e, i) => setTimeout(() => { if (token === T.token) e.addClass("lit"); }, 140 * i + 240));
   setTimeout(() => { if (token === T.token) finish(); }, 140 * steps.length + 320);
+}
+
+// ----- a link, picked in the graph -----
+
+// A click on an arrow shows the link behind it: the relationship as the store holds it, the book's words for
+// it, whether a check judged it, and the control that traces again without it. The evidence card lists the
+// same for each link of the picked chain, where a keyboard reaches it. `x` is where on the graph the click
+// fell: the card takes the other side, so the link stays in sight.
+function showLink(id, x = 0) {
+  const l = T.rows.flatMap((r) => r.links).find((x) => `${x.from}>${x.to}` === id);
+  const box = $("t-link");
+  if (!l || !box) return;
+  T.cy.edges().removeClass("picked");
+  T.cy.getElementById(id).addClass("picked");
+  put(box, h`<p class="sm-linkcard__rel"><code>(${conceptName(l.from)})-[:REQUIRES]-&gt;(${conceptName(l.to)})</code></p>
+    <p class="link-line"><b>${conceptName(l.from)}</b> needs <b>${conceptName(l.to)}</b> <span class="kind">(${KIND[l.kind] || l.kind})</span></p>
+    ${CHECKED[l.origin] ? h`<p class="link-check link-check--${l.origin}">${CHECKED[l.origin]}</p>` : ""}
+    ${quote(l.quote, l.passageId)}
+    <p class="sm-actions"><button type="button" class="sm-btn sm-btn--quiet" data-cut="${id}">Trace again without this link</button><button type="button" class="sm-go" data-close>Close</button></p>`);
+  box.classList.toggle("at-left", x > T.cy.width() / 2);
+  box.hidden = false;
+}
+function hideLink() {
+  const box = $("t-link");
+  if (!box || box.hidden) return;
+  box.hidden = true;
+  put(box, "");
+  if (T.cy) T.cy.edges().removeClass("picked");
 }
 
 // ----- the evidence -----
@@ -576,6 +612,8 @@ function wire() {
   };
   $("t-verdict").addEventListener("click", cut);
   $("t-evidence").addEventListener("click", cut);
+  $("t-link").addEventListener("click", (e) => { if (e.target.closest("[data-close]")) hideLink(); else cut(e); });
+  $("t-link").addEventListener("keydown", (e) => { if (e.key === "Escape") hideLink(); });
   $("t-cuts").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-restore]");
     if (b) { T.excluded = T.excluded.filter((c) => c !== b.dataset.restore); retrace(false, true); }
