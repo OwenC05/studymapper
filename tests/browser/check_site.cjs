@@ -28,21 +28,32 @@ const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
   ".wasm": "application/wasm", ".woff2": "font/woff2", ".cypher": "text/plain; charset=utf-8", ".txt": "text/plain",
 };
-// A fault for the self-check, added to the end of relate.js as it is served: the first `lost` writes of the
-// prerequisite links drop a row without an error.
-let lost = 0;
-const fault = () => `
+// Two faults for the page's self-check, put into what is served:
+//   "lose"   at the end of relate.js: the first write of the prerequisite links drops a row without an error;
+//   "short"  data/store.json with one link taken out, so every statement writes what it was given and only the
+//            counts can tell.
+let fault = null;
+const LOSE = `
 const __execute = RelateDb.prototype.execute;
-let __left = ${lost};
+let __lost = false;
 RelateDb.prototype.execute = function (query, params) {
-  if (__left > 0 && params && query.includes("[:REQUIRES")) {
-    __left -= 1;
+  if (!__lost && params && query.includes("[:REQUIRES")) {
+    __lost = true;
     const given = JSON.parse(params);
     params = JSON.stringify({ ...given, rows: given.rows.slice(1) });
   }
   return __execute.call(this, query, params);
 };
 `;
+function served(pathname, data) {
+  if (fault === "lose" && pathname === "/relate/relate.js") return Buffer.concat([data, Buffer.from(LOSE)]);
+  if (fault === "short" && pathname === "/data/store.json") {
+    const store = JSON.parse(data);
+    store.steps.find((step) => step.of === "REQUIRES").p.rows.pop();
+    return Buffer.from(JSON.stringify(store));
+  }
+  return data;
+}
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://localhost");
   let file = path.resolve(root, "." + decodeURIComponent(url.pathname));
@@ -51,7 +62,7 @@ const server = http.createServer((req, res) => {
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); res.end(); return; }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
-    res.end(lost && url.pathname === "/relate/relate.js" ? Buffer.concat([data, Buffer.from(fault())]) : data);
+    res.end(served(url.pathname, data));
   });
 });
 
@@ -155,17 +166,17 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
       if (frames >= 5) console.log(`    the page drew ${frames} frames while the console ran a slow query`);
       else fail(`the page did not go on drawing while the console ran a slow query (${frames} frames)`);
 
-      // The self-check, with the fault above put into Relate (only a page served from here can be given one).
-      // Lost once, the first copy is thrown away and the second used; lost every time, no answer is shown and
-      // each panel that needs Relate says why, with a way to try again. The checks need no Relate.
-      for (const times of live ? [] : [1, Infinity]) {
-        lost = times;
+      // The self-check, with the faults above (only a page served from here can be given one). Lost once, the
+      // first copy is thrown away and the second used. A link short every time, no answer is shown and each panel
+      // that needs Relate says why, with a way to try again; the checks need no Relate.
+      for (const kind of live ? [] : ["lose", "short"]) {
+        fault = kind;
         const faulty = await browser.newPage({ viewport: { width: 1440, height: 900 } });
         faulty.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
         await faulty.goto(base);
         await faulty.waitForFunction(() => window.__studymapper && (window.__studymapper.ready || window.__studymapper.error),
           null, { timeout: 120000 });
-        if (times === 1) {
+        if (kind === "lose") {
           const copy = await faulty.evaluate(() => window.__studymapper.checked);
           const shown = await faulty.textContent("#engine");
           if (copy?.first.length && shown.includes(`${said}; a first copy differed and was thrown away`)) {
@@ -175,17 +186,19 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           await faulty.waitForSelector("#checks-bench table", { timeout: 30000 });
           const state = await faulty.evaluate(() => ({
             ready: Boolean(window.__studymapper.ready),
+            why: window.__studymapper.error || "",
             silent: [".sm-trace", ".sm-study", ".sm-map", ".sm-console", "#made-passage", "#made-store"]
               .filter((frame) => !document.querySelector(`${frame} [data-retry]`)),
             answered: Boolean(document.querySelector("#t-verdict .verdict-name, #m-detail h3, #c-result table")),
             checks: /could not start|did not match/.test(document.getElementById("checks").textContent),
           }));
-          if (!state.ready && !state.silent.length && !state.answered && !state.checks) {
-            console.log("    a link lost every time: no answer shown, and every live panel says why and offers to try again");
-          } else fail(`a link lost every time: ${JSON.stringify(state)}`);
+          const counted = /REQUIRES[^;]*: \d+, not \d+/.test(state.why);
+          if (!state.ready && counted && !state.silent.length && !state.answered && !state.checks) {
+            console.log(`    a store.json one link short: refused on the counts (${state.why}); no answer shown, and every live panel says why and offers to try again`);
+          } else fail(`a store.json one link short: ${JSON.stringify(state)}`);
         }
         await faulty.close();
-        lost = 0;
+        fault = null;
       }
 
       // The study section. A wrong first answer is not given the right one; each answer is written into the tab's
