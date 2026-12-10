@@ -76,7 +76,10 @@ export async function start() {
   }, { threshold: steps }).observe($("t-graph"));
 }
 
-async function retrace(animate = false) {
+// `change` is set when a link has just been cut or put back: the verdict then says what it pointed to before,
+// the concepts that stay move to their new places, and the page comes back to the verdict.
+async function retrace(animate = false, change = false) {
+  const before = change ? { name: T.top ? T.top.name : null } : null;
   const params = { student: app.sam.id, attempt: app.last.attempt, asOf: T.asOf, excluded: T.excluded, need: NEED, clear: CLEAR };
   try {
     T.run = await run("trace", params);
@@ -88,12 +91,29 @@ async function retrace(animate = false) {
   T.top = T.rows.find((r) => r.verdict === "suspect") || null;
   T.selected = (T.top || T.rows.find((r) => r.hops === 0) || T.rows[0] || {}).id || null;
   $("f-ms").textContent = `${msText(T.run.ms)} ms`;
-  renderVerdict();
+  renderVerdict(before);
   renderCandidates();
   renderCuts();
-  draw(animate);
+  draw(animate || change, change);
+  if (change) showChange();
   renderQuery();
   await renderEvidence();
+}
+
+// A link can be cut from the evidence card, a screen below the trace: bring what the cut changed back into
+// view, and leave the keyboard on the control that undoes it (or, once it is undone, the one that cuts again).
+const UNDER_BAR = 88;
+function showChange() {
+  const verdict = $("t-verdict"), whole = verdict.closest(".sm-trace"), pane = verdict.closest(".sm-pane--side");
+  const behavior = reducedMotion() ? "auto" : "smooth";
+  // beside the graph the verdict sits in a pane that scrolls: bring it to the pane's top
+  if (pane && pane.scrollHeight > pane.clientHeight) pane.scrollTo({ top: Math.max(0, verdict.offsetTop - 14), behavior });
+  const stacked = matchMedia("(max-width: 1023px)").matches;
+  const target = !stacked && whole.offsetHeight <= window.innerHeight - UNDER_BAR ? whole : verdict;
+  const box = target.getBoundingClientRect();
+  if (box.top < UNDER_BAR || box.bottom > window.innerHeight) target.scrollIntoView({ block: target === whole ? "center" : "start", behavior });
+  const back = [...$("t-cuts").querySelectorAll("button[data-restore]")].pop();
+  (back || verdict.querySelector("button[data-cut]") || verdict).focus({ preventScroll: true });
 }
 
 function select(id) {
@@ -125,18 +145,29 @@ function renderQuestion() {
       ${others.map((o) => h`<p class="belief">Also offered: ${o.text}</p>`)}</details>`);
 }
 
-function renderVerdict() {
+// `before` is what the verdict named before a link was cut or put back ({name}, null when it named none).
+function renderVerdict(before = null) {
   const node = $("t-verdict");
   const start = T.rows.find((r) => r.hops === 0);
   const from = start ? start.name : "the question's concept";
   const top = T.top, sam = app.sam;
   const found = h`<p class="verdict-found"><code>trace.cypher</code>, <span class="sm-timing">${msText(T.run.ms)} ms</span>, ${whereShort()}</p>`;
+  const now = top ? top.name : null;
+  const moved = Boolean(before) && before.name !== now;
+  const was = !before ? ""
+    : h`<p class="verdict-was">${moved ? `Before the change it pointed to ${before.name || "no concept"}.` : "The change did not move the verdict."}</p>`;
+  // With a link left out, the planted gap may be out of the walk's reach: the link was what led to it.
+  const cuts = T.excluded.length;
+  const unreached = cuts && !T.rows.some((r) => r.id === sam.gap)
+    ? h`<p class="verdict-check nomatch"><span>With ${cuts === 1 ? "that link" : "those links"} cut, the trace can no longer reach ${conceptName(sam.gap)}, the planted gap. The ${cuts === 1 ? "link" : "links"} carried the diagnosis.</span></p>`
+    : null;
   node.classList.toggle("none", !top);
   if (!top) {
     put(node, h`<p class="verdict-lead">Traced back from ${from}, ${sam.name}'s answers point to</p>
-      <h3 class="verdict-name">Not enough answers to tell</h3>
+      <h3 class="verdict-name${moved ? " is-new" : ""}">Not enough answers to tell</h3>
+      ${was}
       <p class="verdict-why">No concept the trace reached counts as suspected${T.asOf < app.asOf ? `, counting up to ${day(T.asOf)}` : ""}: that takes ${word(NEED)} more answers against it than for it, and fewer than ${word(CLEAR)} right ones since the last against it.</p>
-      ${found}`);
+      ${unreached || ""}${found}`);
     return;
   }
   const lead = top.hops === 0
@@ -144,15 +175,20 @@ function renderVerdict() {
     : `${Word(top.hops)} ${top.hops === 1 ? "link" : "links"} back, ${sam.name}'s answers point to`;
   const planted = top.id === sam.gap
     ? h`<p class="verdict-check"><span aria-hidden="true">✓</span><span>The gap the script planted. The trace is not told which it is.</span></p>`
-    : h`<p class="verdict-check nomatch"><span>The script planted a different gap: ${conceptName(sam.gap)}.</span></p>`;
+    : unreached || h`<p class="verdict-check nomatch"><span>The script planted a different gap: ${conceptName(sam.gap)}.</span></p>`;
   // The chain in words, for whoever cannot read it off the graph: a screen reader, or a phone that shows part of it.
   const path = top.hops ? h`<ol class="sm-path" aria-label="From the question to ${top.name}">${top.chain.map((id, i) =>
     h`<li>${i ? "which needs " : "The question tests "}<b>${conceptName(id)}</b></li>`)}</ol>` : "";
+  // The proof that the links decide the answer, where the answer is: leave out the chain's last link and trace again.
+  const last = top.links[top.links.length - 1];
+  const cut = last ? h`<p class="verdict-cut"><button type="button" class="sm-btn sm-btn--quiet" data-cut="${last.from}>${last.to}">Cut the last link and trace again</button></p>` : "";
   put(node, h`<p class="verdict-lead">${lead}</p>
-    <h3 class="verdict-name">${top.name}</h3>
+    <h3 class="verdict-name${moved ? " is-new" : ""}">${top.name}</h3>
+    ${was}
     ${path}
     <p class="verdict-why">${Word(top.passes)} right ${top.passes === 1 ? "answer" : "answers"} for it, ${plural(top.fails + top.hits, "wrong answer")} against it.</p>
     ${planted}
+    ${cut}
     <p class="verdict-next">A lead to check, not a verdict. <a class="sm-link" href="#study">Check it with a question</a></p>
     ${top.hops ? h`<p class="verdict-next"><a class="sm-link" href="#t-evidence">The book's words for each link ↓</a></p>` : ""}
     ${found}`);
@@ -266,8 +302,10 @@ function layout() {
   return pos;
 }
 
-function draw(animate) {
+function draw(animate, change = false) {
   const els = elements();
+  // after a cut or a put back, the concepts still reached slide from where they were to where they go
+  const from = change && T.cy && !reducedMotion() ? new Map(T.cy.nodes().map((n) => [n.id(), { ...n.position() }])) : null;
   if (!T.cy) {
     const container = $("t-graph");
     T.cy = makeGraph({ container, elements: els, style: style(), maxZoom: 1.4 });
@@ -282,7 +320,16 @@ function draw(animate) {
   }
   const positions = layout();
   T.cy.layout({ name: "preset", positions: (node) => positions.get(node.id()), fit: false, animate: false }).run();
-  frame(false);
+  frame(Boolean(from));
+  if (from) {
+    T.cy.nodes().forEach((n) => {
+      const was = from.get(n.id());
+      if (!was) return;
+      const to = { ...n.position() };
+      n.position(was);
+      n.animate({ position: to }, { duration: 300, easing: "ease-in-out-cubic" });
+    });
+  }
   light(animate);
 }
 
@@ -432,13 +479,16 @@ function wire() {
     const b = e.target.closest("button[data-id]");
     if (b) select(b.dataset.id);
   });
-  $("t-evidence").addEventListener("click", (e) => {
+  // a link is cut beside the verdict (its chain's last) or on the evidence card (any link of the picked chain)
+  const cut = (e) => {
     const b = e.target.closest("button[data-cut]");
-    if (b && !T.excluded.includes(b.dataset.cut)) { T.excluded.push(b.dataset.cut); retrace(); }
-  });
+    if (b && !T.excluded.includes(b.dataset.cut)) { T.excluded.push(b.dataset.cut); retrace(false, true); }
+  };
+  $("t-verdict").addEventListener("click", cut);
+  $("t-evidence").addEventListener("click", cut);
   $("t-cuts").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-restore]");
-    if (b) { T.excluded = T.excluded.filter((c) => c !== b.dataset.restore); retrace(); }
+    if (b) { T.excluded = T.excluded.filter((c) => c !== b.dataset.restore); retrace(false, true); }
   });
   $("t-controls").addEventListener("input", (e) => {
     if (e.target.id === "t-asof") $("t-asof-out").textContent = asOfText(Number(e.target.value));

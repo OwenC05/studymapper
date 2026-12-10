@@ -166,8 +166,14 @@
 .sm-path b { font-weight: 500; }
 .sm-path li:last-child b { color: var(--p-accent); }
 .sm-verdict .verdict-next { margin-top: 8px; font-size: 13.5px; }
-/* a link from the verdict lands with its card's heading clear of the bar over the page */
-#t-evidence, #t-query { scroll-margin-top: 88px; }
+.sm-verdict .verdict-cut { margin-top: 10px; }
+/* after a link is cut or put back: what the verdict was, and a tint on the name that fades as it is read */
+.sm-verdict .verdict-was { margin: -2px 0 8px; font-size: 13px; color: var(--p-muted); }
+.sm-verdict .verdict-name.is-new { border-radius: 6px; animation: sm-flag 1400ms ease-out; }
+@keyframes sm-flag { 0%, 35% { background-color: var(--sm-tint-2); } 100% { background-color: transparent; } }
+.sm-verdict:focus { outline: none; }
+/* a link from the verdict, or a cut made below it, lands clear of the bar over the page */
+#t-evidence, #t-query, #t-verdict { scroll-margin-top: 88px; }
 
 /* over the top of the graph: the time control, then any links left out */
 .sm-overlay-top { position: absolute; left: 12px; right: 12px; top: 12px; z-index: 2; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; pointer-events: none; }
