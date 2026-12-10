@@ -18,7 +18,7 @@ import unittest
 from pathlib import Path
 
 from studymapper.graph import QUERY_DIR, Graph
-from studymapper.mcp import TOOL_NAMES
+from studymapper.mcp import CARDS, TOOL_NAMES, UI_EXTENSION, UI_MIME, UI_TOOLS, UI_URI
 from studymapper.rehearse import Client, ScriptedStudent, server_command
 
 REPO = Path(__file__).resolve().parent.parent
@@ -100,12 +100,15 @@ class ProtocolTest(unittest.TestCase):
                              ("2024-11-05", "2024-11-05"), ("1999-01-01", "2025-06-18")):
             result = self.client.initialize(asked)["result"]
             self.assertEqual(result["protocolVersion"], given)
-        self.assertEqual(result["capabilities"], {"tools": {"listChanged": False}})
+        self.assertEqual(result["capabilities"], {"tools": {"listChanged": False}, "prompts": {"listChanged": False},
+                                                  "resources": {}})
         self.assertEqual(result["serverInfo"], {"name": "studymapper", "title": "StudyMapper", "version": "0.1.0"})
         said = result["instructions"]
         self.assertIn(f"{self.counts['concepts']} concepts from two open textbooks", said)
         self.assertIn(f"{self.counts['questions']} multiple-choice questions", said)
         self.assertIn("Never invent a link, a quote, a question or a number.", said)
+        self.assertEqual(said.count("\n\n"), 4)  # five paragraphs: a host that draws no cards gets them as before
+        self.assertNotIn(CARDS, said)
 
     def test_ping_and_a_notification(self):
         self.client.notify("notifications/initialized")
@@ -115,7 +118,8 @@ class ProtocolTest(unittest.TestCase):
         self.assertEqual(reply, {"jsonrpc": "2.0", "id": "p-1", "result": {}})
 
     def test_other_methods_get_method_not_found_at_once(self):
-        for method in ("server/discover", "resources/list", "prompts/list", "no/such/method"):
+        for method in ("server/discover", "resources/subscribe", "completion/complete", "logging/setLevel",
+                       "no/such/method"):
             began = time.monotonic()
             reply = self.client.request(method)
             self.assertLess(time.monotonic() - began, 5)
@@ -419,6 +423,184 @@ def normalised(text):
     text = re.sub(r"\b\d+ ms\b", "N ms", text)
     return re.sub(r"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b",
                   "DAY", text)
+
+
+# The prompts, the study view and the switches, for a host such as Claude Desktop.
+
+UI_HOST = {"extensions": {UI_EXTENSION: {"mimeTypes": [UI_MIME]}}}  # what a host that draws MCP Apps declares
+STAND_IN = "<!DOCTYPE html>\n<title>stand-in</title>\n<p>A stand-in for the study view: é, ✓.</p>\n"
+PLAIN = "Put it to the student word for word, with the lettered options, and wait for their choice."
+
+
+def closing(text):
+    return text.rstrip("\n").split("\n")[-1]
+
+
+class PromptsAndViewTest(unittest.TestCase):
+    """prompts/list and prompts/get, the study view as a resource, _meta.ui, cards for a host that draws them,
+    --no-ui and STUDYMAPPER_NO_UI, and STUDYMAPPER_STORE. The view is studymapper/assistant_ui/study.html, another
+    builder's file: these servers run from a copy of the package holding a stand-in, so the checkout is untouched."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = Path(tempfile.mkdtemp(prefix="sm-mcp-ui-"))
+        cls.store = copy_of_example(cls.folder)
+        cls.code = cls.folder / "code"  # python -m studymapper, run here, imports this copy first
+        shutil.copytree(str(REPO / "studymapper"), str(cls.code / "studymapper"),
+                        ignore=shutil.ignore_patterns("__pycache__", "assistant_ui"))
+        cls.view = cls.code / "studymapper" / "assistant_ui" / "study.html"
+        cls.view.parent.mkdir()
+        cls.view.write_bytes(STAND_IN.encode("utf-8"))
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(str(cls.folder), ignore_errors=True)
+
+    def serve(self, *flags, env=None, store=True, capabilities=None):
+        command = [sys.executable, "-m", "studymapper", "mcp", "--student", "tester", "--scripted"] + list(flags)
+        if store:
+            command += ["--store", str(self.store)]
+        client = Client(command, cwd=self.code, env=dict({"STUDYMAPPER_STORE": None, "STUDYMAPPER_NO_UI": None},
+                                                         **(env or {})))
+        self.addCleanup(lambda: self.assertEqual(client.close(), 0))
+        reply = client.initialize(capabilities=capabilities)
+        return client, reply["result"]
+
+    def test_the_two_prompts_are_the_students_words_then_the_journey(self):
+        client, result = self.serve()
+        self.assertEqual(result["capabilities"]["prompts"], {"listChanged": False})
+        listed = client.request("prompts/list")["result"]["prompts"]
+        self.assertEqual([(p["name"], p["title"]) for p in listed],
+                         [("stuck", "I'm stuck on a topic"), ("today", "What should I study today?")])
+        self.assertEqual(listed[0]["arguments"], [{"name": "topic", "required": True,
+                                                   "description": "What you keep getting wrong, in your own words"}])
+        self.assertEqual(listed[1]["arguments"], [])
+        journey = result["instructions"].split("\n\n", 1)[1]  # every paragraph after the one about the course
+        self.assertTrue(journey.startswith("At the start of a chat, call progress"))
+        got = client.request("prompts/get", {"name": "stuck", "arguments": {"topic": "  Dijkstra's\nrunning time "}})
+        message = got["result"]["messages"]
+        self.assertEqual([m["role"] for m in message], ["user"])
+        self.assertEqual(message[0]["content"]["text"],
+                         "I keep getting Dijkstra's running time wrong. Use StudyMapper to find the earlier idea I'm "
+                         "missing: ask me its questions one at a time, then teach me what I'm missing from the book "
+                         "and check I've got it.\n\n" + journey)
+        got = client.request("prompts/get", {"name": "today"})
+        self.assertEqual(got["result"]["messages"][0]["content"]["text"],
+                         "What should I study today? Start from what StudyMapper has kept of my earlier sessions.\n\n"
+                         + journey)
+        for params in ({"name": "explain"}, {"name": "stuck"}, {"name": "stuck", "arguments": {"topic": "  "}},
+                       {"name": "stuck", "arguments": ["heaps"]}, {}):
+            with self.subTest(params=params):
+                self.assertEqual(client.request("prompts/get", params)["error"]["code"], -32602)
+        self.assertIn("The prompts are stuck and today.",
+                      client.request("prompts/get", {"name": "explain"})["error"]["message"])
+
+    def test_the_view_is_one_resource_read_from_its_file_when_asked(self):
+        client, result = self.serve()
+        self.assertEqual(result["capabilities"]["resources"], {})
+        listed = client.request("resources/list")["result"]["resources"]
+        self.assertEqual([(r["uri"], r["mimeType"], r["_meta"]) for r in listed],
+                         [(UI_URI, "text/html;profile=mcp-app", {"ui": {"prefersBorder": True}})])
+        self.assertEqual(client.request("resources/templates/list")["result"], {"resourceTemplates": []})
+        read = client.request("resources/read", {"uri": UI_URI})["result"]
+        self.assertEqual(read, {"contents": [{"uri": UI_URI, "mimeType": UI_MIME, "text": STAND_IN,
+                                              "_meta": {"ui": {"prefersBorder": True}}}]})
+        self.assertEqual(client.request("resources/read", {"uri": "ui://studymapper/other"})["error"]["code"], -32602)
+        # read at request time: a changed file is served changed, and a missing one is an error that says so
+        self.view.write_bytes(b"<!DOCTYPE html><p>changed</p>")
+        try:
+            read = client.request("resources/read", {"uri": UI_URI})["result"]
+            self.assertEqual(read["contents"][0]["text"], "<!DOCTYPE html><p>changed</p>")
+            self.view.unlink()
+            error = client.request("resources/read", {"uri": UI_URI})["error"]
+            self.assertEqual(error["code"], -32603)
+            self.assertIn("The study view is missing: there is no ", error["message"])
+            self.assertIn("study.html", error["message"])
+            failed, text = client.call("progress", {})  # the tools go on without it
+            self.assertFalse(failed, text)
+        finally:
+            self.view.write_bytes(STAND_IN.encode("utf-8"))
+
+    def test_five_tools_name_the_view_and_the_other_five_do_not(self):
+        client, _ = self.serve()
+        tools = client.request("tools/list")["result"]["tools"]
+        self.assertEqual([t["name"] for t in tools], TOOL_NAMES)
+        for tool in tools:
+            with self.subTest(tool=tool["name"]):
+                if tool["name"] in ("next_question", "answer", "gap", "question_on", "progress"):
+                    self.assertEqual(tool["_meta"], {"ui": {"resourceUri": "ui://studymapper/study"}})
+                else:
+                    self.assertNotIn("_meta", tool)
+        self.assertEqual(len(UI_TOOLS), 5)
+
+    def test_a_host_that_draws_cards_is_told_so_and_one_that_does_not_sees_the_text_as_before(self):
+        client, result = self.serve(capabilities=UI_HOST)
+        paragraphs = result["instructions"].split("\n\n")
+        self.assertEqual(len(paragraphs), 6)
+        self.assertTrue(paragraphs[2].startswith("When the student is stuck on a topic"))
+        self.assertEqual(paragraphs[3], "The student sees each question as a card with its options and can click "
+                                        "one; do not write the question out again, ask them to choose, and wait.")
+        failed, text = client.call("next_question", {"target": TARGET})
+        self.assertFalse(failed, text)
+        question = field(text, "Question id")
+        self.assertEqual(closing(text), "The student sees each question as a card with its options and can click "
+                                        "one; do not write the question out again, ask them to choose, and wait for "
+                                        f"their choice. Then call answer with question \"{question}\", their letter "
+                                        f"and target \"{TARGET}\".")
+        failed, text = client.call("question_on", {"concept": GAP})
+        self.assertTrue(closing(text).startswith("The student sees each question as a card"), text)
+        self.assertTrue(closing(text).endswith("and their letter, without a target."), text)
+        got = client.request("prompts/get", {"name": "today"})["result"]["messages"][0]["content"]["text"]
+        self.assertIn("\n\n" + CARDS + "\n\n", got)
+        # a host that declares the extension for other kinds of view only, and one that declares nothing
+        for capabilities in ({"extensions": {UI_EXTENSION: {"mimeTypes": ["text/uri-list"]}}}, {},
+                             {"extensions": {"io.example/other": {}}}):
+            with self.subTest(capabilities=capabilities):
+                client, result = self.serve(capabilities=capabilities)
+                self.assertNotIn(CARDS, result["instructions"])
+                failed, text = client.call("next_question", {"target": TARGET})
+                self.assertTrue(closing(text).startswith(PLAIN), text)
+
+    def test_no_ui_by_flag_or_by_the_environment_leaves_out_the_view_and_every_meta(self):
+        for flags, env in ((["--no-ui"], None), ([], {"STUDYMAPPER_NO_UI": "1"})):
+            with self.subTest(flags=flags, env=env):
+                client, result = self.serve(*flags, env=env, capabilities=UI_HOST)
+                self.assertEqual(result["capabilities"], {"tools": {"listChanged": False},
+                                                          "prompts": {"listChanged": False}})
+                self.assertNotIn(CARDS, result["instructions"])
+                tools = client.request("tools/list")["result"]["tools"]
+                self.assertEqual([t for t in tools if "_meta" in t], [])
+                for method, params in (("resources/list", {}), ("resources/read", {"uri": UI_URI})):
+                    self.assertEqual(client.request(method, params)["error"]["code"], -32601)
+                offered = client.request("resources/list")["error"]["message"].split("This server offers ")[1]
+                self.assertEqual(offered, "initialize, ping, tools/list, tools/call, prompts/list and prompts/get.")
+                failed, text = client.call("next_question", {"target": TARGET})
+                self.assertTrue(closing(text).startswith(PLAIN), text)
+                self.assertEqual(len(client.request("prompts/list")["result"]["prompts"]), 2)
+                self.assertEqual(client.close(), 0)
+                self.assertTrue(any(line.endswith("over stdio, without the study view.") for line in client.stderr),
+                                client.stderr)
+        client, result = self.serve(env={"STUDYMAPPER_NO_UI": "0"})  # 0 means no switch
+        self.assertIn("resources", result["capabilities"])
+
+    def test_the_store_can_come_from_STUDYMAPPER_STORE_and_the_flag_wins(self):
+        client, _ = self.serve(env={"STUDYMAPPER_STORE": str(self.store)}, store=False)
+        failed, text = client.call("question_on", {"concept": "binary-heap"})
+        question = field(text, "Question id")
+        failed, text = client.call("answer", {"question": question, "choice": "A"})
+        self.assertFalse(failed, text)
+        attempt = field(text, "Attempt id")
+        client.close()
+        with Graph(self.store, read_only=True) as graph:  # the answer is in the store the variable named
+            rows = graph.run(f"MATCH (a:Attempt {{id: '{attempt}'}}) RETURN count(a) AS n")
+        self.assertEqual(rows[0]["n"], 1)
+        self.assertTrue(any(f"Serving {self.store} for the student tester over stdio." in line
+                            for line in client.stderr), client.stderr)
+        not_a_store = self.folder / "not-a-store"
+        not_a_store.mkdir(exist_ok=True)
+        client, _ = self.serve(env={"STUDYMAPPER_STORE": str(not_a_store)})  # --store is given, and wins
+        failed, text = client.call("progress", {})
+        self.assertFalse(failed, text)
 
 
 if __name__ == "__main__":

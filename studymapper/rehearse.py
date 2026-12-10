@@ -59,10 +59,17 @@ class ServerError(Exception):
 class Client:
     """An MCP host's side of one stdio server: a reader thread per pipe, a queue, a timeout."""
 
-    def __init__(self, command: List[str], cwd: Optional[Path] = None) -> None:
-        env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    def __init__(self, command: List[str], cwd: Optional[Path] = None,
+                 env: Optional[Dict[str, Optional[str]]] = None) -> None:
+        """env: variables to set, or with None to unset, in the server's environment."""
+        merged = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+        for key, value in (env or {}).items():
+            if value is None:
+                merged.pop(key, None)
+            else:
+                merged[key] = value
         self.proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                     stderr=subprocess.PIPE, cwd=str(cwd or REPO_DIR), env=env)
+                                     stderr=subprocess.PIPE, cwd=str(cwd or REPO_DIR), env=merged)
         assert self.proc.stdin and self.proc.stdout and self.proc.stderr
         self.lines: "queue.Queue[Optional[bytes]]" = queue.Queue()
         self.raw: List[bytes] = []      # every line of standard output, as sent
@@ -116,8 +123,9 @@ class Client:
     def notify(self, method: str) -> None:
         self.send({"jsonrpc": "2.0", "method": method})
 
-    def initialize(self, version: str = "2025-06-18") -> Dict[str, Any]:
-        reply = self.request("initialize", {"protocolVersion": version, "capabilities": {},
+    def initialize(self, version: str = "2025-06-18",
+                   capabilities: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        reply = self.request("initialize", {"protocolVersion": version, "capabilities": capabilities or {},
                                             "clientInfo": {"name": "studymapper-rehearse", "version": "1"}})
         self.notify("notifications/initialized")
         return reply

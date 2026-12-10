@@ -41,6 +41,20 @@ MAX_TEXT = 16000       # characters of one cypher result: JSON at about 3 charac
 SHOWN = 0.6            # web/static/explore.js: the mastery score that reads as shown
 OPEN_WAIT_S = 20.0     # how long initialize waits for the store's counts
 
+# The study view, for hosts with the MCP Apps extension (specification 2026-01-26): one HTML file, read when asked.
+UI_EXTENSION = "io.modelcontextprotocol/ui"
+UI_URI = "ui://studymapper/study"
+UI_MIME = "text/html;profile=mcp-app"
+UI_META = {"ui": {"prefersBorder": True}}
+UI_TOOLS = ("next_question", "answer", "gap", "question_on", "progress")
+STUDY_VIEW = Path(__file__).resolve().parent / "assistant_ui" / "study.html"
+UI_RESOURCE = {"uri": UI_URI, "name": "study", "title": "StudyMapper study view",
+               "description": "Each question as a card with its options, the chain from a topic back to the gap, "
+                              "and progress, drawn from the text of the tools' results.",
+               "mimeType": UI_MIME, "_meta": UI_META}
+CARDS = ("The student sees each question as a card with its options and can click one; do not write the question out "
+         "again, ask them to choose, and wait.")
+
 PERSON = {"name": "You", "about": "A person, answering through their own assistant over MCP.", "invented": False}
 SCRIPT = {"name": "A scripted student", "about": "Invented: a script gave every answer.", "invented": True}
 
@@ -154,6 +168,35 @@ TOOLS = [
 ]
 TOOL_NAMES = [tool["name"] for tool in TOOLS]
 SCHEMAS = {tool["name"]: tool["inputSchema"] for tool in TOOLS}
+TOOLS_UI = [dict(tool, _meta={"ui": {"resourceUri": UI_URI}}) if tool["name"] in UI_TOOLS else tool for tool in TOOLS]
+
+
+def instructions(counts: Dict[str, Any], cards: bool) -> List[str]:
+    """The instructions' paragraphs; with cards, the sentence for a host that draws the questions follows the search."""
+    paragraphs = INSTRUCTIONS.format(concepts=counts.get("concepts", "its"),
+                                     questions=counts.get("questions", "its")).split("\n\n")
+    if cards:
+        paragraphs.insert(3, CARDS)
+    return paragraphs
+
+
+# The prompts: the student's own words, then how to run the journey, since a host may not give the model the
+# instructions.
+PROMPTS = [
+    {"name": "stuck", "title": "I'm stuck on a topic",
+     "description": "Find the earlier idea you are missing under a topic you keep getting wrong, then learn it from "
+                    "the book.",
+     "arguments": [{"name": "topic", "description": "What you keep getting wrong, in your own words",
+                    "required": True}]},
+    {"name": "today", "title": "What should I study today?",
+     "description": "Start from what StudyMapper has kept of your earlier sessions.", "arguments": []},
+]
+PROMPT_NAMES = [prompt["name"] for prompt in PROMPTS]
+PROMPT_OPENINGS = {
+    "stuck": "I keep getting {topic} wrong. Use StudyMapper to find the earlier idea I'm missing: ask me its questions "
+             "one at a time, then teach me what I'm missing from the book and check I've got it.",
+    "today": "What should I study today? Start from what StudyMapper has kept of my earlier sessions.",
+}
 
 
 class ToolError(Exception):
@@ -381,6 +424,13 @@ class Tools:
 
     def __init__(self, store: Store) -> None:
         self.store = store
+        self.cards = False  # the host draws each question as a card: set at initialize, for this connection
+
+    def _ask(self, question: str, rest: str) -> str:
+        """A question result's closing line: how to put it to the student, then how to record the choice."""
+        first = (CARDS[:-len("and wait.")] + "and wait for their choice." if self.cards else
+                 "Put it to the student word for word, with the lettered options, and wait for their choice.")
+        return f"{first} Then call answer with question \"{question}\"{rest}"
 
     def name(self, concept: str) -> str:
         return self.store.names.get(concept, concept)
@@ -428,9 +478,7 @@ class Tools:
         q = self._question(steps, row["question"])
         weighed = (f"{_plural(row['open'], 'concept')} in reach could still hold the gap, and a right answer here "
                    f"rules out {row['below']} of them")
-        lines = _question_lines(q) + [
-            f"Put it to the student word for word, with the lettered options, and wait for their choice. Then call "
-            f"answer with question \"{q['id']}\", their letter and target \"{target}\"."]
+        lines = _question_lines(q) + [self._ask(q["id"], f", their letter and target \"{target}\".")]
         return weighed, lines
 
     def next_question(self, target: str) -> str:
@@ -551,9 +599,7 @@ class Tools:
         q = self._question(steps, row["question"])
         weighed = "a question this student has never answered" if row["last"] < 0 else \
             "this student has answered every question on it before, and this one longest ago"
-        lines = _question_lines(q) + [
-            f"Put it to the student word for word, with the lettered options, and wait for their choice. Then call "
-            f"answer with question \"{q['id']}\" and their letter, without a target."]
+        lines = _question_lines(q) + [self._ask(q["id"], " and their letter, without a target.")]
         return "\n".join([steps.line(weighed)] + lines)
 
     def concept(self, id: str) -> str:  # noqa: A002 - the tool's argument is called id
@@ -775,8 +821,9 @@ def _check_arguments(name: str, arguments: Any) -> Dict[str, Any]:
 class Server:
     """MCP over stdio: one JSON-RPC message a line, in and out."""
 
-    def __init__(self, store: Store, out: IO[bytes]) -> None:
+    def __init__(self, store: Store, out: IO[bytes], ui: bool = True) -> None:
         self.store, self.out = store, out
+        self.ui = ui  # offer the study view: off with --no-ui or STUDYMAPPER_NO_UI=1
         self.tools = Tools(store)
 
     def send(self, message: Dict[str, Any]) -> None:
@@ -817,27 +864,82 @@ class Server:
         if not has_id:
             return None  # a notification, notifications/initialized among them: never answered
         method, params = message["method"], message.get("params") or {}
+        if not isinstance(params, dict):
+            return self.error(id_, -32602, "Invalid params: params is an object.")
         if method == "initialize":
             return {"jsonrpc": "2.0", "id": id_, "result": self.initialize(params)}
         if method == "ping":
             return {"jsonrpc": "2.0", "id": id_, "result": {}}
         if method == "tools/list":
-            return {"jsonrpc": "2.0", "id": id_, "result": {"tools": TOOLS}}
+            return {"jsonrpc": "2.0", "id": id_, "result": {"tools": TOOLS_UI if self.ui else TOOLS}}
         if method == "tools/call":
-            name = params.get("name") if isinstance(params, dict) else None
+            name = params.get("name")
             if name not in TOOL_NAMES:
                 return self.error(id_, -32602, f"Unknown tool: {name}. The tools are {_and(TOOL_NAMES)}.")
             return {"jsonrpc": "2.0", "id": id_, "result": self.call(name, params.get("arguments"))}
-        return self.error(id_, -32601, f"Method not found: {method}. This server offers initialize, ping, "
-                                       "tools/list and tools/call.")
+        if method == "prompts/list":
+            return {"jsonrpc": "2.0", "id": id_, "result": {"prompts": PROMPTS}}
+        if method == "prompts/get":
+            return self.prompt(id_, params)
+        if self.ui and method == "resources/list":
+            return {"jsonrpc": "2.0", "id": id_, "result": {"resources": [UI_RESOURCE]}}
+        if self.ui and method == "resources/templates/list":
+            return {"jsonrpc": "2.0", "id": id_, "result": {"resourceTemplates": []}}
+        if self.ui and method == "resources/read":
+            return self.resource(id_, params)
+        offered = ["initialize", "ping", "tools/list", "tools/call", "prompts/list", "prompts/get"] + \
+            (["resources/list", "resources/read"] if self.ui else [])
+        return self.error(id_, -32601, f"Method not found: {method}. This server offers {_and(offered)}.")
 
-    def initialize(self, params: Any) -> Dict[str, Any]:
-        asked = params.get("protocolVersion") if isinstance(params, dict) else None
+    def initialize(self, params: Dict[str, Any]) -> Dict[str, Any]:
+        asked = params.get("protocolVersion")
+        capabilities = params.get("capabilities")
+        extensions = capabilities.get("extensions") if isinstance(capabilities, dict) else None
+        declared = extensions.get(UI_EXTENSION) if isinstance(extensions, dict) else None
+        mimes = declared.get("mimeTypes") if isinstance(declared, dict) else None
+        # The host draws the questions only if it says it shows this server's kind of view, and the view is offered.
+        self.tools.cards = self.ui and isinstance(declared, dict) and (
+            not isinstance(mimes, list) or UI_MIME in mimes)
         self.store.ready.wait(OPEN_WAIT_S)
-        counts = self.store.counts
-        text = INSTRUCTIONS.format(concepts=counts.get("concepts", "its"), questions=counts.get("questions", "its"))
-        return {"protocolVersion": asked if asked in PROTOCOLS else PROTOCOLS[0],
-                "capabilities": {"tools": {"listChanged": False}}, "serverInfo": SERVER_INFO, "instructions": text}
+        offered: Dict[str, Any] = {"tools": {"listChanged": False}, "prompts": {"listChanged": False}}
+        if self.ui:
+            offered["resources"] = {}
+        return {"protocolVersion": asked if asked in PROTOCOLS else PROTOCOLS[0], "capabilities": offered,
+                "serverInfo": SERVER_INFO,
+                "instructions": "\n\n".join(instructions(self.store.counts, self.tools.cards))}
+
+    def prompt(self, id_: Any, params: Dict[str, Any]) -> Dict[str, Any]:  # noqa: A002 - JSON-RPC calls it id
+        name, given = params.get("name"), params.get("arguments") or {}
+        if name not in PROMPT_NAMES:
+            return self.error(id_, -32602, f"Unknown prompt: {name}. The prompts are {_and(PROMPT_NAMES)}.")
+        if not isinstance(given, dict):
+            return self.error(id_, -32602, "Invalid params: a prompt's arguments are an object of strings.")
+        opening = PROMPT_OPENINGS[name]
+        if name == "stuck":
+            topic = given.get("topic")
+            if not isinstance(topic, str) or not topic.strip():
+                return self.error(id_, -32602, "The prompt stuck needs its argument topic: what you keep getting "
+                                               "wrong, in your own words.")
+            opening = opening.format(topic=" ".join(topic.split()))
+        journey = instructions(self.store.counts, self.tools.cards)[1:]
+        prompt = PROMPTS[PROMPT_NAMES.index(name)]
+        return {"jsonrpc": "2.0", "id": id_, "result": {
+            "description": prompt["description"],
+            "messages": [{"role": "user", "content": {"type": "text", "text": "\n\n".join([opening] + journey)}}]}}
+
+    def resource(self, id_: Any, params: Dict[str, Any]) -> Dict[str, Any]:  # noqa: A002 - JSON-RPC calls it id
+        uri = params.get("uri")
+        if uri != UI_URI:
+            return self.error(id_, -32602, f"Unknown resource: {uri}. The one resource is {UI_URI}.")
+        try:
+            html = STUDY_VIEW.read_bytes().decode("utf-8")
+        except FileNotFoundError:
+            return self.error(id_, -32603, f"The study view is missing: there is no {STUDY_VIEW}. The tools work "
+                                           "without it, as text.")
+        except (OSError, UnicodeDecodeError) as error:
+            return self.error(id_, -32603, f"The study view could not be read from {STUDY_VIEW}: {error}")
+        return {"jsonrpc": "2.0", "id": id_, "result": {
+            "contents": [{"uri": UI_URI, "mimeType": UI_MIME, "text": html, "_meta": UI_META}]}}
 
     def call(self, name: str, arguments: Any) -> Dict[str, Any]:
         try:
@@ -893,12 +995,16 @@ def cmd_mcp(args: argparse.Namespace) -> int:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", args.student or ""):
         _log(f"{args.student!r} is not a student id: use letters, digits, dots, dashes and underscores.")
         return 2
-    folder = _store_folder(args.store)
+    # --store wins; else STUDYMAPPER_STORE, which a host's configuration can set; else work/my-store
+    given = args.store or os.environ.get("STUDYMAPPER_STORE", "").strip() or None
+    folder = _store_folder(os.path.expanduser(given) if given else None)
     if folder is None:
         return 2
+    ui = not (args.no_ui or os.environ.get("STUDYMAPPER_NO_UI", "").strip() not in ("", "0"))
     store = Store(folder, args.student, args.scripted)
-    _log(f"Serving {folder} for the student {args.student} over stdio.")
-    return Server(store, out).serve(sys.stdin.buffer)
+    _log(f"Serving {folder} for the student {args.student} over stdio"
+         + ("." if ui else ", without the study view."))
+    return Server(store, out, ui=ui).serve(sys.stdin.buffer)
 
 
 def cmd_rehearse(args: argparse.Namespace) -> int:
@@ -913,24 +1019,30 @@ def register(commands: Any) -> None:
 
     run = f"{_python()} -m studymapper"
 
+    mcp_help = "serve the graph to your own assistant over MCP: it asks, Relate remembers (no key)"
     parser = commands.add_parser(
-        "mcp", help="serve the graph to your own assistant over MCP: it asks, Relate remembers (no key)",
-        description=_wrap("Speaks MCP over stdio, for an assistant such as Claude Code: ten tools over the queries "
-                          "in studymapper/queries, with your answers written to your own copy of the store "
-                          "(work/my-store unless --store is given). StudyMapper calls no model; your assistant does "
-                          "the talking."),
+        "mcp", help=mcp_help,
+        description=_wrap(mcp_help[0].upper() + mcp_help[1:] + ". It speaks MCP over stdio, for an assistant such "
+                          "as Claude Code or Claude Desktop: ten tools over the queries in studymapper/queries, two "
+                          "prompts, and a study view for hosts that draw one, with your answers written to your own "
+                          "copy of the store. StudyMapper calls no model; your assistant does the talking."),
         epilog=_examples(f"{run} mcp", f"{run} mcp --store work/my-store --student you"))
     parser.add_argument("--store", metavar="FOLDER", default=None,
-                        help="your store (default: work/my-store, made as a copy of store/example)")
+                        help="your store (default: STUDYMAPPER_STORE if set, else work/my-store; made as a copy of "
+                             "store/example if it is not there)")
     parser.add_argument("--student", metavar="ID", default="you", help="whose answers these are (default: you)")
+    parser.add_argument("--no-ui", action="store_true",
+                        help="offer no study view to the host, only text (also STUDYMAPPER_NO_UI=1)")
     parser.add_argument("--scripted", action="store_true", help=argparse.SUPPRESS)
     parser.set_defaults(func=cmd_mcp)
 
+    rehearse_help = "play a scripted chat through the MCP server, to see what the tools do (no model)"
     rehearsal = commands.add_parser(
-        "rehearse", help="play a scripted chat through the MCP server, to see what the tools do (no model)",
-        description=_wrap("Starts the MCP server on a copy of store/example and plays a scripted chat over its "
-                          "pipes: a script plays the student and the assistant, and no model is called. It prints "
-                          "each tool call and what came back, and exits with 0 when the gap found is --gap."),
+        "rehearse", help=rehearse_help,
+        description=_wrap(rehearse_help[0].upper() + rehearse_help[1:] + ". It starts the MCP server on a copy of "
+                          "store/example and plays a scripted chat over its pipes: a script plays the student and the "
+                          "assistant, and no model is called. It prints each tool call and what came back, and exits "
+                          "with 0 when the gap found is --gap."),
         epilog=_examples(f"{run} rehearse", f"{run} rehearse --target dijkstra-running-time --gap heap-property"))
     rehearsal.add_argument("--store", metavar="FOLDER", default=None,
                            help="a store to use (default: a copy of store/example in a temporary folder)")
