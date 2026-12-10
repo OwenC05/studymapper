@@ -537,10 +537,10 @@ def run_cases(shards: "Shards", searcher: Searcher, course: Course, cmap: extrac
 class Shards:
     """The students, spread over several copies of store/example under work/.
 
-    The trace counts a concept's answers by walking from the concept to every attempt on its questions
-    and only then keeping the student's own, so one trace takes longer the more students a store holds.
-    A few students to a copy keeps a run short. Nothing is written to store/example: each copy is made
-    with ``shutil.copytree`` and the copy is what is opened for writing.
+    The copies were kept small for the trace's first version, which took longer the more students a
+    store held. The trace now reads one student's answers and was timed the same with 160 students in a
+    copy, but the size is left as it was. Nothing is written to store/example: each copy is made with
+    ``shutil.copytree`` and the copy is what is opened for writing.
     """
 
     def __init__(self, work: Path, size: int = SHARD_SIZE) -> None:
