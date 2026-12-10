@@ -73,6 +73,9 @@
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
     </button>
   </div>
+  <!-- one short line for a screen reader; announce() in announce.js writes it. In the header, which stays live
+       while the phone menu is open -->
+  <p id="sr-say" class="sr-only" role="status"></p>
 </header>
 
 <main id="top">
@@ -155,7 +158,7 @@
       </div>
       <div class="ui app sm-frame sm-study fill">
         <ol class="app__pane sm-pane sm-steps" id="s-steps" aria-label="Steps"></ol>
-        <div class="app__pane sm-pane sm-stage" id="s-stage" aria-live="polite" tabindex="-1"><p class="sm-wait">Starting Relate in this tab…</p></div>
+        <div class="app__pane sm-pane sm-stage" id="s-stage" tabindex="-1"><p class="sm-wait">Starting Relate in this tab…</p></div>
       </div>
     </div>
   </section>
@@ -291,9 +294,6 @@ uv run --locked python -m studymapper demo</code></pre>
     </div>
   </div>
 </footer>
-
-<!-- one short line for a screen reader; announce() in announce.js writes it -->
-<p id="sr-say" class="sr-only" role="status"></p>
 
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
