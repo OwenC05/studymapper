@@ -261,13 +261,16 @@ class HelpTest(unittest.TestCase):
         self.assertNotIn("Traceback", err)
 
     def test_a_missing_or_wrong_argument_points_at_the_commands_own_help(self):
-        for argv, about in ((["build-site"], "--wasm"), (["demo", "--verbose"], "--verbose"),
+        # An option that does not exist used to get the usage and the help of the whole program, not the command's.
+        for argv, about in ((["build-site"], "--wasm"), (["demo", "--verbose"], "unrecognized arguments: --verbose"),
+                            (["serve", "--noopen", "-p", "8766"], "unrecognized arguments: --noopen -p 8766"),
                             (["serve", "--port", "http"], "--port")):
             with self.subTest(argv=argv):
                 out, err, code = said(*argv)
                 self.assertEqual((out, code), ("", 2))
                 self.assertIn(about, err)
-                self.assertRegex(err, r"\n  uv run --locked python -m studymapper( [a-z-]+)? --help\n$")
+                self.assertTrue(err.startswith(f"usage: python -m studymapper {argv[0]} [-h] "), err)
+                self.assertTrue(err.endswith(f"\n  uv run --locked python -m studymapper {argv[0]} --help\n"), err)
                 self.assertEqual(too_wide(err), [])
         self.assertTrue(said("build-site")[1].endswith("  uv run --locked python -m studymapper build-site --help\n"))
         self.assertTrue(said("build-site", uv=False)[1].endswith("\n  python -m studymapper build-site --help\n"))

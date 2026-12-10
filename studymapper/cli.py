@@ -444,7 +444,9 @@ def _run(given: List[str]) -> int:
         near = difflib.get_close_matches(word, names, n=1, cutoff=0.8)  # `demos`, not a guess at `trace`
         parser.error(f"there is no command {word!r}." + (f" Did you mean {near[0]}?" if near else "")
                      + f" The commands are {', '.join(names[:-1])} and {names[-1]}.")
-    args = parser.parse_args(given)
+    args, unknown = parser.parse_known_args(given)
+    if unknown:  # refused by the command's own parser, so that the usage and the help it points to are that command's
+        args.parser.error(f"unrecognized arguments: {' '.join(unknown)}")
     try:
         return args.func(args)
     except KeyboardInterrupt:  # Ctrl+C, for one in the minute or two the benchmark takes: a choice, not a fault
@@ -518,7 +520,7 @@ def _parser() -> Tuple[argparse.ArgumentParser, List[str]]:
     def command(name: str, summary: str, about: str, examples: List[str], func: Any) -> argparse.ArgumentParser:
         listed.append((name, summary))
         sub = commands.add_parser(name, description=_wrap(about), epilog=_examples(*examples), formatter_class=_Help)
-        sub.set_defaults(func=func)
+        sub.set_defaults(func=func, parser=sub)
         return sub
 
     demo = command(
