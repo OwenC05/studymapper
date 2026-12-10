@@ -251,6 +251,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
       if (chain.length >= 2 && chain[chain.length - 1] === expected.verdict) console.log(`    its chain in words: ${chain.join(", which needs ")}`);
       else fail(`the verdict's chain does not end at ${expected.verdict}: ${JSON.stringify(chain)}`);
       try {
+        await openRow(page, "trace");
         await page.click("#t-verdict button[data-cut]");
         await page.waitForSelector("#t-verdict .verdict-was", { timeout: 30000 });
         // A double click: its second click lands on the new cut button, drawn where the old one was. It is
@@ -276,6 +277,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
 
       // A link's card, opened from the graph with the keyboard's focus elsewhere, closes on Escape.
       try {
+        await openRow(page, "trace");
         const opened = await page.evaluate(() => {
           const reg = document.getElementById("t-graph")._cyreg;   // Cytoscape's own note of its instance
           if (!reg || !reg.cy || reg.cy.edges().empty()) return null;
@@ -296,6 +298,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
       // An older reply must not replace a newer one. Hold the trace's reply for the first session, ask for the
       // last session and let it show, then let the first go: the verdict and the slider stay the last session's.
       try {
+        await openRow(page, "trace");
         await page.evaluate(async () => {
           // the page's own copy of util.js, by the address the page loaded it from
           const loaded = performance.getEntriesByType("resource").map((e) => e.name).find((n) => /\/util\.js(\?|$)/.test(n));
@@ -369,6 +372,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         };
 
         // the trace: a pick tells a screen reader the line drawn over the graph, and not the evidence card
+        await openRow(page, "trace");
         await page.click('#t-candidates button[data-id]:not([aria-pressed="true"]):visible');
         await said((await page.textContent("#t-picked span")).trim(), "#trace: picking a concept");
         check(!(await page.getAttribute("#t-evidence", "aria-live")), "#trace: the whole evidence card is still read out on every pick");
@@ -498,6 +502,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
       }
 
       // Relate runs in a worker: while the console works through a query of a few seconds, the page still draws.
+      await openRow(page, "query");
       await page.fill("#c-cypher", "MATCH (a:Option), (b:Option) RETURN count(*) AS pairs");
       await page.fill("#c-params", "{}");
       const frames = await page.evaluate(() => new Promise((done) => {
@@ -517,6 +522,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
 
       // A query nested past a worker's stack locks Relate's store. The page must still answer the next one.
       const typed = async (cypher) => {
+        await openRow(page, "query");   // the console's row, whichever block asks
         await page.fill("#c-cypher", cypher);
         await page.evaluate(() => {
           document.getElementById("c-result").textContent = "";
@@ -799,6 +805,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         await step(3);
 
         // the explanation, read back from the tab's store through the page's console
+        await openRow(page, "query");
         await page.fill("#c-cypher", "MATCH (:Student {id: 'sam'})-[:HAD]->(:Session)-[:WROTE]->(e:Explanation)-[:EXPLAINS]->(c:Concept)\n" +
           "RETURN c.id AS explained, e.text AS words, COUNT { (e)-[:COVERS]->(:Point) } AS covered");
         await page.fill("#c-params", "{}");
