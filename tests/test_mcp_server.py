@@ -740,7 +740,9 @@ class PromptsAndViewTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.folder = Path(tempfile.mkdtemp(prefix="sm-mcp-ui-"))
+        # Resolved, as the server resolves --store before it names it: macOS's temp folder is under /var, a link
+        # to /private/var, so the unresolved path would never match the "Serving ..." line.
+        cls.folder = Path(tempfile.mkdtemp(prefix="sm-mcp-ui-")).resolve()
         cls.store = copy_of_example(cls.folder)
         cls.code = cls.folder / "code"  # python -m studymapper, run here, imports this copy first
         shutil.copytree(str(REPO / "studymapper"), str(cls.code / "studymapper"),
