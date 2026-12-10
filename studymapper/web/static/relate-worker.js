@@ -2,8 +2,9 @@
 // starts it and puts the page's queries to it, one message each.
 //
 // As it starts, it rebuilds the store in memory from data/store.json, the statements
-// `python -m studymapper build-site` exported from store/example, and counts the copy against what that
-// store held. A copy that differs is rebuilt once; if it still differs the worker says so and answers no query.
+// `python -m studymapper build-site` exported from store/example, and compares the copy's counts with that
+// store's (counts only, not values). A copy whose counts differ is rebuilt once; if they still differ the worker
+// says so and answers no query.
 
 function errorText(error) {
   if (typeof error === "string") return error;
@@ -25,7 +26,7 @@ function must(db, cypher, params) {
 }
 
 // A new in-memory store, built from the export's statements and then counted as build-site counted
-// store/example. `differs` says what is not as it was there, and is empty when the copy is good.
+// store/example. `differs` says which counts are not as they were there, and is empty when all are.
 function rebuild(relate, store) {
   const db = new relate.RelateDb();
   const differs = [];

@@ -2,10 +2,10 @@
 
 Relate's browser build keeps a store in memory and cannot open a directory store, so the page rebuilds
 the example from an export: the schema's statements, then every node and relationship, written by
-generic statements in batches. The export also carries what the store holds, counted here; the page
-counts the same in its copy and shows no answers from a copy that differs. A test replays the export
-into an in-memory Relate and checks that the page's queries give the same answers as the committed
-store; CI checks the browser build against Python.
+generic statements in batches. The export also carries the store's counts, taken here; the page counts
+the same in its copy and shows no answers from a copy whose counts differ. Counts only: not each value,
+nor which nodes a link joins. A test replays the export into an in-memory Relate and checks that the
+page's queries give the same answers as the committed store; CI checks the browser build against Python.
 """
 
 from __future__ import annotations

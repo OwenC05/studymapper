@@ -1,8 +1,9 @@
 // Where the page's queries run. config.json says which:
 //   "wasm":   Relate's WebAssembly build, in this tab, in a worker (relate-worker.js). The worker rebuilds
 //             the store in memory from data/store.json, the statements `python -m studymapper build-site`
-//             exported from store/example, and counts it against what that store held. A copy that differs
-//             is rebuilt once; if it still differs, startEngine throws a CopyError and the page runs no
+//             exported from store/example, and compares counts with that store's: rows written, nodes,
+//             relationships, links by status and rules. Counts only, not values. A copy whose counts differ
+//             is rebuilt once; if they still differ, startEngine throws a CopyError and the page runs no
 //             query on it.
 //   "python": the Python process that served the page (`python -m studymapper serve`), with store/example
 //             open read-only; each query is sent to /api/run.
