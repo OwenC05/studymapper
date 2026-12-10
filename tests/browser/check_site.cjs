@@ -187,46 +187,82 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
       }
 
       // The study section. A wrong first answer is not given the right one; each answer is written into the tab's
-      // copy of the store as an Attempt of Sam's, and the explanation as a node on the session and the concept;
-      // the first question's worked answer follows the second answer; and what the page says before and after a
-      // round is what the same queries say.
+      // copy of the store as an Attempt of Sam's, the explanation as a node on the session and the concept as it
+      // is compared, then the points ticked; the way on stays on screen; the first question's worked answer
+      // follows the second answer; what the page says before and after a round is what the same queries say; and
+      // once a concept is ruled out, the question the trace started from can be answered again.
       await page.evaluate(() => { location.hash = "study"; });
       try {
         const student = expected.params.student;
         const ask = (name, params) => page.evaluate(([n, p]) => window.__studymapper.run(n, p), [name, params]);
         const check = (ok, text) => { if (!ok) fail(`#study: ${text}`); return ok; };
-        const text = async (selector) => (await page.innerText(selector)).replace(/\s+/g, " ").trim();
-        // the question on screen, as question.cypher reads it (an option's id is its question's and a letter)
+        const flat = (value) => value.replace(/\s+/g, " ").trim();
+        const text = async (selector) => flat(await page.innerText(selector));
+        const VERDICT = { suspect: "Suspected", unclear: "Unclear", untested: "No answers yet", cleared: "Ruled out" };
+        // a trace row's counts, as the page words them
+        const evidence = (row) => {
+          const own = row.passes + row.fails;
+          const on = own ? `${row.fails} of ${own} on it wrong` : "none on it answered";
+          const other = row.hits ? `${row.hits} other ${row.hits === 1 ? "mistake points" : "mistakes point"} to it` : "no other mistake points to it";
+          return `${on}, ${other}`;
+        };
+        const seen = new Set();                            // questions answered in this visit
+        // the question on screen, as question.cypher reads it (an option's id is its question's and a letter);
+        // the options are shuffled, so one is found by its id and never by its place
         const onScreen = async () => {
           await page.waitForSelector("#s-stage .sm-option", { timeout: 30000 });
           const id = await page.getAttribute("#s-stage .sm-option", "data-option");
           return (await ask("question", { question: id.replace(/-[a-z]+$/, "") }))[0];
         };
+        const order = () => page.$$eval("#s-stage .sm-option", (els) => els.map((e) => e.dataset.option).join());
+        // is the way on inside the stage, with nothing to scroll for it?
+        const onStage = (selector) => page.evaluate((s) => {
+          const e = document.querySelector(s), stage = document.getElementById("s-stage");
+          if (!e) return false;
+          const a = e.getBoundingClientRect(), b = stage.getBoundingClientRect();
+          return a.height > 0 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
+        }, selector);
         const answer = async (right) => {
           const q = await onScreen();
+          const less = Boolean(await page.$("#s-stage .sm-less"));
+          check(less === (seen.has(q.id) || q.id === missed), `${q.id} ${less ? "is called seen and was not" : "was answered before and does not say so"}`);
+          if (seen.has(q.id)) check(!/another question|different/i.test(await text("#s-body .sm-label")), `${q.id} is asked again and called a new one`);
           await page.click(`#s-stage button[data-option="${q.options.find((o) => o.correct === right).id}"]`);
-          await page.waitForSelector("#s-feedback [data-next]", { timeout: 30000 });
+          await page.waitForSelector("#s-stage [data-next]", { timeout: 30000 });
+          await page.waitForSelector("#s-log li", { state: "visible", timeout: 30000 });
+          seen.add(q.id);
+          check(await page.evaluate(() => document.activeElement.classList.contains("sm-feedback")), "the focus is not on the feedback after an answer");
+          check(await onStage("#s-stage [data-next]"), "Next is out of view after an answer");
           return q;
         };
         const next = () => page.click("#s-stage [data-next]");
-        // after the second answer: step 5's figures against the trace run here with the same parameters
-        const traced = async (concept) => {
+        const step = (n) => page.click(`#s-steps button[data-step="${n}"]`);
+        // after the second answer: step 5's two columns against the trace run here with the same parameters
+        const traced = async (was) => {
           await next();
           await page.waitForSelector("#s-stage .sm-compare", { timeout: 30000 });
           const asOf = (await ask("answers", { student }))[0].atMs;
           const rows = await ask("trace", { ...expected.params, asOf });
-          const now = rows.find((r) => r.id === concept);
-          const shown = await page.$$eval("#s-stage .sm-compare dd", (els) => els.map((e) => e.firstChild.textContent.trim()));
-          const verdict = { suspect: "Suspected", unclear: "Unclear", untested: "No answers yet", cleared: "Ruled out" }[now.verdict];
-          check(shown[0] === verdict && shown[1] === `${now.passes} for, ${now.fails + now.hits} against`,
-            `step 5 shows ${shown[0]}, ${shown[1]}; the trace says ${verdict}, ${now.passes} for, ${now.fails + now.hits} against`);
+          const now = rows.find((r) => r.id === was.id);
+          for (const [column, row] of [["before", was], ["now", now]]) {
+            const verdict = (await text(`#s-stage [data-col="${column}"] [data-verdict]`)).replace(/^✓ ?/, "");
+            const counts = await text(`#s-stage [data-col="${column}"] [data-evidence]`);
+            check(verdict === VERDICT[row.verdict] && counts === evidence(row),
+              `step 5, ${column}: ${verdict}, ${counts}; the trace says ${VERDICT[row.verdict]}, ${evidence(row)}`);
+          }
+          const change = await text("#s-stage .sm-change");
+          check(now.since !== undefined || !/since your last|stays suspected/.test(change),
+            `step 5 states a rule this trace does not count by: ${change}`);
           return { now, suspect: rows.find((r) => r.verdict === "suspect") };
         };
 
         const start = (await ask("trace", expected.params)).find((r) => r.verdict === "suspect");
-        await onScreen();
-        check((await text("#s-body .sm-label")).includes(start.name), "step 1 does not name the trace's first suspect");
         const before = await ask("answers", { student });
+        const missed = before.find((a) => a.attempt === expected.params.attempt).question;
+        await onScreen();
+        const lead = await text("#s-body .sm-label");
+        check(lead.includes(start.name) && lead.includes(evidence(start)), `step 1 does not name the first suspect with its counts: ${lead}`);
+        const laidOut = await order();
         const first = await answer(false);
         const after = await ask("answers", { student });
         const newest = after[0] || {};
@@ -234,23 +270,38 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           `${before.length} answers before, ${after.length} after; the newest is ${JSON.stringify(newest).slice(0, 200)}`)) {
           console.log(`    #study wrote an answer, and answers.cypher reads it back (${after.length} answers now)`);
         }
-        const wrong = await text("#s-feedback");
-        check(!(await page.$("#s-stage .sm-option.is-right")) && !wrong.includes(first.reason.replace(/\s+/g, " ")),
-          "a wrong first answer was given the right one before the second");
+        const marks = await page.$$eval("#s-stage .sm-option em", (els) => els.map((e) => e.textContent));
+        check(marks.join("|") === "Your answer, wrong" && !(await page.$("#s-stage .sm-option.is-right"))
+          && !(await text("#s-feedback")).includes(flat(first.reason)), `a wrong first answer was given the right one before the second (${marks})`);
 
-        await next();                                    // the passage
-        await next();                                    // explain it back
+        await next();                                      // the passage
+        const concept = (await ask("concept", { concept: start.id }))[0];
+        const under = (await page.$$eval("#s-stage .sm-text u", (els) => els.map((e) => e.textContent))).join("");
+        check(under.replace(/\s/g, "") === concept.quote.replace(/\s/g, ""), `the passage underlines "${under.slice(0, 80)}", not the map's quote`);
+        await next();                                      // explain it back
+        const off = () => page.$eval("#s-stage [data-compare]", (b) => b.disabled);
+        const emptyOff = await off();
+        await page.fill("#s-explain", "No value is smaller");
+        const shortOff = await off();
         await page.fill("#s-explain", "No value is smaller than its parent's.");
+        check(emptyOff && shortOff && !(await off()), "Compare does not wait for five words");
         await page.click("#s-stage [data-compare]");
+        await page.waitForSelector("#s-compare input[data-point]", { timeout: 30000 });
+        await page.waitForTimeout(600);                    // the stage's smooth scroll to the points
         await page.check("#s-stage input[data-point]");
+        await step(1);
+        await step(2);
+        check((await page.inputValue("#s-explain")) === "No value is smaller than its parent's."
+          && await page.isChecked("#s-stage input[data-point]"), "stepping back lost the explanation or its ticks");
         await page.click("#s-stage [data-save]");
+
         const second = await answer(true);
         const held = await text("#s-feedback .sm-feedback--held");
-        check(held.includes(first.reason.replace(/\s+/g, " ")) && second.id !== first.id,
-          "the first question's reason does not follow the second answer");
-        await page.click('#s-steps button[data-step="0"]');
+        check(held.includes(flat(first.reason)) && second.id !== first.id, "the first question's reason does not follow the second answer");
+        await step(0);
         check(Boolean(await page.$("#s-stage .sm-option.is-right")), "step 1 still hides its right answer after the second");
-        await page.click('#s-steps button[data-step="3"]');
+        check((await order()) === laidOut, "stepping back reshuffled step 1's options");
+        await step(3);
 
         // the explanation, read back from the tab's store through the page's console
         await page.fill("#c-cypher", "MATCH (:Student {id: 'sam'})-[:HAD]->(:Session)-[:WROTE]->(e:Explanation)-[:EXPLAINS]->(c:Concept)\n" +
@@ -263,31 +314,53 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           console.log("    #study wrote the explanation, on its session and concept, with the point ticked");
         }
 
-        let round = await traced(start.id);
-        // a second round, on what the trace puts first now (here the same concept), whose counts step 1 must quote
-        const target = round.suspect || round.now;
-        await page.click("#s-stage [data-again]");
-        await answer(true);
-        const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
-        const counted = (n) => `${WORDS[n] ?? n} ${n === 1 ? "answer" : "answers"}`;
-        const lead = await text("#s-body .sm-label");
-        check(lead.includes(`${counted(target.fails + target.hits)} of Sam's against it, ${counted(target.passes)} for it`),
-          `round two's first step quotes old counts: ${lead}`);
-        await next();
-        await next();
-        await page.click("#s-stage [data-compare]");
-        await page.click("#s-stage [data-save]");         // nothing typed or ticked: nothing to write
-        await answer(true);
-        round = await traced(target.id);
+        let round = await traced(start);
+        // step 5, then step 1 before the trace is back (both clicks in one task): the late trace must not draw
+        await step(0);
+        await page.evaluate(() => {
+          document.querySelector('#s-steps button[data-step="4"]').click();
+          document.querySelector('#s-steps button[data-step="0"]').click();
+        });
+        await page.waitForTimeout(1500);
+        check(Boolean(await page.$("#s-stage .sm-option")) && !(await page.$("#s-stage .sm-compare")), "a late trace drew over the step moved to");
+        await step(4);
+        await page.waitForSelector("#s-stage .sm-compare", { timeout: 30000 });
+        // further rounds on what the trace puts first, until it rules a concept out or three have been run
+        for (let n = 2; n <= 3 && round.now.verdict !== "cleared"; n++) {
+          const target = round.suspect || round.now;
+          await page.click("#s-stage [data-again]");
+          await page.waitForSelector("#s-stage .sm-option:not(:disabled)", { timeout: 30000 });
+          const opening = await text("#s-body .sm-label");
+          check(opening.includes(target.name) && opening.includes(evidence(target)), `round ${n}'s first step quotes old counts: ${opening}`);
+          await answer(true);
+          await next();
+          await next();
+          await page.click("#s-stage [data-skip]");        // nothing typed: the points are shown, nothing is written
+          check(!(await page.$("#s-stage [data-save]")), "skipping an explanation still has one to save");
+          await next();
+          await answer(true);
+          round = await traced(target);
+        }
+
         const again = await page.$("#s-stage [data-again]");
-        if (round.now.verdict === "cleared" && round.suspect) {
-          check((await again.innerText()).includes(round.suspect.name), "the next suspect is not offered once the first is ruled out");
-          await again.click();
-          await page.waitForFunction((name) => document.querySelector("#s-body .sm-label b")?.textContent === name,
-            round.suspect.name, { timeout: 30000 });
-          console.log(`    #study: ${start.name} is ruled out, and the loop goes on to ${round.suspect.name}`);
+        const retry = await page.$("#s-stage [data-retry]");
+        check(Boolean(retry) === (round.now.verdict === "cleared"), "the missed question is offered exactly when a concept is ruled out");
+        if (round.now.verdict === "cleared") {
+          if (round.suspect) check((await again.innerText()).includes(round.suspect.name), "the next suspect is not offered once the first is ruled out");
+          const count = (await ask("answers", { student })).length;
+          await retry.click();
+          await page.waitForSelector("#s-stage .sm-option:not(:disabled)", { timeout: 30000 });
+          const q = await onScreen();
+          check(q.id === missed, `the retry asks ${q.id}, not the question Sam missed (${missed})`);
+          await answer(true);
+          const rows = await ask("answers", { student });
+          check(rows.length === count + 1 && rows[0].question === missed, "the retried answer was not written");
+          await next();
+          await page.waitForSelector("#s-stage .sm-compare", { timeout: 30000 });
+          console.log(`    #study: ${round.now.name} is ruled out, the missed question was answered again`
+            + `${round.suspect ? `, and the trace suspects ${round.suspect.name}` : ""}`);
         } else {
-          console.log(`    #study: after three right answers the trace says ${start.name} is ${round.now.verdict}, and so does the page`);
+          console.log(`    #study: after three rounds of right answers the trace says ${round.now.name} is ${round.now.verdict}, and so does the page`);
         }
       } catch (e) {
         fail(`#study did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
