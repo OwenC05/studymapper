@@ -363,7 +363,8 @@
   -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
 .sm-passage h3 { font-size: 20px; }
 .sm-passage .uses { position: absolute; left: 24px; right: 24px; bottom: 16px; font-size: 13px; color: var(--p-muted); }
-.sm-passage mark { background: var(--sm-tint-2); color: inherit; border-radius: 3px; padding: 0 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+/* a quote the map keeps is underlined, so the passage still reads as one */
+.sm-passage mark { background: none; color: inherit; text-decoration: underline; text-decoration-color: var(--p-accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .sm-store { width: 100%; border-collapse: collapse; font-size: 14px; }
 .sm-store td { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .sm-store td.num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -501,7 +502,7 @@ button.sm-go { background: none; }
 /* how it was made: the passage scrolls inside its card, its source line under it */
 #made-store { overflow: auto; }
 .sm-passage { display: flex; flex-direction: column; }
-.sm-passage .text { flex: 1 1 auto; min-height: 0; max-height: none; overflow: auto; padding-right: 8px; -webkit-mask-image: none; mask-image: none; }
+.sm-passage .text { flex: 1 1 auto; min-height: 0; max-height: none; max-width: 68ch; overflow: auto; padding-right: 8px; -webkit-mask-image: none; mask-image: none; }
 .sm-passage .uses { position: static; margin-top: 12px; }
 
 /* the checks: a band for the interval, a tick for the share, the band's words beside it */

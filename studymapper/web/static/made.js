@@ -36,8 +36,9 @@ export async function start() {
   ]);
   const c = counts.rows[0];
   const n = Object.fromEntries(labels.rows.map((r) => [r.label, r.count]));
-  for (const el of document.querySelectorAll("#made [data-count]")) if (c[el.dataset.count] !== undefined) el.textContent = String(c[el.dataset.count]);
-  for (const el of document.querySelectorAll("#made [data-label]")) if (n[el.dataset.label] !== undefined) el.textContent = String(n[el.dataset.label]);
+  const figure = (x) => x.toLocaleString("en-GB");
+  for (const el of document.querySelectorAll("#made [data-count]")) if (c[el.dataset.count] !== undefined) el.textContent = figure(c[el.dataset.count]);
+  for (const el of document.querySelectorAll("#made [data-label]")) if (n[el.dataset.label] !== undefined) el.textContent = figure(n[el.dataset.label]);
 
   const p = passage.rows[0];
   const quotes = [
@@ -50,7 +51,7 @@ export async function start() {
 
   put($("made-store"), h`<h3>What the store holds</h3>
     <table class="sm-store"><caption class="sr-only">Nodes in the store, by label</caption><tbody>
-      ${labels.rows.map((x) => h`<tr><td>${x.label}</td><td class="num">${x.count}</td></tr>`)}</tbody></table>
+      ${labels.rows.map((x) => h`<tr><td>${x.label}</td><td class="num">${figure(x.count)}</td></tr>`)}</tbody></table>
     <p class="sm-note-line">Joined by ${types.rows.length} kinds of relationship. Relate keeps ${rules.rows.length} rules on them: every node has a key no other of its kind shares, every prerequisite link carries its quote and passage, and an answer's time is a whole number. <button type="button" class="sm-go" id="made-rules">See the rules in the console</button></p>`);
   $("made-rules").addEventListener("click", () => openInConsole("constraints", {}));
 }
