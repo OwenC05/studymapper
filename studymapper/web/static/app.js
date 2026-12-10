@@ -131,6 +131,8 @@ function facts() {
   if (e.kind !== "wasm") {
     $("f-relate").previousElementSibling.textContent = "Relate, embedded in Python";
     $("f-ms").previousElementSibling.textContent = "The trace, timed in Python";
+    // the hero says where Relate runs, and under `serve` that is not the browser
+    $("hero-proof").textContent = $("hero-proof").textContent.replace("Runs in your browser", "Runs in Python on this machine");
   }
 }
 
