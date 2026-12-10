@@ -431,6 +431,15 @@ class ShortPageTest(unittest.TestCase):
         for hype in ("leverage", "seamless", "robust"):
             self.assertNotIn(hype, page.lower())
 
+    def test_the_own_course_answer_names_a_command_and_a_guide_that_exist(self):
+        answer = next(n for n in self.nodes if "faq__item" in classes(n) and "my own course" in words(n))
+        self.assertIn("build-course builds a store from a folder of files that describe your course", words(answer))
+        self.assertIn("No command writes the questions for you.", words(answer))
+        self.assertIn("build-course", cli._parser()[1])
+        guide = [n["attrs"]["href"] for n in self.nodes if n["tag"] == "a" and self.inside(n, answer)]
+        self.assertEqual(guide, ["https://github.com/OwenC05/studymapper/blob/main/docs/your-own-course.md"])
+        self.assertTrue((STATIC_DIR.parents[2] / "docs" / "your-own-course.md").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()
