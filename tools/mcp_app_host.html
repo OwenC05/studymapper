@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyMapper study view: a stand-in host</title>
+<!--
+  A stand-in for an MCP Apps host (specification 2026-01-26), for tools/check_mcp_app.cjs. It is not Claude
+  Desktop: it does what the specification asks of a host and no more. It loads the view in a sandboxed iframe
+  (scripts only, an opaque origin), answers ui/initialize with a light or dark hostContext, sends the tool's
+  arguments and its result, sizes the iframe from ui/notifications/size-changed, and records every message the
+  view sends. window.show(...) draws one tool result; window.hostLog holds what was said.
+-->
+<style>
+  :root { color-scheme: light; --page: #faf9f5; --ink: #1f1e1d; --soft: #6b6a66; --frame: rgba(31, 30, 29, 0.15); }
+  :root[data-theme="dark"] { color-scheme: dark; --page: #1f1e1d; --ink: #f5f4ef; --soft: #a3a19a; --frame: rgba(245, 244, 239, 0.15); }
+  html, body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+  #chat { padding: 16px 24px 24px; }
+  .turn { margin: 0 0 8px; color: var(--soft); font-size: 13px; }
+  .turn b { color: var(--ink); font-weight: 600; }
+  #frame-box { display: inline-block; vertical-align: top; }
+  iframe { display: block; border: 0; height: 120px; background: transparent; }
+  iframe.bordered { border: 1px solid var(--frame); border-radius: 12px; overflow: hidden; }
+</style>
+</head>
+<body>
+<div id="chat">
+  <p class="turn" id="turn"></p>
+  <div id="frame-box"></div>
+</div>
+<script>
+"use strict";
+window.hostLog = [];
+(function () {
+  // Claude-like values; some use light-dark(), which the view must resolve with its own color-scheme.
+  var VARIABLES = {
+    light: {
+      "--color-background-primary": "light-dark(#ffffff, #262624)",
+      "--color-background-secondary": "#f5f4ef",
+      "--color-text-primary": "#1f1e1d",
+      "--color-text-secondary": "#5f5e5a",
+      "--color-text-tertiary": "#85837d",
+      "--color-border-primary": "rgba(31, 30, 29, 0.15)",
+      "--font-sans": "system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "--border-radius-md": "8px"
+    },
+    dark: {
+      "--color-background-primary": "light-dark(#ffffff, #262624)",
+      "--color-background-secondary": "#30302e",
+      "--color-text-primary": "#f5f4ef",
+      "--color-text-secondary": "#bdbbb3",
+      "--color-text-tertiary": "#94928b",
+      "--color-border-primary": "rgba(245, 244, 239, 0.15)",
+      "--font-sans": "system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "--border-radius-md": "8px"
+    }
+  };
+  var view = null;        // the current iframe
+  var current = null;     // what it shows
+  var nextId = 1000;
+  var waiting = {};
+
+  function log(entry) { entry.at = Date.now(); window.hostLog.push(entry); }
+  function send(message) { if (view && view.contentWindow) view.contentWindow.postMessage(message, "*"); }
+
+  window.addEventListener("message", function (event) {
+    if (!view || event.source !== view.contentWindow) return;
+    var m = event.data;
+    if (!m || m.jsonrpc !== "2.0") { log({ from: "view", bad: true, data: m }); return; }
+    if (m.method === undefined) {                       // a response to the host's own request
+      log({ from: "view", response: m.id, result: m.result, error: m.error });
+      if (waiting[m.id]) { waiting[m.id](m); delete waiting[m.id]; }
+      return;
+    }
+    log({ from: "view", method: m.method, id: m.id, params: m.params });
+    if (m.method === "ui/initialize" && m.id !== undefined) {
+      send({ jsonrpc: "2.0", id: m.id, result: {
+        protocolVersion: "2026-01-26",
+        hostInfo: { name: "studymapper-stand-in-host", version: "0.1.0" },
+        hostCapabilities: { message: { text: {} } },
+        hostContext: {
+          theme: current.theme,
+          styles: { variables: VARIABLES[current.theme] },
+          displayMode: "inline",
+          availableDisplayModes: ["inline"],
+          containerDimensions: { width: current.width, maxHeight: 4000 },
+          toolInfo: { tool: { name: current.tool, inputSchema: { type: "object" } } },
+          locale: "en-GB",
+          platform: "desktop"
+        }
+      } });
+    } else if (m.method === "ui/notifications/initialized") {
+      send({ jsonrpc: "2.0", method: "ui/notifications/tool-input", params: { arguments: current.args || {} } });
+      if (current.cancel) {
+        send({ jsonrpc: "2.0", method: "ui/notifications/tool-cancelled", params: { reason: current.cancel } });
+      } else {
+        var result = { content: [{ type: "text", text: current.text }] };
+        if (current.isError) result.isError = true;
+        send({ jsonrpc: "2.0", method: "ui/notifications/tool-result", params: result });
+      }
+    } else if (m.method === "ui/notifications/size-changed") {
+      var h = m.params && m.params.height;
+      if (typeof h === "number" && h > 0) view.style.height = Math.ceil(h) + "px";
+    } else if (m.method === "ui/message" && m.id !== undefined) {
+      var p = m.params || {};
+      var blocks = Array.isArray(p.content) ? p.content : (p.content ? [p.content] : []);
+      var ok = p.role === "user" && blocks.length > 0 &&
+        blocks.every(function (b) { return b && b.type === "text" && typeof b.text === "string"; });
+      if (!ok) send({ jsonrpc: "2.0", id: m.id, error: { code: -32602, message: "Invalid message format" } });
+      else if (current.refuse) send({ jsonrpc: "2.0", id: m.id, error: { code: -32000, message: "Message sending denied" } });
+      else send({ jsonrpc: "2.0", id: m.id, result: {} });
+    } else if (m.id !== undefined) {
+      send({ jsonrpc: "2.0", id: m.id, error: { code: -32601, message: "Method not found" } });
+    }
+  });
+
+  // Draw one tool result in a fresh view, as a host does for each tool call.
+  // shown: {tool, args, text, isError?, cancel?, theme: "light"|"dark", width, refuse?}
+  window.show = function (shown) {
+    current = shown;
+    document.documentElement.setAttribute("data-theme", shown.theme);
+    var turn = document.getElementById("turn");
+    turn.textContent = "Claude used ";
+    var b = document.createElement("b");
+    b.textContent = shown.tool;
+    turn.appendChild(b);
+    turn.appendChild(document.createTextNode(" from StudyMapper"));
+    var box = document.getElementById("frame-box");
+    box.textContent = "";
+    view = document.createElement("iframe");
+    view.setAttribute("sandbox", "allow-scripts");
+    view.setAttribute("title", "StudyMapper");
+    view.className = "bordered";
+    view.style.width = shown.width + "px";
+    view.src = "/study.html";
+    box.appendChild(view);
+  };
+  // Ask the view something, as a host does: ping, or ui/resource-teardown before it goes.
+  window.askView = function (method, params) {
+    var id = nextId++;
+    return new Promise(function (resolve) {
+      waiting[id] = resolve;
+      log({ from: "host", method: method, id: id });
+      send({ jsonrpc: "2.0", id: id, method: method, params: params || {} });
+    });
+  };
+})();
+</script>
+</body>
+</html>
