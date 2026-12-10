@@ -50,7 +50,7 @@ Install Relate's command line with [the checked steps below](#ask-it-from-a-codi
 
 ```cypher
 MATCH path = ALL SHORTEST (start)((a:Concept)-[:REQUIRES {status: 'active'}]->(b:Concept)
-      WHERE NOT (a.id + '>' + b.id) IN $excluded){0,4}(candidate:Concept)
+      WHERE NOT a.id + '>' + b.id IN $excluded){0,4}(candidate:Concept)
 ```
 
 ```sh
