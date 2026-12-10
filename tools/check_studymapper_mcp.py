@@ -160,14 +160,17 @@ class Search:
         self.reach = distances(TARGET, snapshot.needs, limit=4)
         self.below = {cid: set(distances(cid, snapshot.needs, allowed=self.reach)) for cid in self.reach}
 
+    def lowest(self, failed):
+        lowest = [c for c in failed if not (self.below[c] - {c}) & failed]
+        return sorted(lowest, key=lambda c: (-self.reach[c], c))
+
     def next_id(self, history):
-        latest = {self.snapshot.tests[qid]: option["correct"] for qid, option in history}
+        latest = {self.snapshot.tests[qid]: option["correct"] for qid, option in history if self.snapshot.tests[qid] in self.reach}
         shown = set().union(*(self.below[c] for c in latest if latest[c]))
         failed = {c for c in latest if not latest[c]}
         remaining = set(self.reach) - shown - failed
         if failed:
-            lowest = [c for c in failed if not (self.below[c] - {c}) & failed]
-            remaining.intersection_update(set().union(*(self.below[c] for c in lowest)))
+            remaining.intersection_update(set().union(*(self.below[c] for c in self.lowest(failed))))
         asked = {q for q, _ in history}
         candidates = []
         for c in remaining:
@@ -228,11 +231,22 @@ def feedback(snapshot, text, qid, chosen, attempt_id):
         require(not re.search(r"^Misunderstanding:", text, re.M), "invented a misunderstanding for this option")
 
 
-def check_gap(snapshot, search, text, asked):
-    name = snapshot.concepts[GAP]["name"]
-    equal(field(text, "Likely gap"), f"{name} ({GAP})" if asked else "none yet", "diagnosis")
+def check_gap(snapshot, search, text, asked, gap=GAP):
+    if not asked:
+        expected = 'none yet'
+    elif gap is None:
+        expected = 'none left'
+    else:
+        expected = f"{snapshot.concepts[gap]['name']} ({gap})"
+    equal(field(text, "Likely gap"), expected, "diagnosis")
     equal(field(text, "Questions asked"), f"{asked}. Concepts in reach: {len(search.reach)}.", "diagnosis counts")
     if not asked:
+        return
+    if gap is None:
+        explanation = ' '.join(line for line in text.splitlines() if not line.startswith(('Relate ', 'Likely gap:', 'Questions asked:')))
+        require(re.search(r'\b(?:wrong|incorrect(?:ly)?|miss(?:ed|es)?)\b', explanation, re.I)
+                and re.search(r'\b(?:right|correct(?:ly)?)\b', explanation, re.I),
+                'the cleared diagnosis does not explain that the earlier misses were answered right')
         return
     lines = text.splitlines()
     current = TARGET
@@ -259,11 +273,11 @@ def check_gap(snapshot, search, text, asked):
         snapshot.check_quote(lines[index + 1], rel["quote"], rel["passageId"], allow_passage_id=True)
         current = earlier
         hops += 1
-    equal((current, hops), (GAP, search.reach[GAP]), "chain from target to gap")
-    pid, _ = snapshot.intro[GAP]
+    equal((current, hops), (gap, search.reach[gap]), "chain from target to gap")
+    pid, _ = snapshot.intro[gap]
     source = field(text, "Read next")
     require(source.startswith(pid + " (") and snapshot.names_book(source, pid)
-            and plain(snapshot.passages[pid]["heading"]) in plain(source), f"wrong reading for {GAP}: {source}")
+            and plain(snapshot.passages[pid]["heading"]) in plain(source), f"wrong reading for {gap}: {source}")
 
 
 SCHEMAS = {
@@ -542,8 +556,12 @@ def handshake(info, requested, snapshot):
     for count, noun in [(len(snapshot.concepts), 'concepts'), (len(snapshot.questions), 'questions')]:
         require(re.search(rf'\b{count}\s+(?:multiple[- ]choice\s+)?{noun}\b', instructions, re.I),
                 f'instructions omit the snapshot count of {count} {noun}')
-    for name in SCHEMAS:
+    for name in SCHEMAS.keys() - {'cypher', 'gap'}:
         require(name in instructions, f'instructions omit {name}')
+    require(re.search(r'start of (?:a|the|each) chat.{0,40}\bprogress\b', plain(instructions), re.I),
+            'instructions do not say to call progress at the start of a chat')
+    require(re.search(r'next_question.{0,64}same target', plain(instructions), re.I),
+            'instructions do not resume the same search after the student learns the gap')
 
 
 @contextmanager
@@ -571,8 +589,9 @@ COUNTS = ('RETURN COUNT { MATCH (:Concept) } AS concepts, COUNT { MATCH (:Attemp
           'COUNT { MATCH (:Explanation) } AS explanations, COUNT { MATCH ' + STUDY + ' } AS sessions, '
           'COUNT { MATCH ' + ATTEMPTS + ' } AS attempts')
 HISTORY = ('MATCH ' + ATTEMPTS + '-[:ANSWERS]->(q:Question) MATCH (a)-[:CHOSE]->(o:Option) '
-           'RETURN a.id AS id, s.id AS session, a.atMs AS atMs, a.correct AS correct, '
+           'RETURN a.id AS id, s.id AS session, a.atMs AS atMs, a.correct AS correct, a.target AS target, '
            'q.id AS question, o.id AS option ORDER BY atMs, id')
+ATTEMPT_TARGET = 'MATCH ' + ATTEMPTS + ' WHERE a.id = $id RETURN a.target AS target'
 SESSIONS = 'MATCH ' + STUDY + ' RETURN s.id AS id, s.startMs AS startMs ORDER BY id'
 EXPLANATIONS = ('MATCH ' + STUDY + '-[:WROTE]->(e:Explanation)-[:EXPLAINS]->(c) '
                 'RETURN e.id AS id, s.id AS session, e.atMs AS atMs, e.text AS text, '
@@ -749,6 +768,9 @@ def record_answer(report, host, snapshot, history, qid, chosen, choice, *, targe
     after = counts(host)
     report.check(qid + ' adds one attempt to this student and one to the whole graph', equal,
                  (after['attempts'], after['total']), (before['attempts'] + 1, before['total'] + 1), 'attempt counts')
+    if target:
+        report.check(qid + ' saves the search target on the attempt',
+                     lambda: equal(host.rows(ATTEMPT_TARGET, student=STUDENT, id=attempt_id), [{'target': TARGET}], 'attempt target'))
     return text
 
 
@@ -847,6 +869,67 @@ def check_progress(host, snapshot, history, sessions):
             'progress omits the first or last study day')
 
 
+def search_in_progress(text, snapshot, attempts, gap, target_was_right):
+    targeted = [a for a in attempts if a['target'] == TARGET]
+    require(targeted, 'there are no recorded attempts for the original search')
+    lines = text.splitlines()[1:]
+    # The target can also occur under recent answers. Only the leading searches count here.
+    candidates = []
+    for line in lines:
+        identifies_target = re.search(r'(?<![\w-])' + re.escape(TARGET) + r'(?![\w-])', line) or said_in(snapshot.concepts[TARGET]['name'], line)
+        if identifies_target and re.search(r'\bgap\b|none left', line, re.I):
+            candidates.append(line)
+        elif (count_in_prose(line, len(attempts), 'answer') or count_in_prose(line, len(attempts), 'attempt')
+              or re.search(r'\b(?:recent|last (?:five|5)) answers\b', line, re.I)):
+            break
+    equal(len(candidates), 1, 'leading search lines for Dijkstra')
+    line = candidates[0]
+    if gap is None:
+        require(re.search(r'no gap left|none left', line, re.I), 'search does not report the cleared gap: ' + line)
+    else:
+        require('gap' in line.casefold() and (gap in line or said_in(snapshot.concepts[gap]['name'], line)),
+                'search does not name the current gap: ' + line)
+    require(all(mentions_day(line, row['atMs']) for row in (targeted[0], targeted[-1])), 'search omits its first or last day')
+    if target_was_right:
+        require(re.search(r'\bright\b|\bcorrect\b|✓', line, re.I), 'search omits the right answer on the original topic')
+
+
+def check_search_summary(host, snapshot, gap, target_was_right):
+    search_in_progress(host.tool('progress'), snapshot, host.rows(HISTORY, student=STUDENT), gap, target_was_right)
+
+
+def review_misses(report, host, snapshot, search, history):
+    # Rank the actual misses by the graph; do not assume the server will name the expected one.
+    missed = {snapshot.tests[qid] for qid, option in history if not option['correct']}
+    require(missed, 'the initial sitting has no misses to check again')
+    while missed:
+        cid = search.lowest(missed)[0]
+        check_gap(snapshot, search, host.tool('gap', {'target': TARGET}), len(history), cid)
+        qid = fresh_question(host, snapshot, cid, history)
+        letter, option = snapshot.option(qid, True)
+        record_answer(report, host, snapshot, history, qid, option, letter)
+        missed.remove(cid)
+        next_text = host.tool('next_question', {'target': TARGET})
+        next_id = search.next_id(history)
+        while next_id is not None:
+            offered = question(snapshot, continuation(next_text))
+            equal(offered, next_id, f'next question on the same target after correcting {cid}')
+            if not missed:
+                # Other ideas can remain untested even when every actual miss has been corrected.
+                break
+            letter, option = snapshot.option(offered, True)
+            next_text = record_answer(report, host, snapshot, history, offered, option, letter, target=True)
+            next_id = search.next_id(history)
+        if next_id is None:
+            require('Search over.' in next_text.splitlines(), 'next_question did not finish the resumed search')
+            check_gap(snapshot, search, continuation(next_text), len(history), search.lowest(missed)[0] if missed else None)
+    check_gap(snapshot, search, host.tool('gap', {'target': TARGET}), len(history), None)
+    qid = fresh_question(host, snapshot, TARGET, history)
+    letter, right = snapshot.option(qid, True)
+    record_answer(report, host, snapshot, history, qid, right, letter)
+    check_search_summary(host, snapshot, None, True)
+
+
 def explanation_points(text, points, covered):
     seen = {}
     section = None
@@ -888,7 +971,7 @@ def record_explanation(report, host, snapshot, number):
           'all COVERS edges out of the explanation')
 
 
-def stored_history(host, history, first_size, session_count, started_ms):
+def stored_history(host, history, first_size, session_count, started_ms, explanation_after):
     attempts = host.rows(HISTORY, student=STUDENT)
     sessions = host.rows(SESSIONS, student=STUDENT)
     explanations = host.rows(EXPLANATIONS, student=STUDENT)
@@ -897,13 +980,17 @@ def stored_history(host, history, first_size, session_count, started_ms):
     for index, (actual, (qid, option)) in enumerate(zip(attempts, history), start=1):
         expected = {'id': f'{STUDENT}-a{index:03d}', 'session': f'{STUDENT}-s{1 if index <= first_size else 2:02d}',
                     'question': qid, 'option': option['id'], 'correct': option['correct']}
-        equal({k: v for k, v in actual.items() if k != 'atMs'}, expected, 'persisted choice and verdict')
+        equal({k: v for k, v in actual.items() if k not in ('atMs', 'target')}, expected, 'persisted choice and verdict')
         require(actual['correct'] is option['correct'], 'stored verdict is not a boolean')
+    equal(len(explanations), len(explanation_after), 'number of explanation timestamps')
     times = []
     for session_row in sessions:
         times.append(session_row['startMs'])
-        times.extend(a['atMs'] for a in attempts if a['session'] == session_row['id'])
-        times.extend(e['atMs'] for e in explanations if e['session'] == session_row['id'])
+        for index, attempt in enumerate(attempts, start=1):
+            if attempt['session'] == session_row['id']:
+                times.append(attempt['atMs'])
+                times.extend(e['atMs'] for e, after in zip(explanations, explanation_after)
+                             if index == after and e['session'] == session_row['id'])
     now_ms = time.time_ns() // 1_000_000
     require(all(type(t) is int and started_ms - 1000 <= t <= now_ms + 1000 for t in times), 'times are not current epoch milliseconds')
     require(all(a < b for a, b in zip(times, times[1:])), 'session, attempt and explanation times do not strictly increase')
@@ -948,6 +1035,7 @@ def check_store(report, python, store, snapshot):
     args = ['--store', store, '--student', STUDENT, '--scripted']
     started = time.time_ns() // 1_000_000
     with session(report, 'first chat', python, args, PROTOCOL, snapshot) as host:
+        report.check('a new student can open progress before the first answer', host.tool, 'progress')
         check_protocol(report, host)
         report.check('the scripted student is identified as invented', check_profile, host, STUDENT, True)
         initial = {'concepts': len(snapshot.concepts), 'total': len(snapshot.labels['Attempt']), 'explanations': len(snapshot.labels['Explanation']),
@@ -955,27 +1043,34 @@ def check_store(report, python, store, snapshot):
         report.check('opening the store preserves the course and starts no session', lambda: equal(counts(host), initial, 'initial counts'))
         report.check('find_concept finds Dijkstra by its words', lookup, host, snapshot, 'dijkstra running time')
         report.check('find_concept with no words ranks topics by reach', lookup, host, snapshot)
-        report.check('concept and passage reproduce the heap lesson and its source', check_lesson, host, snapshot)
         report.check('cypher returns at most 50 rows and marks shortened strings', check_cypher_display, host, snapshot)
         report.check('a concurrent chat can read without changing the writer store', competing_chat, report, host, python, args, snapshot)
         report.check('no diagnosis precedes the first wrong answer',
                      lambda: check_gap(snapshot, search, host.tool('gap', {'target': TARGET}), 0))
         report.check('the sitting ends at Heap property with an active, quoted chain', sitting, report, host, snapshot, search, history)
         report.check('progress reflects the first sitting', check_progress, host, snapshot, history, 1)
+        report.check('progress lists the Dijkstra search and its diagnosed gap', check_search_summary, host, snapshot, GAP, False)
+        report.check('concept and passage reproduce the diagnosed heap lesson and its source', check_lesson, host, snapshot)
         report.check('question_on chooses an unanswered heap question', fresh_question, host, snapshot, GAP, history)
+        explanation_after = [len(history)]
         report.check('one explanation has the right session, marker, concept and exact points', record_explanation, report, host, snapshot, 1)
+        report.check('fresh right answers clear every missed concept and lead back to the original topic',
+                     review_misses, report, host, snapshot, search, history)
         first_size = len(history)
         report.check('the saved first sitting matches every choice and has increasing real times',
-                     stored_history, host, history, first_size, 1, started)
+                     stored_history, host, history, first_size, 1, started, explanation_after)
         saved = [host.rows(query, student=STUDENT) for query in (HISTORY, SESSIONS, EXPLANATIONS)]
     with session(report, 'reopened chat', python, args, '2025-03-26', snapshot) as host:
+        report.check('the new chat recalls the Dijkstra search, its cleared gap and the right answer on Dijkstra',
+                     check_search_summary, host, snapshot, None, True)
         report.check('reopening preserves earlier answers, explanations and session before writing',
                      lambda: equal([host.rows(q, student=STUDENT) for q in (HISTORY, SESSIONS, EXPLANATIONS)], saved, 'persisted records'))
         report.check('progress reads the earlier sitting on restart', check_progress, host, snapshot, history, 1)
         report.check('option ids work and question_on returns the oldest question after exhaustion', second_sitting, report, host, snapshot, history)
+        explanation_after.append(len(history))
         report.check('the second explanation continues its own numbering', record_explanation, report, host, snapshot, 2)
         report.check('two sessions preserve every answer id, option, verdict and timestamp',
-                     stored_history, host, history, first_size, 2, started)
+                     stored_history, host, history, first_size, 2, started, explanation_after)
         report.check('progress counts both sessions', check_progress, host, snapshot, history, 2)
         report.check('refused Cypher writes leave concept, attempt and index data intact', refused_writes, report, host)
 

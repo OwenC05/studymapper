@@ -62,6 +62,16 @@ class CheckerTest(unittest.TestCase):
         self.assertEqual([(q, o['correct']) for q, o in history], [
             ('binary-heap-q1', False), ('array-resize-q1', True), ('breadth-first-traversal-q1', True),
             ('priority-queue-q1', True), ('eytzinger-method-q1', True), ('heap-property-q1', False)])
+        failed = {self.snapshot.tests[q] for q, o in history if not o['correct']}
+        for expected in [check.GAP, 'binary-heap']:
+            self.assertEqual(self.search.lowest(failed), [expected])
+            qid = min(set(self.snapshot.on[expected]) - {q for q, _ in history})
+            history.append((qid, self.snapshot.option(qid, True)[1]))
+            failed.remove(expected)
+            if failed:
+                self.assertIsNone(self.search.next_id(history))
+        self.assertEqual(self.search.lowest(failed), [])
+        self.assertEqual(self.search.next_id(history), 'best-first-search-q1')
 
     def test_reach_limit_and_induced_subgraph_handle_cycles_and_detours(self):
         edges = {'a': ['b'], 'b': ['c', 'a'], 'c': ['d'], 'd': ['e'], 'e': ['f']}
@@ -89,6 +99,27 @@ class CheckerTest(unittest.TestCase):
             with self.subTest(altered=altered), self.assertRaises(check.Failure):
                 check.check_gap(self.snapshot, self.search, altered, 6)
         self.assertEqual(check.continuation(FEEDBACK + '\n\n' + DIAGNOSIS), DIAGNOSIS)
+
+    def test_fresh_and_cleared_searches_have_different_verdicts(self):
+        fresh = 'Likely gap: none yet\nQuestions asked: 0. Concepts in reach: 31.'
+        cleared = ('Likely gap: none left\nQuestions asked: 8. Concepts in reach: 31.\n'
+                   'Every concept you missed has since been answered correctly.')
+        check.check_gap(self.snapshot, self.search, fresh, 0)
+        check.check_gap(self.snapshot, self.search, cleared, 8, None)
+        for altered in (cleared.replace('none left', 'none yet'), cleared.splitlines()[:2]):
+            with self.subTest(altered=altered), self.assertRaises(check.Failure):
+                check.check_gap(self.snapshot, self.search, altered if isinstance(altered, str) else '\n'.join(altered), 8, None)
+
+    def test_recalled_search_must_appear_before_general_progress(self):
+        rows = [{'target': check.TARGET, 'atMs': 1796904000000}, {'target': None, 'atMs': 1796904008000}]
+        good = ('Relate ran progress.cypher in 3 ms.\nSearches\n'
+                'dijkstra-running-time, 2026-12-10, no gap left, latest answer on this topic: right.\n'
+                '2 answers across 1 session.\nLast five answers\ndijkstra-running-time-q1 right')
+        check.search_in_progress(good, self.snapshot, rows, None, True)
+        for altered in (good.replace('no gap left', 'likely gap: Heap property'), good.replace('2026-12-10', '2023-06-18'),
+                        good.replace('Searches\n', '2 answers across 1 session.\n'), good.replace('topic: right', 'topic: wrong')):
+            with self.subTest(altered=altered), self.assertRaises(check.Failure):
+                check.search_in_progress(altered, self.snapshot, rows, None, True)
 
     def test_transport_checks_the_bytes_before_decoding(self):
         good = b'{"jsonrpc":"2.0","id":1,"result":{}}\n'
@@ -207,10 +238,38 @@ class CheckerTest(unittest.TestCase):
             return {'protocolVersion': check.PROTOCOL, 'capabilities': {'tools': {'listChanged': False}},
                     'serverInfo': {'name': 'studymapper', 'title': 'StudyMapper', 'version': '0.1.0'},
                     'instructions': f'{len(snapshot.concepts)} concepts and {len(snapshot.questions)} multiple-choice questions. '
+                                    'At the start of a chat, call progress. Then return to next_question with the same target. '
                                     + ' '.join(check.SCHEMAS)}
         check.handshake(info(small), check.PROTOCOL, small)
         with self.assertRaises(check.Failure):
             check.handshake(info(self.snapshot), check.PROTOCOL, small)
+
+    @unittest.skipUnless(importlib.util.find_spec('relate'), 'needs the locked embedded Relate dependency')
+    def test_fixing_the_two_misses_matches_the_existing_graph_queries(self):
+        from studymapper.graph import Graph
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Path(tmp) / 'store'
+            shutil.copytree(check.EXAMPLE, store)
+            with Graph(store, read_only=False) as graph:
+                graph.run_named('write_student', {'student': {'id': check.STUDENT, 'name': 'Check', 'about': 'Invented.'},
+                                                  'sessions': [{'id': 'checker-s01', 'startMs': 1}]})
+                history = []
+                def answer(qid, right):
+                    option = self.snapshot.option(qid, right)[1]
+                    history.append((qid, option))
+                    graph.run_named('write_attempts', {'attempts': [{'id': f'checker-a{len(history):03d}', 'session': 'checker-s01',
+                                                                     'atMs': len(history) + 1, 'question': qid, 'option': option['id'], 'correct': right}]})
+                params = {'student': check.STUDENT, 'target': check.TARGET}
+                while (qid := self.search.next_id(history)):
+                    answer(qid, check.GAP not in self.search.below[self.snapshot.tests[qid]])
+                for cid in (check.GAP, 'binary-heap'):
+                    self.assertEqual([r['id'] for r in graph.run_named('find_gap_result', params)], [cid])
+                    qid = min(set(self.snapshot.on[cid]) - {q for q, _ in history})
+                    answer(qid, True)
+                    rows = graph.run_named('find_gap_next', params)
+                    self.assertEqual(rows[0]['question'] if rows else None, self.search.next_id(history))
+                self.assertEqual(graph.run_named('find_gap_result', params), [])
 
     @unittest.skipUnless(importlib.util.find_spec('relate'), 'needs the locked embedded Relate dependency')
     def test_inspection_queries_select_only_the_intended_student_and_edges(self):
@@ -232,7 +291,10 @@ class CheckerTest(unittest.TestCase):
                           "text: 'A fixture.'})-[:EXPLAINS]->(c)")
                 graph.run("MATCH (e:Explanation {id: 'checker-e001'}), (p:Point {id: 'heap-property-p2'}) CREATE (e)-[:COVERS]->(p)")
                 self.assertEqual(graph.run(check.COUNTS, params), [dict(before, sessions=1, attempts=1, total=before['total'] + 1, explanations=1)])
-                self.assertEqual(graph.run(check.HISTORY, params), [{'id': 'checker-a001', 'session': 'checker-s01', 'atMs': 124,
+                self.assertEqual(graph.run(check.ATTEMPT_TARGET, dict(params, id='checker-a001')), [{'target': None}])
+                graph.run("MATCH (a:Attempt {id: 'checker-a001'}) SET a.target = $target", {'target': check.TARGET})
+                self.assertEqual(graph.run(check.ATTEMPT_TARGET, dict(params, id='checker-a001')), [{'target': check.TARGET}])
+                self.assertEqual(graph.run(check.HISTORY, params), [{'id': 'checker-a001', 'session': 'checker-s01', 'atMs': 124, 'target': check.TARGET,
                                                                      'correct': False, 'question': 'heap-property-q1', 'option': 'heap-property-q1-a'}])
                 self.assertEqual(graph.run(check.SESSIONS, params), [{'id': 'checker-s01', 'startMs': 123}])
                 self.assertEqual(graph.run(check.EXPLANATIONS, params), [{'id': 'checker-e001', 'session': 'checker-s01', 'atMs': 125,
