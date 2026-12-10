@@ -160,6 +160,7 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           else if (document.querySelector("#c-result .error") || n > 7200) done(-1);
           else { n += 1; requestAnimationFrame(tick); }
         };
+        document.getElementById("c-result").textContent = "";   // an earlier error must not read as this one's
         document.getElementById("c-run").click();
         requestAnimationFrame(tick);
       }));
