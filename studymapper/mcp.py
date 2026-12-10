@@ -296,8 +296,8 @@ class Store:
             self._reopen()
             assert self.graph is not None
             self.counts = self.graph.run_named("counts")[0]
+            self.ready.set()  # all initialize needs: it answers now, while the rest opens
             self.names = {row["id"]: row["name"] for row in self.graph.run_named("mcp/concept_names")}
-            self.ready.set()
             found = self.graph.run_named("mcp/student", {"id": self.student})
             if found and bool(found[0]["invented"]) != self.kind["invented"]:
                 self.writable = False
@@ -854,7 +854,9 @@ class Tools:
         for row in rows[:MAX_ROWS]:
             line = json.dumps(_cut(row), ensure_ascii=False, default=str)
             if size + len(line) > MAX_TEXT:
-                break
+                if shown:
+                    break  # the Rows line says how many are not shown
+                line = _fit(row, MAX_TEXT - size - 100)  # a first row too long is cut to fit, never dropped
             lines.append(line)
             size += len(line) + 1
             shown += 1
@@ -862,15 +864,27 @@ class Tools:
         return "\n".join(lines)
 
 
-def _cut(value: Any) -> Any:
-    """The value with every string longer than MAX_STRING cut, saying so."""
-    if isinstance(value, str) and len(value) > MAX_STRING:
-        return value[:MAX_STRING] + f"... [cut: {len(value)} characters in all]"
+def _cut(value: Any, items: Optional[int] = None, chars: int = MAX_STRING) -> Any:
+    """The value with every string longer than chars cut, and every list longer than items, saying so."""
+    if isinstance(value, str) and len(value) > chars:
+        return value[:chars] + f"... [cut: {len(value)} characters in all]"
     if isinstance(value, dict):
-        return {key: _cut(item) for key, item in value.items()}
+        return {key: _cut(item, items, chars) for key, item in value.items()}
     if isinstance(value, list):
-        return [_cut(item) for item in value]
+        kept = [_cut(item, items, chars) for item in (value if items is None else value[:items])]
+        return kept + ([f"... [cut: {len(value)} items in all]"] if items is not None and len(value) > items else [])
     return value
+
+
+def _fit(row: Any, room: int) -> str:
+    """One row as a JSON line of at most room characters: cut harder until it fits, never left out."""
+    for items, chars in ((20, MAX_STRING), (5, 100), (1, 100), (0, 40)):
+        line = json.dumps(_cut(row, items, chars), ensure_ascii=False, default=str)
+        if len(line) <= room:
+            return line
+    text = json.dumps(row, ensure_ascii=False, default=str)
+    return json.dumps({"row": text[:max(0, room - 80)] + f"... [cut: {len(text)} characters in all]"},
+                      ensure_ascii=False)
 
 
 # Arguments, checked against each tool's schema.

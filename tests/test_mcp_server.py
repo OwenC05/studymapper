@@ -389,6 +389,14 @@ class SittingTest(unittest.TestCase):
             self.assertEqual(lines[-1], "Rows: 50 of 117: the rest are not shown")  # the number shown comes first
             failed, text = client.call("cypher", {"statement": "MATCH (p:Passage {id: 'ods-10.1'}) RETURN p.text AS t"})
             self.assertRegex(text.split("\n")[1], r"\.\.\. \[cut: \d+ characters in all\]\"\}$")
+            # one row longer than a result may be: cut to fit, never left out
+            failed, text = client.call("cypher", {"statement": "MATCH (q:Question) RETURN collect(q.stem) AS stems"})
+            self.assertFalse(failed, text)
+            lines = text.split("\n")
+            self.assertEqual(lines[-1], "Rows: 1")
+            self.assertLessEqual(len(text), 16100)
+            stems = json.loads(lines[1])["stems"]
+            self.assertRegex(stems[-1], r"^\.\.\. \[cut: \d+ items in all\]$")
             failed, text = client.call("cypher", {"statement": "MATCH (n) RETURN n"})  # every node, whole
             self.assertFalse(failed, text)
             self.assertLessEqual(len(text), 16100)
