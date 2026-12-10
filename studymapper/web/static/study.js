@@ -21,7 +21,7 @@ const STEPS = [
   ["Try one first", "A question on it"],
   ["Read the passage", "Where the book introduces it"],
   ["Explain it back", "In your own words"],
-  ["Answer again", "Another question on it"],
+  ["Answer again", "A second question on it"],
   ["Trace again", "What the answers say now"],
 ];
 const VERDICT = { suspect: "Suspected", unclear: "Unclear", untested: "No answers yet", cleared: "Ruled out" };
@@ -212,10 +212,12 @@ function ask(slot) {
   // or asks for it.
   const shown = a && (a.correct || slot !== 0 || S.revealed || Boolean(answered(3)));
   const lead = slot === 0 ? suspicion()
-    : slot === 3 ? h`Another question on <b>${S.top.name}</b>, after the passage.`
+    : slot === 3 ? h`${seen ? "On" : "Another question on"} <b>${S.top.name}</b>${seen ? " again" : ""}, after the passage.`
     : h`The question ${app.sam.name} missed, where the trace starts. It tests <b>${app.last.conceptName}</b>.`;
-  const less = slot === "retry" ? "The trace section above has its answer, so a right answer here shows less."
-    : seen ? "You've seen this one, so a right answer here shows less." : "";
+  // a right answer shows less on a question whose answer has been in front of the student: the one the trace
+  // started from, and, once every question on a concept has had its turn, one answered in an earlier round
+  const less = q.id === app.last.question ? "The trace section above has its answer, so a right answer here shows less."
+    : seen ? `You've seen this one: there are only ${word(S.questions.length)} questions on this concept. A right answer here shows less.` : "";
   put($("s-body"), h`<p class="sm-label">${lead}</p>
     ${less ? h`<p class="sm-hint sm-less">${less}</p>` : ""}
     ${S.writable ? "" : h`<p class="sm-feedback">This page is served from the store opened read-only, so your answers are not written. On the published page they go into the tab's own copy.</p>`}

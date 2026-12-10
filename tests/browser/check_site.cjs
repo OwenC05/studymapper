@@ -150,7 +150,8 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         const answer = async (right) => {
           const q = await onScreen();
           const less = Boolean(await page.$("#s-stage .sm-less"));
-          check(less === seen.has(q.id), `${q.id} ${less ? "is called seen and was not" : "was answered before and does not say so"}`);
+          check(less === (seen.has(q.id) || q.id === missed), `${q.id} ${less ? "is called seen and was not" : "was answered before and does not say so"}`);
+          if (seen.has(q.id)) check(!/another question|different/i.test(await text("#s-body .sm-label")), `${q.id} is asked again and called a new one`);
           await page.click(`#s-stage button[data-option="${q.options.find((o) => o.correct === right).id}"]`);
           await page.waitForSelector("#s-stage [data-next]", { timeout: 30000 });
           await page.waitForSelector("#s-log li", { state: "visible", timeout: 30000 });
@@ -239,6 +240,16 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         }
 
         let round = await traced(start);
+        // step 5, then step 1 before the trace is back (both clicks in one task): the late trace must not draw
+        await step(0);
+        await page.evaluate(() => {
+          document.querySelector('#s-steps button[data-step="4"]').click();
+          document.querySelector('#s-steps button[data-step="0"]').click();
+        });
+        await page.waitForTimeout(1500);
+        check(Boolean(await page.$("#s-stage .sm-option")) && !(await page.$("#s-stage .sm-compare")), "a late trace drew over the step moved to");
+        await step(4);
+        await page.waitForSelector("#s-stage .sm-compare", { timeout: 30000 });
         // further rounds on what the trace puts first, until it rules a concept out or three have been run
         for (let n = 2; n <= 3 && round.now.verdict !== "cleared"; n++) {
           const target = round.suspect || round.now;
@@ -266,7 +277,6 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           await page.waitForSelector("#s-stage .sm-option:not(:disabled)", { timeout: 30000 });
           const q = await onScreen();
           check(q.id === missed, `the retry asks ${q.id}, not the question Sam missed (${missed})`);
-          seen.add(q.id);                                  // its note is about the trace section, not this visit
           await answer(true);
           const rows = await ask("answers", { student });
           check(rows.length === count + 1 && rows[0].question === missed, "the retried answer was not written");
