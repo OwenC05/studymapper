@@ -86,16 +86,19 @@
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
         <h1 id="hero-h">A wrong answer, traced back to the idea that's missing.</h1>
-        <p class="hero__lead">StudyMapper keeps a course as a graph in Relate. One Cypher query walks it backwards from a mistake to the likely gap.</p>
+        <p class="hero__lead">StudyMapper keeps a course as a graph in Relate. From a mistake, one Cypher query walks back through the ideas it rests on and ranks them by the student's other answers.</p>
         <div class="btn-row"><a class="btn btn--primary" href="#you">Find your own gap<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#statement">Read the query</a></div>
         <p class="hero__proof" id="hero-proof">Sam is a scripted student. No server and no model: Relate runs in this tab.</p>
       </div>
       <!-- The trace of Sam's last wrong answer, played once and left standing: hero.js draws it from data/hero.json
-           (the rows trace.cypher gave when the page was built), then from the run in this tab. No concept, count or
-           evidence line is written here. The picture is the way into the full trace. -->
+           (the rows trace.cypher gave when the page was built), then from the run in this tab. Where it starts is
+           here from the first paint, where the play leaves it: Sam's wrong answer, its day, the option chosen and
+           the question's concept. tests/test_hero.py pins those words to the store, and hero.js writes them again
+           from the data. No other concept, count or evidence line is written here. The picture is the way into the
+           full trace. -->
       <div class="hero__art span-6 start-7 sm-hero" id="hero-art" data-play="wait">
         <a class="sm-hero__open" id="hero-open" href="#trace" aria-label="The trace of Sam's last wrong answer. Open the full trace"></a>
-        <div class="sm-hero__graph" id="hero-graph" aria-hidden="true"></div>
+        <div class="sm-hero__graph" id="hero-graph" aria-hidden="true"><div class="sm-hs" id="hero-start"><p class="sm-hc" id="hero-said">Sam's wrong answer, Fri 4 Dec</p><p class="sm-hq" id="hero-chose">“Only ExtractMin takes logarithmic time in a binary heap, while Insert and DecreaseKey take constant time”</p><div class="sm-hp sm-hp--start" id="hero-topic">Dijkstra running time with a binary heap</div></div></div>
         <div class="sm-hero__card" id="hero-card">
           <button type="button" class="sm-hero__cut" id="hero-cut" hidden></button>
           <div class="sm-hero__verdict" id="hero-verdict"></div>
@@ -154,7 +157,7 @@
     <div class="wrap">
       <div class="sm-statement__host" data-moment="liquid-type" data-moment-opts='{"strength": 0.8}'>
         <h2 id="statement-h" class="mo-lt__type">The trace is one Cypher query</h2>
-        <p class="sm-statement__line" id="engine" role="status" aria-live="polite">No model runs in it. Relate is starting in this tab.</p>
+        <p class="sm-statement__line" id="engine" role="status" aria-live="polite">No model runs in it. Relate is starting.</p>
       </div>
       <!-- the query's walk back and its verdict, cut from queries/trace.cypher by trace.js once the trace has run -->
       <div class="sm-core" id="st-figure" hidden>
@@ -296,13 +299,13 @@
         <div class="sm-row">
           <button type="button" class="sm-row__head" aria-expanded="false" aria-controls="query" aria-labelledby="row-query" aria-describedby="row-query-line">
             <span class="sm-row__title" id="row-query">The Cypher console</span>
-            <span class="sm-row__line" id="row-query-line">Run the page's queries, or your own, on the store in this tab.</span>
+            <span class="sm-row__line" id="row-query-line">Run the page's queries, or your own, on the store<span data-console-location hidden> in this tab</span>.</span>
             <span class="sm-row__mark" aria-hidden="true"></span>
           </button>
           <section class="sm-detail" id="query" aria-labelledby="query-h" hidden>
             <div class="grid sm-head">
               <h2 id="query-h" class="span-5">Ask the store in Cypher</h2>
-              <p class="span-6 start-7">The page's own queries, and any you write, run on the same store in this tab. A coding agent can ask the committed store too, through Relate's own MCP server, opened read-only. <a class="link" href="https://github.com/OwenC05/studymapper#ask-it-from-a-coding-agent-mcp">Set up the MCP server</a></p>
+              <p class="span-6 start-7">The page's own queries, and any you write, run on the same store<span data-console-location hidden> in this tab</span>. A coding agent can ask the committed store too, through Relate's own MCP server, opened read-only. <a class="link" href="https://github.com/OwenC05/studymapper#ask-it-from-a-coding-agent-mcp">Set up the MCP server</a></p>
             </div>
             <div class="ui app sm-frame sm-console fill">
               <div class="app__pane sm-pane sm-examples" id="c-examples"></div>

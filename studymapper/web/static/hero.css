@@ -36,7 +36,20 @@
 .sm-hp--suspect { background: var(--sm-tint); color: var(--p-accent); }
 .sm-hp--top { background: var(--p-accent); color: #ffffff; box-shadow: var(--sm-h-shadow); }
 .sm-hp--top::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 2px var(--p-accent); opacity: 0; pointer-events: none; }
-.sm-hc { translate: -50% -100%; white-space: nowrap; font-size: 13px; line-height: 1.3; color: var(--ground-ink); }
+.sm-hc { white-space: nowrap; font-size: 13px; line-height: 1.3; color: var(--ground-ink); }
+
+/* where the trace starts, at the top of the picture from the first paint (index.html), and never played: the
+   caption, what Sam chose in two lines at most, and the question's concept, from which the rows hang */
+.sm-hero__graph > .sm-hs { top: 0; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.sm-hs > p { margin: 0; }
+.sm-hs > .sm-hq { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: min(100%, 34em); margin: 3px 0 9px;
+  font-size: 13px; line-height: 1.35; color: color-mix(in oklab, var(--ground-ink) 82%, transparent); text-wrap: balance; }
+.sm-hs > .sm-hp { position: relative; translate: none; }
+
+/* the link the cut button would cut, while it is pointed at or focused */
+.sm-hl.is-marked { background: repeating-linear-gradient(90deg, var(--p-ink) 0 6px, transparent 6px 10px); }
+.sm-hl.is-marked::after { border-left-color: var(--p-ink); }
+.sm-ht.is-marked { color: var(--p-ink); text-decoration: line-through; text-decoration-thickness: 1.5px; }
 
 /* the verdict and its receipt. The card's height is the same before and after Relate has run here. */
 /* The card stands over the link that covers the picture, and lets a press fall through to it: all but its own buttons. */
@@ -67,7 +80,8 @@
 .sm-hero div.sm-wait .sm-btn { height: 22px; margin: -2px 0 -2px 6px; padding: 0 10px; font-size: 12px; vertical-align: middle; }
 
 /* in the card, on the line that says "Likely gap": the trace again without the chain's last link, and back */
-.sm-hero__cut { position: absolute; top: 11px; right: 12px; height: 26px; padding: 0 11px; border: 0; border-radius: 999px; background: #ffffff;
+.sm-hero__cut { position: absolute; top: 11px; right: 12px; height: 26px; max-width: calc(100% - 140px); overflow: hidden; text-overflow: ellipsis;
+  padding: 0 11px; border: 0; border-radius: 999px; background: #ffffff;
   box-shadow: inset 0 0 0 1px var(--sm-line-2); color: var(--p-ink); font: 500 13px/1 var(--font-text); white-space: nowrap; cursor: pointer;
   transition: transform 160ms var(--ease-out), background-color 160ms ease; }
 .sm-hero__cut[hidden] { display: none; }
@@ -91,11 +105,11 @@
 
 /* ----- the play. "wait": drawn, not yet in view. "run": each element comes in at its own moment. Any other
    state, and reduced motion, is the finished picture. */
-.sm-hero[data-play="wait"] :is(.sm-hero__graph > *, .sm-hero__card) { opacity: 0; }
+.sm-hero[data-play="wait"] :is(.sm-hero__graph > :not(.sm-hs), .sm-hero__card) { opacity: 0; }
 /* "none": no file to draw from (under `serve`), so nothing until Relate has run; the card shows only if Relate fails */
 .sm-hero[data-play="none"] .sm-hero__card:not(:has(div.sm-wait)) { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .sm-hero[data-play="run"] :is(.sm-hc, .sm-hp, .sm-ht, .sm-hero__card, .sm-hero__verdict > p, #hero-ran, #hero-where) {
+  .sm-hero[data-play="run"] :is(.sm-hero__graph > .sm-hp, .sm-ht, .sm-hero__card, .sm-hero__verdict > p, #hero-ran, #hero-where) {
     animation: sm-h-rise 420ms var(--ease-out) var(--d, 0ms) both; }
   .sm-hero[data-play="run"] .sm-hd { animation: sm-h-pop 300ms var(--ease-out) var(--d, 0ms) both; }
   .sm-hero[data-play="run"] .sm-he { animation: sm-h-draw 260ms var(--ease-out) var(--d, 0ms) both; }
@@ -115,6 +129,8 @@
 
 /* between a tablet and a laptop the words have five columns: the headline a size down, so its first clause keeps one line */
 @media (min-width: 1024px) and (max-width: 1199px) { #hero-h { font-size: 50px; } }
+/* under 1200 px the card has room for "Cut the link to …" and not for "and trace again" beside "Likely gap" */
+@media (max-width: 1199px) { .sm-hero__cut > span { display: none; } }
 
 /* a laptop's screen: the card closes up, so the graph keeps its rows */
 @media (min-width: 640px) and (max-height: 799px) {
@@ -125,6 +141,13 @@
   .sm-hero__verdict > .sm-hero__name { font-size: 28px; }
   .sm-hero__verdict > .sm-hero__why { margin-top: 3px; font-size: 14px; }
   .sm-hero__receipt { min-height: 44px; margin-top: 8px; padding-top: 7px; font-size: 12.5px; }
+}
+
+/* under 768 px what Sam chose is left out: on a phone its two lines would come out of the rows' room, and
+   the chain's links would lose their words (the full trace gives it in full) */
+@media (max-width: 767px) {
+  .sm-hs > .sm-hq { display: none; }
+  .sm-hs > .sm-hc { margin-bottom: 5px; }
 }
 
 /* a phone: the picture under the words, in what the first screen has left */
@@ -142,8 +165,8 @@
   .sm-hp { max-width: min(100%, 290px); padding: 5px 11px; border-radius: 9px; font-size: 13px; }
   .sm-hc { font-size: 12px; }
   .sm-hero__card { margin: 0 8px 8px; padding: 10px 14px 9px; border-radius: 12px; }
-  .sm-hero__cut { top: 6px; right: 7px; height: 24px; padding: 0 9px; font-size: 12px; }
-  .sm-hero__cut > span { display: none; }   /* "Cut that link": the rest of its words do not fit beside "Likely gap" */
+  .sm-hero__cut { top: 6px; right: 7px; height: 24px; max-width: calc(100% - 112px); padding: 0 9px; font-size: 12px; }
+  .sm-hero__cut > span { display: none; }   /* "Cut the link to …": the rest of its words do not fit beside "Likely gap" */
   .sm-hero__verdict { min-height: 62px; }
   .sm-hero__kicker { font-size: 12px; }
   .sm-hero__verdict > .sm-hero__name { margin-top: 1px; font-size: 23px; }

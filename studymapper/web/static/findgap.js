@@ -253,47 +253,51 @@ function passageHTML(text) {
     : part.split(/\n\s*\n/).filter((p) => p.trim()).map((p) => h`<p>${p.trim()}</p>`)));
 }
 
-// How few questions it took, under the name.
-const count = (asked, reach) => h`<p class="fg-count" id="y-count"><b>Asked ${asked} of ${reach}</b>: ${asked} ${asked === 1 ? "question" : "questions"}, where one on every idea in reach would be ${reach}.</p>`;
+// How few questions it took, under the name: the count alone.
+const count = (asked, reach) => h`<p class="fg-count" id="y-count"><b>Asked ${asked} of ${reach}</b></p>`;
 
+// Every ending has one order: what was found, what it means in one sentence, the one thing to do next as
+// the main button; then the evidence, folded; then "Start again", quiet and last.
 async function finish(result) {
   F.result = result;
   F.row = null;
   F.left = leftOf({ rows: [] }, result);
   const t = F.topic, gap = result.rows[0], asked = F.log.length;
   const kept = h`<p class="sm-hint">Your answers are in this tab's store, as <code>(:Student {id: "${F.student}"})</code>, and are gone on reload.</p>`;
+  const again = h`<div class="sm-next"><button type="button" class="sm-btn sm-btn--quiet" data-again>Start again</button></div>`;
   frame().dataset.state = "result";
   if (!gap) {
     put($("y-body"), h`<h3 class="sm-stage__title fg-name fg-name--none" id="y-result">No gap shown on the way to <span id="y-gap">${t.name}</span></h3>
       ${count(asked, F.reach)}
-      <p>Every answer was right, and together they rule out all ${ideas(F.reach)}. That shows no gap; it does not prove there is none, since a right answer can be a lucky guess.</p>
+      <p class="fg-def">Every answer was right, and together they rule out all ${ideas(F.reach)}: that shows no gap, but does not prove there is none, since a right answer can be a lucky guess.</p>
+      <div class="fg-go"><button type="button" class="sm-btn" data-harder>Try a harder one</button></div>
       ${kept}
-      <div class="sm-next"><button type="button" class="sm-btn" data-harder>Try a harder one</button>
-        <button type="button" class="sm-btn sm-btn--quiet" data-again>Start again</button></div>`);
+      ${again}`);
   } else {
     const concept = (await run("concept", { concept: gap.id })).rows[0];
     const passage = (await run("passage", { passage: concept.passageId })).rows[0];
     const also = result.rows.slice(1).map((r) => r.name);
     const end = gap.chain.length - 1;
+    // the reading is the main button; the book's words on each link of the chain are one click away
     put($("y-body"), h`<h3 class="sm-stage__title fg-name" id="y-result"><small>Your likely gap</small><span id="y-gap">${gap.name}</span></h3>
       ${count(gap.asked, gap.reach)}
-      ${gap.links.length ? h`<p class="fg-path" aria-hidden="true">${gap.chain.map((id, i) => h`${i ? h`<i>needs</i>` : ""}<span class="${i === end ? "is-gap" : i ? "" : "is-topic"}">${conceptName(id)}</span>`)}</p>
-        <h4>From ${t.name} back to it, in the book's words</h4>
+      <p class="fg-def">${concept.summary}</p>
+      <details class="sm-how fg-go fg-read"><summary class="sm-btn">Read the passage here</summary>
+        ${quote(concept.quote, concept.passageId)}
+        <p><i>${BOOK[passage.book] || passage.book}</i>, ${passage.heading}${passage.locator ? h`. <a class="sm-link" href="${passage.locator}" rel="noopener">Read it in the book</a>` : ""}</p>
+        <div class="sm-text">${passageHTML(passage.text)}</div>
+        <p>The book's text (${passage.licence}) as plain text, without its figures.</p></details>
+      ${gap.links.length ? h`<p class="fg-path">${gap.chain.map((id, i) => h`${i ? h`<i>needs</i>` : ""}<span class="${i === end ? "is-gap" : i ? "" : "is-topic"}">${conceptName(id)}</span>`)}</p>
+        <details class="sm-how fg-words"><summary>The book's words on each link</summary>
         <ol class="sm-chain">${gap.links.map((l, i) => h`<li>
           <p class="link-line"><b>${conceptName(l.from)}</b> needs <b class="${i === end - 1 ? "is-gap" : ""}">${conceptName(l.to)}</b> <span class="kind">(${KIND[l.kind] || l.kind})</span></p>
           ${quote(l.quote, l.passageId)}
-          ${CHECKED[l.origin] ? h`<p class="link-check link-check--${l.origin}">${CHECKED[l.origin]}</p>` : ""}</li>`)}</ol>`
+          ${CHECKED[l.origin] ? h`<p class="link-check link-check--${l.origin}">${CHECKED[l.origin]}</p>` : ""}</li>`)}</ol></details>`
         : h`<p class="sm-hint">It is the topic itself: no link back is needed.</p>`}
       ${also.length ? h`<p class="sm-hint">The answers also stop at: ${also.join(", ")}.</p>` : ""}
       ${gap.open ? h`<p class="sm-hint">${ideas(gap.open)} under it could not be asked about: no question is left on them.</p>` : ""}
-      <h4>What it is, and the passage to read</h4>
-      <p>${concept.summary}</p>
-      <p><i>${BOOK[passage.book] || passage.book}</i>, ${passage.heading}${passage.locator ? h`. <a class="sm-link" href="${passage.locator}" rel="noopener">Read it in the book</a>` : ""}</p>
-      ${quote(concept.quote, concept.passageId)}
-      <details class="sm-how"><summary>Read the passage here</summary><div class="sm-text">${passageHTML(passage.text)}</div>
-        <p>The book's text (${passage.licence}) as plain text, without its figures.</p></details>
       ${kept}
-      <div class="sm-next"><button type="button" class="sm-btn" data-again>Start again</button></div>`);
+      ${again}`);
   }
   renderSide();
   arrive($("y-result"));

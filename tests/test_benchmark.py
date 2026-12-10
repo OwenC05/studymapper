@@ -465,10 +465,23 @@ class BenchmarkRunTest(unittest.TestCase):
     def test_the_readmes_table_and_sentences_are_what_the_benchmark_finds(self):
         r = self.results
         t, b, d = r["trace"], r["baselines"], r["declines"]
+        section = self.readme.split("## How well it finds a gap", 1)[1].split("\n## ", 1)[0]
+        doc = (REPO_DIR / "docs" / "benchmark.md").read_text(encoding="utf-8")
+        detail = doc.split("\n## The benchmark\n", 1)[1].split("\n## ", 1)[0]
+        count = "mostMistakesByMisunderstanding"
+        independent = r["secondModel"]["main"]["methods"]
 
         def of(f):
             return f"{f['count']} of {f['of']}"
 
+        comparisons = (("First student model", t["found"], b[count]),
+                       ("Independent student model", independent["trace"]["found"], independent[count]["found"]))
+        for label, traced, counted in comparisons:
+            with self.subTest(simulation=label):
+                self.assertIn(f"| {label} | {of(traced)} | {of(counted)} |", section)
+        self.assertLess(independent["trace"]["found"]["count"], independent[count]["found"]["count"])
+
+        # The full first simulation table lives with its method and intervals.
         rows = [("The trace", of(t["found"]), of(t["gapFirstOrSecond"]), of(d["noGap"]["trace"]["accused"]),
                  of(d["cutOff"]["trace"]["accused"]))]
         for label, key in (("Count of misunderstandings", "mostMistakesByMisunderstanding"),
@@ -478,10 +491,9 @@ class BenchmarkRunTest(unittest.TestCase):
                          of(d["cutOff"]["baselines"][key]["accused"])))
         for row in rows:
             with self.subTest(method=row[0]):
-                self.assertIn("| " + " | ".join(row) + " |", self.readme)
+                self.assertIn("| " + " | ".join(row) + " |", detail)
 
         # What the figures must show for the sentences to be true.
-        count = "mostMistakesByMisunderstanding"
         found, counted = t["found"]["count"], b[count]["count"]
         self.assertGreater(found, counted)  # "finds N more gaps than the count"
         accused = d["noGap"]["trace"]["accused"]["count"]
@@ -490,37 +502,33 @@ class BenchmarkRunTest(unittest.TestCase):
             self.assertLess(d["noGap"]["baselines"][key]["accused"]["count"], accused)
             self.assertLess(b[key]["count"], counted)
         for claim in (f"makes {r['settings']['map']['eligibleGaps']} invented students",
-                      f"finds the planted gap for {says(t['found'], 'students')}.",
+                      f"The trace finds the gap for {says(t['found'], 'students')}.",
                       f"The trace finds {found - counted} more gaps than the count of misunderstandings",
-                      f"({found} against {counted} on the benchmark's main case)",
-                      f"the trace still names one for {of(d['noGap']['trace']['accused'])} students"):
+                      "all of that lead comes from its ranking"):
             with self.subTest(claim=claim):
-                self.assertIn(claim, self.readme)
-        # "Why walk the graph at all" is in docs/benchmark.md now; the README keeps its conclusion and links there.
-        why = (REPO_DIR / "docs" / "benchmark.md").read_text(encoding="utf-8")
-        why = why.split("\n## Why walk the graph at all\n", 1)[1].split("\n## ", 1)[0]
+                self.assertIn(claim, detail)
+        self.assertIn(f"the trace still names one for {of(d['noGap']['trace']['accused'])} students", self.readme)
+        why = doc.split("\n## Why walk the graph at all\n", 1)[1].split("\n## ", 1)[0]
         for claim in (f"the trace finds {of(t['found'])} planted gaps and counting the misunderstandings behind wrong "
                       f"answers finds {counted}",
                       f"even reading the record afterwards, finds {of(b['searchWithRecord'])}.",
                       "that lead comes from a ranking chosen after the first run, on students whose script feeds it",
+                      "the benchmark does not show that real students need the walk",
                       "No comparison with a model given the textbook has been run."):
             with self.subTest(claim=claim):
                 self.assertIn(claim, why)
-        self.assertIn("the benchmark does not show that real students need the walk", self.readme)
-        self.assertIn("No comparison with a model given the textbook has been run.", self.readme)
-        # The caveats stay next to the figures: who made the students, and when the rule was chosen.
-        section = self.readme.split("## How well it finds a gap", 1)[1].split("\n## ", 1)[0]
-        for caveat in ("were chosen after the first run of this benchmark",
-                       "It comes entirely from the trace's ranking",
-                       "which is exactly what that ranking looks for",
-                       "A script made the students from the map the trace reads",
-                       "none of this is an estimate for real ones"):
+        self.assertEqual(self.readme.count("No comparison with a model given the textbook has been run."), 1)
+        for caveat in ("Both scripts made their students from the map the trace reads",
+                       "threshold and ranking were chosen after the first run",
+                       "miss more questions on concepts that depend on their gap, the pattern the ranking uses",
+                       "the second simulation, where the count found more gaps than the trace",
+                       "No real student has tried StudyMapper, so neither result estimates how often it finds a learner's gap"):
             with self.subTest(caveat=caveat):
                 self.assertIn(caveat, section)
+                self.assertEqual(self.readme.count(caveat), 1)
 
     def test_the_sentence_on_the_added_cases_is_what_the_benchmark_finds(self):
-        # The README says which case gains most and links to docs/benchmark.md, which gives the figures above
-        # the cases' table (checked below).
+        # The detailed comparison and the figures for the added cases are in docs/benchmark.md.
         cases = self.results["cases"]
         count = "mostMistakesByMisunderstanding"
         added = ("twoGaps", "noLabels", "randomOptions")
@@ -532,9 +540,6 @@ class BenchmarkRunTest(unittest.TestCase):
             return max(f["found"]["count"] for method, f in cases[case]["methods"].items() if method != "trace")
 
         self.assertEqual({cases[c]["students"] for c in ("oneGap", *added)}, {self.results["headline"]["of"]})
-        section = self.readme.split("## How well it finds a gap", 1)[1].split("\n## ", 1)[0]
-        self.assertIn("The walk gains most when a student has two gaps and only one is behind the question "
-                      "([the cases added later](docs/benchmark.md#cases-added-after-the-first-result)).", section)
         doc = (REPO_DIR / "docs" / "benchmark.md").read_text(encoding="utf-8")
         doc = doc.split("\n## Cases added after the first result\n", 1)[1].split("\n## ", 1)[0]
         self.assertIn("Of the three cases, "

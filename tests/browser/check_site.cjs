@@ -228,7 +228,11 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         if (core.acts.join(" | ") !== "Open it in the console | Read all of it") fail(`under the box the ways on are “${core.acts.join(" | ")}”`);
         if (core.width !== 1440 || core.height !== 900) fail(`this check measures the box at 1440 by 900, and the page is ${core.width} by ${core.height}`);
         if (core.scroll > core.client) fail(`at 1440 by 900 the query screen's box scrolls: its lines are ${core.scroll}px tall in a box of ${core.client}px`);
-        if (core.section > core.height) fail(`at 1440 by 900 the query screen is ${core.section}px tall, more than the screen`);
+        // One screen is asked of the page as every visitor gets it, with Relate in a worker. With ?engine=page,
+        // which only the address can ask for, the engine line also says "on the page's own thread" and runs to
+        // one more line: the height is printed, not judged.
+        if (ownThread) console.log(`    with Relate on the page's own thread the query screen is ${core.section}px tall at 1440 by 900 (its engine line is longer there); one screen is asked of the worker's page`);
+        else if (core.section > core.height) fail(`at 1440 by 900 the query screen is ${core.section}px tall, more than the screen`);
         if (fails === before) console.log(`    the query screen leads with the walk back and the verdict (lines ${a + 1} to ${b + 1} and ${c + 1} to ${d + 1} of ${code.length}), ${core.scroll}px in a box of ${core.client}px with nothing to scroll`);
 
         // A query that has lost one of the two parts is shown from its start, down to the end of the walk's
@@ -384,7 +388,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         const without = await page.evaluate(([n, p]) => window.__studymapper.run(n, p), ["trace", { ...expected.params, excluded: [`${link.from}>${link.to}`] }]);
         const next = without.find((r) => r.verdict === "suspect") || { name: "No suspect", chain: [without[0].id] };
         const names = next.chain.map((id) => without.find((r) => r.id === id).name);
-        check(hero.cut === "Cut that link and trace again", `once Relate has run the trace its button reads “${hero.cut}”`);
+        check(hero.cut === `Cut the link to ${expected.verdict} and trace again`, `once Relate has run the trace its button reads “${hero.cut}”`);
         await page.dblclick("#hero-cut");   // a double click cuts once: its second click does not put the link back
         await page.waitForFunction((was) => (document.getElementById("hero-name")?.textContent || was) !== was, hero.name, { timeout: 30000 });
         await page.waitForSelector('#hero-art[data-play="done"]', { timeout: 15000 });
@@ -400,6 +404,29 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         const back = await shown(page);
         check(back.chain.join(" > ") === hero.chain.join(" > ") && back.count === hero.count && back.cut === hero.cut && back.kicker === "Likely gap" && back.ran === hero.ran,
           `with the link put back it shows ${back.name} by ${back.chain.join(" > ")}, “${back.kicker}”, “${back.ran}”`);
+
+        // A double click at a person's speed: by its second click the trace has answered, the button reads "Put it
+        // back" and is narrower, and the click lands where the button was, on the picture's link. It must not
+        // open the full trace, move the page or hand the cut over. (The double click above is 12 ms apart, so
+        // both of its clicks land on the button.)
+        await page.waitForTimeout(450);   // past the pause after the press above
+        const spot = await page.evaluate(() => { const r = document.getElementById("hero-cut").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+        const place = () => page.evaluate(() => ({ hash: location.hash, y: Math.round(scrollY), open: document.querySelector('.sm-row__head[aria-controls="trace"]').getAttribute("aria-expanded"),
+          cuts: document.querySelectorAll("#t-cuts button[data-restore]").length, trace: (document.querySelector("#t-verdict .verdict-name")?.textContent || "").trim() }));
+        const stood = await place();
+        await page.mouse.click(spot.x, spot.y);
+        await page.waitForFunction(() => document.getElementById("hero-cut").textContent.trim() === "Put it back", null, { timeout: 30000 });
+        const under = await page.evaluate(([x, y]) => (document.elementFromPoint(x, y) || {}).id || "", [spot.x, spot.y]);
+        await page.mouse.click(spot.x, spot.y);
+        await page.waitForTimeout(500);
+        const second = await shown(page), stands = await place();
+        check(second.name === next.name && second.cut === "Put it back" && JSON.stringify(stands) === JSON.stringify(stood),
+          `a second click where the cut button was (now on #${under}) left the first screen on ${second.name}, “${second.cut}”, and the page at ${JSON.stringify(stands)}; before it, ${JSON.stringify(stood)}`);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.waitForTimeout(450);
+        await page.click("#hero-cut");   // put it back
+        await page.waitForFunction((name) => document.getElementById("hero-name")?.textContent === name, hero.name, { timeout: 30000 });
+        await page.waitForSelector('#hero-art[data-play="done"]', { timeout: 15000 });
 
         const apart = async (options, route, then) => {
           const other = await browser.newPage({ viewport: { width: 1440, height: 900 }, ...options });
@@ -441,6 +468,85 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         }
       } catch (e) {
         fail(`the first screen's picture did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
+      }
+
+      // The first screen's first ten seconds (round 4, part 4). Before hero.js has run, the picture already says
+      // where the trace starts (Sam's wrong answer, its concept), and Replay is not offered until a play has
+      // finished. The cut button names the link it cuts and marks it while focused. A link cut on the first
+      // screen is still cut in the full trace opened from the picture, which then names the picture's concept
+      // among as many; its own "Put it back" brings the whole trace back, and the trace view is left whole.
+      try {
+        const wrong = [];
+        const check = (ok, text) => { if (!ok) wrong.push(text); };
+        const early = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        early.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
+        await early.route("**/hero.js", async (route) => { await new Promise((r) => setTimeout(r, 2000)); await route.continue(); });
+        await early.goto(base, { waitUntil: "commit" });
+        await early.waitForSelector("#hero-topic", { timeout: 30000 });
+        const first = await early.evaluate(() => ({
+          topic: document.getElementById("hero-topic").textContent.trim(), said: document.getElementById("hero-said").textContent.trim(),
+          shown: getComputedStyle(document.getElementById("hero-start")).opacity, play: document.getElementById("hero-art").dataset.play,
+          replay: !document.getElementById("hero-replay").hidden }));
+        check(first.topic === chain[0] && /wrong answer/.test(first.said) && first.shown === "1" && first.play === "wait" && !first.replay,
+          `before hero.js has run the picture shows ${JSON.stringify(first)}; the trace starts from ${chain[0]}`);
+        await early.waitForSelector('#hero-art[data-play="run"]', { timeout: 60000 });
+        const running = await early.evaluate(() => !document.getElementById("hero-replay").hidden);
+        await early.waitForSelector('#hero-art[data-play="done"]', { timeout: 30000 });
+        const ended = await early.evaluate(() => !document.getElementById("hero-replay").hidden);
+        check(!running && ended, `Replay is offered ${running ? "while the play runs" : ""}${ended ? "" : "not even once it has finished"}`);
+        await early.close();
+        await page.bringToFront();
+
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.waitForSelector('#hero-art[data-play="done"]', { timeout: 30000 });
+        const was = (await page.textContent("#hero-name")).trim();
+        await page.evaluate(() => document.getElementById("hero-cut").blur());   // the block above left the focus on it
+        await page.focus("#hero-cut");
+        const marked = await page.evaluate(() => [...document.querySelectorAll("#hero-graph .is-marked")].map((n) => n.className));
+        await page.evaluate(() => document.getElementById("hero-cut").blur());
+        check(marked.length === 2 && marked.some((c) => c.includes("sm-hl")) && marked.some((c) => c.includes("sm-ht")),
+          `while the cut button has the focus the picture marks ${JSON.stringify(marked)}`);
+        await page.click("#hero-cut");
+        await page.waitForFunction((w) => (document.getElementById("hero-name")?.textContent || w) !== w, was, { timeout: 30000 });
+        await page.waitForSelector('#hero-art[data-play="done"]', { timeout: 15000 });
+        const pic = await page.evaluate(() => ({ name: document.getElementById("hero-name").textContent.trim(), count: document.getElementById("hero-count").textContent.trim() }));
+        await page.click("#hero-open");
+        await page.waitForSelector("#t-cuts button[data-restore]", { timeout: 30000 });
+        await page.waitForFunction((n) => (document.querySelector("#t-verdict .verdict-name")?.textContent || "").trim() === n, pic.name, { timeout: 30000 }).catch(() => {});
+        const full = await page.evaluate(() => ({ name: (document.querySelector("#t-verdict .verdict-name")?.textContent || "").trim(),
+          count: document.querySelectorAll("#t-candidates button[data-id]").length, cuts: document.querySelectorAll("#t-cuts button[data-restore]").length }));
+        check(full.name === pic.name && String(full.count) === pic.count && full.cuts === 1,
+          `cut on the first screen, the picture names ${pic.name} among ${pic.count}; the full trace opened from it names ${full.name} among ${full.count}, with ${full.cuts} link left out`);
+        await page.click("#t-cuts button[data-restore]");
+        await page.waitForFunction((n) => !document.querySelector("#t-cuts button[data-restore]")
+          && (document.querySelector("#t-verdict .verdict-name")?.textContent || "").trim() === n, was, { timeout: 30000 });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        // Put back in the full trace, the link is back on the first screen too, with no press there: the picture
+        // is not left naming the gap of a cut that the full trace no longer has, and its button offers the cut again.
+        const followed = await page.waitForFunction((n) => document.getElementById("hero-name")?.textContent === n, was, { timeout: 15000 }).then(() => true, () => false);
+        await page.waitForSelector('#hero-art[data-play="done"]', { timeout: 15000 }).catch(() => {});
+        const top = await page.evaluate(() => ({ name: document.getElementById("hero-name").textContent.trim(), count: document.getElementById("hero-count").textContent.trim(),
+          kicker: (document.querySelector("#hero-verdict .sm-hero__kicker")?.textContent || "").trim(), cut: document.getElementById("hero-cut").textContent.trim() }));
+        check(followed && top.kicker === "Likely gap" && top.cut === `Cut the link to ${was} and trace again`,
+          `the link was put back in the full trace, which names ${was}; the first screen still says “${top.kicker}: ${top.name}” among ${top.count}, with the button “${top.cut}”`);
+        if (!followed) {   // leave the page as it was for the blocks after this one
+          await page.click("#hero-cut");
+          await page.waitForFunction((n) => document.getElementById("hero-name")?.textContent === n, was, { timeout: 30000 });
+          await page.waitForSelector('#hero-art[data-play="done"]', { timeout: 15000 });
+        }
+        // nothing is owed to the trace view after that: the picture opens the full trace as it is, still whole
+        await page.click("#hero-open");
+        await page.waitForTimeout(600);
+        const whole = await page.evaluate(() => ({ name: (document.querySelector("#t-verdict .verdict-name")?.textContent || "").trim(), cuts: document.querySelectorAll("#t-cuts button[data-restore]").length }));
+        check(whole.name === was && whole.cuts === 0, `opened from the picture again, the full trace names ${whole.name} with ${whole.cuts} link left out; nothing is cut on the first screen`);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        if (wrong.length) wrong.forEach((text) => fail(`the first ten seconds: ${text}`));
+        else {
+          console.log(`    before hero.js has run the picture shows ${chain[0]}, and Replay comes once the play has finished; the cut button marks its link`);
+          console.log(`    cut on the first screen, the full trace opened from the picture names ${full.name} among ${full.count}, as the picture did; its "Put it back" names ${was} again, there and on the first screen`);
+        }
+      } catch (e) {
+        fail(`the first ten seconds did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
       }
 
       try {
@@ -687,6 +793,24 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         await page.waitForSelector("#made-store td.num", { timeout: 30000 });
         const held = (await ask("labels", {})).map((r) => r.count.toLocaleString("en-GB"));
         check((await texts("#made-store td.num")).join(" ") === held.join(" "), "#made: the store's counts are not labels.cypher's");
+
+        // The console names its store and each shaded quote can reveal its own hover label.
+        for (const selector of ["#row-query-line", "#query .sm-head p"]) {
+          check((await page.innerText(selector)).includes("store in this tab"), `${selector}: the store's location is missing`);
+        }
+        check((await page.innerText("#engine")).includes("queries from the trace, map, study loop and console"),
+          "#engine: the panels that query Relate are missing");
+        const quotes = page.locator("#made-passage mark[role=button]");
+        const label = page.locator("#made-label");
+        const first = quotes.first(), second = quotes.nth(1);
+        for (const [quote, key] of [[first, "Enter"], [second, "Space"]]) {
+          await quote.press(key);
+          const fits = await label.evaluate((el) => el.clientHeight >= parseFloat(getComputedStyle(el).lineHeight));
+          check(fits && await label.textContent() === await quote.getAttribute("title"),
+            `#made: ${key} did not show the quotation's label`);
+        }
+        await first.click({ position: { x: 4, y: 4 } });
+        check(await label.textContent() === await first.getAttribute("title"), "#made: a click did not show the quotation's label");
 
         if (wrong.length) wrong.forEach(fail);
         else console.log("    the map's search and colours, the console's cells and errors, and the checks and made figures agree with their sources");
@@ -1025,13 +1149,35 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         // further rounds on what the trace puts first, until it rules a concept out or three have been run
         for (let n = 2; n <= 3 && round.now.verdict !== "cleared"; n++) {
           const target = round.suspect || round.now;
-          // a double click: its second click lands on the question just drawn, and must not answer it
+          // A double click: its second click lands on the question just drawn, and must not answer it. That click
+          // is sent inside the page, 120 ms after an option is on it: by then the work that drew the question
+          // is over (study.js drops every click until it is), and the 400 ms in which a click is taken for a
+          // double click's second have not passed. page.click first waits for the option to hold still, and on
+          // a slow machine that wait alone outlasted the 400 ms: the click came as an ordinary one, and rightly
+          // answered. If the page itself stalls past 300 ms the click is not sent, and the round says so.
           const had = (await ask("answers", { student })).length;
-          await page.click("#s-stage [data-again]");
-          await page.click("#s-stage .sm-option:not(:disabled)");
+          const second = await page.evaluate(() => new Promise((done) => {
+            const stage = document.getElementById("s-stage");
+            const seen = new MutationObserver(() => {
+              if (!stage.querySelector(".sm-option:not(:disabled)")) return;
+              seen.disconnect();
+              const drawn = performance.now();
+              setTimeout(() => {
+                const after = Math.round(performance.now() - drawn), option = stage.querySelector(".sm-option:not(:disabled)");
+                const sent = Boolean(option) && after < 300;
+                if (sent) option.click();
+                done({ after, sent });
+              }, 120);
+            });
+            seen.observe(stage, { childList: true, subtree: true, attributes: true });
+            setTimeout(() => { seen.disconnect(); done(null); }, 30000);
+            stage.querySelector("[data-again]").click();
+          }));
           await page.waitForTimeout(600);
+          check(Boolean(second), "no question was drawn within 30 s of asking for another round");
+          if (second && !second.sent) console.log(`    round ${n}: the page was busy for ${second.after} ms after drawing its question, too long for a double click's second click, so none was sent`);
           check((await ask("answers", { student })).length === had && !(await page.$("#s-stage .sm-option.is-chosen")),
-            "a double click on the way to a question answered it");
+            `a double click on the way to a question answered it (its second click came ${second ? second.after : "?"} ms after the question was drawn)`);
           await page.waitForSelector("#s-stage .sm-option:not(:disabled)", { timeout: 30000 });
           const opening = await text("#s-body .sm-label");
           check(opening.includes(target.name) && opening.includes(evidence(target)), `round ${n}'s first step quotes old counts: ${opening}`);
@@ -1346,6 +1492,70 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         }
       } catch (e) {
         fail(`#you did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
+      }
+
+      // The end of "Find your own gap" leads with what to do. Every answer wrong on the first topic ends on a
+      // named gap. As the result arrives, its name, its one sentence of what it is and the way to its passage are
+      // in view without the stage scrolling, and come before the chain. The chain shows names only; the book's
+      // words on each link are in one disclosure, closed, and open with one click. "Asked n of m" is the count
+      // alone. "Start again" is the quiet button and comes last.
+      try {
+        const ask = (name, params) => page.evaluate(([n, p]) => window.__studymapper.run(n, p), [name, params]);
+        const check = (ok, text) => { if (!ok) fail(`#you, the result: ${text}`); return ok; };
+        await page.evaluate(() => { location.hash = "you"; });
+        if (await page.$("#y-result")) await page.click("#y-stage [data-again]");
+        await page.waitForSelector("#y-stage .fg-topics [data-topic]", { timeout: 30000 });
+        const target = await page.getAttribute("#y-stage .fg-topics [data-topic]", "data-topic");
+        await page.click(`#y-stage [data-topic="${target}"]`);
+        for (let i = 0; i < 40; i++) {
+          await page.waitForSelector("#y-stage .sm-option[data-option]:not(:disabled), #y-result", { timeout: 30000 });
+          if (await page.$("#y-result")) break;
+          const id = await page.getAttribute("#y-stage .sm-option[data-option]", "data-option");
+          const q = (await ask("question", { question: id.replace(/-[a-z]+$/, "") }))[0];
+          await page.click(`#y-stage button[data-option="${q.options.find((o) => !o.correct).id}"]`);
+          await page.waitForSelector("#y-stage [data-next]", { timeout: 30000 });
+          await page.click("#y-stage [data-next]");
+        }
+        await page.waitForSelector("#y-result", { timeout: 30000 });
+        await page.waitForTimeout(700);                   // the page may be gliding the result into view
+        const student = await page.getAttribute("#y-stage", "data-student");
+        const found = await ask("find_gap_result", { student, target });
+        const seen = await page.evaluate(() => {
+          const stage = document.getElementById("y-stage"), s = stage.getBoundingClientRect();
+          const top = Math.max(s.top, document.querySelector("header.nav").getBoundingClientRect().bottom);
+          const bottom = Math.min(s.bottom, innerHeight);
+          const parts = ["#y-result", ".fg-def", ".fg-read > summary", ".fg-path", ".fg-words", ".sm-next [data-again]"]
+            .map((sel) => document.querySelector(`#y-body ${sel}`));
+          const box = (el) => el && el.getBoundingClientRect();
+          const inView = (el) => Boolean(el) && box(el).top >= top - 0.5 && box(el).bottom <= bottom + 0.5;
+          const words = parts[4], again = parts[5], buttons = [...document.querySelectorAll("#y-body button, #y-body summary")];
+          return {
+            missing: parts.map((el, i) => (el ? "" : String(i))).join(""),
+            inOrder: parts.every((el, i) => !el || i === 0 || Boolean(parts[i - 1] && parts[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)),
+            lead: parts.slice(0, 3).map(inView), scrolled: stage.scrollTop,
+            count: document.getElementById("y-count").textContent.replace(/\s+/g, " ").trim(),
+            pathQuotes: parts[3] ? parts[3].querySelectorAll("blockquote").length : -1,
+            closed: Boolean(words) && !words.open, label: words ? words.querySelector("summary").textContent.trim() : "",
+            quotes: words ? words.querySelectorAll(".sm-chain .sm-quote blockquote").length : 0,
+            quiet: Boolean(again) && again.classList.contains("sm-btn--quiet"), last: buttons[buttons.length - 1] === again,
+            main: Boolean(parts[2]) && parts[2].classList.contains("sm-btn") && !parts[2].classList.contains("sm-btn--quiet"),
+          };
+        });
+        const links = found.length ? found[0].links.length : 0;
+        check(!seen.missing && seen.inOrder, `the result is not name, what it is, the way to read it, the chain, the book's words, then "Start again" (missing: ${seen.missing || "none"})`);
+        check(seen.lead.every(Boolean) && seen.scrolled === 0, `as the result arrives, the name, what it is and the way to read it are not all in view: ${JSON.stringify(seen.lead)}, the stage scrolled ${seen.scrolled}`);
+        check(/^Asked \d+ of \d+$/.test(seen.count), `the count says “${seen.count}”, not the count alone`);
+        check(seen.pathQuotes === 0 && seen.closed && seen.label === "The book's words on each link" && links > 0 && seen.quotes === links,
+          `the chain's quotations are not in one closed disclosure labelled as asked: ${JSON.stringify(seen)}, ${links} links`);
+        check(seen.main && seen.quiet && seen.last, `the reading is not the main button, or "Start again" is not the quiet one and last: ${JSON.stringify(seen)}`);
+        await page.click("#y-body .fg-words > summary");
+        const shown = await page.$$eval("#y-body .fg-words .sm-chain blockquote", (els) => els.filter((el) => el.getClientRects().length > 0).length);
+        if (check(shown === links, `one click shows ${shown} of the ${links} quotations`)) {
+          console.log(`    #you, the result: ${found[0].name} with what it is and the way to read it in view, then the chain of ${links} links; one click shows the book's words on each`);
+        }
+        await page.click("#y-stage [data-again]");
+      } catch (e) {
+        fail(`#you, the result did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
       }
       if (notes.length) fail(notes.join("\n      "));
     } catch (e) {

@@ -26,29 +26,47 @@
   .sm-find .is-answered .sm-option em { grid-column: 3; grid-row: 1; align-self: center; white-space: nowrap; }
 }
 
-/* the result: the name first and large, how few questions it took under it, then the chain */
+/* the result leads with what to do: the name, the count, what it is in one sentence, and the reading as the
+   main button. Then the chain, names only, with the book's words folded under it; "Start again" is last */
 .sm-find .fg-name { max-width: 24ch; font-size: clamp(28px, 2.9vw, 40px); line-height: 1.08; letter-spacing: -0.025em; text-wrap: balance; }
 .fg-name small { display: block; margin-bottom: 8px; font: 400 13px/1.4 var(--font-text); letter-spacing: 0; color: var(--p-muted); }
 .fg-name small::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--p-accent); }
 .fg-name--none small::before { display: none; }
-.sm-find .sm-stage__body > .fg-count { margin-top: 10px; font-size: 15px; color: var(--p-muted); }
-.fg-count b { font-weight: 500; font-size: 17px; color: var(--p-ink); }
+.sm-find .sm-stage__body > .fg-count { margin-top: 8px; font-size: 15px; color: var(--p-muted); }
+.fg-count b { font-weight: 500; color: var(--p-ink); }
+.sm-find .sm-stage__body > .fg-def { max-width: 62ch; margin-top: 10px; font-size: 16px; line-height: 1.5; text-wrap: pretty; }
+.sm-find .sm-stage__body > .fg-go { margin-top: 16px; }
+.fg-go .sm-btn { height: 44px; padding: 0 20px; font-size: 15px !important; }
+/* the reading: its summary is the button; open, it steps back to an outline over the passage */
+.fg-read > summary.sm-btn { width: fit-content; list-style: none; }
+.fg-read > summary.sm-btn::-webkit-details-marker { display: none; }
+.fg-read[open] > summary.sm-btn { background: transparent !important; color: var(--p-ink) !important; box-shadow: inset 0 0 0 1px var(--sm-line-2); }
+.fg-read > summary.sm-btn:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 3px; }
+.fg-read > * + * { margin-top: 12px; }
+.fg-read > .sm-quote { margin-top: 16px; }
 /* the chain at a glance, in the hero's colours: the topic, what it needs, and the gap */
 .fg-path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; max-width: 760px; font-size: 13px; line-height: 1.3; }
+.sm-find .sm-stage__body > .fg-path { margin-top: 24px; }
 .fg-path span { padding: 5px 11px; border-radius: 999px; background: var(--sm-fill); }
 .fg-path span.is-topic { background: var(--p-ink); color: #ffffff; }
 .fg-path span.is-gap { background: var(--p-accent); color: #ffffff; font-weight: 500; }
 .fg-path i { padding: 0 7px; font: 500 12px/1 var(--font-mono); color: color-mix(in oklab, var(--p-accent) 60%, #000); }
 .fg-path i::after { content: " \2192"; }
-.sm-find .sm-stage__body > h4 { margin-top: 20px; }
-.sm-find .sm-stage__body > .sm-chain { margin-top: 8px; gap: 12px; }
+.sm-find .sm-stage__body > .fg-words { margin-top: 12px; }
+.fg-words > .sm-chain { margin-top: 12px; gap: 12px; }
+.fg-words .sm-chain .link-line { margin-top: 0; color: var(--p-ink); }
 .sm-find .sm-chain b.is-gap { color: var(--p-accent); }
 .sm-find .sm-chain .link-check { margin-top: 6px; font-size: 12.5px; }
-/* the one piece of motion: the name lands, then the count and the chain, and it stops */
-.sm-find .fg-name, .sm-find .fg-count, .sm-find .fg-path { transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out); }
-.sm-find .fg-count { transition-delay: 60ms; }
-.sm-find .fg-path { transition-delay: 110ms; }
-@starting-style { .sm-find .fg-name, .sm-find .fg-count, .sm-find .fg-path { opacity: 0; transform: translateY(8px); } }
+/* at the result the way on is not held at the foot: "Start again" comes last, after the evidence */
+.sm-find[data-state="result"] .sm-stage__body > .sm-next { position: static; margin-top: 20px; }
+.sm-find[data-state="result"] .sm-stage__body > .sm-next::before { display: none; }
+/* the one piece of motion: the name lands, then what it is and the way to read it, and it stops */
+.sm-find .fg-name, .sm-find .fg-count, .sm-find .fg-def, .sm-find .fg-go, .sm-find .fg-path { transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out); }
+.sm-find .fg-count { transition-delay: 50ms; }
+.sm-find .fg-def { transition-delay: 80ms; }
+.sm-find .fg-go { transition-delay: 110ms; }
+.sm-find .fg-path { transition-delay: 140ms; }
+@starting-style { .sm-find .fg-name, .sm-find .fg-count, .sm-find .fg-def, .sm-find .fg-go, .sm-find .fg-path { opacity: 0; transform: translateY(8px); } }
 
 /* beside the stage: what is left */
 .fg-side { padding: 24px; background: var(--sm-fill); font-size: 14px; line-height: 1.5; }
@@ -78,7 +96,7 @@
   font-size: 12.5px; line-height: 1.45; color: var(--p-muted); }
 
 @media (prefers-reduced-motion: reduce) {
-  .fg-mark, .sm-find .fg-name, .sm-find .fg-count, .sm-find .fg-path { transition: none; }
+  .fg-mark, .sm-find .fg-name, .sm-find .fg-count, .sm-find .fg-def, .sm-find .fg-go, .sm-find .fg-path { transition: none; }
 }
 
 /* side by side: a question and its feedback are never cut by the frame. The frame grows to hold them and the
@@ -88,6 +106,10 @@
   main > .section > .wrap > .sm-frame.sm-find.fill { flex: 1 0 auto; min-height: 500px; grid-template-rows: minmax(min-content, 1fr) auto; }
   main > .section > .wrap > .sm-frame.sm-find.fill[data-state="result"] { flex: 1 1 0; grid-template-rows: minmax(0, 1fr) auto; }
   .sm-find > .fg-side { contain: size; }
+  /* the start fills the frame: the eight topics share its height, so no band is left empty under them */
+  .sm-find[data-state="start"] #y-body { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .sm-find[data-state="start"] .fg-topics { flex: 1 1 auto; grid-auto-rows: 1fr; }
+  .sm-find[data-state="start"] .fg-topics .sm-option { align-content: center; }
 }
 /* a laptop's screen: the question closes up, so it and its feedback fit under the page's bar */
 @media (min-width: 1024px) and (max-height: 859px) {
