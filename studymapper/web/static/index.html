@@ -104,49 +104,20 @@
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
         <h1 id="hero-h">A study tool that finds what a student missed</h1>
-        <p class="hero__lead">StudyMapper maps what each idea in a course needs into Relate, in the textbooks' own words, and follows a wrong answer back to the earlier idea that is missing.</p>
-        <div class="btn-row"><a class="btn btn--primary" href="https://github.com/OwenC05/studymapper">Get the code<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#trace">Try the trace</a></div>
-        <p class="hero__proof">Sam, the student here, is a script: it wrote all 257 answers the trace reads.</p>
+        <p class="hero__lead">StudyMapper maps what each idea in a course needs, with the textbooks' own words for it, as a graph in Relate. When a student gets a question wrong, it follows those links back to the earlier idea they may be missing.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="#trace">Try the trace<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="https://github.com/OwenC05/studymapper">Get the code</a></div>
+        <p class="hero__proof" id="hero-proof">Runs in your browser: a Relate graph of 117 concepts and 366 prerequisite links, queried in Cypher. No model or API key. Sam, the student, is a script that wrote all 257 answers.</p>
       </div>
-      <div class="hero__art span-6 start-7" role="img" aria-label="StudyMapper's trace of Sam's wrong answer on Dijkstra's running time, followed back two links to the heap property">
-        <div class="ly-piece ly-piece--main sm-win" aria-hidden="true">
-          <div class="sm-win__bar"><span class="sm-win__dots"><i></i><i></i><i></i></span><span class="sm-win__title">StudyMapper · trace of Sam's last wrong answer</span></div>
-          <div class="sm-win__body">
-            <div class="sm-win__side">
-              <p class="sm-win__label">Fri 4 Dec, on Dijkstra's running time</p>
-              <p class="sm-win__stem">Dijkstra may change a vertex's distance label many times, yet each binary-heap operation is charged O(log V). Why?</p>
-              <p class="sm-win__opt sm-win__opt--x"><b>Sam:</b> only ExtractMin takes logarithmic time</p>
-              <p class="sm-win__opt sm-win__opt--ok"><b>Right:</b> each vertex is inserted only once</p>
-              <p class="sm-win__label">The trace points to</p>
-              <p class="sm-win__verdict">Heap property</p>
-              <p class="sm-win__why">Two links back. 1 right answer, 9 wrong.</p>
-            </div>
-            <div class="sm-win__main">
-              <svg class="sm-tree" viewBox="0 0 380 392">
-                <g class="e"><path d="M116 196H126V60H134"/><path d="M116 196H126V196H134"/><path d="M116 196H126V264H134"/><path d="M116 196H126V332H134"/><path d="M248 264H258V250H266"/><path d="M248 264H258V318H266"/><path d="M248 128H258V60H266"/><path d="M248 128H258V196H266"/></g>
-                <g class="e e--lit"><path d="M116 196H126V128H134"/><path d="M248 128H266"/></g>
-                <rect class="n n--start" x="4" y="168" width="112" height="56" rx="12"/><text class="t t--inv" x="60" y="190">Dijkstra running</text><text class="t t--inv" x="60" y="204">time with a</text><text class="t t--inv" x="60" y="218">binary heap</text>
-                <rect class="n n--unclear" x="136" y="46" width="112" height="28" rx="14"/><text class="t" x="192" y="64">Big-Oh notation</text>
-                <rect class="n n--suspect" x="136" y="114" width="112" height="28" rx="14"/><text class="t t--acc" x="192" y="132">BinaryHeap</text>
-                <rect class="n n--cleared" x="136" y="182" width="112" height="28" rx="14"/><text class="t t--mut" x="192" y="200">✓ Priority Queue</text>
-                <rect class="n n--cleared" x="136" y="250" width="112" height="28" rx="14"/><text class="t t--mut" x="192" y="268">✓ Dijkstra's algorithm</text>
-                <rect class="n n--cleared" x="136" y="318" width="112" height="28" rx="14"/><text class="t t--mut" x="192" y="336">✓ Correctness proof</text>
-                <rect class="n n--cleared" x="268" y="46" width="112" height="28" rx="14"/><text class="t t--mut" x="324" y="64">✓ Resizing the array</text>
-                <rect class="n n--top" x="268" y="112" width="112" height="32" rx="16"/><text class="t t--inv t--b" x="324" y="132">Heap property</text>
-                <rect class="n n--cleared" x="268" y="182" width="112" height="28" rx="14"/><text class="t t--mut" x="324" y="200">✓ Eytzinger's method</text>
-                <rect class="n n--cleared" x="268" y="236" width="112" height="28" rx="14"/><text class="t t--mut" x="324" y="254">✓ Best-first search</text>
-                <rect class="n n--unclear" x="268" y="304" width="112" height="28" rx="14"/><text class="t" x="324" y="322">Paths and cycles</text>
-              </svg>
-            </div>
-          </div>
+      <!-- the trace's own answer, drawn large: the picture is the way into the trace -->
+      <a class="hero__art span-6 start-7" href="#trace">
+        <div class="ly-piece ly-piece--main sm-hchain" role="img" aria-label="Sam's wrong answer on Dijkstra running time, traced back: it needs BinaryHeap, which needs the heap property, the likely gap, with 2 of 3 on it wrong and 7 other mistakes pointing to it. Open the trace">
+          <p class="sm-hnode sm-hnode--start"><span>Sam's wrong answer, Fri 4 Dec</span><b>Dijkstra running time</b></p>
+          <p class="sm-hlink">needs</p>
+          <p class="sm-hnode sm-hnode--suspect"><b>BinaryHeap</b></p>
+          <p class="sm-hlink">needs</p>
+          <p class="sm-hnode sm-hnode--top"><span>Likely gap</span><b>Heap property</b><span>2 of 3 on it wrong, 7 other mistakes point to it</span></p>
         </div>
-        <div class="ly-piece ly-piece--note sm-note" aria-hidden="true" data-ly-steps="700">
-          <div class="sm-note__head"><span class="sm-note__title">Missing idea</span><span class="sm-chip" data-step data-step-at="4">Found by one query</span></div>
-          <div class="sm-note__line" data-step><i class="x">✗</i><span>Wrong on <b>Dijkstra's running time</b></span></div>
-          <div class="sm-note__line" data-step><i>←</i><span>It needs <b>BinaryHeap</b></span></div>
-          <div class="sm-note__line" data-step><i class="hit">←</i><span>Which needs the <b>heap property</b>: 1 right, 9 wrong</span></div>
-        </div>
-      </div>
+      </a>
     </div></div>
   </section>
 

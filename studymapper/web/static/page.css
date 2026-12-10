@@ -1,7 +1,7 @@
 /* StudyMapper's own CSS, on top of the kit in assets/ (tasteskill by Leonxlnx, MIT; its files are copied
    unchanged). The kit owns the sections, the grid, the type scale, the buttons, the nav and the footer.
-   This file holds only what the kit lacks: the two fonts, the hero's window, and what sits inside the live
-   app frames, where Relate answers every panel. */
+   This file holds only what the kit lacks: the two fonts, the hero's picture, what sits inside the live app
+   frames, where Relate answers every panel, and, last, the heights for every screen. */
 
 @font-face { font-family: "Onest"; src: url("fonts/onest-latin.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono-latin.woff2") format("woff2"); font-weight: 400 500; font-style: normal; font-display: swap; }
@@ -32,59 +32,45 @@
     var(--ground-bg); }
 .hero__art::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .18; mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .3 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-.hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 300px; z-index: 2; }
 .hero__proof { font-size: var(--t-small); color: var(--muted); }
+@media (min-width: 1024px) { .hero--collage .hero__text { align-self: center; } }
 
-.sm-win { bottom: calc(-1 * var(--s-7)); display: flex; flex-direction: column; background: #ffffff; border-radius: 14px;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / .07), 0 24px 48px -24px rgb(16 32 80 / .45); overflow: hidden; font: 400 13px/1.45 var(--font-text); color: var(--p-ink); }
-.sm-win__bar { display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 14px; border-bottom: 1px solid var(--sm-line); color: var(--p-muted); font-size: 12px; white-space: nowrap; }
-.sm-win__dots { display: inline-flex; gap: 6px; } .sm-win__dots i { width: 10px; height: 10px; border-radius: 50%; background: #e3e3e3; }
-.sm-win__body { flex: 1; display: grid; grid-template-columns: minmax(0, 196px) minmax(0, 1fr); min-height: 0; }
-.sm-win__side { padding: 16px; border-right: 1px solid var(--sm-line); background: var(--sm-fill); }
-.sm-win__side p { margin: 0; }
-.sm-win__label { font-size: 11.5px; color: var(--p-muted); margin-top: 14px !important; }
-.sm-win__label:first-child { margin-top: 0 !important; }
-.sm-win__stem { margin-top: 6px !important; font-size: 12.5px; }
-.sm-win__opt { margin-top: 8px !important; padding: 6px 8px; border-radius: 8px; font-size: 12px; line-height: 1.35; background: #ffffff; box-shadow: inset 0 0 0 1px var(--sm-line); }
-.sm-win__opt b { font-weight: 500; }
-.sm-win__opt--ok { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--p-accent) 45%, transparent); }
-.sm-win__verdict { font: var(--display-weight) 22px/1.15 var(--font-display); letter-spacing: -0.02em; color: var(--p-accent); margin-top: 4px !important; }
-.sm-win__why { font-size: 12px; color: var(--p-muted); margin-top: 4px !important; }
-.sm-win__main { padding: 18px var(--ly-cut-room) 18px 14px; }
-.sm-tree { display: block; width: 100%; height: auto; font-family: var(--font-text); }
-.sm-tree .e path { fill: none; stroke: #c9ccd3; stroke-width: 1.2; }
-.sm-tree .e--lit path { stroke: var(--p-accent); stroke-width: 2.4; }
-.sm-tree .n { fill: #ffffff; stroke: #d5d7dc; stroke-width: 1; }
-.sm-tree .n--start { fill: var(--p-ink); stroke: none; }
-.sm-tree .n--unclear { stroke: #8d9098; }
-.sm-tree .n--suspect { fill: var(--sm-tint); stroke: var(--p-accent); stroke-width: 1.5; }
-.sm-tree .n--cleared { fill: #f2f3f5; stroke: none; }
-.sm-tree .n--top { fill: var(--p-accent); stroke: none; }
-.sm-tree .t { font-size: 11px; text-anchor: middle; fill: var(--p-ink); }
-.sm-tree .t--inv { fill: #ffffff; }
-.sm-tree .t--acc { fill: var(--p-accent); font-weight: 500; }
-.sm-tree .t--mut { fill: #6b6f78; }
-.sm-tree .t--b { font-weight: 500; }
-
-.sm-note { background: #ffffff; border-radius: 14px; padding: 14px 16px 10px; font: 400 13px/1.4 var(--font-text); color: #3d4047;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / .06), 0 18px 36px -18px rgb(16 32 80 / .5); }
-.sm-note__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-.sm-note__title { font-weight: 500; color: var(--p-ink); }
-.sm-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; background: var(--sm-tint); color: var(--p-accent); font-size: 12px; font-weight: 500; white-space: nowrap; }
-.sm-note__line { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid rgb(0 0 0 / .06); }
-.sm-note__line b { font-weight: 500; color: var(--p-ink); }
-.sm-note__line i { width: 20px; height: 20px; border-radius: 50%; flex: none; display: grid; place-items: center; font-style: normal; font-size: 12px; background: #eef0f4; color: #4a4e57; }
-.sm-note__line i.x { background: var(--p-ink); color: #ffffff; }
-.sm-note__line i.hit { background: var(--p-accent); color: #ffffff; }
-@media (max-width: 1023px) { .hero__art > .ly-piece--note { left: var(--s-4); bottom: var(--s-4); width: 270px; } }
+/* the trace's own answer, drawn large in the lit frame: three boxes in the graph's colours, each needing the one
+   under it. The whole picture is the way into the trace. The kit's entrance settles the frame as before. */
+a.hero__art { display: block; color: var(--p-ink); cursor: pointer; }
+a.hero__art:focus-visible { border-radius: var(--r-lg); }
+.hero__art > .sm-hchain { inset: 0; width: auto; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--s-5); }
+.sm-hnode { display: grid; justify-items: center; gap: 4px; width: min(400px, 100%); margin: 0; padding: 16px 22px; border-radius: 18px; text-align: center;
+  box-shadow: 0 18px 36px -20px rgb(16 32 80 / .55); transition: transform 160ms var(--ease-out); }
+.sm-hnode b { font: 500 22px/1.25 var(--font-text); letter-spacing: -0.01em; }
+.sm-hnode span { font-size: 14px; line-height: 1.4; }
+.sm-hnode--start { background: var(--p-ink); color: #ffffff; }
+.sm-hnode--start span { color: #c9c9c9; }
+.sm-hnode--suspect { background: var(--sm-tint); color: var(--p-accent); border: 2px solid var(--p-accent); }
+.sm-hnode--top { padding-block: 20px; background: var(--p-accent); color: #ffffff; }
+.sm-hnode--top b { font: var(--display-weight) 32px/1.15 var(--font-display); letter-spacing: -0.02em; }
+/* an arrow down to what the box above needs, with the word on it */
+.sm-hlink { position: relative; display: flex; align-items: center; width: 100%; height: 56px; margin: 0; padding-left: calc(50% + 14px); font: 500 14px/1 var(--font-mono); color: var(--p-accent); }
+.sm-hlink::before { content: ""; position: absolute; left: calc(50% - 1.5px); top: 0; bottom: 8px; width: 3px; background: var(--p-accent); }
+.sm-hlink::after { content: ""; position: absolute; left: calc(50% - 7px); bottom: 1px; border: 7px solid transparent; border-top: 9px solid var(--p-accent); border-bottom: 0; }
+@media (hover: hover) and (pointer: fine) { a.hero__art:hover .sm-hnode--top { transform: translateY(-3px); } }
 @media (max-width: 639px) {
-  .sm-win__body { grid-template-columns: minmax(0, 1fr); }
-  .sm-win__side { display: none; }
-  .sm-win__main { padding: 10px var(--ly-cut-room) 10px 10px; }
+  /* the words and the two buttons side by side leave the picture its part of the first screen */
+  main > section.hero { --hgap: 22px; }
+  .hero__lead { font-size: 16px; }
+  .hero__proof { font-size: 13px; }
+  .hero .btn-row { flex-direction: row; }
+  .hero .btn-row > .btn { flex: 1 1 0; width: auto; padding-inline: var(--s-3); }
+  .hero__art > .sm-hchain { padding: var(--s-2) var(--s-4); }
+  .sm-hnode { gap: 2px; padding: 8px 12px; border-radius: 14px; }
+  .sm-hnode b { font-size: 17px; }
+  .sm-hnode span { font-size: 13px; }
+  .sm-hnode--start span { display: none; }
+  .sm-hnode--top { padding-block: 10px; }
+  .sm-hnode--top b { font-size: 22px; }
+  .sm-hlink { height: 26px; font-size: 13px; }
+  .sm-hlink::after { border-width: 6px; border-top-width: 7px; border-bottom-width: 0; left: calc(50% - 6px); }
 }
-
-.sm-menu-art { display: grid; place-items: center; background: var(--ground-bg, #e6eefc); }
-.sm-menu-art svg { width: 78%; height: auto; }
 
 /* ---------------------------------------------------------------- section heads */
 .sm-head { margin-bottom: var(--head-gap); align-items: start; }
