@@ -166,8 +166,10 @@ class StudyWordsTest(unittest.TestCase):
         code = "\n".join(re.sub(r"(^|\s)//.*", "", line) for line in static("study.js").splitlines())
         # no count the rule turns on is written into a sentence: the page says the $need and $clear it passed
         self.assertEqual(re.findall(r"(?i)\b(?:two|three)\b|\b[2-9] (?:more|right|wrong|answers?)\b", code), [])
-        for said in("S.need = params.need", "S.clear = params.clear", "word(S.need)", "word(S.clear)"):
+        for said in ("S.need = params.need", "S.clear = params.clear", "word(S.need)", "word(S.clear)"):
             self.assertIn(said, code)
+        # and there is one pair of values to say: no second place in the file holds its own
+        self.assertEqual(len(set(re.findall(r"need: (\d+), clear: (\d+)", code))), 1)
 
     def test_the_figures_it_quotes_are_the_ones_in_force(self):
         study = static("study.js")
