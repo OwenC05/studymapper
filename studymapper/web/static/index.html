@@ -46,45 +46,21 @@
 <link rel="modulepreload" href="assets/moments/moments.js">
 <link rel="modulepreload" href="assets/moments/lib.js">
 <link rel="modulepreload" href="assets/moments/liquid-type/moment.js">
-<link rel="modulepreload" href="assets/moments/marquee-row/moment.js">
 <script src="vendor/cytoscape.min.js" defer></script>
 <script type="module" src="app.js"></script>
 </head>
 <body>
 <!-- type: software
-     deal: hero collage, nav nav-mega, close close-word, footer footer-columns, rhythm surface-pairs, buttons pill,
-     mark stack, grounds sky (the hero's lit frame); no effect: the page already runs Relate and two graphs
-     moments: liquid-type (#statement, its headline), marquee-row (#made, its last row)
+     deal: hero collage, nav plain words, close with the commands, footer footer-columns, rhythm surface-pairs,
+     buttons pill, mark stack, grounds sky (the hero's lit frame); no effect: the page already runs Relate and two graphs
+     moments: liquid-type (#statement, its headline)
      Every panel inside a .app frame is live: Relate runs in this tab, and each panel is a named query. -->
 <header class="nav">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">Skip to content</a>
     <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>StudyMapper</a>
     <nav class="nav__links" aria-label="Main">
-      <div class="nav__item">
-        <a class="nav__link" href="#trace">Trace <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <div class="nav__menu">
-          <div class="wrap grid">
-            <div class="menu-col span-3">
-              <p class="t-label">Try it</p>
-              <a href="#trace">Trace a wrong answer<span>Sam's last mistake, followed back</span></a>
-              <a href="#study">Study as Sam<span>Answer, read, then trace again</span></a>
-              <a href="#map">Explore the map<span>Every concept and what it needs</span></a>
-            </div>
-            <div class="menu-col span-3">
-              <p class="t-label">Look inside</p>
-              <a href="#made">How the map was made<span>From passage to stored link</span></a>
-              <a href="#checks">How it was checked<span>Model reviews and a benchmark</span></a>
-              <a href="#query">Query the store<span>Any Cypher, run in this tab</span></a>
-            </div>
-            <a class="menu-card span-3 start-10" href="#statement">
-              <div class="panel sm-menu-art" aria-hidden="true"><svg viewBox="0 0 240 120"><path d="M58 60h40M142 60h40" stroke="#1a4be0" stroke-width="2.5"/><path d="M94 55l8 5-8 5zM178 55l8 5-8 5z" fill="#1a4be0"/><rect x="8" y="44" width="50" height="32" rx="16" fill="#111"/><rect x="102" y="44" width="40" height="32" rx="16" fill="#fff" stroke="#1a4be0" stroke-width="2"/><rect x="186" y="44" width="46" height="32" rx="16" fill="#1a4be0"/></svg></div>
-              <span class="t-card">One read query</span>
-              <span class="t-small muted">The whole trace, with no model</span>
-            </a>
-          </div>
-        </div>
-      </div>
+      <div class="nav__item"><a class="nav__link" href="#trace">Trace</a></div>
       <div class="nav__item"><a class="nav__link" href="#study">Study</a></div>
       <div class="nav__item"><a class="nav__link" href="#map">Map</a></div>
       <div class="nav__item"><a class="nav__link" href="#checks">Checks</a></div>
@@ -228,12 +204,6 @@
           <article class="span-4 sm-card" id="made-store"><p class="sm-wait">Starting Relate in this tab…</p></article>
         </div>
       </div>
-      <div class="sm-marquee" data-moment="marquee-row" data-moment-opts='{"speed": 30}'>
-        <ul class="mo-mq__track">
-          <li>Introduction</li><li>Array-based lists</li><li>Linked lists</li><li>Binary trees</li><li>Heaps</li>
-          <li>Graphs</li><li>Basic graph algorithms</li><li>Depth-first search</li><li>Shortest paths</li>
-        </ul>
-      </div>
     </div>
   </section>
 
@@ -274,7 +244,7 @@
     <div class="wrap">
       <div class="grid">
         <div class="span-5 stack-4">
-          <h2 id="faq-h">Questions</h2>
+          <h2 id="faq-h">Common questions</h2>
           <p class="muted">What you might ask before trusting it, answered from the repository.</p>
           <a class="link" href="https://github.com/OwenC05/studymapper/issues">Ask on GitHub</a>
         </div>
@@ -283,7 +253,8 @@
           <div class="faq__item"><h3>Who checked the links?</h3><p>Three Claude models, on random samples. No person has checked them yet, and a Claude model also proposed them.</p></div>
           <div class="faq__item"><h3>What runs in this tab?</h3><p>Relate 1.5.0, compiled to WebAssembly, on a copy of the store the repository holds. No server answers any query.</p></div>
           <div class="faq__item"><h3>Does it work for real students?</h3><p>Not shown yet. Real gaps are rarely one concept, and real answers are noisier than Sam's.</p></div>
-          <div class="faq__item"><h3>Can I run it without a key?</h3><p>Yes. Clone the repository and run <code>uv run <span class="sm-nw">--locked</span> python -m studymapper demo</code>. It prints the same trace, with no key or account.</p></div>
+          <div class="faq__item"><h3>Can I use it on my own course?</h3><p>Not yet. Only the example course has questions: no command writes them for new material.</p></div>
+          <div class="faq__item"><h3>Can I run it without an API key?</h3><p>Yes. The commands are at the foot of this page: <code>demo</code> prints the same trace, with no API key or account.</p></div>
         </div>
       </div>
     </div>
@@ -292,12 +263,14 @@
 
 <footer class="footer closing" id="contact" aria-labelledby="close-h">
   <div class="wrap">
-    <div class="closing__cta close--word">
+    <div class="closing__cta">
       <div class="section-head--split">
-        <div><h2 id="close-h">Run the trace on your own machine</h2><p class="t-lead">Clone the repository and run one command. No key, account or server.</p></div>
+        <div><h2 id="close-h">Run the trace on your own machine</h2><p class="t-lead">With git and <a class="sm-inline-link" href="https://docs.astral.sh/uv/">uv</a> installed, these three commands print it. No API key, account or server.</p></div>
         <a class="btn btn--primary" href="https://github.com/OwenC05/studymapper">Get the code<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
       </div>
-      <p class="close__word" aria-hidden="true">StudyMapper</p>
+      <pre class="sm-cypher sm-command" tabindex="0" role="region" aria-label="The commands"><code>git clone https://github.com/OwenC05/studymapper.git
+cd studymapper
+uv run --locked python -m studymapper demo</code></pre>
     </div>
     <div class="closing__links">
       <div class="grid">
@@ -308,7 +281,7 @@
         <div class="span-2 footer__col"><h3>Trace</h3><ul><li><a href="#trace">Sam's answer</a></li><li><a href="#statement">The query</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Study</h3><ul><li><a href="#study">Answer as Sam</a></li><li><a href="#map">The map</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Checks</h3><ul><li><a href="#made">How it was made</a></li><li><a href="#checks">The checks</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Query</h3><ul><li><a href="#query">The console</a></li><li><a href="#faq">Questions</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Query</h3><ul><li><a href="#query">The console</a></li><li><a href="#faq">Common questions</a></li></ul></div>
       </div>
       <div class="footer__legal">
         <span>&copy; 2026 OwenC05 &nbsp; <a href="https://github.com/OwenC05/studymapper/blob/main/LICENSE">MIT licence</a></span>
