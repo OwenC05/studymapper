@@ -307,6 +307,9 @@ function showLink(to) {
 
 function clear() {
   M.selected = null;
+  // the box named a concept that is no longer picked: empty it, and let the search forget what it found
+  const box = $("m-search");
+  if (box.value) { box.value = ""; box.dispatchEvent(new Event("input")); }
   M.cy.elements().removeClass("focus near far lit dep faded picked");
   remeasure();
   $("m-whole").hidden = true;
