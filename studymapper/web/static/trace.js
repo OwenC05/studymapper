@@ -447,6 +447,9 @@ function frame(animate, whole = false) {
   const cy = T.cy;
   if (!cy || cy.elements().empty()) return;
   const w = cy.width(), ht = cy.height();
+  // In a closed row the graph's box has no size, and there is nothing to fit to. When the row opens the box
+  // takes its size, the ResizeObserver in draw() hears it, and the graph is measured and fitted then.
+  if (!w || !ht) return;
   // keep clear of what sits over the graph: the time control on top, the key and the zoom buttons below
   const pane = $("t-graph").parentElement;
   const over = (sel) => {

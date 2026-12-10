@@ -299,12 +299,57 @@ a.hero__art:focus-visible { border-radius: var(--r-lg); }
 .sm-statement__line { margin: var(--s-5) 0 0; max-width: 54ch; font-size: var(--t-lead); line-height: 1.55; }
 /* how trace.cypher starts, set large enough to read from across a table */
 .sm-core { margin-top: var(--s-5); max-width: 1080px; }
-.sm-core .sm-cypher { padding: 18px 22px; font-size: clamp(12.5px, 1.25vw, 18px); background: var(--sm-fill); box-shadow: inset 0 0 0 1px var(--sm-line); }
+/* The lines take the room a screen leaves between the headline and the buttons, and scroll in it: trace.js cuts
+   them at the query's walk back, and a tuned query can move the walk down (16 lines now, 5 once). 566px is the
+   rest of the screen: the bar, the headline and its two lines, the buttons, the three figures and the edges. */
+.sm-core .sm-cypher { padding: 18px 22px; font-size: clamp(12.5px, 1.25vw, 18px); background: var(--sm-fill); box-shadow: inset 0 0 0 1px var(--sm-line);
+  max-height: max(236px, calc(100svh - 566px)); overflow-y: auto; }
 .sm-core__note { margin: 10px 0 0; font-size: var(--t-small); color: var(--muted); }
+/* under those lines: the two ways on, and beside them how much of the query the lines are */
+.sm-core__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); margin-top: var(--s-4); }
+.sm-core__acts > .btn-row, .sm-core__acts > .sm-core__note { margin: 0; }
 .sm-facts { margin: auto 0 0; padding-top: var(--s-5); padding-bottom: 6px; }   /* the stats' glyphs reach 3px under their line box */
 
 .sm-facts dt { font-size: var(--t-small); color: var(--muted); }
 .sm-facts dd { margin: var(--s-1, 4px) 0 0; font: var(--display-weight) 20px/1.3 var(--font-display); letter-spacing: -0.01em; font-variant-numeric: proportional-nums; }
+
+/* ---------------------------------------------------------------- look closer: six rows, each a section closed until asked for */
+/* A row's heading is one button the width of the page: its title on the columns a section's heading takes, its
+   one line on the lead's, and a plus at the end that turns to a minus. rows.js opens the section under it. */
+.sm-rows { border-bottom: 1px solid var(--line-strong); }
+.sm-row { border-top: 1px solid var(--line-strong); }
+.sm-row__head { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: baseline;
+  width: 100%; margin: 0; padding: 22px 0; border: 0; border-radius: 6px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.sm-row__title { grid-column: 1 / span 5; font: var(--display-weight) var(--t-h3)/1.2 var(--font-display); letter-spacing: -0.02em; }
+.sm-row__line { grid-column: 7 / span 5; font-size: var(--t-body); line-height: 1.5; }
+.sm-row__mark { grid-column: 12; justify-self: end; align-self: center; position: relative; width: 20px; height: 20px; }
+.sm-row__mark::before, .sm-row__mark::after { content: ""; position: absolute; left: 2px; right: 2px; top: 9px; height: 2px; border-radius: 1px; background: currentColor; }
+.sm-row__mark::after { transform: rotate(90deg); transition: transform 180ms var(--ease-out); }
+.sm-row__head[aria-expanded="true"] .sm-row__mark::after { transform: none; }
+.sm-row__head:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 2px; }
+.sm-row__head:active { opacity: .65; }
+@media (hover: hover) and (pointer: fine) { .sm-row__head:hover .sm-row__title { color: var(--p-accent); } }
+@media (max-width: 767px) {
+  /* the title and the mark on one line, the row's sentence under them */
+  .sm-row__head { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; padding: 18px 0; }
+  .sm-row__title { grid-column: 1; grid-row: 1; }
+  .sm-row__mark { grid-column: 2; grid-row: 1; }
+  .sm-row__line { grid-column: 1 / -1; grid-row: 2; }
+}
+/* The section in a row: what it was when it had a screen of its own, under its row's heading. Open, it fades in
+   at once and nothing moves; closed, it is not on the page for the eye, the keyboard or a screen reader. A link
+   to it stops with the row's heading on screen (96px, the heading's height; rows.js then goes to the row). */
+.sm-detail { padding: var(--s-2) 0 var(--s-7); scroll-margin-top: 96px; transition: opacity 160ms var(--ease-out); }
+@media (max-width: 767px) { .sm-detail { scroll-margin-top: 150px; } }
+@starting-style { .sm-detail { opacity: 0; } }
+.sm-detail[hidden] { display: none; }
+/* the row's title is the heading the eye reads; the section's own stays for a screen reader, which is told the
+   section by it, and its lead sits under the row's line */
+.sm-detail .sm-head { margin-bottom: var(--s-5); }
+.sm-detail .sm-head > h2 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sm-detail .sm-head > p { font-size: var(--t-body); }
+#trace > .group + .group { margin-top: var(--s-7); }
+@media (prefers-reduced-motion: reduce) { .sm-detail, .sm-row__mark::after { transition: none; } }
 
 /* the close: the commands that print the trace on the reader's own machine */
 footer.closing > .wrap { grid-template-columns: minmax(0, 1fr); }   /* or the clone address widens a 320px page */
@@ -792,24 +837,23 @@ button.sm-btn, button.sm-go { cursor: pointer; }
   main > .section:not(.hero), footer.closing { display: flex; flex-direction: column; height: auto; min-height: calc(var(--h, 1) * 100svh); }
   main > .section:not(.hero) > .wrap, footer.closing > .wrap { flex: 1 0 auto; height: auto; }
 
-  /* each live frame has a least height, and its panes scroll inside it */
-  main > .section > .wrap > .sm-frame.fill, .group > .sm-frame.fill { flex: 1 1 0; }
-  .group > .sm-frame.sm-trace.fill { min-height: 480px; grid-template-rows: minmax(0, 1fr); }
-  main > .section > .wrap > .sm-frame.sm-study.fill { min-height: 500px; grid-template-rows: minmax(0, 1fr); }
+  /* each live frame in the main flow has a least height, and its panes scroll inside it */
+  main > .section > .wrap > .sm-frame.fill { flex: 1 1 0; }
   main > .section > .wrap > .sm-frame.sm-map.fill { min-height: 500px; }
-  main > .section > .wrap > .sm-frame.sm-console.fill { min-height: 584px; grid-template-rows: minmax(0, 1fr); }
 
-  /* the trace's two screens: the frame under its heading, then the evidence and the query. As a grid of two equal
-     rows the pair took the taller one's content, 3,389px at 1024 */
-  main > #trace.section.g2 > .wrap { display: flex; flex-direction: column; row-gap: calc(var(--padt) + var(--padb) + var(--bar)); }
-  main > #trace.section.g2 > .wrap > .group { flex: none; min-height: calc(100svh - var(--padt) - var(--padb) - var(--bar)); }
+  /* In a row of "Look closer" a frame has no screen to share with a heading: it takes most of one, between a
+     least height its panes can work in and a most that a tall screen does not stretch. The console's least
+     keeps its result in view. */
+  .sm-detail .sm-frame.fill { flex: none; height: clamp(520px, calc(100svh - var(--nav) - 170px), 720px); grid-template-rows: minmax(0, 1fr); }
+  .sm-detail .sm-frame.sm-console.fill { height: clamp(584px, calc(100svh - var(--nav) - 170px), 720px); }
+
+  /* under the trace's frame: the evidence and the query side by side, each scrolling in a set height */
   #trace .sm-row2 { flex: none; }
-  #trace .sm-row2 > .sm-card { height: max(520px, calc(100svh - var(--padt) - var(--padb) - 39px)); }   /* 39px: the line over the two */
+  #trace .sm-row2 > .sm-card { height: clamp(520px, calc(100svh - var(--nav) - 140px), 720px); }
 
   /* how it was made: the store's card shows all it holds, its counts two across, and the passage scrolls in the
      height that gives (contain: size, or the passage's whole text would set the row's height) */
-  #made-body { flex: 1 0 auto; }
-  .sm-made-row { flex: 1 0 auto; min-height: 320px; grid-template-rows: auto; }
+  .sm-made-row { min-height: 420px; grid-template-rows: auto; }
   .sm-made-row > .sm-passage { contain: size; }
   .sm-made-row > #made-store { overflow: visible; padding-block: 16px; }
   .sm-store { display: block; }

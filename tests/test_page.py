@@ -9,6 +9,7 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
+from html.parser import HTMLParser
 from http.server import ThreadingHTTPServer
 
 from studymapper import cli, extract, questions, student
@@ -302,6 +303,133 @@ class ServerTest(unittest.TestCase):
                 with self.assertRaises(urllib.error.HTTPError) as caught:
                     self.get(path)
                 self.assertEqual(caught.exception.code, 404)
+
+
+class Outline(HTMLParser):
+    """The page's elements, each with its parent and the text inside it: enough to say what is in what."""
+
+    VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.open, self.nodes = [], []
+
+    def handle_starttag(self, tag, attrs):
+        node = {"tag": tag, "attrs": dict(attrs), "parent": self.open[-1] if self.open else None, "text": ""}
+        self.nodes.append(node)
+        if tag not in self.VOID:
+            self.open.append(node)
+
+    def handle_endtag(self, tag):
+        for at in range(len(self.open) - 1, -1, -1):
+            if self.open[at]["tag"] == tag:
+                del self.open[at:]
+                break
+
+    def handle_data(self, data):
+        for node in self.open:
+            node["text"] += data
+
+
+def words(node):
+    return " ".join(node["text"].split())
+
+
+def classes(node):
+    return (node["attrs"].get("class") or "").split()
+
+
+# The rows of "Look closer": the section each opens, its title and its one line.
+ROWS = [
+    ("trace", "The full trace", "Every concept it weighed, the book's words on each link, and what happens when you cut one."),
+    ("study", "Study as Sam", "Answer, read the passage, explain it back. Each answer is written to the graph."),
+    ("made", "How the map was made", "A model proposed it from two open textbooks. Code kept only links whose quote is in the text."),
+    ("checks", "How it was checked", "Models reviewed the links, and the trace ran on invented students. The limits are here."),
+    ("query", "The Cypher console", "Run the page's queries, or your own, on the store in this tab."),
+    ("faq", "Common questions", ""),
+]
+
+
+class ShortPageTest(unittest.TestCase):
+    """The page's shape: a short main flow, and everything else one click away, in a row of "Look closer"."""
+
+    @classmethod
+    def setUpClass(cls):
+        outline = Outline()
+        outline.feed(static("index.html"))
+        cls.nodes = outline.nodes
+        cls.ids = {n["attrs"]["id"]: n for n in cls.nodes if n["attrs"].get("id")}
+
+    def inside(self, node, ancestor):
+        while node is not None and node is not ancestor:
+            node = node["parent"]
+        return node is ancestor
+
+    def test_the_main_flow_is_the_hero_and_four_sections_in_order(self):
+        main = next(n for n in self.nodes if n["tag"] == "main")
+        flow = [n for n in self.nodes if n["parent"] is main]
+        self.assertEqual([n["tag"] for n in flow], ["section"] * 5)
+        self.assertIn("hero", classes(flow[0]))
+        self.assertEqual([n["attrs"].get("id") for n in flow[1:]], ["you", "map", "statement", "closer"])
+        said = {
+            "you": "Find your own gap Pick a topic and answer a few questions. A Cypher query chooses each one to "
+                   "halve what is left, the way git bisect does.",
+            "map": "Every arrow means needs, and carries the textbook's own words. Pick a concept.",
+            "statement": "The trace is one Cypher query",
+            "closer": "Look closer Everything behind the demo, one click each.",
+        }
+        for section, sentence in said.items():
+            self.assertIn(sentence, words(self.ids[section]), section)
+        # the two ways on from the query: the console, and the whole of it in the trace's row
+        ways = [(n["tag"], words(n), n["attrs"].get("href")) for n in self.nodes
+                if self.inside(n, self.ids["statement"]) and "btn" in classes(n)]
+        self.assertEqual(ways, [("button", "Open it in the console", None), ("a", "Read all of it", "#t-query")])
+
+    def test_the_other_six_sections_are_closed_rows_of_look_closer(self):
+        rows = [n for n in self.nodes if "sm-row" in classes(n)]
+        self.assertEqual(len(rows), len(ROWS))
+        for row, (section_id, title, line) in zip(rows, ROWS):
+            with self.subTest(row=section_id):
+                self.assertTrue(self.inside(row, self.ids["closer"]))
+                head, section = [n for n in self.nodes if n["parent"] is row]
+                # a button, so that Enter and Space open it, which says what it opens and that it is closed
+                self.assertEqual((head["tag"], head["attrs"].get("type"), head["attrs"]["aria-controls"],
+                                  head["attrs"]["aria-expanded"]), ("button", "button", section_id, "false"))
+                self.assertEqual(words(head), f"{title} {line}".strip())
+                # the section as it was, under its old id, and not on the page until its row is opened
+                self.assertEqual((section["tag"], section["attrs"]["id"]), ("section", section_id))
+                self.assertIn("hidden", section["attrs"])
+                self.assertIn(section["attrs"]["aria-labelledby"], self.ids)
+
+    def test_the_bar_and_the_footer_point_at_the_new_places(self):
+        bar = [(words(n), n["attrs"]["href"]) for n in self.nodes if n["tag"] == "a" and "nav__link" in classes(n)]
+        self.assertEqual(bar, [("Try it", "#you"), ("Map", "#map"), ("The query", "#statement"), ("Look closer", "#closer")])
+        columns = [n for n in self.nodes if "footer__col" in classes(n)]
+        links = [[(words(a), a["attrs"]["href"]) for a in self.nodes if a["tag"] == "a" and self.inside(a, column)]
+                 for column in columns]
+        self.assertLessEqual(len(columns), 4)
+        self.assertTrue(all(len(column) == 2 for column in links), links)
+        footer = dict(pair for column in links for pair in column)
+        self.assertEqual(footer["Find your own gap"], "#you")
+        # a footer link to a row is called what the row is called
+        titles = {f"#{section_id}": title for section_id, title, _ in ROWS}
+        for said, href in footer.items():
+            if href in titles:
+                self.assertEqual(said, titles[href])
+
+    def test_every_link_within_the_page_names_something_on_it(self):
+        # in the page and in what its scripts draw: a link into a row opens the row, so its id has to be there
+        for path in sorted([*STATIC_DIR.glob("*.html"), *STATIC_DIR.glob("*.js")]):
+            for target in re.findall(r'href="#([A-Za-z][\w-]*)"', path.read_text(encoding="utf-8")):
+                with self.subTest(file=path.name, link=target):
+                    self.assertIn(target, self.ids)
+
+    def test_the_rows_say_who_made_and_checked_the_map(self):
+        page = " ".join(static("index.html").split())
+        self.assertIn("A model proposed", words(self.ids["made"]))
+        self.assertIn("Claude models", words(self.ids["checks"]))
+        for hype in ("leverage", "seamless", "robust"):
+            self.assertNotIn(hype, page.lower())
 
 
 if __name__ == "__main__":

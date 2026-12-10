@@ -55,17 +55,18 @@
      deal: hero collage, nav plain words, close with the commands, footer footer-columns, rhythm surface-pairs,
      buttons pill, mark stack, grounds sky (the hero's lit frame); no effect: the page already runs Relate and two graphs
      moments: liquid-type (#statement, its headline)
-     Every panel inside a .app frame is live: Relate runs in this tab, and each panel is a named query. -->
+     Every panel inside a .app frame is live: Relate runs in this tab, and each panel is a named query.
+     The main flow is short: the hero, #you, #map, #statement. Everything else is a row of #closer, closed until
+     it is asked for (rows.js), with its old id, so every address that worked before still lands. -->
 <header class="nav">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">Skip to content</a>
     <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>StudyMapper</a>
     <nav class="nav__links" aria-label="Main">
-      <div class="nav__item"><a class="nav__link" href="#trace">Trace</a></div>
-      <div class="nav__item"><a class="nav__link" href="#study">Study</a></div>
+      <div class="nav__item"><a class="nav__link" href="#you">Try it</a></div>
       <div class="nav__item"><a class="nav__link" href="#map">Map</a></div>
-      <div class="nav__item"><a class="nav__link" href="#checks">Checks</a></div>
-      <div class="nav__item"><a class="nav__link" href="#query">Query</a></div>
+      <div class="nav__item"><a class="nav__link" href="#statement">The query</a></div>
+      <div class="nav__item"><a class="nav__link" href="#closer">Look closer</a></div>
     </nav>
     <div class="nav__actions">
       <a class="btn btn--primary" href="https://github.com/OwenC05/studymapper">Get the code</a>
@@ -101,93 +102,11 @@
     </div></div>
   </section>
 
-  <section class="section g2" id="trace" aria-labelledby="trace-h">
-    <div class="wrap">
-      <div class="group">
-        <div class="grid sm-head">
-          <h2 id="trace-h" class="span-5">Sam's wrong answer, traced back</h2>
-          <p class="span-6 start-7">The trace starts at the concept the question tests, walks back along the prerequisite links in use, up to four, and weighs Sam's answers on every concept it reaches, and on what builds on each. Pick a concept to see the chain to it. <a class="link" href="#t-query">Read the query</a></p>
-        </div>
-        <div class="ui app sm-frame sm-trace fill">
-          <div class="app__pane sm-pane sm-pane--side" role="region" tabindex="0" aria-label="Sam's answer and the trace's verdict">
-            <div id="t-question" class="sm-question"><p class="sm-wait">Starting Relate in this tab…</p></div>
-            <div id="t-verdict" class="sm-verdict" aria-live="polite" tabindex="-1"></div>
-            <div id="t-candidates" class="sm-cands"></div>
-          </div>
-          <div class="app__pane sm-pane sm-pane--graph">
-            <div id="t-graph" class="sm-graph" role="img" aria-label="The trace drawn as a tree, from the question's concept on the left to what it needs on the right. The verdict gives the chain in words; the list gives every concept."></div>
-            <div class="sm-overlay-top">
-              <div id="t-controls" class="sm-controls"></div>
-              <p id="t-cuts" class="sm-cuts" aria-live="polite"></p>
-              <p id="t-picked" class="sm-picked"></p>
-            </div>
-            <!-- a link picked in the graph: trace.js fills it from the row the trace returned -->
-            <div id="t-link" class="sm-linkcard" role="group" aria-label="The link you picked" hidden></div>
-            <!-- the key: always open beside the graph; on a phone trace.js folds it under its word, to leave the graph room -->
-            <details class="sm-key" id="t-key" open>
-            <summary>Key</summary>
-            <ul class="sm-legend" aria-label="Key">
-              <li><i class="k k--start"></i>The question's concept</li>
-              <li><i class="k k--top"></i>The likely gap</li>
-              <li><i class="k k--suspect"></i>? Suspected</li>
-              <li><i class="k k--unclear"></i>Unclear</li>
-              <li><i class="k k--untested"></i>No answers yet</li>
-              <li><i class="k k--cleared"></i>✓ Ruled out</li>
-              <li><i class="k k--arrow"></i><span class="sr-only">An arrow from one concept to another: the first </span>needs<span class="sr-only"> the second</span></li>
-              <li><i class="k k--lit"></i>The chain to the picked one</li>
-            </ul>
-            </details>
-          </div>
-        </div>
-      </div>
-      <div class="group">
-        <p class="sm-row2-lead">Why the picked concept: each link to it in the book's words, Sam's answers about it, and the query that found it.</p>
-        <div class="grid sm-row2">
-          <article class="span-7 sm-card sm-card--scroll" id="t-evidence" tabindex="0" aria-label="The evidence for the picked concept"></article>
-          <article class="span-5 sm-card sm-card--code" id="t-query" tabindex="-1"></article>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section sm-statement" id="statement" aria-labelledby="statement-h">
-    <div class="wrap">
-      <div class="sm-statement__host" data-moment="liquid-type" data-moment-opts='{"strength": 0.8}'>
-        <h2 id="statement-h" class="mo-lt__type">The trace is one Cypher query</h2>
-        <p class="sm-statement__line" id="engine" role="status" aria-live="polite">No model runs in it. Relate is starting in this tab.</p>
-      </div>
-      <!-- how the query starts, cut from queries/trace.cypher by trace.js once the trace has run -->
-      <div class="sm-core" id="st-figure" hidden>
-        <pre class="sm-cypher sm-cypher--wrap" id="st-core" tabindex="0" role="group" aria-label="The start of trace.cypher"></pre>
-        <p class="sm-core__note"><span id="st-lines"></span> <a class="sm-link" href="#t-query">Read all of it</a></p>
-      </div>
-      <dl class="grid sm-facts">
-        <div class="span-4"><dt>Relate, compiled to WebAssembly</dt><dd id="f-relate">1.5.0</dd></div>
-        <div class="span-4"><dt>Concepts this trace reached</dt><dd id="f-steps">…</dd></div>
-        <div class="span-4"><dt>The trace, timed in this tab</dt><dd id="f-ms">…</dd></div>
-      </dl>
-    </div>
-  </section>
-
-  <section class="section" id="study" aria-labelledby="study-h">
-    <div class="wrap">
-      <div class="grid sm-head">
-        <h2 id="study-h" class="span-5">Answer as Sam, then trace again</h2>
-        <p class="span-6 start-7">Start with the trace's first suspect. Answer a question on it, read the passage that introduces it, explain it back and answer again. On the published page your answers and your explanation are written into this tab's store, and the queries read the answers back.</p>
-      </div>
-      <div class="ui app sm-frame sm-study fill">
-        <ol class="app__pane sm-pane sm-steps" id="s-steps" aria-label="Steps"></ol>
-        <div class="app__pane sm-pane sm-stage" id="s-stage" tabindex="-1"><p class="sm-wait">Starting Relate in this tab…</p></div>
-      </div>
-      <p class="sm-hint sm-kept" id="s-kept" hidden></p>
-    </div>
-  </section>
-
   <section class="section" id="you" aria-labelledby="you-h">
     <div class="wrap">
       <div class="grid sm-head">
         <h2 id="you-h" class="span-5">Find your own gap</h2>
-        <p class="span-6 start-7">Pick a topic you find hard and answer a few questions as yourself. One Cypher query picks each question from the prerequisite links, to split what is left as evenly as it can, the way <code>git bisect</code> finds a bad commit.</p>
+        <p class="span-6 start-7">Pick a topic and answer a few questions. A Cypher query chooses each one to halve what is left, the way <code>git bisect</code> does.</p>
       </div>
       <div class="ui app sm-frame sm-find fill">
         <div class="app__pane sm-pane sm-stage" id="y-stage" tabindex="-1"><p class="sm-wait">Starting Relate in this tab…</p></div>
@@ -200,7 +119,7 @@
     <div class="wrap">
       <div class="grid sm-head">
         <h2 id="map-h" class="span-5">The course map: <span id="m-count">117</span> concepts</h2>
-        <p class="span-6 start-7">Each column is a module, in course order. An arrow points from a concept to one it needs, and every link keeps the book's words for it. Pick a concept to light up what it rests on.</p>
+        <p class="span-6 start-7">Every arrow means needs, and carries the textbook's own words. Pick a concept.</p>
       </div>
       <div class="ui app sm-frame sm-map fill">
         <div class="sm-toolbar">
@@ -223,78 +142,199 @@
     </div>
   </section>
 
-  <section class="section ground-surface" id="made" aria-labelledby="made-h">
+  <section class="section sm-statement" id="statement" aria-labelledby="statement-h">
     <div class="wrap">
-      <div class="grid sm-head">
-        <h2 id="made-h" class="span-5">How the map was made</h2>
-        <p class="span-6 start-7">A model proposed the concepts and links. Code kept each one only when its quote is in the passage, word for word, and Relate's rules refuse a link stored without its quote.</p>
+      <div class="sm-statement__host" data-moment="liquid-type" data-moment-opts='{"strength": 0.8}'>
+        <h2 id="statement-h" class="mo-lt__type">The trace is one Cypher query</h2>
+        <p class="sm-statement__line" id="engine" role="status" aria-live="polite">No model runs in it. Relate is starting in this tab.</p>
       </div>
-      <div id="made-body">
-        <ol class="steps grid sm-made-steps">
-          <li class="span-3"><span class="sm-fig" data-count="passages">73</span><b>Passages</b><span>Two open textbooks, split by section, each passage linked to its page</span></li>
-          <li class="span-3"><span class="sm-fig" data-count="concepts">117</span><b>Concepts</b><span>Named by Claude, kept when the words that introduce them are in the passage</span></li>
-          <li class="span-3"><span class="sm-fig" data-count="activeLinks">366</span><b>Prerequisite links</b><span>Each with a quote from the book; <span data-count="rejectedLinks">7</span> more judged wrong and not followed</span></li>
-          <li class="span-3"><span class="sm-fig" data-label="Question">351</span><b>Questions</b><span>Each wrong option tied to a misunderstanding of one concept</span></li>
-        </ol>
-        <div class="grid sm-made-row">
-          <article class="span-8 sm-card sm-passage" id="made-passage"><p class="sm-wait">Starting Relate in this tab…</p></article>
-          <article class="span-4 sm-card" id="made-store"><p class="sm-wait">Starting Relate in this tab…</p></article>
+      <!-- how the query starts, cut from queries/trace.cypher by trace.js once the trace has run -->
+      <div class="sm-core" id="st-figure" hidden>
+        <pre class="sm-cypher sm-cypher--wrap" id="st-core" tabindex="0" role="group" aria-label="The start of trace.cypher"></pre>
+        <div class="sm-core__acts">
+          <div class="btn-row"><button type="button" class="btn btn--primary" id="st-open">Open it in the console</button><a class="btn btn--secondary" href="#t-query">Read all of it</a></div>
+          <p class="sm-core__note" id="st-lines"></p>
         </div>
       </div>
+      <dl class="grid sm-facts">
+        <div class="span-4"><dt>Relate, compiled to WebAssembly</dt><dd id="f-relate">1.5.0</dd></div>
+        <div class="span-4"><dt>Concepts this trace reached</dt><dd id="f-steps">…</dd></div>
+        <div class="span-4"><dt>The trace, timed in this tab</dt><dd id="f-ms">…</dd></div>
+      </dl>
     </div>
   </section>
 
-  <section class="section ground-surface" id="checks" aria-labelledby="checks-h">
+  <section class="section ground-surface sm-closer" id="closer" aria-labelledby="closer-h">
     <div class="wrap">
       <div class="grid sm-head">
-        <h2 id="checks-h" class="span-5">How the links and the trace were checked</h2>
-        <p class="span-6 start-7">Three Claude models reviewed random samples of the links against the passages. The trace was then run on 53 invented students.</p>
+        <h2 id="closer-h" class="span-5">Look closer</h2>
+        <p class="span-6 start-7">Everything behind the demo, one click each.</p>
       </div>
-      <div class="grid sm-checks">
-        <article class="span-5 sm-card" id="checks-links"><p class="sm-wait">Reading the reviews…</p></article>
-        <article class="span-7 sm-card" id="checks-bench"><p class="sm-wait">Reading the benchmark…</p></article>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="query" aria-labelledby="query-h">
-    <div class="wrap">
-      <div class="grid sm-head">
-        <h2 id="query-h" class="span-5">Ask the store in Cypher</h2>
-        <p class="span-6 start-7">The page's own queries, and any you write, run on the same store in this tab. A coding agent can ask the committed store too, through Relate's own MCP server, opened read-only. <a class="link" href="https://github.com/OwenC05/studymapper#ask-it-from-a-coding-agent-mcp">Set up the MCP server</a></p>
-      </div>
-      <div class="ui app sm-frame sm-console fill">
-        <div class="app__pane sm-pane sm-examples" id="c-examples"></div>
-        <div class="app__pane sm-pane sm-editor">
-          <div class="sm-field-head">
-            <label class="sm-field-label" for="c-cypher">Cypher</label>
-            <details id="c-about" class="sm-about" hidden><summary>What this query does</summary><p></p></details>
-          </div>
-          <textarea id="c-cypher" class="sm-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7" wrap="off"></textarea>
-          <label class="sm-field-label" for="c-params">Parameters, as JSON</label>
-          <textarea id="c-params" class="sm-code sm-code--params" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2">{}</textarea>
-          <p class="sm-runline"><button type="button" class="sm-btn" id="c-run">Run the query</button> <button type="button" class="sm-btn sm-btn--quiet" id="c-copy">Copy the query</button> <span class="sm-hint">or Ctrl+Enter (⌘ Enter on a Mac)</span> <span id="c-note" class="sm-hint"></span></p>
-          <div id="c-result" class="sm-result" role="region" tabindex="0" aria-label="The query's result"></div>
+      <!-- each row holds one of the page's detail sections, closed until it is asked for: a press on the row, or a
+           link or an address that points at the section or inside it (rows.js). A closed section is only hidden -->
+      <div class="sm-rows">
+        <div class="sm-row">
+          <button type="button" class="sm-row__head" aria-expanded="false" aria-controls="trace" aria-labelledby="row-trace" aria-describedby="row-trace-line">
+            <span class="sm-row__title" id="row-trace">The full trace</span>
+            <span class="sm-row__line" id="row-trace-line">Every concept it weighed, the book's words on each link, and what happens when you cut one.</span>
+            <span class="sm-row__mark" aria-hidden="true"></span>
+          </button>
+          <section class="sm-detail" id="trace" aria-labelledby="trace-h" hidden>
+            <div class="group">
+              <div class="grid sm-head">
+                <h2 id="trace-h" class="span-5">Sam's wrong answer, traced back</h2>
+                <p class="span-6 start-7">The trace starts at the concept the question tests, walks back along the prerequisite links in use, up to four, and weighs Sam's answers on every concept it reaches, and on what builds on each. Pick a concept to see the chain to it. <a class="link" href="#t-query">Read the query</a></p>
+              </div>
+              <div class="ui app sm-frame sm-trace fill">
+                <div class="app__pane sm-pane sm-pane--side" role="region" tabindex="0" aria-label="Sam's answer and the trace's verdict">
+                  <div id="t-question" class="sm-question"><p class="sm-wait">Starting Relate in this tab…</p></div>
+                  <div id="t-verdict" class="sm-verdict" aria-live="polite" tabindex="-1"></div>
+                  <div id="t-candidates" class="sm-cands"></div>
+                </div>
+                <div class="app__pane sm-pane sm-pane--graph">
+                  <div id="t-graph" class="sm-graph" role="img" aria-label="The trace drawn as a tree, from the question's concept on the left to what it needs on the right. The verdict gives the chain in words; the list gives every concept."></div>
+                  <div class="sm-overlay-top">
+                    <div id="t-controls" class="sm-controls"></div>
+                    <p id="t-cuts" class="sm-cuts" aria-live="polite"></p>
+                    <p id="t-picked" class="sm-picked"></p>
+                  </div>
+                  <!-- a link picked in the graph: trace.js fills it from the row the trace returned -->
+                  <div id="t-link" class="sm-linkcard" role="group" aria-label="The link you picked" hidden></div>
+                  <!-- the key: always open beside the graph; on a phone trace.js folds it under its word, to leave the graph room -->
+                  <details class="sm-key" id="t-key" open>
+                  <summary>Key</summary>
+                  <ul class="sm-legend" aria-label="Key">
+                    <li><i class="k k--start"></i>The question's concept</li>
+                    <li><i class="k k--top"></i>The likely gap</li>
+                    <li><i class="k k--suspect"></i>? Suspected</li>
+                    <li><i class="k k--unclear"></i>Unclear</li>
+                    <li><i class="k k--untested"></i>No answers yet</li>
+                    <li><i class="k k--cleared"></i>✓ Ruled out</li>
+                    <li><i class="k k--arrow"></i><span class="sr-only">An arrow from one concept to another: the first </span>needs<span class="sr-only"> the second</span></li>
+                    <li><i class="k k--lit"></i>The chain to the picked one</li>
+                  </ul>
+                  </details>
+                </div>
+              </div>
+            </div>
+            <div class="group">
+              <p class="sm-row2-lead">Why the picked concept: each link to it in the book's words, Sam's answers about it, and the query that found it.</p>
+              <div class="grid sm-row2">
+                <article class="span-7 sm-card sm-card--scroll" id="t-evidence" tabindex="0" aria-label="The evidence for the picked concept"></article>
+                <article class="span-5 sm-card sm-card--code" id="t-query" tabindex="-1"></article>
+              </div>
+            </div>
+          </section>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="faq" aria-labelledby="faq-h">
-    <div class="wrap">
-      <div class="grid">
-        <div class="span-5 stack-4">
-          <h2 id="faq-h">Common questions</h2>
-          <p class="muted">What you might ask before trusting it, answered from the repository.</p>
-          <a class="link" href="https://github.com/OwenC05/studymapper/issues">Ask on GitHub</a>
+        <div class="sm-row">
+          <button type="button" class="sm-row__head" aria-expanded="false" aria-controls="study" aria-labelledby="row-study" aria-describedby="row-study-line">
+            <span class="sm-row__title" id="row-study">Study as Sam</span>
+            <span class="sm-row__line" id="row-study-line">Answer, read the passage, explain it back. Each answer is written to the graph.</span>
+            <span class="sm-row__mark" aria-hidden="true"></span>
+          </button>
+          <section class="sm-detail" id="study" aria-labelledby="study-h" hidden>
+            <div class="grid sm-head">
+              <h2 id="study-h" class="span-5">Answer as Sam, then trace again</h2>
+              <p class="span-6 start-7">Start with the trace's first suspect. Answer a question on it, read the passage that introduces it, explain it back and answer again. On the published page your answers and your explanation are written into this tab's store, and the queries read the answers back.</p>
+            </div>
+            <div class="ui app sm-frame sm-study fill">
+              <ol class="app__pane sm-pane sm-steps" id="s-steps" aria-label="Steps"></ol>
+              <div class="app__pane sm-pane sm-stage" id="s-stage" tabindex="-1"><p class="sm-wait">Starting Relate in this tab…</p></div>
+            </div>
+            <p class="sm-hint sm-kept" id="s-kept" hidden></p>
+          </section>
         </div>
-        <div class="faq span-6 start-7">
-          <div class="faq__item"><h3>Is Sam a real student?</h3><p>No. A seeded script answers as a student who never understood the heap property: right 25% of the time on it, 88% on most other concepts.</p></div>
-          <div class="faq__item"><h3>Who checked the links?</h3><p>Three Claude models, on random samples. No person has checked them yet, and a Claude model also proposed them.</p></div>
-          <div class="faq__item"><h3>What runs in this tab?</h3><p>Relate 1.5.0, compiled to WebAssembly, on a copy of the store the repository holds. No server answers any query.</p></div>
-          <div class="faq__item"><h3>Does it work for real students?</h3><p>Not shown yet. Real gaps are rarely one concept, and real answers are noisier than Sam's.</p></div>
-          <div class="faq__item"><h3>Can I use it on my own course?</h3><p>Not yet. Only the example course has questions: no command writes them for new material.</p></div>
-          <div class="faq__item"><h3>Can I run it without an API key?</h3><p>Yes. The commands are at the foot of this page: <code>demo</code> prints the same trace, with no API key or account.</p></div>
+        <div class="sm-row">
+          <button type="button" class="sm-row__head" aria-expanded="false" aria-controls="made" aria-labelledby="row-made" aria-describedby="row-made-line">
+            <span class="sm-row__title" id="row-made">How the map was made</span>
+            <span class="sm-row__line" id="row-made-line">A model proposed it from two open textbooks. Code kept only links whose quote is in the text.</span>
+            <span class="sm-row__mark" aria-hidden="true"></span>
+          </button>
+          <section class="sm-detail" id="made" aria-labelledby="made-h" hidden>
+            <div class="grid sm-head">
+              <h2 id="made-h" class="span-5">How the map was made</h2>
+              <p class="span-6 start-7">A model proposed the concepts and links. Code kept each one only when its quote is in the passage, word for word, and Relate's rules refuse a link stored without its quote.</p>
+            </div>
+            <div id="made-body">
+              <ol class="steps grid sm-made-steps">
+                <li class="span-3"><span class="sm-fig" data-count="passages">73</span><b>Passages</b><span>Two open textbooks, split by section, each passage linked to its page</span></li>
+                <li class="span-3"><span class="sm-fig" data-count="concepts">117</span><b>Concepts</b><span>Named by Claude, kept when the words that introduce them are in the passage</span></li>
+                <li class="span-3"><span class="sm-fig" data-count="activeLinks">366</span><b>Prerequisite links</b><span>Each with a quote from the book; <span data-count="rejectedLinks">7</span> more judged wrong and not followed</span></li>
+                <li class="span-3"><span class="sm-fig" data-label="Question">351</span><b>Questions</b><span>Each wrong option tied to a misunderstanding of one concept</span></li>
+              </ol>
+              <div class="grid sm-made-row">
+                <article class="span-8 sm-card sm-passage" id="made-passage"><p class="sm-wait">Starting Relate in this tab…</p></article>
+                <article class="span-4 sm-card" id="made-store"><p class="sm-wait">Starting Relate in this tab…</p></article>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="sm-row">
+          <button type="button" class="sm-row__head" aria-expanded="false" aria-controls="checks" aria-labelledby="row-checks" aria-describedby="row-checks-line">
+            <span class="sm-row__title" id="row-checks">How it was checked</span>
+            <span class="sm-row__line" id="row-checks-line">Models reviewed the links, and the trace ran on invented students. The limits are here.</span>
+            <span class="sm-row__mark" aria-hidden="true"></span>
+          </button>
+          <section class="sm-detail" id="checks" aria-labelledby="checks-h" hidden>
+            <div class="grid sm-head">
+              <h2 id="checks-h" class="span-5">How the links and the trace were checked</h2>
+              <p class="span-6 start-7">Three Claude models reviewed random samples of the links against the passages. The trace was then run on 53 invented students.</p>
+            </div>
+            <div class="grid sm-checks">
+              <article class="span-5 sm-card" id="checks-links"><p class="sm-wait">Reading the reviews…</p></article>
+              <article class="span-7 sm-card" id="checks-bench"><p class="sm-wait">Reading the benchmark…</p></article>
+            </div>
+          </section>
+        </div>
+        <div class="sm-row">
+          <button type="button" class="sm-row__head" aria-expanded="false" aria-controls="query" aria-labelledby="row-query" aria-describedby="row-query-line">
+            <span class="sm-row__title" id="row-query">The Cypher console</span>
+            <span class="sm-row__line" id="row-query-line">Run the page's queries, or your own, on the store in this tab.</span>
+            <span class="sm-row__mark" aria-hidden="true"></span>
+          </button>
+          <section class="sm-detail" id="query" aria-labelledby="query-h" hidden>
+            <div class="grid sm-head">
+              <h2 id="query-h" class="span-5">Ask the store in Cypher</h2>
+              <p class="span-6 start-7">The page's own queries, and any you write, run on the same store in this tab. A coding agent can ask the committed store too, through Relate's own MCP server, opened read-only. <a class="link" href="https://github.com/OwenC05/studymapper#ask-it-from-a-coding-agent-mcp">Set up the MCP server</a></p>
+            </div>
+            <div class="ui app sm-frame sm-console fill">
+              <div class="app__pane sm-pane sm-examples" id="c-examples"></div>
+              <div class="app__pane sm-pane sm-editor">
+                <div class="sm-field-head">
+                  <label class="sm-field-label" for="c-cypher">Cypher</label>
+                  <details id="c-about" class="sm-about" hidden><summary>What this query does</summary><p></p></details>
+                </div>
+                <textarea id="c-cypher" class="sm-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7" wrap="off"></textarea>
+                <label class="sm-field-label" for="c-params">Parameters, as JSON</label>
+                <textarea id="c-params" class="sm-code sm-code--params" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2">{}</textarea>
+                <p class="sm-runline"><button type="button" class="sm-btn" id="c-run">Run the query</button> <button type="button" class="sm-btn sm-btn--quiet" id="c-copy">Copy the query</button> <span class="sm-hint">or Ctrl+Enter (⌘ Enter on a Mac)</span> <span id="c-note" class="sm-hint"></span></p>
+                <div id="c-result" class="sm-result" role="region" tabindex="0" aria-label="The query's result"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="sm-row">
+          <button type="button" class="sm-row__head" aria-expanded="false" aria-controls="faq" aria-labelledby="row-faq">
+            <span class="sm-row__title" id="row-faq">Common questions</span>
+            <span class="sm-row__mark" aria-hidden="true"></span>
+          </button>
+          <section class="sm-detail" id="faq" aria-labelledby="faq-h" hidden>
+            <div class="grid">
+              <div class="span-5 stack-4">
+                <h2 id="faq-h" class="sr-only">Common questions</h2>
+                <p class="muted">What you might ask before trusting it, answered from the repository.</p>
+                <a class="link" href="https://github.com/OwenC05/studymapper/issues">Ask on GitHub</a>
+              </div>
+              <div class="faq span-6 start-7">
+                <div class="faq__item"><h3>Is Sam a real student?</h3><p>No. A seeded script answers as a student who never understood the heap property: right 25% of the time on it, 88% on most other concepts.</p></div>
+                <div class="faq__item"><h3>Who checked the links?</h3><p>Three Claude models, on random samples. No person has checked them yet, and a Claude model also proposed them.</p></div>
+                <div class="faq__item"><h3>What runs in this tab?</h3><p>Relate 1.5.0, compiled to WebAssembly, on a copy of the store the repository holds. No server answers any query.</p></div>
+                <div class="faq__item"><h3>Does it work for real students?</h3><p>Not shown yet. Real gaps are rarely one concept, and real answers are noisier than Sam's.</p></div>
+                <div class="faq__item"><h3>Can I use it on my own course?</h3><p>Not yet. Only the example course has questions: no command writes them for new material.</p></div>
+                <div class="faq__item"><h3>Can I run it without an API key?</h3><p>Yes. The commands are at the foot of this page: <code>demo</code> prints the same trace, with no API key or account.</p></div>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
     </div>
@@ -318,10 +358,10 @@ uv run --locked python -m studymapper demo</code></pre>
           <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>StudyMapper</a>
           <p class="footer__lede">A course mapped into Relate, traced in Cypher.</p>
         </div>
-        <div class="span-2 footer__col"><h3>Trace</h3><ul><li><a href="#trace">Sam's answer</a></li><li><a href="#statement">The query</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Study</h3><ul><li><a href="#study">Answer as Sam</a></li><li><a href="#map">The map</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Checks</h3><ul><li><a href="#made">How it was made</a></li><li><a href="#checks">The checks</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Query</h3><ul><li><a href="#query">The console</a></li><li><a href="#faq">Common questions</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Try it</h3><ul><li><a href="#you">Find your own gap</a></li><li><a href="#map">The course map</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Trace</h3><ul><li><a href="#trace">The full trace</a></li><li><a href="#study">Study as Sam</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Method</h3><ul><li><a href="#made">How the map was made</a></li><li><a href="#checks">How it was checked</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Query</h3><ul><li><a href="#query">The Cypher console</a></li><li><a href="#faq">Common questions</a></li></ul></div>
       </div>
       <div class="footer__legal">
         <span>&copy; 2026 OwenC05 &nbsp; <a href="https://github.com/OwenC05/studymapper/blob/main/LICENSE">MIT licence</a></span>

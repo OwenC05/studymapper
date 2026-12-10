@@ -1,6 +1,9 @@
 // The page: start Relate, load what every section needs, then start each section as it comes near the
-// screen (or as its address is opened), so the first screen is not kept waiting by the last.
+// screen (or as its address is opened), so the first screen is not kept waiting by the last. A section in a
+// row of "Look closer" starts when its row first opens (rows.js); the trace starts at once, because the
+// hero and the screen that shows its query read its result.
 import { app, fetchJSON, run, put, h, $, msText } from "./util.js";
+import { openRow, whenOpened, isRow, landed } from "./rows.js";
 import { startEngine, CopyError } from "./engine.js";
 import * as trace from "./trace.js";
 import * as study from "./study.js";
@@ -21,7 +24,8 @@ function ensure(name) {
   if (!section || started.has(name)) return started.get(name);
   if (!ready && !NEEDS_NO_ENGINE.has(name)) return null;
   $(`${name}-wait`)?.remove();   // the line the map or the console was given below
-  const p = section.start().catch((error) => failed(name, error));
+  // landed(): an address that opened this section's row goes to its place again, now that the section is drawn
+  const p = section.start().catch((error) => failed(name, error)).then(() => landed(name));
   started.set(name, p);
   return p;
 }
@@ -161,25 +165,37 @@ function baseline(rows) {
   app.asOf = app.sessions[app.sessions.length - 1].end;
 }
 
+// A section in the main flow starts as it nears the screen, or as its address is opened. One in a row is
+// never near the screen while its row is closed: it starts when the row opens, and the rows already open
+// (an address opened one as the page loaded) start now.
 function watch() {
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) if (e.isIntersecting) { ensure(e.target.id); io.unobserve(e.target); }
   }, { rootMargin: "0px 0px 60% 0px" });
-  for (const id of Object.keys(SECTIONS)) if ($(id)) io.observe($(id));
-  const fromHash = () => ensure(location.hash.slice(1));
+  for (const id of Object.keys(SECTIONS)) if ($(id) && !isRow(id)) io.observe($(id));
+  const fromHash = () => { const id = location.hash.slice(1); if (!isRow(id)) ensure(id); };
   window.addEventListener("hashchange", fromHash);
   fromHash();
+  whenOpened(ensure);   // again: this time the rows already open are started
 }
 
-// openInConsole() in util.js: the console loads the query, then comes into view.
-window.addEventListener("studymapper:open", async () => {
-  if (started.has("query")) consoleView.shown(); else await ensure("query");
-  $("query").scrollIntoView({ behavior: "auto", block: "start" });   // thousands of pixels: jump, do not glide
+// openInConsole() in util.js: the console's row opens and comes into view (thousands of pixels: a jump, not a
+// glide), and the console loads the query: as it starts, or, if it has started, now.
+window.addEventListener("studymapper:open", () => {
+  const begun = started.has("query");
+  openRow("query");
+  if (begun) consoleView.shown();
   history.replaceState(null, "", "#query");
 });
 
+// "Open it in the console", under the query's first lines: the trace's own button does it, with the parameters
+// the trace last ran with. The button is on the page once the trace has drawn, which is when this one shows.
+$("st-open").addEventListener("click", () => $("t-open")?.click());
+
 async function main() {
-  ensure("checks");
+  // A row can be opened before Relate is ready. The checks read data/ only and draw at once; the others wait
+  // (ensure() starts nothing that needs Relate until it is ready) and start from watch().
+  whenOpened(ensure);
   try {
     app.engine = await startEngine(say);
     say("Reading the course and Sam's answers from the store…");

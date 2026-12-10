@@ -13,6 +13,10 @@
 // runs a slow query; a site folder's page must catch a fault put into Relate; and an answer given in the study
 // section must be written into the tab's store, read back by the page's own query, and still be there after a
 // reload until it is forgotten. Exits 1 on any difference, page error or timeout.
+//
+// The page's main flow is short: the hero, #you, #map, #statement and #closer. The other six sections are rows of
+// #closer, closed until asked for. A panel in a row is driven the way a visitor reaches it: by a click on its
+// row (openRow below) or by its address, never by a script that unhides it.
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -80,6 +84,25 @@ const TARGETS = {
   msedge: ["Edge (installed)", () => pw.chromium, { channel: "msedge" }],
 };
 const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query", "#c-result table"]];
+// The main flow's sections in order (the hero has no id), and the rows of "Look closer" in theirs.
+const FLOW = ["hero", "you", "map", "statement", "closer"];
+const ROWS = ["trace", "study", "made", "checks", "query", "faq"];
+const rowHead = (id) => `.sm-row__head[aria-controls="${id}"]`;
+// Open a row as a visitor does, with a click on its heading; one already open is left as it is.
+const openRow = async (p, id) => {
+  if ((await p.getAttribute(rowHead(id), "aria-expanded")) !== "true") await p.click(rowHead(id));
+  await p.waitForSelector(`#${id}`, { state: "visible", timeout: 30000 });
+};
+// Which rows are open, and what the address says.
+const rowsOpen = (p) => p.evaluate((ids) => ids.filter((id) => {
+  const section = document.getElementById(id), head = document.querySelector(`.sm-row__head[aria-controls="${id}"]`);
+  return !section.hidden && section.getClientRects().length > 0 && head.getAttribute("aria-expanded") === "true";
+}), ROWS);
+// Is the thing a selector names at the top of the screen, under the bar: where an address or a link lands?
+const landedOn = (p, selector) => p.waitForFunction((s) => {
+  const top = document.querySelector(s).getBoundingClientRect().top;
+  return top >= 0 && top < innerHeight / 2;
+}, selector, { timeout: 15000 }).then(() => true, () => false);
 
 (async () => {
   let failed = false, fails = 0;
@@ -161,10 +184,66 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
       }
       console.log(`    ${same} of ${names.length} page queries give the same rows as Python`);
 
-      await page.waitForSelector("#t-verdict .verdict-name", { timeout: 30000 });
+      // The trace runs as the page loads, in its closed row: the hero and #statement read its result.
+      await page.waitForSelector("#t-verdict .verdict-name", { state: "attached", timeout: 30000 });
       const verdict = (await page.textContent("#t-verdict .verdict-name")).trim();
       if (verdict === expected.verdict) console.log(`    the trace names ${verdict}, the gap the script planted`);
       else fail(`the trace names ${verdict}, not ${expected.verdict}`);
+
+      // The short page. The main flow is the hero, #you, #map, #statement and #closer, in that order and no
+      // other; the six detail sections are the rows of #closer, in theirs, each closed as the page loads, with
+      // nothing in it for the eye or the keyboard; and of the six only the trace has started.
+      const shape = await page.evaluate(() => ({
+        flow: [...document.querySelectorAll("main > *")].map((s) => (s.tagName === "SECTION" ? s.id || (s.classList.contains("hero") ? "hero" : "?") : s.tagName)),
+        rows: [...document.querySelectorAll("#closer .sm-row")].map((row) => {
+          const head = row.querySelector(":scope > .sm-row__head"), section = row.querySelector(":scope > section");
+          return { id: section.id, controls: head.getAttribute("aria-controls"), expanded: head.getAttribute("aria-expanded"),
+            closed: section.hidden && section.getClientRects().length === 0, button: head.tagName === "BUTTON" && head.offsetHeight >= 44,
+            said: head.querySelector(".sm-row__title").textContent.trim() };
+        }),
+        begun: { study: Boolean(document.querySelector("#s-stage .sm-option")), made: Boolean(document.querySelector("#made-store td.num")),
+          checks: Boolean(document.querySelector("#checks-bench table")), query: Boolean(document.querySelector("#c-result table")) },
+        hash: location.hash,
+      }));
+      const rowsRight = shape.rows.length === ROWS.length && shape.rows.every((r, i) => r.id === ROWS[i] && r.controls === r.id
+        && r.expanded === "false" && r.closed && r.button && r.said);
+      const none = Object.entries(shape.begun).filter(([, drawn]) => drawn).map(([id]) => id);
+      if (shape.flow.join() === FLOW.join() && rowsRight && !none.length && !shape.hash) {
+        console.log(`    the main flow is ${FLOW.join(", ")}; the six rows of #closer (${shape.rows.map((r) => r.said).join(", ")}) are closed as it loads, and of them only the trace has run`);
+      } else fail(`the short page: the main flow is ${shape.flow.join()}; started while closed: ${none.join() || "none"}; the address is "${shape.hash}"; rows ${JSON.stringify(shape.rows)}`);
+
+      // The trace's graph was drawn while its row was closed, in a box of no size. A click on the row opens it:
+      // the graph must then have a size, the chain to the verdict must be lit, link by link, and all of the chain
+      // must lie inside the graph's box, at a zoom its labels can be read at. The click does not move the page.
+      try {
+        const was = await page.evaluate((head) => {
+          const el = document.getElementById("t-graph"), cy = el._cyreg && el._cyreg.cy;
+          document.querySelector(head).scrollIntoView({ block: "center" });
+          return { w: cy ? cy.width() : -1, h: cy ? cy.height() : -1, y: scrollY, entries: history.length };
+        }, rowHead("trace"));
+        await openRow(page, "trace");
+        const graph = await page.waitForFunction(() => {
+          const el = document.getElementById("t-graph"), cy = el._cyreg && el._cyreg.cy;
+          if (!cy) return null;
+          const box = el.getBoundingClientRect(), lit = cy.elements(".lit"), focus = cy.nodes(".focus");
+          if (focus.empty() || cy.animated()) return null;      // the chain is still being lit, or the view still moving
+          const b = lit.union(focus).union(cy.nodes(".start")).renderedBoundingBox();
+          return { w: Math.round(box.width), h: Math.round(box.height), cw: cy.width(), ch: cy.height(), zoom: cy.zoom(),
+            links: lit.edges().length, focus: focus.id(), inside: b.x1 >= 0 && b.y1 >= 0 && b.x2 <= box.width && b.y2 <= box.height };
+        }, null, { timeout: 15000 }).then((h) => h.jsonValue(), () => null);
+        const now = await page.evaluate(() => ({ y: scrollY, hash: location.hash, entries: history.length }));
+        const top = (await page.evaluate(([n, p]) => window.__studymapper.run(n, p), ["trace", expected.params])).find((r) => r.verdict === "suspect");
+        if (!graph) fail("the trace's graph: with its row open, no chain was lit in it");
+        else if (graph.w > 300 && graph.h > 300 && graph.cw === graph.w && graph.ch === graph.h && graph.zoom >= 0.5
+          && graph.links === top.hops && graph.focus === top.id && graph.inside) {
+          console.log(`    the trace's row opened on a click: its graph, ${was.w} by ${was.h} while closed, is ${graph.w} by ${graph.h} and shows the chain's ${graph.links} links to ${verdict}, all inside it at zoom ${graph.zoom.toFixed(2)}`);
+        } else fail(`the trace's graph after its row opened: ${JSON.stringify(graph)}; the chain has ${top.hops} links to ${top.id}`);
+        if (was.w !== 0 || was.h !== 0) fail(`the trace's graph had a size, ${was.w} by ${was.h}, while its row was closed`);
+        if (now.y === was.y && now.hash === "#trace" && now.entries === was.entries) console.log("    the click left the page where it was, and put #trace in the address with no new history entry");
+        else fail(`opening the trace's row by a click: the page moved from ${was.y} to ${now.y}, the address is "${now.hash}", history went from ${was.entries} to ${now.entries} entries`);
+      } catch (e) {
+        fail(`opening the trace's row: ${e.message.split("\n")[0]}`);
+      }
 
       // The verdict gives its chain in words. Cutting the chain's last link moves the verdict and says what it
       // pointed to before; putting the link back brings the planted gap back.
@@ -261,11 +340,13 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         fail(`holding an older trace reply: ${e.message.split("\n")[0]}`);
       }
 
+      // The map is in the main flow. How it was made and the console are in rows: the address opens each row,
+      // and the section starts then.
       for (const [view, selector] of VIEWS) {
         await page.evaluate((v) => { location.hash = v; }, view);
         try {
           await page.waitForSelector(selector, { timeout: 30000 });
-          console.log(`    #${view} drew`);
+          console.log(`    #${view} drew${ROWS.includes(view) ? ", its row opened by its address" : ""}`);
         } catch (e) {
           fail(`#${view} did not draw ${selector}`);
         }
@@ -442,6 +523,91 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
       if (/still\s*\d+/.test(after)) console.log("    after a query nested too deeply to run, the console still answers");
       else fail(`after a deeply nested query the console no longer answers: ${after.replace(/\s+/g, " ").slice(0, 160)}`);
 
+      // The rows of "Look closer", on a page of its own so that each is opened cold. An address opens its row and
+      // starts its section, as the page loads and on every later change, a second change to another row
+      // included, and so does the address of something inside a row. A link into a row opens it and lands there.
+      // "Open it in the console" opens the console's row with the trace's query in it. A click opens a row
+      // where it stands and a second closes it; Enter and Space do the same. Several stay open at once. A row
+      // closed and opened again holds what was typed in it. And a row that opens or closes above the screen
+      // does not move what is on the screen.
+      try {
+        const rows = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        rows.on("pageerror", (e) => notes.push(String(e).slice(0, 300)));
+        watch(rows, "the page for the rows");
+        const wrong = [];
+        const check = (ok, text) => { if (!ok) wrong.push(text); return ok; };
+        const shown = (selector) => rows.waitForSelector(selector, { state: "visible", timeout: 30000 }).then(() => true, () => false);
+        const go = (hash) => rows.evaluate((h) => { location.hash = h; }, hash);
+        const at = () => rows.evaluate(() => location.hash);
+        await rows.goto(`${base}#study`);
+        await rows.waitForFunction(() => window.__studymapper && (window.__studymapper.ready || window.__studymapper.error), null, { timeout: 120000 });
+        check(await shown("#s-stage .sm-option"), "loaded at #study, the study section did not start");
+        check((await rowsOpen(rows)).join() === "study", `loaded at #study, the open rows are ${(await rowsOpen(rows)).join() || "none"}`);
+        check(await landedOn(rows, rowHead("study")), "loaded at #study, the page is not at its row");
+        await go("#checks");
+        check(await shown("#checks-bench table"), "the address changed to #checks, and the checks did not draw");
+        check(await landedOn(rows, rowHead("checks")), "the address changed to #checks, and the page is not at its row");
+        await go("#t-evidence");
+        check(await shown("#t-evidence h3"), "the address changed to #t-evidence, inside the trace's row, and the row did not open");
+        check(await landedOn(rows, "#t-evidence"), "the address changed to #t-evidence, and the page is not there");
+        check((await rowsOpen(rows)).join() === "trace,study,checks", `after three addresses the open rows are ${(await rowsOpen(rows)).join()}`);
+        // a link in the main flow, into a row that is open: the page goes to the place the link names
+        await rows.click('#statement a[href="#t-query"]');
+        check(await landedOn(rows, "#t-query") && (await at()) === "#t-query", `"Read all of it" left the page at "${await at()}"`);
+        // the button beside it: the console's row opens, holding the trace's query and its parameters
+        await rows.click("#st-open");
+        check(await shown("#c-result table"), '"Open it in the console" did not open the console and run the query');
+        const loaded = await rows.evaluate(() => ({ cypher: document.getElementById("c-cypher").value, params: document.getElementById("c-params").value }));
+        check(loaded.cypher.includes("ALL SHORTEST") && loaded.params.includes(expected.params.attempt) && (await at()) === "#query"
+          && await landedOn(rows, rowHead("query")), `"Open it in the console" loaded ${loaded.cypher.length} characters with ${loaded.params.slice(0, 80)}, at "${await at()}"`);
+        // a link into a closed row: the footer's, to how the map was made
+        await rows.click('footer a[href="#made"]');
+        check(await shown("#made-store td.num") && await landedOn(rows, rowHead("made")), "the footer's link to #made did not open its row, start its section and land on it");
+        // a click closes a row and opens it, with the address following and no history entry added
+        const entries = await rows.evaluate(() => history.length);
+        await rows.click(rowHead("made"));
+        const closed = { open: await rowsOpen(rows), hash: await at(), hidden: await rows.isHidden("#made-body") };
+        check(!closed.open.includes("made") && closed.hidden && closed.hash === "#closer", `a click on an open row left ${JSON.stringify(closed)}`);
+        await rows.click(rowHead("faq"));
+        check(await shown("#faq .faq__item") && (await at()) === "#faq", `a click on the questions' row left the address at "${await at()}"`);
+        check((await rows.evaluate(() => history.length)) === entries, "clicks on rows added history entries");
+        // the keyboard: Enter and Space on a row's heading
+        await rows.focus(rowHead("faq"));
+        await rows.keyboard.press("Enter");
+        const byEnter = !(await rowsOpen(rows)).includes("faq");
+        await rows.keyboard.press("Space");
+        check(byEnter && (await rowsOpen(rows)).includes("faq"), "Enter did not close the questions' row, or Space did not open it again");
+        // what was typed in a row is there when the row is closed and opened again
+        await rows.fill("#c-cypher", "RETURN 1 AS kept");
+        await rows.click(rowHead("query"));
+        const gone = await rows.isHidden("#c-cypher");
+        await rows.click(rowHead("query"));
+        check(gone && (await rows.inputValue("#c-cypher")) === "RETURN 1 AS kept" && await rows.isVisible("#c-result table"),
+          "the console's row, closed and opened again, lost what was typed or its last result");
+        // a row closed and then opened from below it, with the footer on screen: the footer stays where it is
+        const still = await rows.evaluate(async (head) => {
+          const foot = document.querySelector("footer.closing");
+          foot.scrollIntoView({ block: "start" });
+          const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          await frame();
+          const moves = [];
+          for (let i = 0; i < 2; i++) {
+            const was = foot.getBoundingClientRect().top;
+            document.querySelector(head).click();
+            await frame();
+            moves.push(Math.round(foot.getBoundingClientRect().top - was));
+          }
+          return moves;
+        }, rowHead("trace"));
+        check(still.every((by) => Math.abs(by) <= 1), `closing and opening the trace's row above the screen moved the page by ${still.join(" and ")} px`);
+        if (wrong.length) wrong.forEach((text) => fail(`the rows: ${text}`));
+        else console.log(`    the rows open by address (at load, on a change, on a second change, and for an id inside one), by a link, by a click and by the keyboard; they close keeping what was typed; ${(await rowsOpen(rows)).length} are open at once; and one changing above the screen moves nothing`);
+        rows.removeAllListeners("close");   // the script closes this one itself
+        await rows.close();
+      } catch (e) {
+        fail(`the rows did not run through: ${String((e && e.message) || e).split("\n")[0]}`);
+      }
+
       // The self-check, with the faults above (only a page served from here can be given one). Lost once, the
       // first copy is thrown away and the second used. A link short every time, no answer is shown and each panel
       // that needs Relate says why, with a way to try again; the checks need no Relate.
@@ -460,6 +626,7 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
             console.log(`    a link lost once: the copy was thrown away and rebuilt (${copy.first[0]})`);
           } else fail(`a link lost once was not caught: ${JSON.stringify(copy)}; the page says: ${shown}`);
         } else {
+          await openRow(faulty, "checks");   // the checks need no Relate: their row draws when it is opened
           await faulty.waitForSelector("#checks-bench table", { timeout: 30000 });
           const state = await faulty.evaluate(() => ({
             ready: Boolean(window.__studymapper.ready),
@@ -717,7 +884,7 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         const study = async (on = page) => {
           await on.waitForFunction(() => window.__studymapper && (window.__studymapper.ready || window.__studymapper.error),
             null, { timeout: 120000 });
-          await on.evaluate(() => document.getElementById("study").scrollIntoView());
+          await openRow(on, "study");   // by a click, unless the address it was loaded with (#study) has opened it
           await on.waitForSelector("#s-stage .sm-option", { timeout: 60000 });
         };
         const line = (on = page) => on.evaluate(() => {
