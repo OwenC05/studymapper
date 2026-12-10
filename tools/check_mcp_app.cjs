@@ -103,7 +103,7 @@ function recordRehearsal() {
   console.log("Running the scripted rehearsal against the real server, to record its results ...");
   const clone = path.resolve(serverDir || REPO);
   const run = spawnSync("uv", ["run", "--locked", "python", script, clone, out],
-    { cwd: clone, encoding: "utf8", timeout: 300000, env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } });
+    { cwd: clone, encoding: "utf8", timeout: 300000, windowsHide: true, env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } });
   if (run.status !== 0 || !fs.existsSync(out)) {
     console.error(run.stderr || run.error || "The rehearsal did not run.");
     process.exit(2);
@@ -336,7 +336,7 @@ async function main() {
     `the chain, from the topic back to the gap (${g.nodes.join(" > ")})`);
   check(g.gapNode === "Heap property", "the gap is marked");
   check(g.links.length === 2 && g.links.every((l) => /\((uses it|assumes it is known)\)/.test(l.how) && l.quote
-    && /(Not yet checked|Judged right in a check by Claude models, not by a person)\./.test(l.check)),
+    && l.check.includes("A model drew this link from the book; the link check's sample did not include it.")),
     "each link says how it is needed, whether it was checked, and quotes the book");
   check(g.notes.includes("Questions asked: 6. Concepts in reach: 31."), "Questions asked: 6. Concepts in reach: 31.");
   check(/Read next/.test(g.read) && /10\.1 BinaryHeap: An Implicit Binary Tree/.test(g.read) && /Open Data Structures/.test(g.read),

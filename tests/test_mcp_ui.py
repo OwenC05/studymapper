@@ -29,7 +29,7 @@ LABELS = ["Question id: ", "On: ", "Recorded: ", "Right answer: ", "Why: ", "The
           "Read next: ", " needs ", "Search: ", "Answers: ", "Shown: ", "Ready next: ", "Last answers:",
           "No answers from ", "Judged right", "likely gap: "]
 # Words the view's patterns match without naming them one by one, still written by the server.
-PHRASES = ["uses it", "assumes it is known", "Not yet checked",
+PHRASES = ["uses it", "assumes it is known", "A model drew this link from the book; the link check's sample did not include it",
            "Judged right in a check by Claude models, not by a person", "Latest answer wrong: ",
            "Wrong before, right since: ", "Relate ran"]
 
