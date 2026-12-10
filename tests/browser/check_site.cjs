@@ -1378,7 +1378,7 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
           const stage = document.getElementById("y-stage"), s = stage.getBoundingClientRect();
           const top = Math.max(s.top, document.querySelector("header.nav").getBoundingClientRect().bottom);
           const bottom = Math.min(s.bottom, innerHeight);
-          const parts = ["#y-result", ".fg-def", ".fg-read > summary", ".fg-path", ".fg-words", "#y-body > .sm-next [data-again]"]
+          const parts = ["#y-result", ".fg-def", ".fg-read > summary", ".fg-path", ".fg-words", ".sm-next [data-again]"]
             .map((sel) => document.querySelector(`#y-body ${sel}`));
           const box = (el) => el && el.getBoundingClientRect();
           const inView = (el) => Boolean(el) && box(el).top >= top - 0.5 && box(el).bottom <= bottom + 0.5;
