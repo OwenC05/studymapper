@@ -539,6 +539,13 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
         const lead = await text("#s-body .sm-label");
         check(lead.includes(start.name) && lead.includes(evidence(start)), `step 1 does not name the first suspect with its counts: ${lead}`);
         const laidOut = await order();
+        // Sam's answers are put on the map before the answer is written: the map must then read them again by
+        // itself. Pressed in the DOM, so that the page does not scroll away from the study stage.
+        await page.evaluate(() => document.querySelector('[data-overlay="sam"]').click());
+        await page.waitForSelector("#m-overlay-note .sm-legend__ready", { state: "attached", timeout: 30000 });
+        const keyBefore = flat(await page.textContent("#m-overlay-note"));
+        // a mark on the key as it stands: a key drawn again no longer carries it, whatever its counts
+        await page.evaluate(() => { document.querySelector("#m-overlay-note").firstElementChild.dataset.before = "1"; });
         const first = await answer(false);
         const after = await ask("answers", { student });
         const newest = after[0] || {};
@@ -546,6 +553,18 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           `${before.length} answers before, ${after.length} after; the newest is ${JSON.stringify(newest).slice(0, 200)}`)) {
           console.log(`    #study wrote an answer, and answers.cypher reads it back (${after.length} answers now)`);
         }
+        // the map's key, with its button not pressed again, against the scores the store gives now
+        const scores = await ask("mastery", { student, asOf: 8640000000000000 });
+        const bandOf = (m) => (m.answered === 0 ? "none" : m.score >= 0.6 ? "shown" : m.score >= 0.35 ? "shaky" : "weak");
+        const keyNow = [["✗ Weak", "weak"], ["~ Shaky", "shaky"], ["✓ Shown", "shown"]].map(([name, b]) => `${name} (${scores.filter((m) => bandOf(m) === b).length})`);
+        const redrawn = await page.waitForFunction((want) => { const key = document.querySelector("#m-overlay-note"); return !key.querySelector("[data-before]") && want.every((w) => key.textContent.includes(w)); },
+          keyNow, { timeout: 15000 }).then(() => true, () => false);
+        const keyAfter = flat(await page.textContent("#m-overlay-note"));
+        const stale = Boolean(await page.$("#m-overlay-note [data-before]"));
+        if (check(redrawn, `with Sam's answers on the map, its key ${stale ? "was not drawn again" : `says “${keyAfter.slice(0, 60)}”`} after an answer; the store says ${keyNow.join(", ")}`)) {
+          console.log(`    the map's key followed the answer with no button pressed: ${keyNow.join(", ")}${keyAfter === keyBefore ? " (the same counts as before the answer)" : ` (before: ${keyBefore.slice(0, 44)})`}`);
+        }
+        await page.evaluate(() => document.querySelector('[data-overlay="modules"]').click());
         const marks = await page.$$eval("#s-stage .sm-option em", (els) => els.map((e) => e.textContent));
         check(marks.join("|") === "Your answer, wrong" && !(await page.$("#s-stage .sm-option.is-right"))
           && !(await text("#s-feedback")).includes(flat(first.reason)), `a wrong first answer was given the right one before the second (${marks})`);
