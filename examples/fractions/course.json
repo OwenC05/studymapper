@@ -1,0 +1,35 @@
+{
+  "id": "fractions",
+  "title": "Fractions on a strip",
+  "attribution": "Original teaching material written for the StudyMapper fractions example.",
+  "modules": [
+    {
+      "id": "whole-numbers",
+      "title": "Counting and grouping",
+      "passages": [
+        "passages/place-value.md",
+        "passages/multiplying-in-parts.md",
+        "passages/multiples.md"
+      ]
+    },
+    {
+      "id": "parts-of-a-whole",
+      "title": "Pieces of one whole",
+      "passages": [
+        "passages/equal-parts.md",
+        "passages/unit-fractions.md",
+        "passages/reading-fractions.md",
+        "passages/equivalent-fractions.md"
+      ]
+    },
+    {
+      "id": "putting-pieces-together",
+      "title": "Putting pieces together",
+      "passages": [
+        "passages/common-denominators.md",
+        "passages/like-sums.md",
+        "passages/unlike-sums.md"
+      ]
+    }
+  ]
+}

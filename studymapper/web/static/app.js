@@ -9,6 +9,7 @@ import * as explore from "./explore.js";
 import * as made from "./made.js";
 import * as checks from "./checks.js";
 import * as consoleView from "./console.js";
+import { restore } from "./keep.js";
 
 const SECTIONS = { trace, study, you: findgap, map: explore, made, checks, query: consoleView };
 const NEEDS_NO_ENGINE = new Set(["checks"]);   // reads data/ only
@@ -101,7 +102,6 @@ function reachedFigure() {
   const figure = $("f-steps");
   figure.previousElementSibling.textContent = "Concepts this trace reached";
   figure.textContent = "…";
-  for (const dd of document.querySelectorAll("#statement .sm-facts dd")) dd.style.fontSize = "20px";
   const list = $("t-candidates");
   new MutationObserver(() => {
     const n = list.querySelectorAll("button[data-id]").length;
@@ -120,7 +120,7 @@ function engineLine() {
     const n = (x) => x.toLocaleString("en-GB");
     const c = e.checked;
     const again = c.first.length ? "; a first copy differed and was thrown away" : "";
-    return h`No model runs in it. Relate ${e.relate}, compiled to WebAssembly, runs in this tab, and every panel on this page is a query on it.
+    return h`No model runs in it. Relate ${e.relate}, compiled to WebAssembly, runs in this tab${e.thread === "page" ? " on the page's own thread" : ""}, and every panel on this page is a query on it.
       <span style="display:block;margin-top:12px;font-size:var(--t-small);color:var(--muted)">Store rebuilt here in ${took(e.loadMs)} (checked: ${n(c.nodes)} nodes and ${n(c.relationships)} relationships, as built${again}).</span>`;
   }
   return h`No model runs in it. Relate ${e.relate} is embedded in the Python process that serves this page, with <code>${e.store}</code> open read-only, and every panel on this page is a query on it.`;
@@ -190,6 +190,7 @@ async function main() {
     for (const c of app.map.concepts) app.concepts.set(c.id, c);
     app.links = app.map.links;
     baseline((await run("answers", { student: sam.id })).rows);
+    await restore(app, study.WRITES);       // after the record is read: the trace above stays on it
   } catch (error) {
     down(error);
     window.__studymapper = { error: String((error && error.message) || error) };

@@ -1,0 +1,72 @@
+[
+  {
+    "from": "multiplying-in-parts",
+    "to": "place-value",
+    "kind": "uses",
+    "passageId": "multiplying-in-parts",
+    "quote": "Place value lets us split 14 into a ten and four ones before multiplying."
+  },
+  {
+    "from": "multiples",
+    "to": "multiplying-in-parts",
+    "kind": "uses",
+    "passageId": "multiples",
+    "quote": "Multiplying in parts gives 8 x 12 as 80 plus 16, so 96 belongs on the list."
+  },
+  {
+    "from": "unit-fractions",
+    "to": "equal-parts",
+    "kind": "uses",
+    "passageId": "unit-fractions",
+    "quote": "A unit fraction names one of the equal parts of a whole."
+  },
+  {
+    "from": "reading-fractions",
+    "to": "unit-fractions",
+    "kind": "uses",
+    "passageId": "reading-fractions",
+    "quote": "Reading 3/5 means counting three unit fractions of one fifth each."
+  },
+  {
+    "from": "equivalent-fractions",
+    "to": "reading-fractions",
+    "kind": "uses",
+    "passageId": "equivalent-fractions",
+    "quote": "Read the numerator as a count of pieces before you split each piece again."
+  },
+  {
+    "from": "common-denominators",
+    "to": "multiples",
+    "kind": "uses",
+    "passageId": "common-denominators",
+    "quote": "Choose a common multiple of the two denominators so each old piece divides into whole new pieces."
+  },
+  {
+    "from": "common-denominators",
+    "to": "equivalent-fractions",
+    "kind": "uses",
+    "passageId": "common-denominators",
+    "quote": "Write equivalent fractions with that denominator to keep both amounts unchanged."
+  },
+  {
+    "from": "like-sums",
+    "to": "reading-fractions",
+    "kind": "uses",
+    "passageId": "like-sums",
+    "quote": "Read each numerator as a count of that one size of piece."
+  },
+  {
+    "from": "unlike-sums",
+    "to": "common-denominators",
+    "kind": "uses",
+    "passageId": "unlike-sums",
+    "quote": "Adding unlike fractions starts by finding a common denominator for the two amounts."
+  },
+  {
+    "from": "unlike-sums",
+    "to": "like-sums",
+    "kind": "uses",
+    "passageId": "unlike-sums",
+    "quote": "Once the pieces share a size, use the rule for adding like fractions."
+  }
+]

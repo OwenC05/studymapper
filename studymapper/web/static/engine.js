@@ -4,7 +4,7 @@
 //             exported from store/example, and compares counts with that store's: rows written, nodes,
 //             relationships, links by status and rules. Counts only, not values. A copy whose counts differ
 //             is rebuilt once; if they still differ, startEngine throws a CopyError and the page runs no
-//             query on it.
+//             query on it. With ?engine=page in the address, all of that runs on the page's own thread instead.
 //   "python": the Python process that served the page (`python -m studymapper serve`), with store/example
 //             open read-only; each query is sent to /api/run.
 // Either way run(cypher, params) answers {columns, rows, ms}, or throws a QueryError with Relate's message.
@@ -19,9 +19,53 @@ async function json(url) {
   return res.json();
 }
 
+// Where Relate runs when the address does not say. Every browser gets the worker. If one browser's worker proves
+// at fault, this is the one line to change, for example by testing navigator.userAgent for Safari.
+const byDefault = () => "worker";
+
+// "worker" or "page": ?engine=page or ?engine=worker says which, and the tab keeps that for the visit.
+function thread() {
+  let asked = new URLSearchParams(location.search).get("engine");
+  try {
+    if (asked) sessionStorage.setItem("engine", asked);
+    else asked = sessionStorage.getItem("engine");
+  } catch { /* storage is off: the address alone decides */ }
+  return (asked || byDefault()) === "page" ? "page" : "worker";
+}
+
 export async function startEngine(say) {
   const config = await json("config.json");
-  return config.engine === "python" ? python(config) : wasm(config, say);
+  if (config.engine === "python") return python(config);
+  say("Loading Relate, compiled to WebAssembly, into this tab…");
+  return thread() === "page" ? onPage(config, say) : inWorker(config, say);
+}
+
+// What relate-worker.js's `open` tells while it loads, in the page's words.
+function heard(told, say) {
+  if (told.done) say(`Rebuilding the example store in this tab: ${told.done} of ${told.of}…`);
+  else {
+    console.warn(`The copy of the store differs (${told.again.join("; ")}). Rebuilding it once more.`);
+    say("This tab's copy of the store did not match the one it was built from. Rebuilding it…");
+  }
+}
+
+// On the page's own thread, with the worker's code: the way back if a browser's worker fails. A slow query holds
+// the page until it ends.
+async function onPage(config, say) {
+  const { open, answer } = await import("./relate-worker.js");
+  const { db, ready, differs } = await open(async (told) => {
+    heard(told, say);
+    await new Promise((r) => setTimeout(r));   // let the line be drawn
+  });
+  if (differs !== undefined) throw new CopyError(differs);
+  const run = async (cypher, params = {}) => {
+    const { id, refused, failed, broke, ...got } = answer(db, { cypher, params: JSON.stringify(params) });
+    if (refused !== undefined) throw new QueryError(refused);
+    if (broke !== undefined) throw new QueryError(`${broke}. Relate could not go on: reload the page to ask more.`);
+    if (failed !== undefined) throw new Error(failed);
+    return got;
+  };
+  return { kind: "wasm", thread: "page", relate: config.relate, store: config.store, ...ready, run };
 }
 
 function python(config) {
@@ -42,7 +86,7 @@ function python(config) {
   };
 }
 
-function wasm(config, say) {
+function inWorker(config, say) {
   const asked = new Map();   // the queries asked and not yet answered, by number, in the order asked
   let sent = 0;
   let worker = null;         // null while a worker is still rebuilding the store
@@ -67,11 +111,8 @@ function wasm(config, say) {
     next.onerror = (event) => stop(new Error(event.message || "Relate's worker did not load"));
     next.onmessage = ({ data }) => {
       if (data.id) answered(data);
-      else if (data.done) say(`Rebuilding the example store in this tab: ${data.done} of ${data.of}…`);
-      else if (data.again) {
-        console.warn(`The copy of the store differs (${data.again.join("; ")}). Rebuilding it once more.`);
-        say("This tab's copy of the store did not match the one it was built from. Rebuilding it…");
-      } else if (data.ready) {
+      else if (data.done || data.again) heard(data, say);
+      else if (data.ready) {
         worker = next;
         for (const { message } of asked.values()) worker.postMessage(message);
         resolve(data.ready);
@@ -94,6 +135,5 @@ function wasm(config, say) {
     else if (failed !== undefined) query.reject(new Error(failed));
     else query.resolve(answer);
   };
-  say("Loading Relate, compiled to WebAssembly, into this tab…");
-  return start(say).then((ready) => ({ kind: "wasm", relate: config.relate, store: config.store, ...ready, run }));
+  return start(say).then((ready) => ({ kind: "wasm", thread: "worker", relate: config.relate, store: config.store, ...ready, run }));
 }

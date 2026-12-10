@@ -106,33 +106,46 @@
       <div class="group">
         <div class="grid sm-head">
           <h2 id="trace-h" class="span-5">Sam's wrong answer, traced back</h2>
-          <p class="span-6 start-7">The trace starts at the concept the question tests, walks back along the prerequisite links in use, up to four, and weighs Sam's answers on every concept it reaches. Pick a concept to see the chain to it. <a class="link" href="#t-query">Read the query</a></p>
+          <p class="span-6 start-7">The trace starts at the concept the question tests, walks back along the prerequisite links in use, up to four, and weighs Sam's answers on every concept it reaches, and on what builds on each. Pick a concept to see the chain to it. <a class="link" href="#t-query">Read the query</a></p>
         </div>
         <div class="ui app sm-frame sm-trace fill">
           <div class="app__pane sm-pane sm-pane--side" role="region" tabindex="0" aria-label="Sam's answer and the trace's verdict">
             <div id="t-question" class="sm-question"><p class="sm-wait">Starting Relate in this tab…</p></div>
-            <div id="t-verdict" class="sm-verdict" aria-live="polite"></div>
+            <div id="t-verdict" class="sm-verdict" aria-live="polite" tabindex="-1"></div>
             <div id="t-candidates" class="sm-cands"></div>
           </div>
           <div class="app__pane sm-pane sm-pane--graph">
-            <div id="t-graph" class="sm-graph" role="img" aria-label="The trace drawn as a tree, from the question's concept on the left to what it needs on the right. The list beside it says the same in words."></div>
+            <div id="t-graph" class="sm-graph" role="img" aria-label="The trace drawn as a tree, from the question's concept on the left to what it needs on the right. The verdict gives the chain in words; the list gives every concept."></div>
             <div class="sm-overlay-top">
               <div id="t-controls" class="sm-controls"></div>
               <p id="t-cuts" class="sm-cuts" aria-live="polite"></p>
+              <p id="t-picked" class="sm-picked"></p>
             </div>
+            <!-- a link picked in the graph: trace.js fills it from the row the trace returned -->
+            <div id="t-link" class="sm-linkcard" role="group" aria-label="The link you picked" hidden></div>
+            <!-- the key: always open beside the graph; on a phone trace.js folds it under its word, to leave the graph room -->
+            <details class="sm-key" id="t-key" open>
+            <summary>Key</summary>
             <ul class="sm-legend" aria-label="Key">
               <li><i class="k k--start"></i>The question's concept</li>
-              <li><i class="k k--suspect"></i>Suspected</li>
+              <li><i class="k k--top"></i>The likely gap</li>
+              <li><i class="k k--suspect"></i>? Suspected</li>
               <li><i class="k k--unclear"></i>Unclear</li>
-              <li><i class="k k--cleared"></i>Ruled out</li>
+              <li><i class="k k--untested"></i>No answers yet</li>
+              <li><i class="k k--cleared"></i>✓ Ruled out</li>
+              <li><i class="k k--arrow"></i><span class="sr-only">An arrow from one concept to another: the first </span>needs<span class="sr-only"> the second</span></li>
               <li><i class="k k--lit"></i>The chain to the picked one</li>
             </ul>
+            </details>
           </div>
         </div>
       </div>
-      <div class="grid sm-row2">
-        <article class="span-7 sm-card sm-card--scroll" id="t-evidence" aria-live="polite" tabindex="0" aria-label="The evidence for the picked concept"></article>
-        <article class="span-5 sm-card sm-card--code" id="t-query" tabindex="-1"></article>
+      <div class="group">
+        <p class="sm-row2-lead">Why the picked concept: each link to it in the book's words, Sam's answers about it, and the query that found it.</p>
+        <div class="grid sm-row2">
+          <article class="span-7 sm-card sm-card--scroll" id="t-evidence" tabindex="0" aria-label="The evidence for the picked concept"></article>
+          <article class="span-5 sm-card sm-card--code" id="t-query" tabindex="-1"></article>
+        </div>
       </div>
     </div>
   </section>
@@ -142,6 +155,11 @@
       <div class="sm-statement__host" data-moment="liquid-type" data-moment-opts='{"strength": 0.8}'>
         <h2 id="statement-h" class="mo-lt__type">The trace is one Cypher query</h2>
         <p class="sm-statement__line" id="engine" role="status" aria-live="polite">No model runs in it. Relate is starting in this tab.</p>
+      </div>
+      <!-- how the query starts, cut from queries/trace.cypher by trace.js once the trace has run -->
+      <div class="sm-core" id="st-figure" hidden>
+        <pre class="sm-cypher sm-cypher--wrap" id="st-core" tabindex="0" role="group" aria-label="The start of trace.cypher"></pre>
+        <p class="sm-core__note"><span id="st-lines"></span> <a class="sm-link" href="#t-query">Read all of it</a></p>
       </div>
       <dl class="grid sm-facts">
         <div class="span-4"><dt>Relate, compiled to WebAssembly</dt><dd id="f-relate">1.5.0</dd></div>
@@ -161,6 +179,7 @@
         <ol class="app__pane sm-pane sm-steps" id="s-steps" aria-label="Steps"></ol>
         <div class="app__pane sm-pane sm-stage" id="s-stage" tabindex="-1"><p class="sm-wait">Starting Relate in this tab…</p></div>
       </div>
+      <p class="sm-hint sm-kept" id="s-kept" hidden></p>
     </div>
   </section>
 

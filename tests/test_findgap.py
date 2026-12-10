@@ -1,7 +1,16 @@
-"""Find your own gap: the two queries against the rule read straight into Python, on every target and gap."""
+"""Find your own gap: the two queries against the rule read straight into Python, at every step of a search.
+
+By default this plays a fixed, seeded sample of 60 pairs of target and gap: the three targets with the most
+concepts in reach, once each, and 57 other targets drawn with the seed below, each with one gap drawn from
+its reach. Set STUDYMAPPER_FIND_GAP_FULL=1 to play every target with every gap in its reach instead (1,284
+pairs; about 14 minutes when it was last run). `python -m studymapper find-gap --table` plays the same full
+sweep without the Python check and prints the figures.
+"""
 
 import contextlib
 import io
+import os
+import random
 import statistics
 import sys
 import unittest
@@ -18,6 +27,10 @@ NAMES = "MATCH (c:Concept) RETURN c.id AS id, c.name AS name"
 ANSWERS = ("MATCH (:Student {id: $student})-[:HAD]->(:Session)-[:INCLUDES]->(a:Attempt)-[:ANSWERS]->(q:Question)"
            "-[:TESTS]->(c:Concept) RETURN a.id AS id, a.atMs AS atMs, a.correct AS correct, q.id AS question, "
            "c.id AS concept")
+FULL_SWEEP = "STUDYMAPPER_FIND_GAP_FULL"
+SAMPLE_SEED = 20261210
+SAMPLE_PAIRS = 60
+LARGEST = 3
 
 
 class Rule:
@@ -123,22 +136,32 @@ class FindGapTest(unittest.TestCase):
         self.assertEqual(rows, ask, f"find_gap_next for {student}")
         self.assertEqual(findgap.result(graph, student, target), gaps, f"find_gap_result for {student}")
 
-    def test_every_search_ends_on_the_gap_and_python_agrees_at_every_step(self):
+    def pairs(self):
+        """The pairs of target and gap to play, and what to call them: a fixed sample, or every pair."""
+        reach = {target: sorted(self.rule.reach(target)) for target in sorted(self.rule.names)}
+        if os.environ.get(FULL_SWEEP):
+            return [(target, gap) for target in reach for gap in reach[target]], "every target and gap"
+        drawn = random.Random(SAMPLE_SEED)
+        largest = sorted(reach, key=lambda target: (-len(reach[target]), target))[:LARGEST]
+        others = drawn.sample([target for target in reach if target not in largest], SAMPLE_PAIRS - LARGEST)
+        return ([(target, drawn.choice(reach[target])) for target in largest + others],
+                f"a fixed sample (seed {SAMPLE_SEED}; set {FULL_SWEEP}=1 for every pair)")
+
+    def test_each_search_ends_on_the_gap_and_python_agrees_at_every_step(self):
+        pairs, what = self.pairs()
         counts, sizes, steps = [], [], 0
-        for target in sorted(self.rule.names):
+        for target, gap in pairs:
             reach = self.rule.reach(target)
+            run = findgap.simulate(self.graph, target, gap, watch=self.agree)
+            self.assertEqual(run["found"], [gap], f"target {target}, gap {gap}")
+            self.assertLessEqual(len(run["asked"]), len(reach), f"target {target}, gap {gap}")
+            self.assertEqual(len({step["concept"] for step in run["asked"]}), len(run["asked"]))
+            counts.append(len(run["asked"]))
             sizes.append(len(reach))
-            for gap in sorted(reach):
-                run = findgap.simulate(self.graph, target, gap, watch=self.agree)
-                self.assertEqual(run["found"], [gap], f"target {target}, gap {gap}")
-                self.assertLessEqual(len(run["asked"]), len(reach), f"target {target}, gap {gap}")
-                self.assertEqual(len({step["concept"] for step in run["asked"]}), len(run["asked"]))
-                counts.append(len(run["asked"]))
-                steps += len(run["asked"]) + 1
-        print(f"\nfind-gap, an ideal student on every target and gap: {len(sizes)} targets, {len(counts)} pairs, "
-              f"both queries checked against plain Python {steps} times; questions asked: median "
-              f"{statistics.median(counts):g}, most {max(counts)}; concepts in reach: mean "
-              f"{sum(sizes) / len(sizes):.1f}, most {max(sizes)}.", file=sys.stderr)
+            steps += len(run["asked"]) + 1
+        print(f"\nfind-gap, an ideal student on {what}: {len(counts)} pairs, both queries checked against plain "
+              f"Python {steps} times; questions asked: median {statistics.median(counts):g}, most {max(counts)}; "
+              f"concepts in reach of the targets played: most {max(sizes)}.", file=sys.stderr)
 
     def test_sam_whose_wrong_answers_are_not_on_one_chain(self):
         for target in ("dijkstra-running-time", "tarjan-scc", "heap-property"):
