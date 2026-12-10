@@ -129,7 +129,7 @@ function engineLine() {
     return h`No model runs in it. Relate ${e.relate}, compiled to WebAssembly, runs in this tab${e.thread === "page" ? " on the page's own thread" : ""}, ${queries}.
       <span style="display:block;margin-top:12px;font-size:var(--t-small);color:var(--muted)">Store rebuilt here in ${took(e.loadMs)} (checked: ${n(c.nodes)} nodes and ${n(c.relationships)} relationships, as built${again}).</span>`;
   }
-  return h`No model runs in it. Relate ${e.relate} runs in Python with <code>${e.store}</code> open read-only, ${queries}.`;
+  return h`No model runs in it. Relate ${e.relate} is embedded in the Python process that serves this page, with <code>${e.store}</code> open read-only, ${queries}.`;
 }
 
 function facts() {
