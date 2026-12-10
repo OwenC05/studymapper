@@ -22,7 +22,10 @@ const WRITE_STUDENT = "CREATE (:Student {id: $student, name: $name})";
 const WRITE_SESSION = "MATCH (s:Student {id: $student})\nCREATE (s)-[:HAD]->(:Session {id: $session, startMs: $startMs})";
 // One answer: the option is matched through its question, so an option of another question writes nothing.
 const WRITE_ATTEMPT = "MATCH (se:Session {id: $session})\nMATCH (q:Question {id: $question})-[:HAS_OPTION]->(o:Option {id: $option})\n" +
-  "CREATE (se)-[:INCLUDES]->(a:Attempt {id: $id, atMs: $atMs, correct: $correct})-[:ANSWERS]->(q)\nCREATE (a)-[:CHOSE]->(o)";
+  "CREATE (se)-[:INCLUDES]->(a:Attempt {id: $id, atMs: $atMs, correct: $correct})-[:ANSWERS]->(q)\nCREATE (a)-[:CHOSE]->(o)\nRETURN count(*) AS made";
+// If Relate has to rebuild this tab's store after an error, only the study section's writes are put back
+// (keep.js): the visitor and their answers are gone, and the next answer finds no session to hang on.
+const LOST = "This tab's store was rebuilt after an error, and your answers here went with it.";
 
 const PUBLISHED = "https://owenc05.github.io/studymapper/#you";
 const HONEST = "A quick check, not an exam. One right answer rules out everything that idea rests on, and a right answer can be a lucky guess.";
@@ -182,7 +185,8 @@ async function answer(optionId) {
   try {
     await openSession();
     F.seq += 1;
-    await app.engine.run(WRITE_ATTEMPT, { session: F.session, question: q.id, option: o.id, id: `${F.session}-${F.seq}`, atMs: a.atMs, correct: a.correct });
+    const wrote = await app.engine.run(WRITE_ATTEMPT, { session: F.session, question: q.id, option: o.id, id: `${F.session}-${F.seq}`, atMs: a.atMs, correct: a.correct });
+    if (!wrote.rows[0] || wrote.rows[0].made !== 1) throw new Error(LOST);
     const next = await choose();
     after = { next, result: next.rows.length ? null : await run(RESULT, params()) };
   } catch (error) {
