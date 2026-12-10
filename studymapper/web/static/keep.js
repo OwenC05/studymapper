@@ -74,12 +74,19 @@ async function courseId() {
 // asked for once; after a failure, asked for again
 const identity = () => (course ??= courseId().catch((error) => { course = null; throw error; }));
 
-// Run writes on a store, in order, waiting for each: every one must make what it says it makes.
+// Did a write make what it says it makes? The statement returns how many times it wrote. Where the engine also
+// passes on Relate's own count of what was created (`stats`), that must agree: one node, or each tick's link.
+export function wrote(name, params, { rows, stats }) {
+  const { makes } = table[name];
+  const n = makes ? makes(params) : 1;
+  return rows[0]?.made === n && (!stats || (makes ? stats.relationships_created : stats.nodes_created) === n);
+}
+
+// Run writes on a store, in order, waiting for each.
 async function replay(run, writes) {
   for (const entry of writes) {
-    const { q, makes } = table[entry.name];
-    const answer = await run(q, entry.params);
-    if (answer.rows[0]?.made !== (makes ? makes(entry.params) : 1)) throw new Error(`a kept ${entry.name} wrote nothing`);
+    const answer = await run(table[entry.name].q, entry.params);
+    if (!wrote(entry.name, entry.params, answer)) throw new Error(`a kept ${entry.name} wrote nothing`);
     entry.ms = answer.ms;
   }
 }

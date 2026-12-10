@@ -324,11 +324,10 @@ function onward(slot, a) {
 // The time of a write: now, and never before the one it follows (Relate's rules want a whole number).
 const tick = () => { S.clock = Math.max(S.clock + 1000, Date.now()); return S.clock; };
 
-// One of the four writes into the tab's store. It must make what it says; keep.js then keeps it in this browser.
+// One of the four writes into the tab's store. Only a write that made what it says is kept (keep.js) and listed.
 async function write(name, params) {
-  const { q, makes } = WRITES[name];
-  const r = await app.engine.run(q, params);
-  if (r.rows[0].made !== (makes ? makes(params) : 1)) throw new Error("it found nothing to write to");
+  const r = await app.engine.run(WRITES[name].q, params);
+  if (!keep.wrote(name, params, r)) throw new Error("it found nothing to write to");
   await keep.add(name, params, r.ms);
 }
 

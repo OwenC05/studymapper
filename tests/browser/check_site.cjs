@@ -641,15 +641,36 @@ const VIEWS = [["map", "#m-detail h3"], ["made", "#made-body .steps"], ["query",
           dropped("a log that will not replay", JSON.stringify({ ...log, writes: [session, answer,
             { name: "answer", params: { ...answer.params, id: "x-1", question: "no-such-question" } }] }),
           /could not be restored, so they were removed\.$/, 2),
-          // storage blocked, as in some private windows: the page works, and says answers last until a reload
-          apart(() => Object.defineProperty(window, "localStorage",
-            { get() { throw new DOMException("blocked", "SecurityError"); } }), null, async (shut) => {
+          // storage blocked, as in some private windows: the page works, and says answers last until a reload. With
+          // `__break` set, the worker's next query comes back as one that locked the store (a rebuild in any browser).
+          apart(() => {
+            Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked", "SecurityError"); } });
+            const Real = window.Worker;
+            window.Worker = class extends Real {
+              postMessage(message) {
+                if (!window.__break || !message.cypher) { super.postMessage(message); return; }
+                window.__break = false;
+                setTimeout(() => this.onmessage({ data: { id: message.id, broke: "A fault put in by the check" } }));
+              }
+            };
+          }, null, async (shut) => {
             await study(shut);
             const quiet = await line(shut);
             await answerOne(shut);
             const after = { answers: await count(shut), line: await line(shut), button: Boolean(await shut.$("#s-kept button")) };
             check(after.answers === built + 1 && quiet === after.line && /last until a reload\.$/.test(after.line) && !after.button,
               `with storage blocked: "${quiet}", then ${JSON.stringify(after)}`);
+            if (!shut.workers().length) return;        // ?engine=page: no worker, so no rebuild
+            const why = await shut.evaluate((s) => {
+              window.__break = true;
+              return window.__studymapper.run("answers", { student: s }).then(() => "", (e) => e.message);
+            }, student);
+            const back = await count(shut);
+            for (const act of ["[data-next]", "[data-next]", "[data-skip]", "[data-next]"]) await shut.click(`#s-stage ${act}`);
+            await answerOne(shut);
+            const then = { answers: await count(shut), listed: await shut.$$eval("#s-log li code", (els) => els.filter((e) => e.textContent.startsWith("(:Attempt")).length) };
+            check(/has been put back/.test(why) && back === built + 1 && then.answers === built + 2 && then.listed === 2,
+              `after a rebuild: "${why}", ${back} answers, then ${JSON.stringify(then)} of the store's ${built} and two more`);
           }),
         ]);
         console.log("    kept answers: there after a reload, forgotten on request, dropped when unusable, and left out where storage is blocked");
