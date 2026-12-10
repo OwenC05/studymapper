@@ -494,13 +494,29 @@ const landedOn = (p, selector) => p.waitForFunction((s) => {
         await page.waitForFunction((n) => !document.querySelector("#t-cuts button[data-restore]")
           && (document.querySelector("#t-verdict .verdict-name")?.textContent || "").trim() === n, was, { timeout: 30000 });
         await page.evaluate(() => window.scrollTo(0, 0));
-        await page.click("#hero-cut");   // "Put it back" on the first screen too: the page is as it was
-        await page.waitForFunction((n) => document.getElementById("hero-name")?.textContent === n, was, { timeout: 30000 });
-        await page.waitForSelector('#hero-art[data-play="done"]', { timeout: 15000 });
+        // Put back in the full trace, the link is back on the first screen too, with no press there: the picture
+        // is not left naming the gap of a cut that the full trace no longer has, and its button offers the cut again.
+        const followed = await page.waitForFunction((n) => document.getElementById("hero-name")?.textContent === n, was, { timeout: 15000 }).then(() => true, () => false);
+        await page.waitForSelector('#hero-art[data-play="done"]', { timeout: 15000 }).catch(() => {});
+        const top = await page.evaluate(() => ({ name: document.getElementById("hero-name").textContent.trim(), count: document.getElementById("hero-count").textContent.trim(),
+          kicker: (document.querySelector("#hero-verdict .sm-hero__kicker")?.textContent || "").trim(), cut: document.getElementById("hero-cut").textContent.trim() }));
+        check(followed && top.kicker === "Likely gap" && top.cut === `Cut the link to ${was} and trace again`,
+          `the link was put back in the full trace, which names ${was}; the first screen still says “${top.kicker}: ${top.name}” among ${top.count}, with the button “${top.cut}”`);
+        if (!followed) {   // leave the page as it was for the blocks after this one
+          await page.click("#hero-cut");
+          await page.waitForFunction((n) => document.getElementById("hero-name")?.textContent === n, was, { timeout: 30000 });
+          await page.waitForSelector('#hero-art[data-play="done"]', { timeout: 15000 });
+        }
+        // nothing is owed to the trace view after that: the picture opens the full trace as it is, still whole
+        await page.click("#hero-open");
+        await page.waitForTimeout(600);
+        const whole = await page.evaluate(() => ({ name: (document.querySelector("#t-verdict .verdict-name")?.textContent || "").trim(), cuts: document.querySelectorAll("#t-cuts button[data-restore]").length }));
+        check(whole.name === was && whole.cuts === 0, `opened from the picture again, the full trace names ${whole.name} with ${whole.cuts} link left out; nothing is cut on the first screen`);
+        await page.evaluate(() => window.scrollTo(0, 0));
         if (wrong.length) wrong.forEach((text) => fail(`the first ten seconds: ${text}`));
         else {
           console.log(`    before hero.js has run the picture shows ${chain[0]}, and Replay comes once the play has finished; the cut button marks its link`);
-          console.log(`    cut on the first screen, the full trace opened from the picture names ${full.name} among ${full.count}, as the picture did; its "Put it back" names ${was} again`);
+          console.log(`    cut on the first screen, the full trace opened from the picture names ${full.name} among ${full.count}, as the picture did; its "Put it back" names ${was} again, there and on the first screen`);
         }
       } catch (e) {
         fail(`the first ten seconds did not run through: ${String((e && e.message) || e).split("\n")[0]}`);

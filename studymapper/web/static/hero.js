@@ -342,7 +342,7 @@ function ranHere(reply) {
 // The button names the link it cuts by the concept at its end, and while it is pointed at or focused that link
 // is marked in the picture. A cut made here goes with the reader into the full trace: a press on the picture
 // tells the trace view to leave the same link out (trace.js, "studymapper:cut"), and to put it back once it
-// is put back here. The trace view keeps its own "Put it back".
+// is put back here. The trace view keeps its own "Put it back", and the picture follows it (putBackThere).
 const suspect = (rows) => rows.find((r) => r.verdict === "suspect") || null;
 const lastLink = (top) => {
   const last = top.links && top.links[top.links.length - 1];
@@ -376,17 +376,34 @@ function hand() {
   window.dispatchEvent(new CustomEvent("studymapper:cut", { detail: { excluded, asOf: H.params.asOf } }));
 }
 
+// The whole trace again, as the picture had it before its cut.
+function putBack() {
+  ({ rows: H.rows, live: H.live } = H.whole);
+  H.whole = null;
+  H.link = null;
+  draw();
+  play();
+}
+
+// The link cut here was handed to the full trace (hand), and the reader has put it back there, with the trace
+// view's own "Put it back". The picture puts it back too: left as it was, the first screen would go on naming
+// the gap of a cut that the full trace no longer has. Nothing is owed to the trace view after that, so the next
+// press on the picture opens the full trace as it is.
+function putBackThere(reply) {
+  const p = reply && reply.params;
+  if (!H.whole || !H.handed || !H.handed.length || H.busy || !p || !H.params || p.asOf !== H.params.asOf) return;
+  if ((p.excluded || []).includes(H.link)) return;   // still cut there
+  H.handed = null;
+  putBack();
+}
+
 async function cut() {
   // The button says the opposite once it has been pressed, in the same place: a double click's second click
   // must not undo the first (the trace view's cut button waits as long).
   if (H.busy || !H.params || !H.rows || performance.now() - H.cutAt < CUT_PAUSE) return;
   H.cutAt = performance.now();
   if (H.whole) {
-    ({ rows: H.rows, live: H.live } = H.whole);
-    H.whole = null;
-    H.link = null;
-    draw();
-    play();
+    putBack();
     return;
   }
   const top = suspect(H.rows);
@@ -415,7 +432,7 @@ export function start() {
   H.art = $("hero-art");
   H.graph = $("hero-graph");
   if (!H.art || !H.graph) return;
-  window.addEventListener("studymapper:trace", (e) => ranHere(e.detail));
+  window.addEventListener("studymapper:trace", (e) => { ranHere(e.detail); putBackThere(e.detail); });
   H.start = $("hero-start");
   $("hero-replay").addEventListener("click", () => { if (H.m) play(); });
   const button = $("hero-cut");
