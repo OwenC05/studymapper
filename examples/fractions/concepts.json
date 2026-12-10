@@ -1,0 +1,72 @@
+[
+  {
+    "id": "place-value",
+    "name": "Place value",
+    "summary": "A digit's place tells you how many units, tens or hundreds it represents.",
+    "passageId": "place-value",
+    "quote": "The place of a digit tells you the size of the group it counts."
+  },
+  {
+    "id": "multiplying-in-parts",
+    "name": "Multiplying in parts",
+    "summary": "Split a whole number into tens and ones to multiply a group at a time.",
+    "passageId": "multiplying-in-parts",
+    "quote": "To multiply in parts, split one factor into its tens and ones and multiply each part."
+  },
+  {
+    "id": "multiples",
+    "name": "Multiples",
+    "summary": "Whole groups of a number give its multiples.",
+    "passageId": "multiples",
+    "quote": "A multiple of a number is the product of that number and a whole number."
+  },
+  {
+    "id": "equal-parts",
+    "name": "Equal parts",
+    "summary": "Measure shares against one whole, using pieces of equal size.",
+    "passageId": "equal-parts",
+    "quote": "Equal parts of one whole each contain the same amount."
+  },
+  {
+    "id": "unit-fractions",
+    "name": "Unit fractions",
+    "summary": "A unit fraction names one equal part of a whole.",
+    "passageId": "unit-fractions",
+    "quote": "A unit fraction names one of the equal parts of a whole."
+  },
+  {
+    "id": "reading-fractions",
+    "name": "Reading a fraction",
+    "summary": "Read the denominator as the unit and the numerator as a count of those units.",
+    "passageId": "reading-fractions",
+    "quote": "The numerator counts how many pieces of the size named by the denominator you have."
+  },
+  {
+    "id": "equivalent-fractions",
+    "name": "Equivalent fractions",
+    "summary": "Rename a fraction by scaling both numbers by the same factor.",
+    "passageId": "equivalent-fractions",
+    "quote": "Equivalent fractions name the same amount of the same whole."
+  },
+  {
+    "id": "common-denominators",
+    "name": "Common denominators",
+    "summary": "Choose a shared unit that can express both fractions without changing either amount.",
+    "passageId": "common-denominators",
+    "quote": "A common denominator gives two fractions one shared size of piece."
+  },
+  {
+    "id": "like-sums",
+    "name": "Adding like fractions",
+    "summary": "Add counts of equal-sized pieces while keeping the unit fixed.",
+    "passageId": "like-sums",
+    "quote": "Fractions with the same denominator count pieces of the same size, provided the whole stays the same."
+  },
+  {
+    "id": "unlike-sums",
+    "name": "Adding unlike fractions",
+    "summary": "Rename both amounts in one unit, then add their counts.",
+    "passageId": "unlike-sums",
+    "quote": "Adding unlike fractions starts by finding a common denominator for the two amounts."
+  }
+]
